@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+
+/// A filterable tag. [id] is the canonical (locale-independent) value stored
+/// on [Story.characters]/[Story.virtues]/[Story.festivals]; [labelKey] is
+/// what gets shown, resolved with `.tr` at render time.
+class SearchTag {
+  final String id;
+  final String labelKey;
+  final IconData? icon;
+
+  const SearchTag({required this.id, required this.labelKey, this.icon});
+}
+
+const List<SearchTag> virtueTags = [
+  SearchTag(
+    id: 'Ahimsa',
+    labelKey: 'virtue_ahimsa',
+    icon: Icons.volunteer_activism_rounded,
+  ),
+  SearchTag(
+    id: 'Humility',
+    labelKey: 'virtue_humility',
+    icon: Icons.self_improvement_rounded,
+  ),
+  SearchTag(
+    id: 'Forgiveness',
+    labelKey: 'virtue_forgiveness',
+    icon: Icons.handshake_rounded,
+  ),
+  SearchTag(id: 'Peace', labelKey: 'virtue_peace', icon: Icons.spa_rounded),
+  SearchTag(
+    id: 'Truth',
+    labelKey: 'virtue_truth',
+    icon: Icons.lightbulb_rounded,
+  ),
+  SearchTag(
+    id: 'Aparigraha',
+    labelKey: 'virtue_nonattachment',
+    icon: Icons.air_rounded,
+  ),
+];
+
+const List<SearchTag> characterTags = [
+  SearchTag(id: 'Bahubali', labelKey: 'char_bahubali'),
+  SearchTag(id: 'Bharata', labelKey: 'char_bharata'),
+  SearchTag(id: 'Rishabhanatha', labelKey: 'char_rishabhanatha'),
+  SearchTag(id: 'Brahmi', labelKey: 'char_brahmi'),
+  SearchTag(id: 'Sundari', labelKey: 'char_sundari'),
+  SearchTag(id: 'Chavundaraya', labelKey: 'char_chavundaraya'),
+  SearchTag(id: 'Gullakayajji', labelKey: 'char_gullakayajji'),
+];
+
+const List<SearchTag> festivalTags = [
+  SearchTag(id: 'Mahamastakabhisheka', labelKey: 'festival_mahamastakabhisheka'),
+  SearchTag(id: 'Paryushan', labelKey: 'festival_paryushan'),
+  SearchTag(id: 'MahavirJayanti', labelKey: 'festival_mahavir_jayanti'),
+  SearchTag(id: 'Diwali', labelKey: 'festival_diwali'),
+];

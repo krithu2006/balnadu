@@ -1,0 +1,344 @@
+import 'dart:convert';
+
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/badges.dart';
+import '../models/story_progress.dart';
+import '../widgets/badge_unlock_dialog.dart';
+
+/// Tracks everything about a child's progress: quiz history, points,
+/// reading streak, badges, and profile identity (name/avatar). Backed by
+/// SharedPreferences so it survives an app restart.
+class ProgressService extends GetxService {
+  static const _keyResults = 'progress_results';
+  static const _keyChildName = 'progress_child_name';
+  static const _keyAvatarId = 'progress_avatar_id';
+  static const _keyCurrentStreak = 'progress_current_streak';
+  static const _keyLongestStreak = 'progress_longest_streak';
+  static const _keyLastOpenedDate = 'progress_last_opened_date';
+  static const _keyEarnedBadges = 'progress_earned_badges';
+  static const _keyPerfectScoreCount = 'progress_perfect_score_count';
+  static const _keyLanguagesCompleted = 'progress_languages_completed';
+  static const _keyEarlyBird = 'progress_early_bird';
+  static const _keyNightOwl = 'progress_night_owl';
+  static const _keyTotalReadingSeconds = 'progress_total_reading_seconds';
+  static const _keyDailyReadingSeconds = 'progress_daily_reading_seconds';
+  static const _keyDailyReadingDate = 'progress_daily_reading_date';
+  static const _keyLanguageReadCounts = 'progress_language_read_counts';
+  static const _keyWordsLearned = 'progress_words_learned';
+
+  late SharedPreferences _prefs;
+
+  final RxMap<String, StoryProgress> _results = <String, StoryProgress>{}.obs;
+  final RxString childName = ''.obs; // empty => use the translated default
+  final RxString avatarId = 'lion'.obs;
+  final RxInt currentStreak = 0.obs;
+  final RxInt longestStreak = 0.obs;
+  final RxSet<String> earnedBadgeIds = <String>{}.obs;
+  final RxInt perfectScoreCount = 0.obs;
+  final RxSet<String> languagesCompleted = <String>{}.obs;
+  final RxBool earlyBirdAchieved = false.obs;
+  final RxBool nightOwlAchieved = false.obs;
+
+  /// Cumulative time spent inside the Story Reader, all-time and for today.
+  final RxInt totalReadingSeconds = 0.obs;
+  final RxInt todayReadingSeconds = 0.obs;
+
+  /// Locale code -> number of reader sessions, for "reads most in".
+  final RxMap<String, int> languageReadCounts = <String, int>{}.obs;
+
+  /// Glossary term ids the child has tapped, newest last.
+  final RxList<String> wordsLearned = <String>[].obs;
+
+  String? _dailyReadingDate;
+
+  /// Set to true by [recordAppOpened] the moment a *new* streak day lands;
+  /// the Home tab shows a toast for it, then consumes (resets) the flag.
+  final RxBool justHitNewStreakDay = false.obs;
+
+  DateTime? _lastOpenedDate;
+
+  Future<ProgressService> init() async {
+    _prefs = await SharedPreferences.getInstance();
+    _load();
+    return this;
+  }
+
+  List<StoryProgress> get all => _results.values.toList()
+    ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
+
+  int get totalPoints => _results.values.fold(0, (sum, r) => sum + r.score);
+  int get storiesCompleted => _results.length;
+
+  /// Beginner Seeker → Story Explorer → Wisdom Keeper, by stories completed.
+  String get levelTitleKey {
+    if (storiesCompleted >= 3) return 'level_wisdom_keeper';
+    if (storiesCompleted >= 1) return 'level_story_explorer';
+    return 'level_beginner_seeker';
+  }
+
+  String get displayName =>
+      childName.value.trim().isEmpty ? 'default_child_name'.tr : childName.value;
+
+  void setChildName(String name) {
+    childName.value = name.trim();
+    _prefs.setString(_keyChildName, childName.value);
+  }
+
+  void setAvatar(String id) {
+    avatarId.value = id;
+    _prefs.setString(_keyAvatarId, id);
+  }
+
+  /// Call once per cold start, after the first frame (badge unlocks show a
+  /// dialog, which needs a live navigator). Updates the reading streak.
+  void recordAppOpened() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final last = _lastOpenedDate;
+
+    if (last == null) {
+      currentStreak.value = 1;
+    } else {
+      final diff = today.difference(last).inDays;
+      if (diff == 0) {
+        // Opened again today — unchanged.
+      } else if (diff == 1) {
+        currentStreak.value += 1;
+        justHitNewStreakDay.value = true;
+      } else {
+        currentStreak.value = 1;
+      }
+    }
+    if (currentStreak.value > longestStreak.value) {
+      longestStreak.value = currentStreak.value;
+    }
+    _lastOpenedDate = today;
+
+    _prefs.setInt(_keyCurrentStreak, currentStreak.value);
+    _prefs.setInt(_keyLongestStreak, longestStreak.value);
+    _prefs.setString(_keyLastOpenedDate, today.toIso8601String());
+
+    _evaluateBadges();
+  }
+
+  /// Call when the Story Reader opens: time-of-day badges, plus a tally of
+  /// which language the child actually reads in.
+  void recordStoryOpened() {
+    final code = Get.locale?.languageCode;
+    if (code != null) {
+      languageReadCounts[code] = (languageReadCounts[code] ?? 0) + 1;
+      _prefs.setString(_keyLanguageReadCounts, jsonEncode(languageReadCounts));
+    }
+
+    final hour = DateTime.now().hour;
+    var changed = false;
+    if (hour < 9 && !earlyBirdAchieved.value) {
+      earlyBirdAchieved.value = true;
+      changed = true;
+    }
+    if (hour >= 20 && !nightOwlAchieved.value) {
+      nightOwlAchieved.value = true;
+      changed = true;
+    }
+    if (changed) {
+      _prefs.setBool(_keyEarlyBird, earlyBirdAchieved.value);
+      _prefs.setBool(_keyNightOwl, nightOwlAchieved.value);
+      _evaluateBadges();
+    }
+  }
+
+  /// Adds a completed reader session to the all-time and today totals.
+  void addReadingTime(Duration elapsed) {
+    final seconds = elapsed.inSeconds;
+    // Guard against a bogus session (clock change, instant close).
+    if (seconds <= 0 || seconds > 6 * 60 * 60) return;
+
+    _rollDailyReadingIfNeeded();
+    totalReadingSeconds.value += seconds;
+    todayReadingSeconds.value += seconds;
+
+    _prefs.setInt(_keyTotalReadingSeconds, totalReadingSeconds.value);
+    _prefs.setInt(_keyDailyReadingSeconds, todayReadingSeconds.value);
+    _prefs.setString(_keyDailyReadingDate, _todayKey());
+  }
+
+  /// The child tapped a glossary term. Ids are kept unique and in tap order.
+  void recordWordLearned(String termId) {
+    if (wordsLearned.contains(termId)) return;
+    wordsLearned.add(termId);
+    _prefs.setStringList(_keyWordsLearned, wordsLearned.toList());
+  }
+
+  /// Locale code the child has opened the reader in most, or null if never.
+  String? get mostReadLanguage {
+    if (languageReadCounts.isEmpty) return null;
+    return languageReadCounts.entries
+        .reduce((a, b) => b.value > a.value ? b : a)
+        .key;
+  }
+
+  String _todayKey() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month}-${now.day}';
+  }
+
+  /// Today's reading total resets when the calendar day turns over.
+  void _rollDailyReadingIfNeeded() {
+    final today = _todayKey();
+    if (_dailyReadingDate != today) {
+      _dailyReadingDate = today;
+      todayReadingSeconds.value = 0;
+    }
+  }
+
+  void recordQuizResult({
+    required String storyId,
+    required String storyTitle,
+    required int score,
+    required int total,
+  }) {
+    _results[storyId] = StoryProgress(
+      storyId: storyId,
+      storyTitle: storyTitle,
+      score: score,
+      total: total,
+      stars: starsForScore(score, total),
+      completedAt: DateTime.now(),
+    );
+    if (score == total) perfectScoreCount.value++;
+    final code = Get.locale?.languageCode;
+    if (code != null) languagesCompleted.add(code);
+
+    _prefs.setString(
+      _keyResults,
+      jsonEncode(_results.values.map((r) => r.toJson()).toList()),
+    );
+    _prefs.setInt(_keyPerfectScoreCount, perfectScoreCount.value);
+    _prefs.setStringList(_keyLanguagesCompleted, languagesCompleted.toList());
+
+    _evaluateBadges();
+  }
+
+  Future<void> resetProgress() async {
+    _results.clear();
+    currentStreak.value = 0;
+    longestStreak.value = 0;
+    _lastOpenedDate = null;
+    earnedBadgeIds.clear();
+    perfectScoreCount.value = 0;
+    languagesCompleted.clear();
+    earlyBirdAchieved.value = false;
+    nightOwlAchieved.value = false;
+    childName.value = '';
+    avatarId.value = 'lion';
+    totalReadingSeconds.value = 0;
+    todayReadingSeconds.value = 0;
+    _dailyReadingDate = null;
+    languageReadCounts.clear();
+    wordsLearned.clear();
+
+    await Future.wait([
+      _prefs.remove(_keyResults),
+      _prefs.remove(_keyChildName),
+      _prefs.remove(_keyAvatarId),
+      _prefs.remove(_keyCurrentStreak),
+      _prefs.remove(_keyLongestStreak),
+      _prefs.remove(_keyLastOpenedDate),
+      _prefs.remove(_keyEarnedBadges),
+      _prefs.remove(_keyPerfectScoreCount),
+      _prefs.remove(_keyLanguagesCompleted),
+      _prefs.remove(_keyEarlyBird),
+      _prefs.remove(_keyNightOwl),
+      _prefs.remove(_keyTotalReadingSeconds),
+      _prefs.remove(_keyDailyReadingSeconds),
+      _prefs.remove(_keyDailyReadingDate),
+      _prefs.remove(_keyLanguageReadCounts),
+      _prefs.remove(_keyWordsLearned),
+    ]);
+  }
+
+  void _load() {
+    final rawResults = _prefs.getString(_keyResults);
+    if (rawResults != null) {
+      final list = (jsonDecode(rawResults) as List)
+          .map((e) => StoryProgress.fromJson(e as Map<String, dynamic>));
+      for (final r in list) {
+        _results[r.storyId] = r;
+      }
+    }
+    childName.value = _prefs.getString(_keyChildName) ?? '';
+    avatarId.value = _prefs.getString(_keyAvatarId) ?? 'lion';
+    currentStreak.value = _prefs.getInt(_keyCurrentStreak) ?? 0;
+    longestStreak.value = _prefs.getInt(_keyLongestStreak) ?? 0;
+    final lastOpened = _prefs.getString(_keyLastOpenedDate);
+    if (lastOpened != null) _lastOpenedDate = DateTime.parse(lastOpened);
+    earnedBadgeIds.addAll(_prefs.getStringList(_keyEarnedBadges) ?? []);
+    perfectScoreCount.value = _prefs.getInt(_keyPerfectScoreCount) ?? 0;
+    languagesCompleted
+        .addAll(_prefs.getStringList(_keyLanguagesCompleted) ?? []);
+    earlyBirdAchieved.value = _prefs.getBool(_keyEarlyBird) ?? false;
+    nightOwlAchieved.value = _prefs.getBool(_keyNightOwl) ?? false;
+
+    totalReadingSeconds.value = _prefs.getInt(_keyTotalReadingSeconds) ?? 0;
+    _dailyReadingDate = _prefs.getString(_keyDailyReadingDate);
+    // Only carry today's total forward if it *is* still today.
+    todayReadingSeconds.value = _dailyReadingDate == _todayKey()
+        ? (_prefs.getInt(_keyDailyReadingSeconds) ?? 0)
+        : 0;
+    final rawCounts = _prefs.getString(_keyLanguageReadCounts);
+    if (rawCounts != null) {
+      languageReadCounts.addAll(
+        (jsonDecode(rawCounts) as Map<String, dynamic>)
+            .map((k, v) => MapEntry(k, v as int)),
+      );
+    }
+    wordsLearned.addAll(_prefs.getStringList(_keyWordsLearned) ?? []);
+
+    // Safety net: recompute silently in case criteria differ from what was
+    // last persisted (e.g. after an app update) — never celebrates on load.
+    _evaluateBadges(celebrate: false);
+  }
+
+  bool _isEarned(String id) => switch (id) {
+        'first_story' => _results.isNotEmpty,
+        'perfect_score' => _results.values.any((r) => r.score == r.total),
+        'streak_3' => longestStreak.value >= 3,
+        'streak_7' => longestStreak.value >= 7,
+        'quiz_master' => perfectScoreCount.value >= 3,
+        'polyglot' => languagesCompleted.length >= 3,
+        'early_bird' => earlyBirdAchieved.value,
+        'night_owl' => nightOwlAchieved.value,
+        _ => false,
+      };
+
+  void _evaluateBadges({bool celebrate = true}) {
+    final newlyEarned = <String>[];
+    for (final def in allBadges) {
+      if (!earnedBadgeIds.contains(def.id) && _isEarned(def.id)) {
+        earnedBadgeIds.add(def.id);
+        newlyEarned.add(def.id);
+      }
+    }
+    if (newlyEarned.isEmpty) return;
+
+    _prefs.setStringList(_keyEarnedBadges, earnedBadgeIds.toList());
+
+    if (!celebrate) return;
+    _celebrateBadges(newlyEarned);
+  }
+
+  /// Shows unlock dialogs one at a time (awaited) so simultaneous unlocks
+  /// (e.g. first-ever quiz also being a perfect score) don't stack. The
+  /// pause between them lets the previous dialog's exit transition actually
+  /// finish before the next one pushes — back-to-back with no gap looks like
+  /// a glitch and briefly overlaps two routes' hit-testing.
+  Future<void> _celebrateBadges(List<String> ids) async {
+    for (final id in ids) {
+      final def = allBadges.firstWhere((b) => b.id == id);
+      await showBadgeUnlockedDialog(def);
+      await Future.delayed(const Duration(milliseconds: 300));
+    }
+  }
+}

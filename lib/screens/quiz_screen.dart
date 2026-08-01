@@ -1,0 +1,671 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../data/badges.dart';
+import '../data/sample_quiz.dart';
+import '../models/badge_def.dart';
+import '../models/story_progress.dart';
+import '../services/language_service.dart';
+import '../services/progress_service.dart';
+import '../services/share_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/decorations.dart';
+import '../widgets/language_toggle_button.dart';
+import 'home_screen.dart';
+
+const int pointsPerQuestion = 10;
+
+class QuizController extends GetxController {
+  final ProgressService _progressService = Get.find<ProgressService>();
+
+  final RxInt currentIndex = 0.obs;
+  final RxInt score = 0.obs; // running points, not question count
+  final RxnInt selectedIndex = RxnInt();
+  final RxBool answered = false.obs;
+  final RxBool finished = false.obs;
+
+  void selectAnswer(int optionIndex, int correctIndex, int questionCount) {
+    if (answered.value) return;
+    selectedIndex.value = optionIndex;
+    answered.value = true;
+    if (optionIndex == correctIndex) score.value += pointsPerQuestion;
+
+    Future.delayed(const Duration(milliseconds: 1100), () {
+      if (isClosed) return;
+      if (currentIndex.value < questionCount - 1) {
+        currentIndex.value++;
+        selectedIndex.value = null;
+        answered.value = false;
+      } else {
+        finished.value = true;
+        _progressService.recordQuizResult(
+          storyId: 'bahubali_shravanabelagola',
+          storyTitle: 'bahubali_title'.tr,
+          score: score.value,
+          total: questionCount * pointsPerQuestion,
+        );
+      }
+    });
+  }
+
+  void restart() {
+    currentIndex.value = 0;
+    score.value = 0;
+    selectedIndex.value = null;
+    answered.value = false;
+    finished.value = false;
+  }
+}
+
+class QuizScreen extends StatelessWidget {
+  QuizScreen({super.key});
+
+  final QuizController controller = Get.put(QuizController());
+  final LanguageService languageService = Get.find<LanguageService>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      languageService.currentLocale.value;
+      final questions = bahubaliQuiz();
+
+      // Read ALL reactive state here, inside the Obx closure, so changes are
+      // tracked. Child widgets receive plain values — reading .value in their
+      // own build methods would escape Obx's tracking and go stale.
+      final finished = controller.finished.value;
+      final score = controller.score.value;
+      final index = controller.currentIndex.value;
+      final selected = controller.selectedIndex.value;
+      final answered = controller.answered.value;
+
+      return Scaffold(
+        appBar: AppBar(
+          title: Text('quiz_title'.tr),
+          actions: const [
+            Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: LanguageToggleButton(),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: finished
+              ? _ScoreView(
+                  score: score,
+                  total: questions.length * pointsPerQuestion,
+                  onPlayAgain: controller.restart,
+                )
+              : _QuestionView(
+                  controller: controller,
+                  questions: questions,
+                  index: index,
+                  selected: selected,
+                  answered: answered,
+                  score: score,
+                ),
+        ),
+      );
+    });
+  }
+}
+
+class _QuestionView extends StatelessWidget {
+  final QuizController controller;
+  final List questions;
+  final int index;
+  final int? selected;
+  final bool answered;
+  final int score;
+
+  const _QuestionView({
+    required this.controller,
+    required this.questions,
+    required this.index,
+    required this.selected,
+    required this.answered,
+    required this.score,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final quiz = questions[index];
+    final total = questions.length * pointsPerQuestion;
+
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  '${'quiz_question_label'.tr} ${index + 1}/${questions.length}',
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: AppColors.maroon,
+                      ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _ScorePill(score: score, total: total),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: (index + (answered ? 1 : 0)) / questions.length,
+              minHeight: 8,
+              backgroundColor: AppColors.saffron.withValues(alpha: 0.2),
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(AppColors.saffronDeep),
+            ),
+          ),
+          const SizedBox(height: 24),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0.15, 0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: Text(
+              quiz.question,
+              key: ValueKey('question_$index'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Expanded(
+            child: ListView.separated(
+              itemCount: quiz.options.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (context, optionIndex) {
+                return _OptionTile(
+                  key: ValueKey('q${index}_option$optionIndex'),
+                  label: quiz.options[optionIndex],
+                  letter: String.fromCharCode(65 + optionIndex), // A, B, C, D
+                  state: _stateFor(
+                    optionIndex,
+                    selected,
+                    quiz.correctOptionIndex,
+                    answered,
+                  ),
+                  onTap: () => controller.selectAnswer(
+                    optionIndex,
+                    quiz.correctOptionIndex,
+                    questions.length,
+                  ),
+                );
+              },
+            ),
+          ),
+          SizedBox(
+            height: 48,
+            child: answered
+                ? _FeedbackBanner(
+                    correct: selected == quiz.correctOptionIndex,
+                  )
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+
+  _OptionState _stateFor(
+      int optionIndex, int? selected, int correctIndex, bool answered) {
+    if (!answered) return _OptionState.idle;
+    if (optionIndex == correctIndex) return _OptionState.correct;
+    if (optionIndex == selected) return _OptionState.wrong;
+    return _OptionState.dimmed;
+  }
+}
+
+class _ScorePill extends StatelessWidget {
+  final int score;
+  final int total;
+
+  const _ScorePill({required this.score, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.saffron.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star_rounded, color: AppColors.saffronDeep, size: 16),
+          const SizedBox(width: 4),
+          Text(
+            '${'score_label'.tr}: $score/$total',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppColors.maroon,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _OptionState { idle, correct, wrong, dimmed }
+
+class _OptionTile extends StatelessWidget {
+  final String label;
+  final String letter;
+  final _OptionState state;
+  final VoidCallback onTap;
+
+  const _OptionTile({
+    super.key,
+    required this.label,
+    required this.letter,
+    required this.state,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // The correct answer is deliberately the loudest thing on screen once
+    // answered — that's the moment the child actually learns the answer.
+    final (background, border, foreground, borderWidth) = switch (state) {
+      _OptionState.idle => (
+          AppColors.creamCard,
+          AppColors.saffron.withValues(alpha: 0.5),
+          AppColors.ink,
+          2.0,
+        ),
+      _OptionState.correct => (
+          AppColors.softGreenTint,
+          AppColors.softGreenDeep,
+          AppColors.softGreenDeep,
+          3.5,
+        ),
+      _OptionState.wrong => (
+          AppColors.clayTint,
+          AppColors.clay,
+          const Color(0xFF8E332D),
+          2.0,
+        ),
+      _OptionState.dimmed => (
+          AppColors.creamCard,
+          AppColors.saffron.withValues(alpha: 0.18),
+          AppColors.ink.withValues(alpha: 0.38),
+          2.0,
+        ),
+    };
+
+    final isCorrect = state == _OptionState.correct;
+
+    Widget tile = AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      decoration: BoxDecoration(
+        color: background,
+        border: Border.all(color: border, width: borderWidth),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: state == _OptionState.idle
+            ? [
+                BoxShadow(
+                  color: AppColors.maroon.withValues(alpha: 0.08),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            child: Row(
+              children: [
+                _LetterBadge(letter: letter, state: state),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: foreground,
+                          fontWeight:
+                              isCorrect ? FontWeight.w700 : FontWeight.w500,
+                          height: 1.35,
+                        ),
+                  ),
+                ),
+                if (isCorrect)
+                  const _BouncingCheck()
+                else if (state == _OptionState.wrong)
+                  const Icon(Icons.cancel_rounded,
+                      color: AppColors.clay, size: 26),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (state == _OptionState.wrong) {
+      // Gentle "try again" shake.
+      tile = TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 450),
+        builder: (context, t, child) {
+          final shake = math.sin(t * math.pi * 5) * (1 - t) * 7;
+          return Transform.translate(offset: Offset(shake, 0), child: child);
+        },
+        child: tile,
+      );
+    } else if (isCorrect) {
+      // Green glow + a little star burst radiating out of the tile.
+      tile = TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOut,
+        builder: (context, t, child) {
+          final glow = Curves.easeOut.transform((t * 1.6).clamp(0.0, 1.0));
+          return Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color:
+                          AppColors.softGreen.withValues(alpha: 0.60 * glow),
+                      blurRadius: 26 * glow,
+                      spreadRadius: 3 * glow,
+                    ),
+                  ],
+                ),
+                child: child,
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: StarBurstPainter(progress: t)),
+                ),
+              ),
+            ],
+          );
+        },
+        child: tile,
+      );
+    }
+
+    return tile;
+  }
+}
+
+/// A) B) C) D) badge in front of each answer.
+class _LetterBadge extends StatelessWidget {
+  final String letter;
+  final _OptionState state;
+
+  const _LetterBadge({required this.letter, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (state) {
+      _OptionState.idle => (AppColors.saffron.withValues(alpha: 0.22),
+          AppColors.maroon),
+      _OptionState.correct => (AppColors.softGreenDeep, Colors.white),
+      _OptionState.wrong => (AppColors.clay, Colors.white),
+      _OptionState.dimmed => (
+          AppColors.ink.withValues(alpha: 0.07),
+          AppColors.ink.withValues(alpha: 0.35),
+        ),
+    };
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      width: 34,
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: Text(
+        letter,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+            ),
+      ),
+    );
+  }
+}
+
+class _BouncingCheck extends StatelessWidget {
+  const _BouncingCheck();
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.elasticOut,
+      builder: (context, t, _) => Transform.scale(
+        scale: t,
+        child: const Icon(Icons.check_circle_rounded,
+            color: AppColors.softGreenDeep, size: 28),
+      ),
+    );
+  }
+}
+
+class _FeedbackBanner extends StatelessWidget {
+  final bool correct;
+
+  const _FeedbackBanner({required this.correct});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 300),
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: Center(
+        child: Text(
+          correct ? 'quiz_correct'.tr : 'quiz_wrong'.tr,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: correct
+                    ? const Color(0xFF2E6B2B)
+                    : const Color(0xFF8E332D),
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScoreView extends StatelessWidget {
+  final int score;
+  final int total;
+  final VoidCallback onPlayAgain;
+
+  const _ScoreView({
+    required this.score,
+    required this.total,
+    required this.onPlayAgain,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final stars = starsForScore(score, total);
+
+    // Confetti only for a strong finish, so it stays a reward worth earning.
+    return ConfettiOverlay(
+      active: stars >= 2,
+      child: _buildBody(context, stars),
+    );
+  }
+
+  /// Puts the most recently earned badge on the card, if there is one.
+  BadgeDef? _highlightBadge(ProgressService progress) {
+    final earned = progress.earnedBadgeIds;
+    if (earned.isEmpty) return null;
+    for (final def in allBadges.reversed) {
+      if (earned.contains(def.id)) return def;
+    }
+    return null;
+  }
+
+  Future<void> _share(int stars) async {
+    final progress = Get.find<ProgressService>();
+    await ShareService.shareAchievement(
+      childName: progress.displayName,
+      storyTitle: 'bahubali_title'.tr,
+      score: score,
+      total: total,
+      stars: stars,
+      badge: _highlightBadge(progress),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, int stars) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.elasticOut,
+              builder: (context, t, child) =>
+                  Transform.scale(scale: t, child: child),
+              child: Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.gold, AppColors.saffronDeep],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.gold.withValues(alpha: 0.55),
+                      blurRadius: 30,
+                      spreadRadius: 4,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.emoji_events_rounded,
+                  size: 68,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'quiz_your_score'.tr,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '$score / $total',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    color: AppColors.maroon,
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: 16),
+            // Stars pop in one after another.
+            Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(3, (i) {
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: Duration(milliseconds: 500 + i * 220),
+                    curve: Curves.elasticOut,
+                    builder: (context, t, child) => Transform.scale(
+                      scale: i < stars ? t : 1.0,
+                      child: child,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Icon(
+                        i < stars
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        size: 46,
+                        color: i < stars
+                            ? AppColors.gold
+                            : AppColors.ink.withValues(alpha: 0.22),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'quiz_great_job'.tr,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 32),
+            ElevatedButton.icon(
+              onPressed: () => _share(stars),
+              icon: const Icon(Icons.ios_share_rounded),
+              label: Text('share_button'.tr),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => Get.offAll(() => HomeScreen()),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.maroon,
+                side: BorderSide(
+                  color: AppColors.maroon.withValues(alpha: 0.5),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
+              icon: const Icon(Icons.home_rounded),
+              label: Text('back_to_home'.tr),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: onPlayAgain,
+              icon: const Icon(Icons.replay_rounded),
+              label: Text('quiz_play_again'.tr),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
