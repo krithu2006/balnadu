@@ -20,8 +20,20 @@ class PageFlipView extends StatefulWidget {
   final PageFlipViewController? controller;
   final ValueChanged<int>? onPageChanged;
 
+  /// Page to open on. Only read once, when the view is first created — later
+  /// changes are ignored so a rebuild (e.g. a language toggle) doesn't yank
+  /// the reader back.
+  final int initialPage;
+
   /// Called when the user drags/flings forward past the very last page.
   final VoidCallback? onPastLastPage;
+
+  /// Optional gate on forward turns. When it returns false for the current
+  /// page, the turn is refused and [onForwardBlocked] fires instead — used
+  /// to interrupt at a chapter boundary. Applies to the buttons and to
+  /// drags alike, so there's no way to swipe past the interruption.
+  final bool Function(int currentIndex)? canFlipForwardFrom;
+  final ValueChanged<int>? onForwardBlocked;
 
   const PageFlipView({
     super.key,
@@ -29,6 +41,9 @@ class PageFlipView extends StatefulWidget {
     this.controller,
     this.onPageChanged,
     this.onPastLastPage,
+    this.initialPage = 0,
+    this.canFlipForwardFrom,
+    this.onForwardBlocked,
   });
 
   @override
@@ -45,13 +60,18 @@ class PageFlipViewState extends State<PageFlipView>
   int _direction = 0; // -1 back, 0 idle, 1 forward
   double _dragExtent = 0;
   bool _isDragging = false;
-  bool _isPastLastDrag = false;
+
+  /// A forward drag that can't commit — either past the last page, or held
+  /// at a chapter boundary. Tracked so the drag doesn't animate anywhere and
+  /// the matching callback fires once, on release.
+  bool _isRefusedForwardDrag = false;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: _turnDuration);
     widget.controller?._state = this;
+    _currentIndex = widget.initialPage.clamp(0, widget.pages.length - 1);
   }
 
   @override
@@ -72,10 +92,24 @@ class PageFlipViewState extends State<PageFlipView>
   bool get _isLast => _currentIndex == widget.pages.length - 1;
   bool get _isFirst => _currentIndex == 0;
 
+  bool get _canFlipForward =>
+      widget.canFlipForwardFrom?.call(_currentIndex) ?? true;
+
+  /// Runs whatever should happen instead of a forward turn. The gate is
+  /// checked before the end-of-book case so the last chapter still gets its
+  /// interruption before the quiz.
+  void _refuseForward() {
+    if (!_canFlipForward) {
+      widget.onForwardBlocked?.call(_currentIndex);
+    } else if (_isLast) {
+      widget.onPastLastPage?.call();
+    }
+  }
+
   void _flipNext() {
     if (_controller.isAnimating) return;
-    if (_isLast) {
-      widget.onPastLastPage?.call();
+    if (!_canFlipForward || _isLast) {
+      _refuseForward();
       return;
     }
     setState(() {
@@ -108,7 +142,7 @@ class PageFlipViewState extends State<PageFlipView>
     if (_controller.isAnimating) return;
     _dragExtent = 0;
     _direction = 0;
-    _isPastLastDrag = false;
+    _isRefusedForwardDrag = false;
     _isDragging = true;
   }
 
@@ -118,8 +152,8 @@ class PageFlipViewState extends State<PageFlipView>
 
     if (_direction == 0 && _dragExtent.abs() > 4) {
       if (_dragExtent < 0) {
-        if (_isLast) {
-          _isPastLastDrag = true;
+        if (!_canFlipForward || _isLast) {
+          _isRefusedForwardDrag = true;
           return;
         }
         _direction = 1;
@@ -128,7 +162,7 @@ class PageFlipViewState extends State<PageFlipView>
         _direction = -1;
       }
     }
-    if (_isPastLastDrag || _direction == 0) return;
+    if (_isRefusedForwardDrag || _direction == 0) return;
 
     final progress = (_direction == 1 ? -_dragExtent : _dragExtent) / width;
     setState(() => _controller.value = progress.clamp(0.0, 1.0));
@@ -136,11 +170,11 @@ class PageFlipViewState extends State<PageFlipView>
 
   void _onDragEnd(DragEndDetails details) {
     _isDragging = false;
-    if (_isPastLastDrag) {
+    if (_isRefusedForwardDrag) {
       final passedThreshold = _dragExtent.abs() > 60;
-      _isPastLastDrag = false;
+      _isRefusedForwardDrag = false;
       _dragExtent = 0;
-      if (passedThreshold) widget.onPastLastPage?.call();
+      if (passedThreshold) _refuseForward();
       return;
     }
     if (_direction == 0) {

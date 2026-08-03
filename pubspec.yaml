@@ -69,9 +69,14 @@ flutter:
   uses-material-design: true
 
   # To add assets to your application, add an assets section, like this:
+  # Flutter's asset directories are NOT recursive — each folder that actually
+  # holds files needs its own entry, or the scene art and narration won't make
+  # it into the bundle.
   assets:
     - assets/images/
     - assets/audio/
+    - assets/images/stories/bahubali/
+    - assets/audio/stories/bahubali/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

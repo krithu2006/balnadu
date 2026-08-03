@@ -27,6 +27,7 @@ class ProgressService extends GetxService {
   static const _keyDailyReadingDate = 'progress_daily_reading_date';
   static const _keyLanguageReadCounts = 'progress_language_read_counts';
   static const _keyWordsLearned = 'progress_words_learned';
+  static const _keyReaderPositions = 'progress_reader_positions';
 
   late SharedPreferences _prefs;
 
@@ -50,6 +51,12 @@ class ProgressService extends GetxService {
 
   /// Glossary term ids the child has tapped, newest last.
   final RxList<String> wordsLearned = <String>[].obs;
+
+  /// Story id -> 0-based index of the furthest scene opened, so the reader
+  /// can resume where the child stopped instead of restarting a 17-scene
+  /// story from the beginning. A story only appears here while it is
+  /// part-read; finishing it removes the entry.
+  final RxMap<String, int> readerPositions = <String, int>{}.obs;
 
   String? _dailyReadingDate;
 
@@ -164,6 +171,31 @@ class ProgressService extends GetxService {
     _prefs.setString(_keyDailyReadingDate, _todayKey());
   }
 
+  /// 0-based scene to resume [storyId] at, or 0 if it isn't part-read.
+  int readerPosition(String storyId) => readerPositions[storyId] ?? 0;
+
+  /// True when the child has started this story but not reached the end.
+  bool hasResumePoint(String storyId) => readerPosition(storyId) > 0;
+
+  /// Remembers the furthest scene reached. Only ever moves forward: flipping
+  /// back to re-read an earlier scene shouldn't lose the child's place.
+  void saveReaderPosition(String storyId, int pageIndex) {
+    if (pageIndex <= 0) return;
+    if (pageIndex <= readerPosition(storyId)) return;
+    readerPositions[storyId] = pageIndex;
+    _persistReaderPositions();
+  }
+
+  /// Called when the story is read through to the end, so the Home card goes
+  /// back to offering a fresh read rather than a resume.
+  void clearReaderPosition(String storyId) {
+    if (readerPositions.remove(storyId) == null) return;
+    _persistReaderPositions();
+  }
+
+  void _persistReaderPositions() =>
+      _prefs.setString(_keyReaderPositions, jsonEncode(readerPositions));
+
   /// The child tapped a glossary term. Ids are kept unique and in tap order.
   void recordWordLearned(String termId) {
     if (wordsLearned.contains(termId)) return;
@@ -238,6 +270,7 @@ class ProgressService extends GetxService {
     _dailyReadingDate = null;
     languageReadCounts.clear();
     wordsLearned.clear();
+    readerPositions.clear();
 
     await Future.wait([
       _prefs.remove(_keyResults),
@@ -256,6 +289,7 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyDailyReadingDate),
       _prefs.remove(_keyLanguageReadCounts),
       _prefs.remove(_keyWordsLearned),
+      _prefs.remove(_keyReaderPositions),
     ]);
   }
 
@@ -295,6 +329,13 @@ class ProgressService extends GetxService {
       );
     }
     wordsLearned.addAll(_prefs.getStringList(_keyWordsLearned) ?? []);
+    final rawPositions = _prefs.getString(_keyReaderPositions);
+    if (rawPositions != null) {
+      readerPositions.addAll(
+        (jsonDecode(rawPositions) as Map<String, dynamic>)
+            .map((k, v) => MapEntry(k, v as int)),
+      );
+    }
 
     // Safety net: recompute silently in case criteria differ from what was
     // last persisted (e.g. after an app update) — never celebrates on load.

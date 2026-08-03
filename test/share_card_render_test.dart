@@ -59,9 +59,11 @@ void main() {
               color: Colors.transparent,
               child: ShareCard(
                 childName: 'Akarsh',
-                storyTitle: 'Bahubali - The Story of Shravanabelagola',
-                score: 50,
-                total: 50,
+                storyTitle: 'Bahubali — The Prince Who Conquered His Pride',
+                // The full 10-question quiz: three digits either side of the
+                // slash is the widest the score medallion ever has to be.
+                score: 100,
+                total: 100,
                 stars: 3,
                 badge: allBadges.firstWhere((b) => b.id == 'perfect_score'),
               ),

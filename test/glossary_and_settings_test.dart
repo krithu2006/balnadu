@@ -2,8 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:jain_stories_app/data/sample_quiz.dart';
+import 'package:jain_stories_app/data/sample_stories.dart';
+import 'package:jain_stories_app/models/story_progress.dart';
+import 'package:jain_stories_app/screens/quiz_screen.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
+import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 
 void main() {
@@ -14,6 +19,10 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       Get.reset();
       await Get.putAsync(() => LanguageService().init());
+      // GetMaterialApp normally installs these; without a widget tree, `.tr`
+      // would otherwise hand back the raw key and every content check would
+      // pass against nothing.
+      Get.addTranslations(AppTranslations().keys);
       glossary = Get.put(GlossaryService());
     });
 
@@ -74,6 +83,176 @@ void main() {
       Get.find<LanguageService>().setLanguage(LanguageService.kannada);
       final matches = glossary.findMatches('ಅವನು ಅಹಿಂಸೆ ಪಾಲಿಸಿದನು.');
       expect(matches.map((m) => m.termId), ['Ahimsa']);
+    });
+
+    // The glossary is independent of the stories, so these pin down that the
+    // terms it knows actually fire against the shipped Bahubali text — in
+    // every language, including the ones where the term is spelled in its own
+    // script. Scene 2 introduces Tirthankara, scene 17 Mahamastakabhisheka.
+    group('finds terms in the real story text', () {
+      for (final locale in LanguageService.supported) {
+        final code = locale.languageCode;
+
+        test('Tirthankara is underlined in scene 2 ($code)', () {
+          Get.find<LanguageService>().setLanguage(locale);
+          final matches =
+              glossary.findMatches(bahubaliStory().pages[1].text);
+          expect(matches.map((m) => m.termId), contains('Tirthankara'));
+        });
+
+        test('Mahamastakabhisheka is underlined in scene 17 ($code)', () {
+          Get.find<LanguageService>().setLanguage(locale);
+          final matches =
+              glossary.findMatches(bahubaliStory().pages[16].text);
+          expect(
+            matches.map((m) => m.termId),
+            contains('Mahamastakabhisheka'),
+          );
+        });
+      }
+
+      test('every match resolves to a term with a definition', () {
+        for (final locale in LanguageService.supported) {
+          Get.find<LanguageService>().setLanguage(locale);
+          for (final page in bahubaliStory().pages) {
+            for (final match in glossary.findMatches(page.text)) {
+              final term = glossary.byId(match.termId);
+              expect(term, isNotNull,
+                  reason: '${match.termId} matched but has no entry');
+              expect(term!.definition.trim(), isNotEmpty);
+            }
+          }
+        }
+      });
+    });
+  });
+
+  group('Bahubali story content', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      Get.reset();
+      await Get.putAsync(() => LanguageService().init());
+      // GetMaterialApp normally installs these; without a widget tree, `.tr`
+      // would otherwise hand back the raw key and every content check would
+      // pass against nothing.
+      Get.addTranslations(AppTranslations().keys);
+    });
+
+    test('has 17 scenes across 6 chapters, mapped as documented', () {
+      final story = bahubaliStory();
+      expect(story.pages, hasLength(17));
+      expect(story.chapters, hasLength(6));
+      // Chapter → scenes: 1:1-3, 2:4-5, 3:6-8, 4:9-10, 5:11-13, 6:14-17.
+      expect(
+        story.pages.map((p) => p.chapter),
+        [1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 6],
+      );
+      expect(
+        [for (var i = 0; i < 17; i++) i].where(story.isChapterEnd),
+        [2, 4, 7, 9, 12, 16],
+      );
+    });
+
+    test('every scene has a title and body in all 3 languages', () {
+      for (final locale in LanguageService.supported) {
+        Get.find<LanguageService>().setLanguage(locale);
+        final story = bahubaliStory();
+        for (var i = 0; i < story.pages.length; i++) {
+          final page = story.pages[i];
+          final where = 'scene ${i + 1} in ${locale.languageCode}';
+          // An untranslated key falls through as the key itself.
+          expect(page.title, isNot(startsWith('scene')), reason: where);
+          expect(page.text, isNot(startsWith('bahubali_scene')),
+              reason: where);
+          expect(page.text.trim().length, greaterThan(80), reason: where);
+        }
+        for (final chapter in story.chapters) {
+          expect(chapter.title, isNot(startsWith('chapter')),
+              reason: 'chapter ${chapter.number} in ${locale.languageCode}');
+        }
+      }
+    });
+
+    test('every scene points at its own illustration', () {
+      final story = bahubaliStory();
+      for (var i = 0; i < story.pages.length; i++) {
+        expect(
+          story.pages[i].imagePath,
+          'assets/images/stories/bahubali/scene_${i + 1}.jpg',
+        );
+      }
+    });
+  });
+
+  group('Bahubali quiz', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      Get.reset();
+      await Get.putAsync(() => LanguageService().init());
+      // GetMaterialApp normally installs these; without a widget tree, `.tr`
+      // would otherwise hand back the raw key and every content check would
+      // pass against nothing.
+      Get.addTranslations(AppTranslations().keys);
+    });
+
+    test('has 10 four-option questions, translated, worth 100 points', () {
+      for (final locale in LanguageService.supported) {
+        Get.find<LanguageService>().setLanguage(locale);
+        final quiz = bahubaliQuiz();
+        expect(quiz, hasLength(10));
+        expect(quiz.length * pointsPerQuestion, 100);
+        for (final q in quiz) {
+          expect(q.options, hasLength(4));
+          expect(q.correctOptionIndex, inInclusiveRange(0, 3));
+          expect(q.question, isNot(startsWith('quiz_q')),
+              reason: '${q.id} in ${locale.languageCode}');
+          for (final option in q.options) {
+            expect(option, isNot(startsWith('quiz_q')),
+                reason: '${q.id} option in ${locale.languageCode}');
+          }
+        }
+      }
+    });
+
+    test('star thresholds scale with the total', () {
+      // 3 stars from 80%, 2 from 50% — the same ratios the old 50-point
+      // quiz used, so a child's rating doesn't change meaning.
+      expect(starsForScore(100, 100), 3);
+      expect(starsForScore(80, 100), 3);
+      expect(starsForScore(70, 100), 2);
+      expect(starsForScore(50, 100), 2);
+      expect(starsForScore(40, 100), 1);
+      expect(starsForScore(0, 100), 1);
+      // Still correct if a future story ships a different question count.
+      expect(starsForScore(40, 50), 3);
+      expect(starsForScore(25, 50), 2);
+    });
+  });
+
+  group('Reader position', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      Get.reset();
+    });
+
+    test('only moves forward, and survives a service restart', () async {
+      const id = 'bahubali_shravanabelagola';
+      final progress = await ProgressService().init();
+      expect(progress.hasResumePoint(id), isFalse);
+
+      progress.saveReaderPosition(id, 6);
+      expect(progress.readerPosition(id), 6);
+
+      // Flipping back to re-read scene 3 must not lose the child's place.
+      progress.saveReaderPosition(id, 2);
+      expect(progress.readerPosition(id), 6);
+
+      final reloaded = await ProgressService().init();
+      expect(reloaded.readerPosition(id), 6);
+
+      // Finishing the story drops the resume point.
+      reloaded.clearReaderPosition(id);
+      expect((await ProgressService().init()).hasResumePoint(id), isFalse);
     });
   });
 

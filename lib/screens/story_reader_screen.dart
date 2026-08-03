@@ -3,12 +3,14 @@ import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
 import '../models/story.dart';
+import '../models/story_chapter.dart';
 import '../models/story_page.dart';
 import '../services/audio_player_service.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/chapter_complete_card.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glossary_text.dart';
 import '../widgets/language_toggle_button.dart';
@@ -24,21 +26,95 @@ class ReaderController extends GetxController {
   /// screen so the controller doesn't need to hold the whole Story.
   List<String?> pageAudioPaths = const [];
 
+  /// Chapter number of each page, indexed like [Story.pages], and how many
+  /// chapters there are. Same idea as [pageAudioPaths] — chapter *numbers*
+  /// are locale-independent, so this survives a language toggle unchanged.
+  List<int> pageChapters = const [];
+  int chapterCount = 0;
+
+  /// Chapter whose "Chapter Complete" card is currently up, or null.
+  final RxnInt chapterJustCompleted = RxnInt();
+
+  /// Chapters the child has already been offered a break at, so flipping
+  /// back to re-read a scene doesn't pop the same card up again.
+  final Set<int> _acknowledgedChapters = {};
+
+  /// Scene the reader opens on — the furthest one previously reached.
+  late final int initialPage;
+
+  /// Set by the screen: what "Continue" does at the end of the last chapter.
+  VoidCallback? onStoryFinished;
+
+  static const String storyId = 'bahubali_shravanabelagola';
+
   DateTime? _openedAt;
   Worker? _narrationWorker;
 
   AudioPlayerService get _audio => Get.find<AudioPlayerService>();
   SettingsService get _settings => Get.find<SettingsService>();
+  ProgressService get _progress => Get.find<ProgressService>();
 
   String? get _currentAudioPath =>
       currentPage.value < pageAudioPaths.length
           ? pageAudioPaths[currentPage.value]
           : null;
 
+  int get pageCount => pageChapters.length;
+
+  /// True when [index] is the last scene of its chapter — where the reader
+  /// offers a break. The final scene of the story counts too, so the last
+  /// chapter gets its moment before the quiz.
+  bool isChapterEnd(int index) {
+    if (index < 0 || index >= pageChapters.length) return false;
+    if (index == pageChapters.length - 1) return true;
+    return pageChapters[index] != pageChapters[index + 1];
+  }
+
+  bool canFlipForwardFrom(int index) =>
+      !isChapterEnd(index) ||
+      _acknowledgedChapters.contains(pageChapters[index]);
+
+  void onForwardBlocked(int index) {
+    _audio.stop();
+    chapterJustCompleted.value = pageChapters[index];
+  }
+
+  /// "Continue" on the Chapter Complete card: remember that this chapter's
+  /// card has been seen, then carry on (or hand over to the quiz).
+  void continueAfterChapter() {
+    final chapter = chapterJustCompleted.value;
+    if (chapter == null) return;
+    _acknowledgedChapters.add(chapter);
+    chapterJustCompleted.value = null;
+    if (currentPage.value >= pageCount - 1) {
+      finishStory();
+    } else {
+      flipController.flipNext();
+    }
+  }
+
+  /// "Take a Break": the chapter is done, so resume at the start of the next
+  /// one rather than making the child re-read the scene they just finished.
+  void takeABreak() {
+    final next = currentPage.value + 1;
+    if (next < pageCount) _progress.saveReaderPosition(storyId, next);
+    chapterJustCompleted.value = null;
+    Get.back();
+  }
+
+  /// The story has been read through — drop the resume point so the Home
+  /// card offers a fresh read again, then move on to the quiz.
+  void finishStory() {
+    _progress.clearReaderPosition(storyId);
+    onStoryFinished?.call();
+  }
+
   @override
   void onInit() {
     super.onInit();
     _openedAt = DateTime.now();
+    initialPage = Get.find<ProgressService>().readerPosition(storyId);
+    currentPage.value = initialPage;
 
     // Turning narration off mid-read should silence playback immediately,
     // not just hide the button.
@@ -69,6 +145,7 @@ class ReaderController extends GetxController {
 
   void onPageChanged(int index) {
     currentPage.value = index;
+    _progress.saveReaderPosition(storyId, index);
     _audio.stop();
     _maybeAutoplay();
   }
@@ -125,6 +202,10 @@ class StoryReaderScreen extends StatelessWidget {
       final pageCount = story.pages.length;
       controller.pageAudioPaths =
           story.pages.map((p) => p.audioPath).toList(growable: false);
+      controller.pageChapters =
+          story.pages.map((p) => p.chapter).toList(growable: false);
+      controller.chapterCount = story.chapters.length;
+      controller.onStoryFinished = _goToQuiz;
 
       return Scaffold(
         backgroundColor: AppColors.cream,
@@ -150,26 +231,49 @@ class StoryReaderScreen extends StatelessWidget {
             ),
           ),
           child: SafeArea(
-            child: Column(
+            child: Stack(
               children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
-                    child: _BookStack(
-                      story: story,
-                      controller: controller,
-                      pageCount: pageCount,
-                      onGoToQuiz: _goToQuiz,
+                Column(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+                        child: _BookStack(
+                          story: story,
+                          controller: controller,
+                          pageCount: pageCount,
+                        ),
+                      ),
                     ),
-                  ),
+                    Obx(
+                      () => _PageIndicator(
+                        story: story,
+                        current: controller.currentPage.value,
+                        total: pageCount,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                 ),
-                Obx(
-                  () => _PageIndicator(
-                    current: controller.currentPage.value,
-                    total: pageCount,
-                  ),
-                ),
-                const SizedBox(height: 10),
+                // Sits above the book so a chapter break is a real pause the
+                // child has to answer, not something they can flip past.
+                Obx(() {
+                  final chapter = controller.chapterJustCompleted.value;
+                  if (chapter == null) return const SizedBox.shrink();
+                  return Positioned.fill(
+                    child: ChapterCompleteCard(
+                      chapter: story.chapters.firstWhere(
+                        (c) => c.number == chapter,
+                        orElse: () =>
+                            StoryChapter(number: chapter, title: ''),
+                      ),
+                      chapterCount: story.chapters.length,
+                      isFinalChapter: chapter == story.chapters.length,
+                      onContinue: controller.continueAfterChapter,
+                      onTakeABreak: controller.takeABreak,
+                    ),
+                  );
+                }),
               ],
             ),
           ),
@@ -186,13 +290,11 @@ class _BookStack extends StatefulWidget {
   final Story story;
   final ReaderController controller;
   final int pageCount;
-  final VoidCallback onGoToQuiz;
 
   const _BookStack({
     required this.story,
     required this.controller,
     required this.pageCount,
-    required this.onGoToQuiz,
   });
 
   @override
@@ -200,21 +302,48 @@ class _BookStack extends StatefulWidget {
 }
 
 class _BookStackState extends State<_BookStack> {
-  bool _precached = false;
+  /// How many scenes either side of the current one to keep decoded.
+  static const _precacheRadius = 2;
+
+  final Set<int> _precached = {};
+  Worker? _pageWorker;
+
+  @override
+  void initState() {
+    super.initState();
+    // Re-warm as the child moves through the book.
+    _pageWorker = ever<int>(widget.controller.currentPage, (_) {
+      if (mounted) _precacheWindow();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pageWorker?.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Warm every illustration up front so a page turn never waits on a decode.
-    if (!_precached) {
-      _precached = true;
-      for (final page in widget.story.pages) {
-        precacheImage(
-          StoryImage.providerFor(page.imagePath),
-          context,
-          onError: (_, _) {}, // missing art falls back to the placeholder
-        );
-      }
+    _precacheWindow();
+  }
+
+  /// Warms the illustrations around the current scene so a page turn never
+  /// waits on a decode. Deliberately a window rather than all 17 at once —
+  /// full-size scene art decoded 17-deep would dominate the image cache.
+  void _precacheWindow() {
+    final pages = widget.story.pages;
+    final current = widget.controller.currentPage.value;
+    final from = (current - _precacheRadius).clamp(0, pages.length - 1);
+    final to = (current + _precacheRadius).clamp(0, pages.length - 1);
+    for (var i = from; i <= to; i++) {
+      if (!_precached.add(i)) continue;
+      precacheImage(
+        StoryImage.providerFor(pages[i].imagePath),
+        context,
+        onError: (_, _) {}, // missing art falls back to the placeholder
+      );
     }
   }
 
@@ -223,7 +352,6 @@ class _BookStackState extends State<_BookStack> {
     final story = widget.story;
     final controller = widget.controller;
     final pageCount = widget.pageCount;
-    final onGoToQuiz = widget.onGoToQuiz;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -235,7 +363,10 @@ class _BookStackState extends State<_BookStack> {
           child: PageFlipView(
             controller: controller.flipController,
             onPageChanged: controller.onPageChanged,
-            onPastLastPage: onGoToQuiz,
+            onPastLastPage: controller.finishStory,
+            initialPage: controller.initialPage,
+            canFlipForwardFrom: controller.canFlipForwardFrom,
+            onForwardBlocked: controller.onForwardBlocked,
             pages: story.pages
                 .map<Widget>(
                   (StoryPage p) => _BookPageContent(
@@ -283,10 +414,13 @@ class _BookStackState extends State<_BookStack> {
           child: Obx(() {
             final isLast = controller.currentPage.value == pageCount - 1;
             return _ArrowButton(
+              // Always goes through flipNext so the chapter gate gets its
+              // say — including on the final scene, where the last chapter's
+              // card comes before the quiz.
               icon: isLast
                   ? Icons.auto_awesome_rounded
                   : Icons.chevron_right_rounded,
-              onTap: isLast ? onGoToQuiz : controller.flipController.flipNext,
+              onTap: controller.flipController.flipNext,
               isPrimary: true,
               semanticLabel: isLast ? 'take_quiz'.tr : 'next'.tr,
             );
@@ -480,38 +614,62 @@ class _ChapterDivider extends StatelessWidget {
 }
 
 /// Quiet dots + text, so it reads as status rather than a tappable control.
+///
+/// The dots cover the *current chapter* rather than all 17 scenes — a row of
+/// seventeen is unreadable at this size, and a chapter is the unit a child is
+/// actually working through. The line underneath gives the wider position.
 class _PageIndicator extends StatelessWidget {
+  final Story story;
   final int current; // 0-based
   final int total;
 
-  const _PageIndicator({required this.current, required this.total});
+  const _PageIndicator({
+    required this.story,
+    required this.current,
+    required this.total,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final chapter = story.chapterAt(current);
+    final indices = <int>[
+      for (var i = 0; i < story.pages.length; i++)
+        if (chapter == null || story.pages[i].chapter == chapter.number) i,
+    ];
+
+    final label = '${'page_label'.tr} ${current + 1} / $total';
+    final chapterLabel = chapter == null
+        ? label
+        : '${'chapter_progress'.trParams({
+              'n': '${chapter.number}',
+              'total': '${story.chapters.length}',
+            })}  ·  $label';
+
     return Column(
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(total, (i) {
-            final active = i == current;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOut,
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              height: 7,
-              width: active ? 20 : 7,
-              decoration: BoxDecoration(
-                color: active
-                    ? AppColors.saffronDeep
-                    : AppColors.maroon.withValues(alpha: 0.20),
-                borderRadius: BorderRadius.circular(4),
+          children: [
+            for (final i in indices)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                height: 7,
+                width: i == current ? 20 : 7,
+                decoration: BoxDecoration(
+                  color: i == current
+                      ? AppColors.saffronDeep
+                      : AppColors.maroon.withValues(alpha: 0.20),
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
-            );
-          }),
+          ],
         ),
         const SizedBox(height: 6),
         Text(
-          '${'page_label'.tr} ${current + 1} / $total',
+          chapterLabel,
+          textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 color: AppColors.ink.withValues(alpha: 0.55),
                 fontWeight: FontWeight.w600,

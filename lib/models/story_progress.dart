@@ -35,10 +35,14 @@ class StoryProgress {
       };
 }
 
-/// Star thresholds are absolute, matching this app's fixed 5-question /
-/// 50-point quiz: 3 stars for 40+, 2 for 25-39, 1 below that.
+/// Star thresholds are proportional, so they hold whatever a quiz is worth:
+/// 3 stars from 80%, 2 from 50%, 1 below that. (On the 10-question /
+/// 100-point Bahubali quiz that's 80+ and 50+; the same ratios the old
+/// 50-point quiz used.)
 int starsForScore(int score, int total) {
-  if (score >= 40) return 3;
-  if (score >= 25) return 2;
+  if (total <= 0) return 1;
+  final percent = score * 100 / total;
+  if (percent >= 80) return 3;
+  if (percent >= 50) return 2;
   return 1;
 }

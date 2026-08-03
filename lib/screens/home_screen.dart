@@ -125,6 +125,9 @@ class _HomeTab extends StatelessWidget {
       languageService.currentLocale.value;
       final streak = progressService.currentStreak.value;
       final story = bahubaliStory();
+      // Read inside the Obx so finishing (or abandoning) a story flips the
+      // card between its "Read" and "Continue Reading" states right away.
+      final resumeAt = progressService.readerPositions[story.id];
 
       return SafeArea(
         child: ListView(
@@ -139,7 +142,12 @@ class _HomeTab extends StatelessWidget {
             const SizedBox(height: 26),
             StoryCard(
               story: story,
+              resumeAt: resumeAt,
               onRead: () => Get.to(() => StoryReaderScreen()),
+              onStartOver: () {
+                progressService.clearReaderPosition(story.id);
+                Get.to(() => StoryReaderScreen());
+              },
             ),
             const SizedBox(height: 30),
             Row(

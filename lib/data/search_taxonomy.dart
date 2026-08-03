@@ -38,6 +38,11 @@ const List<SearchTag> virtueTags = [
     labelKey: 'virtue_nonattachment',
     icon: Icons.air_rounded,
   ),
+  SearchTag(
+    id: 'EgoConquest',
+    labelKey: 'virtue_egoconquest',
+    icon: Icons.psychology_rounded,
+  ),
 ];
 
 const List<SearchTag> characterTags = [
@@ -46,8 +51,11 @@ const List<SearchTag> characterTags = [
   SearchTag(id: 'Rishabhanatha', labelKey: 'char_rishabhanatha'),
   SearchTag(id: 'Brahmi', labelKey: 'char_brahmi'),
   SearchTag(id: 'Sundari', labelKey: 'char_sundari'),
+  SearchTag(id: 'Neelanjana', labelKey: 'char_neelanjana'),
   SearchTag(id: 'Chavundaraya', labelKey: 'char_chavundaraya'),
+  SearchTag(id: 'Kalaladevi', labelKey: 'char_kalaladevi'),
   SearchTag(id: 'Gullakayajji', labelKey: 'char_gullakayajji'),
+  SearchTag(id: 'Padmavati', labelKey: 'char_padmavati'),
 ];
 
 const List<SearchTag> festivalTags = [

@@ -22,6 +22,10 @@ class StoryPage {
   final SceneMood mood;
   final String? audioPath;
 
+  /// 1-based chapter this scene belongs to, matching [StoryChapter.number].
+  /// Defaults to 1 so a story that doesn't use chapters still reads as one.
+  final int chapter;
+
   const StoryPage({
     required this.imagePath,
     required this.title,
@@ -29,6 +33,7 @@ class StoryPage {
     required this.sceneDescription,
     this.mood = SceneMood.majestic,
     this.audioPath,
+    this.chapter = 1,
   });
 
   factory StoryPage.fromJson(Map<String, dynamic> json) {
@@ -42,6 +47,7 @@ class StoryPage {
         orElse: () => SceneMood.majestic,
       ),
       audioPath: json['audioPath'] as String?,
+      chapter: json['chapter'] as int? ?? 1,
     );
   }
 
@@ -53,6 +59,7 @@ class StoryPage {
       'sceneDescription': sceneDescription,
       'mood': mood.name,
       'audioPath': audioPath,
+      'chapter': chapter,
     };
   }
 }
