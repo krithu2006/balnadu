@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import '../data/search_taxonomy.dart';
 import '../models/story.dart';
 import '../theme/app_theme.dart';
-import 'decorations.dart';
 import 'story_image.dart';
 
 /// Palette the virtue chips cycle through, in order.
@@ -17,182 +16,224 @@ const List<Color> _virtueColors = [
 class StoryCard extends StatelessWidget {
   final Story story;
   final VoidCallback onRead;
+  final VoidCallback onComic;
 
-  /// 0-based scene the child stopped at, or null if this story hasn't been
-  /// started (or has been read all the way through). When set, the card
-  /// switches to its "Continue Reading" state.
+  /// 0-based scene the child stopped at in the Story Reader, or null if it
+  /// hasn't been started (or has been read all the way through). When set,
+  /// the Read pill switches to its "Continue Reading" state.
   final int? resumeAt;
 
-  /// Only used in the resume state — clears the saved place and starts again.
+  /// Same idea as [resumeAt] but for the Comic Reader — tracked separately so
+  /// each mode remembers its own place.
+  final int? comicResumeAt;
+
+  /// How many pages the comic runs to. Not [Story.pages] — the comic re-cuts
+  /// the same story into fewer, denser pages (14 vs 17 for Bahubali), so its
+  /// progress bar has to count against its own total.
+  final int comicPageCount;
+
+  /// Clears the Story Reader's saved place and starts again.
   final VoidCallback? onStartOver;
+
+  /// Clears the Comic Reader's saved place and starts again.
+  final VoidCallback? onStartOverComic;
 
   const StoryCard({
     super.key,
     required this.story,
     required this.onRead,
+    required this.onComic,
     this.resumeAt,
+    this.comicResumeAt,
+    this.comicPageCount = 0,
     this.onStartOver,
+    this.onStartOverComic,
   });
 
   bool get _isResuming => resumeAt != null && resumeAt! > 0;
+  bool get _isResumingComic => comicResumeAt != null && comicResumeAt! > 0;
 
   @override
   Widget build(BuildContext context) {
-    return PressableScale(
-      onTap: onRead,
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Stack(
-              children: [
-                AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: StoryImage(imagePath: story.coverImagePath),
-                ),
-                if (_isResuming)
-                  const Positioned(
-                    top: 12,
-                    left: 12,
-                    child: _ContinueBadge(),
-                  ),
-                // Soft scrim so the meta row below always reads cleanly.
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.center,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            AppColors.maroonDeep.withValues(alpha: 0.35),
-                          ],
-                        ),
+    // No whole-card onTap: the card now offers two distinct actions (Read,
+    // Comic), each with its own button — a card-wide default would race the
+    // buttons' own tap handlers in the gesture arena.
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Stack(
+            children: [
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: StoryImage(imagePath: story.coverImagePath),
+              ),
+              if (_isResuming)
+                const Positioned(top: 12, left: 12, child: _ContinueBadge()),
+              // Soft scrim so the meta row below always reads cleanly.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.center,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          AppColors.maroonDeep.withValues(alpha: 0.35),
+                        ],
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    story.title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  // Wrap, not Row: the translated strings are longer in
-                  // Hindi/Kannada and would otherwise overflow on narrow phones.
-                  Wrap(
-                    spacing: 14,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  story.title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                // Wrap, not Row: the translated strings are longer in
+                // Hindi/Kannada and would otherwise overflow on narrow phones.
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _MetaItem(
+                      icon: Icons.auto_stories_rounded,
+                      label: 'story_meta_scenes'.trParams({
+                        'count': '${story.pages.length}',
+                      }),
+                      style: _metaStyle(context),
+                    ),
+                    if (story.chapters.isNotEmpty)
                       _MetaItem(
-                        icon: Icons.auto_stories_rounded,
-                        label: 'story_meta_scenes'
-                            .trParams({'count': '${story.pages.length}'}),
+                        icon: Icons.bookmark_rounded,
+                        label: 'story_meta_chapters'.trParams({
+                          'count': '${story.chapters.length}',
+                        }),
                         style: _metaStyle(context),
                       ),
-                      if (story.chapters.isNotEmpty)
-                        _MetaItem(
-                          icon: Icons.bookmark_rounded,
-                          label: 'story_meta_chapters'
-                              .trParams({'count': '${story.chapters.length}'}),
-                          style: _metaStyle(context),
-                        ),
-                      _MetaItem(
-                        icon: Icons.schedule_rounded,
-                        label: 'story_meta_time'.trParams(
-                            {'minutes': '${story.readingTimeMinutes}'}),
-                        style: _metaStyle(context),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final (i, virtue)
-                          in _displayVirtues(story).indexed)
-                        _VirtueTag(
-                          label: virtue,
-                          color: _virtueColors[i % _virtueColors.length],
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    story.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.ink.withValues(alpha: 0.72),
-                          height: 1.45,
-                        ),
-                  ),
-                  if (_isResuming) ...[
-                    const SizedBox(height: 16),
-                    _ResumeProgress(
-                      scene: resumeAt! + 1,
-                      total: story.pages.length,
+                    _MetaItem(
+                      icon: Icons.schedule_rounded,
+                      label: 'story_meta_time'.trParams({
+                        'minutes': '${story.readingTimeMinutes}',
+                      }),
+                      style: _metaStyle(context),
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (i, virtue) in _displayVirtues(story).indexed)
+                      _VirtueTag(
+                        label: virtue,
+                        color: _virtueColors[i % _virtueColors.length],
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  story.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.ink.withValues(alpha: 0.72),
+                    height: 1.45,
+                  ),
+                ),
+                if (_isResuming) ...[
                   const SizedBox(height: 16),
-                  // Stacked rather than side by side: "Continue Reading" runs
-                  // long in Hindi and Kannada, and a full-width primary
-                  // button is easier for a small child to hit anyway.
-                  if (_isResuming) ...[
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: onRead,
-                        icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                        label: Text(
-                          'continue_reading'.tr,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                  _ResumeProgress(
+                    current: resumeAt! + 1,
+                    total: story.pages.length,
+                    labelKey: 'resume_at_scene',
+                  ),
+                ],
+                if (_isResumingComic) ...[
+                  const SizedBox(height: 16),
+                  _ResumeProgress(
+                    current: comicResumeAt! + 1,
+                    total: comicPageCount,
+                    labelKey: 'comic_page_progress',
+                  ),
+                ],
+                const SizedBox(height: 16),
+                // Equal-weight pills, not stacked: two distinct entry
+                // points into the same story, each swapping to its own
+                // "Continue" state independently of the other.
+                Row(
+                  children: [
+                    Expanded(
+                      child: _ModeButton(
+                        icon: _isResuming
+                            ? Icons.play_arrow_rounded
+                            : Icons.menu_book_rounded,
+                        label: _isResuming ? 'continue_reading'.tr : 'read'.tr,
+                        color: AppColors.brightOrange,
+                        onTap: onRead,
                       ),
                     ),
-                    if (onStartOver != null)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _ModeButton(
+                        icon: _isResumingComic
+                            ? Icons.play_arrow_rounded
+                            : Icons.chat_bubble_rounded,
+                        label: _isResumingComic
+                            ? 'continue_comic'.tr
+                            : 'comic_button'.tr,
+                        color: AppColors.maroon,
+                        onTap: onComic,
+                      ),
+                    ),
+                  ],
+                ),
+                if ((_isResuming && onStartOver != null) ||
+                    (_isResumingComic && onStartOverComic != null)) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (_isResuming && onStartOver != null)
+                        TextButton.icon(
                           onPressed: onStartOver,
                           icon: const Icon(Icons.replay_rounded, size: 17),
                           label: Text('start_over'.tr),
                         ),
-                      ),
-                  ] else
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: ElevatedButton.icon(
-                        onPressed: onRead,
-                        icon: const Icon(Icons.menu_book_rounded, size: 20),
-                        label: Text('read'.tr),
-                      ),
-                    ),
+                      if (_isResumingComic && onStartOverComic != null)
+                        TextButton.icon(
+                          onPressed: onStartOverComic,
+                          icon: const Icon(Icons.replay_rounded, size: 17),
+                          label: Text('start_over'.tr),
+                        ),
+                    ],
+                  ),
                 ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   TextStyle? _metaStyle(BuildContext context) =>
       Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: AppColors.ink.withValues(alpha: 0.62),
-            fontWeight: FontWeight.w600,
-          );
+        color: AppColors.ink.withValues(alpha: 0.62),
+        fontWeight: FontWeight.w600,
+      );
 
   /// The story's first few virtues as translated labels. Capped at three —
   /// Bahubali carries six, and all of them would swamp the card.
@@ -235,9 +276,9 @@ class _ContinueBadge extends StatelessWidget {
           Text(
             'continue_reading'.tr,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ],
       ),
@@ -245,12 +286,17 @@ class _ContinueBadge extends StatelessWidget {
   }
 }
 
-/// How far through the story the child got.
+/// How far through the story (or comic) the child got.
 class _ResumeProgress extends StatelessWidget {
-  final int scene; // 1-based
+  final int current; // 1-based
   final int total;
+  final String labelKey;
 
-  const _ResumeProgress({required this.scene, required this.total});
+  const _ResumeProgress({
+    required this.current,
+    required this.total,
+    required this.labelKey,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -260,22 +306,57 @@ class _ResumeProgress extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
-            value: total == 0 ? 0 : scene / total,
+            value: total == 0 ? 0 : current / total,
             minHeight: 7,
             backgroundColor: AppColors.saffron.withValues(alpha: 0.22),
-            valueColor:
-                const AlwaysStoppedAnimation<Color>(AppColors.brightOrange),
+            valueColor: const AlwaysStoppedAnimation<Color>(
+              AppColors.brightOrange,
+            ),
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          'resume_at_scene'.trParams({'n': '$scene', 'total': '$total'}),
+          labelKey.trParams({'n': '$current', 'total': '$total'}),
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.6),
-                fontWeight: FontWeight.w700,
-              ),
+            color: AppColors.ink.withValues(alpha: 0.6),
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ],
+    );
+  }
+}
+
+/// One of the two equal-weight entry-point pills on the story card — "Read"
+/// or "Comic" — sharing the same shape and sizing but distinct icon/colour so
+/// they read as separate choices at a glance.
+class _ModeButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _ModeButton({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 19),
+      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        elevation: 3,
+        shadowColor: color.withValues(alpha: 0.5),
+      ),
     );
   }
 }
@@ -318,10 +399,10 @@ class _VirtueTag extends StatelessWidget {
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
-            ),
+          color: color,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
+        ),
       ),
     );
   }
@@ -371,24 +452,25 @@ class LockedStoryCard extends StatelessWidget {
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: AppColors.ink.withValues(alpha: 0.68),
-                        ),
+                      color: AppColors.ink.withValues(alpha: 0.68),
+                    ),
                   ),
                   const SizedBox(height: 5),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.ink.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       'locked'.tr,
-                      style:
-                          Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: AppColors.ink.withValues(alpha: 0.5),
-                                fontWeight: FontWeight.w700,
-                              ),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: AppColors.ink.withValues(alpha: 0.5),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],

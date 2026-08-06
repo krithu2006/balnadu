@@ -7,6 +7,7 @@ import '../models/story.dart';
 import '../services/language_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_card.dart';
+import 'comic_reader_screen.dart';
 import 'story_reader_screen.dart';
 
 /// Registered once in main.dart (not per-widget) so switching tabs or
@@ -60,7 +61,8 @@ List<Story> _filterStories(
 ) {
   final q = query.trim().toLowerCase();
   return stories.where((s) {
-    final matchesText = q.isEmpty ||
+    final matchesText =
+        q.isEmpty ||
         s.title.toLowerCase().contains(q) ||
         s.description.toLowerCase().contains(q) ||
         s.characters.any((c) => c.toLowerCase().contains(q)) ||
@@ -121,17 +123,18 @@ class SearchTab extends StatelessWidget {
             Expanded(
               child: hasFilter
                   ? (results.isEmpty
-                      ? const _EmptyResults()
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-                          itemCount: results.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 16),
-                          itemBuilder: (context, i) => StoryCard(
-                            story: results[i],
-                            onRead: () => Get.to(() => StoryReaderScreen()),
-                          ),
-                        ))
+                        ? const _EmptyResults()
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                            itemCount: results.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 16),
+                            itemBuilder: (context, i) => StoryCard(
+                              story: results[i],
+                              onRead: () => Get.to(() => StoryReaderScreen()),
+                              onComic: () => Get.to(() => ComicReaderScreen()),
+                            ),
+                          ))
                   : _BrowseByVirtueGrid(onTap: controller.browseVirtue),
             ),
           ],
@@ -175,12 +178,15 @@ class _SearchField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: 'search_placeholder'.tr,
           hintStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.4),
-              ),
+            color: AppColors.ink.withValues(alpha: 0.4),
+          ),
           prefixIcon: const Icon(Icons.search_rounded, color: AppColors.maroon),
           suffixIcon: hasValue
               ? IconButton(
-                  icon: const Icon(Icons.close_rounded, color: AppColors.maroon),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: AppColors.maroon,
+                  ),
                   onPressed: onClear,
                 )
               : null,
@@ -222,10 +228,10 @@ class _TagSection extends StatelessWidget {
             child: Text(
               labelKey.tr,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.ink.withValues(alpha: 0.5),
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.1,
-                  ),
+                color: AppColors.ink.withValues(alpha: 0.5),
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.1,
+              ),
             ),
           ),
           SizedBox(
@@ -308,9 +314,9 @@ class _ToggleChip extends StatelessWidget {
               Text(
                 label,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: selected ? Colors.white : AppColors.ink,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  color: selected ? Colors.white : AppColors.ink,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -419,8 +425,8 @@ class _EmptyResults extends StatelessWidget {
               'search_no_results'.tr,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppColors.ink.withValues(alpha: 0.7),
-                  ),
+                color: AppColors.ink.withValues(alpha: 0.7),
+              ),
             ),
           ],
         ),

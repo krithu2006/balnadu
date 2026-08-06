@@ -28,6 +28,7 @@ class ProgressService extends GetxService {
   static const _keyLanguageReadCounts = 'progress_language_read_counts';
   static const _keyWordsLearned = 'progress_words_learned';
   static const _keyReaderPositions = 'progress_reader_positions';
+  static const _keyComicPositions = 'progress_comic_positions';
 
   late SharedPreferences _prefs;
 
@@ -58,6 +59,12 @@ class ProgressService extends GetxService {
   /// part-read; finishing it removes the entry.
   final RxMap<String, int> readerPositions = <String, int>{}.obs;
 
+  /// Same idea as [readerPositions] but for the Comic Reader. Kept as a
+  /// separate map (and separate storage key) so a child can be mid-way
+  /// through the prose Story Reader and the Comic Reader at the same time,
+  /// each remembering its own place.
+  final RxMap<String, int> comicPositions = <String, int>{}.obs;
+
   String? _dailyReadingDate;
 
   /// Set to true by [recordAppOpened] the moment a *new* streak day lands;
@@ -72,8 +79,9 @@ class ProgressService extends GetxService {
     return this;
   }
 
-  List<StoryProgress> get all => _results.values.toList()
-    ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
+  List<StoryProgress> get all =>
+      _results.values.toList()
+        ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
 
   int get totalPoints => _results.values.fold(0, (sum, r) => sum + r.score);
   int get storiesCompleted => _results.length;
@@ -85,8 +93,9 @@ class ProgressService extends GetxService {
     return 'level_beginner_seeker';
   }
 
-  String get displayName =>
-      childName.value.trim().isEmpty ? 'default_child_name'.tr : childName.value;
+  String get displayName => childName.value.trim().isEmpty
+      ? 'default_child_name'.tr
+      : childName.value;
 
   void setChildName(String name) {
     childName.value = name.trim();
@@ -196,6 +205,31 @@ class ProgressService extends GetxService {
   void _persistReaderPositions() =>
       _prefs.setString(_keyReaderPositions, jsonEncode(readerPositions));
 
+  /// 0-based panel to resume [storyId]'s Comic Reader at, or 0 if unstarted.
+  int comicPosition(String storyId) => comicPositions[storyId] ?? 0;
+
+  /// True when the child has started the comic but not reached the end.
+  bool hasComicResumePoint(String storyId) => comicPosition(storyId) > 0;
+
+  /// Remembers the furthest panel reached. Only ever moves forward, same as
+  /// [saveReaderPosition].
+  void saveComicPosition(String storyId, int panelIndex) {
+    if (panelIndex <= 0) return;
+    if (panelIndex <= comicPosition(storyId)) return;
+    comicPositions[storyId] = panelIndex;
+    _persistComicPositions();
+  }
+
+  /// Called when the comic is read through to the end, so the Home card goes
+  /// back to offering a fresh read again rather than a stale resume.
+  void clearComicPosition(String storyId) {
+    if (comicPositions.remove(storyId) == null) return;
+    _persistComicPositions();
+  }
+
+  void _persistComicPositions() =>
+      _prefs.setString(_keyComicPositions, jsonEncode(comicPositions));
+
   /// The child tapped a glossary term. Ids are kept unique and in tap order.
   void recordWordLearned(String termId) {
     if (wordsLearned.contains(termId)) return;
@@ -271,6 +305,7 @@ class ProgressService extends GetxService {
     languageReadCounts.clear();
     wordsLearned.clear();
     readerPositions.clear();
+    comicPositions.clear();
 
     await Future.wait([
       _prefs.remove(_keyResults),
@@ -290,14 +325,16 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyLanguageReadCounts),
       _prefs.remove(_keyWordsLearned),
       _prefs.remove(_keyReaderPositions),
+      _prefs.remove(_keyComicPositions),
     ]);
   }
 
   void _load() {
     final rawResults = _prefs.getString(_keyResults);
     if (rawResults != null) {
-      final list = (jsonDecode(rawResults) as List)
-          .map((e) => StoryProgress.fromJson(e as Map<String, dynamic>));
+      final list = (jsonDecode(rawResults) as List).map(
+        (e) => StoryProgress.fromJson(e as Map<String, dynamic>),
+      );
       for (final r in list) {
         _results[r.storyId] = r;
       }
@@ -310,8 +347,9 @@ class ProgressService extends GetxService {
     if (lastOpened != null) _lastOpenedDate = DateTime.parse(lastOpened);
     earnedBadgeIds.addAll(_prefs.getStringList(_keyEarnedBadges) ?? []);
     perfectScoreCount.value = _prefs.getInt(_keyPerfectScoreCount) ?? 0;
-    languagesCompleted
-        .addAll(_prefs.getStringList(_keyLanguagesCompleted) ?? []);
+    languagesCompleted.addAll(
+      _prefs.getStringList(_keyLanguagesCompleted) ?? [],
+    );
     earlyBirdAchieved.value = _prefs.getBool(_keyEarlyBird) ?? false;
     nightOwlAchieved.value = _prefs.getBool(_keyNightOwl) ?? false;
 
@@ -324,16 +362,26 @@ class ProgressService extends GetxService {
     final rawCounts = _prefs.getString(_keyLanguageReadCounts);
     if (rawCounts != null) {
       languageReadCounts.addAll(
-        (jsonDecode(rawCounts) as Map<String, dynamic>)
-            .map((k, v) => MapEntry(k, v as int)),
+        (jsonDecode(rawCounts) as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, v as int),
+        ),
       );
     }
     wordsLearned.addAll(_prefs.getStringList(_keyWordsLearned) ?? []);
     final rawPositions = _prefs.getString(_keyReaderPositions);
     if (rawPositions != null) {
       readerPositions.addAll(
-        (jsonDecode(rawPositions) as Map<String, dynamic>)
-            .map((k, v) => MapEntry(k, v as int)),
+        (jsonDecode(rawPositions) as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, v as int),
+        ),
+      );
+    }
+    final rawComicPositions = _prefs.getString(_keyComicPositions);
+    if (rawComicPositions != null) {
+      comicPositions.addAll(
+        (jsonDecode(rawComicPositions) as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, v as int),
+        ),
       );
     }
 
@@ -343,16 +391,16 @@ class ProgressService extends GetxService {
   }
 
   bool _isEarned(String id) => switch (id) {
-        'first_story' => _results.isNotEmpty,
-        'perfect_score' => _results.values.any((r) => r.score == r.total),
-        'streak_3' => longestStreak.value >= 3,
-        'streak_7' => longestStreak.value >= 7,
-        'quiz_master' => perfectScoreCount.value >= 3,
-        'polyglot' => languagesCompleted.length >= 3,
-        'early_bird' => earlyBirdAchieved.value,
-        'night_owl' => nightOwlAchieved.value,
-        _ => false,
-      };
+    'first_story' => _results.isNotEmpty,
+    'perfect_score' => _results.values.any((r) => r.score == r.total),
+    'streak_3' => longestStreak.value >= 3,
+    'streak_7' => longestStreak.value >= 7,
+    'quiz_master' => perfectScoreCount.value >= 3,
+    'polyglot' => languagesCompleted.length >= 3,
+    'early_bird' => earlyBirdAchieved.value,
+    'night_owl' => nightOwlAchieved.value,
+    _ => false,
+  };
 
   void _evaluateBadges({bool celebrate = true}) {
     final newlyEarned = <String>[];

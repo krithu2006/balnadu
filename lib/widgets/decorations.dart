@@ -52,9 +52,11 @@ void _drawLotus(Canvas canvas, Offset center, double radius, Paint paint) {
     final angle = (i / petals) * 2 * math.pi;
     final path = Path();
     final tip = center + Offset(math.cos(angle), math.sin(angle)) * radius;
-    final leftCtrl = center +
+    final leftCtrl =
+        center +
         Offset(math.cos(angle - 0.42), math.sin(angle - 0.42)) * radius * 0.72;
-    final rightCtrl = center +
+    final rightCtrl =
+        center +
         Offset(math.cos(angle + 0.42), math.sin(angle + 0.42)) * radius * 0.72;
     path.moveTo(center.dx, center.dy);
     path.quadraticBezierTo(leftCtrl.dx, leftCtrl.dy, tip.dx, tip.dy);
@@ -297,6 +299,77 @@ class _ConfettiOverlayState extends State<ConfettiOverlay>
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Big, round, kid-friendly page arrow — 56dp, comfortably above the 48dp
+/// minimum tap target. Shared by the Story Reader and Comic Reader so both
+/// book-style readers turn pages the same way.
+class ReaderArrowButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool isPrimary;
+  final String semanticLabel;
+
+  const ReaderArrowButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    required this.isPrimary,
+    required this.semanticLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Gradient + shadow live on a Container rather than Material.elevation,
+    // so the fill and the drop shadow both render reliably.
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isPrimary ? null : Colors.white,
+          gradient: isPrimary
+              ? const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.brightOrange, AppColors.saffronDeep],
+                )
+              : null,
+          border: isPrimary
+              ? null
+              : Border.all(
+                  color: AppColors.saffron.withValues(alpha: 0.55),
+                  width: 1.5,
+                ),
+          boxShadow: [
+            BoxShadow(
+              color: (isPrimary ? AppColors.saffronDeep : AppColors.maroon)
+                  .withValues(alpha: isPrimary ? 0.45 : 0.22),
+              blurRadius: isPrimary ? 14 : 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: 56,
+              child: Icon(
+                icon,
+                color: isPrimary ? Colors.white : AppColors.maroon,
+                size: isPrimary ? 34 : 30,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

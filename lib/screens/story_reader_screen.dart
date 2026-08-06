@@ -54,10 +54,9 @@ class ReaderController extends GetxController {
   SettingsService get _settings => Get.find<SettingsService>();
   ProgressService get _progress => Get.find<ProgressService>();
 
-  String? get _currentAudioPath =>
-      currentPage.value < pageAudioPaths.length
-          ? pageAudioPaths[currentPage.value]
-          : null;
+  String? get _currentAudioPath => currentPage.value < pageAudioPaths.length
+      ? pageAudioPaths[currentPage.value]
+      : null;
 
   int get pageCount => pageChapters.length;
 
@@ -137,8 +136,9 @@ class ReaderController extends GetxController {
     _audio.stop();
     final opened = _openedAt;
     if (opened != null) {
-      Get.find<ProgressService>()
-          .addReadingTime(DateTime.now().difference(opened));
+      Get.find<ProgressService>().addReadingTime(
+        DateTime.now().difference(opened),
+      );
     }
     super.onClose();
   }
@@ -200,10 +200,12 @@ class StoryReaderScreen extends StatelessWidget {
       languageService.currentLocale.value;
       final story = bahubaliStory();
       final pageCount = story.pages.length;
-      controller.pageAudioPaths =
-          story.pages.map((p) => p.audioPath).toList(growable: false);
-      controller.pageChapters =
-          story.pages.map((p) => p.chapter).toList(growable: false);
+      controller.pageAudioPaths = story.pages
+          .map((p) => p.audioPath)
+          .toList(growable: false);
+      controller.pageChapters = story.pages
+          .map((p) => p.chapter)
+          .toList(growable: false);
       controller.chapterCount = story.chapters.length;
       controller.onStoryFinished = _goToQuiz;
 
@@ -264,8 +266,7 @@ class StoryReaderScreen extends StatelessWidget {
                     child: ChapterCompleteCard(
                       chapter: story.chapters.firstWhere(
                         (c) => c.number == chapter,
-                        orElse: () =>
-                            StoryChapter(number: chapter, title: ''),
+                        orElse: () => StoryChapter(number: chapter, title: ''),
                       ),
                       chapterCount: story.chapters.length,
                       isFinalChapter: chapter == story.chapters.length,
@@ -355,10 +356,20 @@ class _BookStackState extends State<_BookStack> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Positioned(top: 12, left: 12, right: -6, bottom: -6,
-            child: _pageEdgeLayer(0.45)),
-        Positioned(top: 6, left: 6, right: -3, bottom: -3,
-            child: _pageEdgeLayer(0.7)),
+        Positioned(
+          top: 12,
+          left: 12,
+          right: -6,
+          bottom: -6,
+          child: _pageEdgeLayer(0.45),
+        ),
+        Positioned(
+          top: 6,
+          left: 6,
+          right: -3,
+          bottom: -3,
+          child: _pageEdgeLayer(0.7),
+        ),
         Positioned.fill(
           child: PageFlipView(
             controller: controller.flipController,
@@ -378,7 +389,8 @@ class _BookStackState extends State<_BookStack> {
                       }
                       final audio = Get.find<AudioPlayerService>();
                       return _AudioButton(
-                        isPlaying: audio.isPlaying.value &&
+                        isPlaying:
+                            audio.isPlaying.value &&
                             audio.currentAssetPath.value == p.audioPath,
                         hasAudio: p.audioPath != null,
                         onTap: controller.toggleNarration,
@@ -398,7 +410,7 @@ class _BookStackState extends State<_BookStack> {
               duration: const Duration(milliseconds: 200),
               child: IgnorePointer(
                 ignoring: controller.currentPage.value == 0,
-                child: _ArrowButton(
+                child: ReaderArrowButton(
                   icon: Icons.chevron_left_rounded,
                   onTap: controller.flipController.flipPrevious,
                   isPrimary: false,
@@ -413,7 +425,7 @@ class _BookStackState extends State<_BookStack> {
           bottom: 14,
           child: Obx(() {
             final isLast = controller.currentPage.value == pageCount - 1;
-            return _ArrowButton(
+            return ReaderArrowButton(
               // Always goes through flipNext so the chapter gate gets its
               // say — including on the final scene, where the last chapter's
               // card comes before the quiz.
@@ -431,18 +443,18 @@ class _BookStackState extends State<_BookStack> {
   }
 
   Widget _pageEdgeLayer(double opacity) => DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.creamCard.withValues(alpha: opacity),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.maroon.withValues(alpha: 0.10),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+    decoration: BoxDecoration(
+      color: AppColors.creamCard.withValues(alpha: opacity),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.maroon.withValues(alpha: 0.10),
+          blurRadius: 10,
+          offset: const Offset(0, 4),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 /// One book page: illustration on top ~60%, then the scene title and body
@@ -600,17 +612,17 @@ class _ChapterDivider extends StatelessWidget {
   }
 
   Widget _rule() => Container(
-        width: 46,
-        height: 1.2,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              AppColors.saffronDeep.withValues(alpha: 0.0),
-              AppColors.saffronDeep.withValues(alpha: 0.55),
-            ],
-          ),
-        ),
-      );
+    width: 46,
+    height: 1.2,
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        colors: [
+          AppColors.saffronDeep.withValues(alpha: 0.0),
+          AppColors.saffronDeep.withValues(alpha: 0.55),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Quiet dots + text, so it reads as status rather than a tappable control.
@@ -640,10 +652,7 @@ class _PageIndicator extends StatelessWidget {
     final label = '${'page_label'.tr} ${current + 1} / $total';
     final chapterLabel = chapter == null
         ? label
-        : '${'chapter_progress'.trParams({
-              'n': '${chapter.number}',
-              'total': '${story.chapters.length}',
-            })}  ·  $label';
+        : '${'chapter_progress'.trParams({'n': '${chapter.number}', 'total': '${story.chapters.length}'})}  ·  $label';
 
     return Column(
       children: [
@@ -671,81 +680,12 @@ class _PageIndicator extends StatelessWidget {
           chapterLabel,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.55),
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.3,
-              ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Big, round, kid-friendly page arrow — 56dp, comfortably above the 48dp
-/// minimum tap target.
-class _ArrowButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool isPrimary;
-  final String semanticLabel;
-
-  const _ArrowButton({
-    required this.icon,
-    required this.onTap,
-    required this.isPrimary,
-    required this.semanticLabel,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Gradient + shadow live on a Container rather than Material.elevation,
-    // so the fill and the drop shadow both render reliably.
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isPrimary ? null : Colors.white,
-          gradient: isPrimary
-              ? const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.brightOrange, AppColors.saffronDeep],
-                )
-              : null,
-          border: isPrimary
-              ? null
-              : Border.all(
-                  color: AppColors.saffron.withValues(alpha: 0.55),
-                  width: 1.5,
-                ),
-          boxShadow: [
-            BoxShadow(
-              color: (isPrimary ? AppColors.saffronDeep : AppColors.maroon)
-                  .withValues(alpha: isPrimary ? 0.45 : 0.22),
-              blurRadius: isPrimary ? 14 : 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox.square(
-              dimension: 56,
-              child: Icon(
-                icon,
-                color: isPrimary ? Colors.white : AppColors.maroon,
-                size: isPrimary ? 34 : 30,
-              ),
-            ),
+            color: AppColors.ink.withValues(alpha: 0.55),
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.3,
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -773,7 +713,9 @@ class _AudioButton extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: hasAudio ? 'settings_audio_narration'.tr : 'narration_unavailable_title'.tr,
+      label: hasAudio
+          ? 'settings_audio_narration'.tr
+          : 'narration_unavailable_title'.tr,
       child: Material(
         shape: const CircleBorder(),
         elevation: 4,
@@ -797,8 +739,8 @@ class _AudioButton extends StatelessWidget {
                 !hasAudio
                     ? Icons.volume_off_rounded
                     : (isPlaying
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded),
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded),
                 color: tint,
                 size: 28,
               ),
