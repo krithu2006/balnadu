@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
@@ -18,15 +20,34 @@ class AudioPlayerService extends GetxService {
   /// True when the platform gave us no usable player at all.
   bool get isUnavailable => _unavailable;
 
+  /// How long the startup probe may take before the app gives up waiting.
+  ///
+  /// main() awaits this service before runApp(), so every millisecond here is
+  /// a millisecond of blank screen. On an Android emulator the first call into
+  /// the plugin has been measured at ~2.4s, which is long enough to read as a
+  /// hung app and to show up as "Skipped N frames" on the main thread.
+  static const _probeTimeout = Duration(milliseconds: 300);
+
   Future<AudioPlayerService> init() async {
     // Probe the platform once up front so a missing or broken implementation
     // is discovered here rather than on the first tap. AudioPlayer starts
-    // creation asynchronously, so the failure shows up on the first real
-    // call rather than at construction — `stop()` is a harmless probe.
+    // creation asynchronously, so the failure shows up on the first real call
+    // rather than at construction — `stop()` is a harmless probe.
+    //
+    // Bounded, but deliberately still awaited: AudioPlayer's constructor
+    // kicks off a global init that completes with an error on platforms with
+    // no implementation, and this await is the only thing giving that error
+    // somewhere to land. Detaching it entirely turns it into an unhandled
+    // async error instead. `Future.timeout` keeps an error handler attached
+    // to the original future, so a late failure stays handled too.
     final player = _ensurePlayer();
     if (player == null) return this;
     try {
-      await player.stop();
+      await player.stop().timeout(_probeTimeout);
+    } on TimeoutException {
+      // Slow to answer, not broken. Leave the player in place — playback
+      // calls are all guarded and will work once the platform catches up.
+      debugPrint('AudioPlayerService: probe timed out, continuing without it');
     } catch (e) {
       debugPrint('AudioPlayerService unavailable: $e');
       _unavailable = true;
