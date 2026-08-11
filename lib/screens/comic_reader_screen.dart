@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -21,8 +23,9 @@ import 'quiz_intro_screen.dart';
 /// and writes [ProgressService]'s comic-specific storage, so a child can be
 /// mid-way through both readers at once without either losing its place.
 ///
-/// A "page" here is one full comic page (three panels of art in one image),
-/// so this counts to 14, not to the 17 scenes the Story Reader counts.
+/// A "page" here is one full comic image (normally three panels, with one
+/// clean title card), so this counts to 23 rather than the prose reader's 17
+/// scenes.
 class ComicController extends GetxController {
   final PageFlipViewController flipController = PageFlipViewController();
   final RxInt currentPage = 0.obs;
@@ -82,6 +85,9 @@ class ComicController extends GetxController {
   }
 
   void finishComic() {
+    // Record before clearing: the completion is what earns First Comic and
+    // Comic Fan, and clearing the resume point is just Home-card bookkeeping.
+    _progress.recordComicCompleted(storyId);
     _progress.clearComicPosition(storyId);
     onComicFinished?.call();
   }
@@ -90,11 +96,17 @@ class ComicController extends GetxController {
   void onInit() {
     super.onInit();
     _openedAt = DateTime.now();
-    initialPage = Get.find<ProgressService>().comicPosition(storyId);
+    final storedPage = Get.find<ProgressService>().comicPosition(storyId);
+    initialPage = storedPage.clamp(0, bahubaliComicPageCount - 1).toInt();
     currentPage.value = initialPage;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Get.find<ProgressService>().recordStoryOpened();
+      final progress = Get.find<ProgressService>();
+      progress.recordStoryOpened();
+      // A fresh Page Turner tally, then count the page we opened on — landing
+      // here is already one page read.
+      progress.beginComicSession();
+      progress.recordComicPageRead(currentPage.value);
     });
   }
 
@@ -112,6 +124,7 @@ class ComicController extends GetxController {
   void onPageChanged(int index) {
     currentPage.value = index;
     _progress.saveComicPosition(storyId, index);
+    _progress.recordComicPageRead(index);
   }
 }
 
@@ -136,9 +149,14 @@ class ComicReaderScreen extends StatelessWidget {
       controller.onComicFinished = _goToQuiz;
 
       return Scaffold(
-        backgroundColor: AppColors.ink,
+        backgroundColor: _ComicBackdrop.base,
+        extendBodyBehindAppBar: true,
         appBar: AppBar(
-          backgroundColor: AppColors.ink,
+          // Transparent so the backdrop's gradient runs unbroken behind the
+          // title instead of being cut off by a flat bar.
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
           iconTheme: const IconThemeData(color: Colors.white),
           title: Text(
             story.title,
@@ -153,51 +171,120 @@ class ComicReaderScreen extends StatelessWidget {
             ),
           ],
         ),
-        body: SafeArea(
-          child: Stack(
-            children: [
-              Column(
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-                      child: _ComicBookStack(
+        body: _ComicBackdrop(
+          child: SafeArea(
+            child: Stack(
+              children: [
+                Column(
+                  children: [
+                    // The body extends behind the transparent app bar. Keep
+                    // the progress line below it so "Page X of 23" remains
+                    // visible instead of being pushed beneath the viewport.
+                    const SizedBox(height: kToolbarHeight - 4),
+                    Obx(
+                      () => _ComicPageIndicator(
                         pages: pages,
-                        controller: controller,
+                        chapters: story.chapters,
+                        current: controller.currentPage.value,
                       ),
                     ),
-                  ),
-                  Obx(
-                    () => _ComicPageIndicator(
-                      pages: pages,
-                      chapters: story.chapters,
-                      current: controller.currentPage.value,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                        child: _ComicBookStack(
+                          pages: pages,
+                          controller: controller,
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ),
-              Obx(() {
-                final chapter = controller.chapterJustCompleted.value;
-                if (chapter == null) return const SizedBox.shrink();
-                return Positioned.fill(
-                  child: ChapterCompleteCard(
-                    chapter: story.chapters.firstWhere(
-                      (c) => c.number == chapter,
-                      orElse: () => StoryChapter(number: chapter, title: ''),
+                    const SizedBox(height: 10),
+                  ],
+                ),
+                Obx(() {
+                  final chapter = controller.chapterJustCompleted.value;
+                  if (chapter == null) return const SizedBox.shrink();
+                  return Positioned.fill(
+                    child: ChapterCompleteCard(
+                      chapter: story.chapters.firstWhere(
+                        (c) => c.number == chapter,
+                        orElse: () => StoryChapter(number: chapter, title: ''),
+                      ),
+                      chapterCount: story.chapters.length,
+                      isFinalChapter: chapter == story.chapters.length,
+                      onContinue: controller.continueAfterChapter,
+                      onTakeABreak: controller.takeABreak,
                     ),
-                    chapterCount: story.chapters.length,
-                    isFinalChapter: chapter == story.chapters.length,
-                    onContinue: controller.continueAfterChapter,
-                    onTakeABreak: controller.takeABreak,
-                  ),
-                );
-              }),
-            ],
+                  );
+                }),
+              ],
+            ),
           ),
         ),
       );
     });
+  }
+}
+
+/// The reader's backdrop: a deep maroon-to-near-black wash, a warm spotlight
+/// behind where the page sits, and a vignette pulling the corners down.
+///
+/// Three cheap gradients rather than one flat fill — a single dark colour
+/// behind a bright comic page reads as unfinished, and the glow makes the
+/// artwork look lit rather than pasted on. All const, so this costs a couple
+/// of shader fills and nothing per frame.
+class _ComicBackdrop extends StatelessWidget {
+  final Widget child;
+
+  const _ComicBackdrop({required this.child});
+
+  /// Deep maroon at the top of the wash — also the Scaffold's own colour, so
+  /// the status-bar area matches instead of banding.
+  static const Color base = Color(0xFF3A1220);
+
+  /// Near-black with a red cast, so shadows stay warm rather than going grey.
+  static const Color _deep = Color(0xFF120A0D);
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [base, _deep],
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Warm saffron spotlight, centred a little high where the page sits.
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(0, -0.18),
+                  radius: 0.9,
+                  colors: [Color(0x40F4A259), Color(0x00F4A259)],
+                ),
+              ),
+            ),
+          ),
+          // Vignette: transparent through the middle, darkening at the edges.
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  radius: 1.05,
+                  colors: [Color(0x00000000), Color(0x7A000000)],
+                  stops: [0.5, 1],
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
   }
 }
 
@@ -343,8 +430,8 @@ class _ComicBookStackState extends State<_ComicBookStack> {
   }
 }
 
-/// One full comic page: the three-panel artwork, with each panel's captions
-/// and speech bubbles laid over the matching third of it.
+/// One full comic page: either three-panel artwork with zone-locked lettering,
+/// or a clean title card with no overlays.
 ///
 /// The art is pinned to [comicPageAspectRatio] and *centred*, never cropped.
 /// That is the whole trick behind the overlays lining up: because the box is
@@ -362,9 +449,24 @@ class _ComicPageView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _FramedComicArtwork(
+      page: page,
+      decodeWidth: decodeWidth,
+    );
+  }
+}
+
+class _FramedComicArtwork extends StatelessWidget {
+  final ComicPage page;
+  final int decodeWidth;
+
+  const _FramedComicArtwork({required this.page, required this.decodeWidth});
+
+  @override
+  Widget build(BuildContext context) {
     return Center(
       child: AspectRatio(
-        aspectRatio: comicPageAspectRatio,
+        aspectRatio: page.aspectRatio,
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
@@ -386,14 +488,16 @@ class _ComicPageView extends StatelessWidget {
                   imagePath: page.imagePath,
                   decodeWidth: decodeWidth,
                 ),
-                // Three equal zones, top to bottom, matching the three panels
-                // drawn into the artwork.
-                Column(
-                  children: [
-                    for (final panel in page.panels)
-                      Expanded(child: _PanelZone(panel: panel)),
-                  ],
-                ),
+                if (page.layout == ComicPageLayout.threePanels)
+                  Column(
+                    children: [
+                      for (final zone in page.panelZones)
+                        Expanded(
+                          flex: zone.$2,
+                          child: _PanelZone(panel: zone.$1),
+                        ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -404,7 +508,7 @@ class _ComicPageView extends StatelessWidget {
 }
 
 /// The page artwork, falling back to a three-panel placeholder while the real
-/// `comic_page_N.png` files haven't been dropped in yet — so caption and
+/// `comic_page_N.jpeg` files haven't been dropped in yet — so caption and
 /// bubble placement can be checked against the panel boundaries right away.
 class _ComicPageArt extends StatelessWidget {
   final String imagePath;
@@ -415,7 +519,7 @@ class _ComicPageArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Image.asset(
     imagePath,
-    fit: BoxFit.cover,
+    fit: BoxFit.contain,
     // Decode to the size actually drawn rather than the file's full
     // resolution; see `_decodeWidth` on the book stack.
     cacheWidth: decodeWidth,
@@ -476,7 +580,7 @@ class _PlaceholderComicPage extends StatelessWidget {
 /// Every child is positioned relative to *this* zone, so an anchor of
 /// `topLeft` means the top-left of this panel, not of the page. Widths are
 /// fractions of the zone rather than fixed pixels because a panel is only a
-/// third of a page tall and roughly twice as wide as it is tall — fixed sizes
+/// third of a page tall and roughly twice as wide as it is tall â€” fixed sizes
 /// that look right on a phone swamp the panel on a tablet.
 class _PanelZone extends StatelessWidget {
   final ComicPanel panel;
@@ -484,7 +588,7 @@ class _PanelZone extends StatelessWidget {
   const _PanelZone({required this.panel});
 
   /// Keeps overlays clear of the black gutters drawn into the artwork.
-  static const _inset = 9.0;
+  static const _inset = 7.0;
 
   @override
   Widget build(BuildContext context) {
@@ -495,29 +599,41 @@ class _PanelZone extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        final height = constraints.maxHeight;
         // Lettering tracks the panel's size rather than sitting at a fixed
         // point size: the page is one aspect-ratio-locked image, so on a
         // tablet every panel grows and fixed-size text would shrink away to
         // nothing against the art.
-        final scale = (width / _referenceWidth).clamp(0.9, 1.7);
+        final scale = (width / _referenceWidth).clamp(0.84, 1.55);
+        final hasBoth =
+            panel.captions.isNotEmpty && panel.speechBubbles.isNotEmpty;
+        // Reserve the central half of each panel for faces and the main
+        // action. Lettering is constrained to compact sky/floor edge bands.
+        final maxOverlayHeight = height * (hasBoth ? 0.24 : 0.30);
         return Stack(
+          clipBehavior: Clip.hardEdge,
           children: [
             for (final bubble in panel.speechBubbles)
               _anchored(
                 bubble.position,
-                maxWidth: width * 0.50,
+                maxWidth: width * bubble.maxWidthFactor * 0.86,
+                maxHeight: maxOverlayHeight,
                 child: _ComicBubble(bubble: bubble, scale: scale),
               ),
             if (panel.captions.isNotEmpty)
               _anchored(
                 panel.captionAnchor,
-                maxWidth: width * 0.66,
+                maxWidth: width * panel.captionWidthFactor * 0.86,
+                maxHeight: maxOverlayHeight,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (final caption in panel.captions)
-                      _CaptionBox(text: caption, scale: scale),
+                      _CaptionBox(
+                        text: caption,
+                        scale: scale * panel.captionTextScale,
+                      ),
                   ],
                 ),
               ),
@@ -527,38 +643,55 @@ class _PanelZone extends StatelessWidget {
     );
   }
 
-  /// Panel width the type sizes below were chosen against — a comic page on a
+  /// Panel width the type sizes below were chosen against â€” a comic page on a
   /// typical phone, where the page is as wide as the screen allows.
   static const _referenceWidth = 360.0;
 
-  static bool _isTop(PanelAnchor a) =>
-      a == PanelAnchor.topLeft || a == PanelAnchor.topRight;
-
-  static bool _isLeft(PanelAnchor a) =>
-      a == PanelAnchor.topLeft || a == PanelAnchor.bottomLeft;
+  static Alignment _alignment(PanelAnchor anchor) => switch (anchor) {
+    PanelAnchor.topLeft => Alignment.topLeft,
+    PanelAnchor.topCenter => Alignment.topCenter,
+    PanelAnchor.topCenterRight => const Alignment(0.30, -1),
+    PanelAnchor.topRight => Alignment.topRight,
+    PanelAnchor.bottomLeft => Alignment.bottomLeft,
+    PanelAnchor.bottomCenter => Alignment.bottomCenter,
+    PanelAnchor.bottomCenterRight => const Alignment(0.70, 1),
+    PanelAnchor.bottomRight => Alignment.bottomRight,
+  };
 
   Widget _anchored(
     PanelAnchor anchor, {
     required double maxWidth,
+    required double maxHeight,
     required Widget child,
   }) {
-    final top = _isTop(anchor);
-    final left = _isLeft(anchor);
-    return Positioned(
-      top: top ? _inset : null,
-      bottom: top ? null : _inset,
-      left: left ? _inset : null,
-      right: left ? null : _inset,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: child,
+    final alignment = _alignment(anchor);
+    return Positioned.fill(
+      child: Padding(
+        padding: const EdgeInsets.all(_inset),
+        child: Align(
+          alignment: alignment,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: maxWidth,
+              maxHeight: maxHeight,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: alignment,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: child,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
 /// A classic rectangular narration box: parchment fill, ink border, drop
-/// shadow, readable serif type. Sized down from a full-bleed panel's caption —
+/// shadow, readable serif type. Sized down from a full-bleed panel's caption â€”
 /// there is only a third of a page to play with here.
 class _CaptionBox extends StatelessWidget {
   final String text;
@@ -569,31 +702,51 @@ class _CaptionBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: EdgeInsets.only(bottom: 5 * scale),
-      padding: EdgeInsets.symmetric(horizontal: 9 * scale, vertical: 6 * scale),
+      margin: EdgeInsets.only(bottom: 3 * scale),
       decoration: BoxDecoration(
-        color: AppColors.parchment.withValues(alpha: 0.97),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(
-          color: Colors.black.withValues(alpha: 0.82),
-          width: 1.4,
-        ),
+        borderRadius: BorderRadius.circular(4.5 * scale),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 7,
-            offset: const Offset(2, 3),
+            color: Colors.black.withValues(alpha: 0.20),
+            blurRadius: 5 * scale,
+            offset: Offset(1 * scale, 1.5 * scale),
           ),
         ],
       ),
-      child: Text(
-        text,
-        style: GoogleFonts.lora(
-          fontSize: 11.5 * scale,
-          height: 1.3,
-          fontWeight: FontWeight.w600,
-          fontStyle: FontStyle.italic,
-          color: AppColors.ink,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(4.5 * scale),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 3.2, sigmaY: 3.2),
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: 6.5 * scale,
+              vertical: 3.5 * scale,
+            ),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF8E8).withValues(alpha: 0.80),
+              borderRadius: BorderRadius.circular(4.5 * scale),
+              border: Border.all(
+                color: AppColors.ink.withValues(alpha: 0.42),
+                width: 0.8 * scale,
+              ),
+            ),
+            child: Text(
+              text,
+              style: GoogleFonts.lora(
+                fontSize: 10.1 * scale,
+                height: 1.17,
+                fontWeight: FontWeight.w600,
+                fontStyle: FontStyle.italic,
+                color: AppColors.ink,
+                shadows: [
+                  Shadow(
+                    color: Colors.white.withValues(alpha: 0.65),
+                    blurRadius: 1.5,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -601,7 +754,7 @@ class _CaptionBox extends StatelessWidget {
 }
 
 /// A real comic speech bubble: rounded body with a pointed tail, pinned to one
-/// corner of its panel zone with the tail aimed back into the panel — toward
+/// corner of its panel zone with the tail aimed back into the panel â€” toward
 /// where the speaker is drawn.
 class _ComicBubble extends StatelessWidget {
   final SpeechBubble bubble;
@@ -609,64 +762,180 @@ class _ComicBubble extends StatelessWidget {
 
   const _ComicBubble({required this.bubble, required this.scale});
 
-  bool get _isTop =>
-      bubble.position == PanelAnchor.topLeft ||
-      bubble.position == PanelAnchor.topRight;
+  bool get _tailOnBottom =>
+      bubble.tail == BubbleTail.bottomLeft ||
+      bubble.tail == BubbleTail.bottomRight;
 
-  bool get _isLeft =>
-      bubble.position == PanelAnchor.topLeft ||
-      bubble.position == PanelAnchor.bottomLeft;
+  bool get _tailOnRight =>
+      bubble.tail == BubbleTail.topRight ||
+      bubble.tail == BubbleTail.bottomRight;
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      // The speaker is drawn toward the middle of the panel, so the tail
-      // leaves from the bubble's *inner* edges: a bubble pinned top-left
-      // points down and to the right, one pinned bottom-right points up and
-      // to the left.
-      painter: _BubbleShapePainter(
-        tailOnRight: _isLeft,
-        tailOnBottom: _isTop,
-        scale: scale,
+    final bubbleScale = scale * bubble.textScale;
+    return ClipPath(
+      clipper: _BubbleShapeClipper(
+        tailOnRight: _tailOnRight,
+        tailOnBottom: _tailOnBottom,
+        scale: bubbleScale,
       ),
-      child: Padding(
-        // Extra room on whichever edge the tail leaves from, so the text
-        // never sits inside the tail.
-        padding: EdgeInsets.fromLTRB(
-          11 * scale,
-          (_isTop ? 8 : 15) * scale,
-          11 * scale,
-          (_isTop ? 15 : 8) * scale,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              bubble.character.toUpperCase(),
-              style: GoogleFonts.baloo2(
-                fontSize: 8.5 * scale,
-                height: 1.1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.3,
-                color: AppColors.maroon,
-              ),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 3.2, sigmaY: 3.2),
+        child: CustomPaint(
+          painter: _BubbleShapePainter(
+            tailOnRight: _tailOnRight,
+            tailOnBottom: _tailOnBottom,
+            scale: bubbleScale,
+          ),
+          child: Padding(
+            // Extra room on whichever edge the tail leaves from, so the text
+            // never sits inside the tail.
+            padding: EdgeInsets.fromLTRB(
+              7.5 * bubbleScale,
+              (_tailOnBottom ? 5 : 10.5) * bubbleScale,
+              7.5 * bubbleScale,
+              (_tailOnBottom ? 10.5 : 5) * bubbleScale,
             ),
-            const SizedBox(height: 1),
-            Text(
-              bubble.line,
-              style: GoogleFonts.bangers(
-                fontSize: 14 * scale,
-                height: 1.05,
-                color: AppColors.ink,
-                letterSpacing: 0.25,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (bubble.inlineCharacterLabel)
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '${bubble.character.toUpperCase()}: ',
+                          style: GoogleFonts.baloo2(
+                            fontSize: 7.2 * bubbleScale,
+                            height: 1,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.2,
+                            color: AppColors.maroon,
+                            shadows: [
+                              Shadow(
+                                color: Colors.white.withValues(alpha: 0.70),
+                                blurRadius: 1.2,
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextSpan(
+                          text: bubble.line,
+                          style: GoogleFonts.bangers(
+                            fontSize: 11.6 * bubbleScale,
+                            height: 1,
+                            color: AppColors.ink,
+                            letterSpacing: 0.18,
+                            shadows: [
+                              Shadow(
+                                color: Colors.white.withValues(alpha: 0.68),
+                                blurRadius: 1.4,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else ...[
+                  Text(
+                    bubble.character.toUpperCase(),
+                    style: GoogleFonts.baloo2(
+                      fontSize: 7.2 * bubbleScale,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.2,
+                      color: AppColors.maroon,
+                      shadows: [
+                        Shadow(
+                          color: Colors.white.withValues(alpha: 0.70),
+                          blurRadius: 1.2,
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 0.5 * bubbleScale),
+                  Text(
+                    bubble.line,
+                    style: GoogleFonts.bangers(
+                      fontSize: 11.6 * bubbleScale,
+                      height: 1,
+                      color: AppColors.ink,
+                      letterSpacing: 0.18,
+                      shadows: [
+                        Shadow(
+                          color: Colors.white.withValues(alpha: 0.68),
+                          blurRadius: 1.4,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _BubbleShapeClipper extends CustomClipper<Path> {
+  final bool tailOnRight;
+  final bool tailOnBottom;
+  final double scale;
+
+  const _BubbleShapeClipper({
+    required this.tailOnRight,
+    required this.tailOnBottom,
+    required this.scale,
+  });
+
+  @override
+  Path getClip(Size size) => _bubbleShape(
+    size,
+    tailOnRight: tailOnRight,
+    tailOnBottom: tailOnBottom,
+    scale: scale,
+  );
+
+  @override
+  bool shouldReclip(covariant _BubbleShapeClipper oldClipper) =>
+      oldClipper.tailOnRight != tailOnRight ||
+      oldClipper.tailOnBottom != tailOnBottom ||
+      oldClipper.scale != scale;
+}
+
+Path _bubbleShape(
+  Size size, {
+  required bool tailOnRight,
+  required bool tailOnBottom,
+  required double scale,
+}) {
+  final drop = 6 * scale;
+  final bodyTop = tailOnBottom ? 0.0 : drop;
+  final bodyBottom = tailOnBottom ? size.height - drop : size.height;
+  final bodyRect = Rect.fromLTRB(0, bodyTop, size.width, bodyBottom);
+  final body = Path()
+    ..addRRect(RRect.fromRectAndRadius(bodyRect, Radius.circular(10 * scale)));
+
+  // Tail sits on the inner third of the bubble, pointing toward the speaker.
+  final span = 11 * scale;
+  final baseX = tailOnRight ? size.width * 0.58 : size.width * 0.18;
+  final tipX = tailOnRight ? size.width * 0.90 : size.width * 0.08;
+  final tail = Path();
+  if (tailOnBottom) {
+    tail.moveTo(baseX, bodyRect.bottom - 1);
+    tail.lineTo(baseX + span, bodyRect.bottom - 1);
+    tail.lineTo(tipX, size.height);
+  } else {
+    tail.moveTo(baseX, bodyRect.top + 1);
+    tail.lineTo(baseX + span, bodyRect.top + 1);
+    tail.lineTo(tipX, 0);
+  }
+  tail.close();
+  return Path.combine(PathOperation.union, body, tail);
 }
 
 /// Draws the bubble's rounded body fused with a small pointed tail as one
@@ -686,47 +955,24 @@ class _BubbleShapePainter extends CustomPainter {
     required this.scale,
   });
 
-  static const _tailSpan = 15.0;
-  static const _tailDrop = 8.0;
-
   @override
   void paint(Canvas canvas, Size size) {
-    final drop = _tailDrop * scale;
-    final bodyTop = tailOnBottom ? 0.0 : drop;
-    final bodyBottom = tailOnBottom ? size.height - drop : size.height;
-    final bodyRect = Rect.fromLTRB(0, bodyTop, size.width, bodyBottom);
-    final body = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(bodyRect, Radius.circular(13 * scale)),
-      );
-
-    // Tail sits on the inner third of the bubble, pointing further inward.
-    final span = _tailSpan * scale;
-    final baseX = tailOnRight ? size.width * 0.60 : size.width * 0.14;
-    final tipX = tailOnRight ? size.width * 0.90 : size.width * -0.12;
-    final tail = Path();
-    if (tailOnBottom) {
-      tail.moveTo(baseX, bodyRect.bottom - 1);
-      tail.lineTo(baseX + span, bodyRect.bottom - 1);
-      tail.lineTo(tipX, size.height);
-    } else {
-      tail.moveTo(baseX, bodyRect.top + 1);
-      tail.lineTo(baseX + span, bodyRect.top + 1);
-      tail.lineTo(tipX, 0);
-    }
-    tail.close();
-
-    final silhouette = Path.combine(PathOperation.union, body, tail);
+    final silhouette = _bubbleShape(
+      size,
+      tailOnRight: tailOnRight,
+      tailOnBottom: tailOnBottom,
+      scale: scale,
+    );
     canvas.drawPath(
       silhouette,
-      Paint()..color = Colors.white.withValues(alpha: 0.97),
+      Paint()..color = Colors.white.withValues(alpha: 0.80),
     );
     canvas.drawPath(
       silhouette,
       Paint()
-        ..color = AppColors.ink
+        ..color = AppColors.ink.withValues(alpha: 0.55)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2 * scale,
+        ..strokeWidth = 0.9 * scale,
     );
   }
 
@@ -737,7 +983,7 @@ class _BubbleShapePainter extends CustomPainter {
       oldDelegate.scale != scale;
 }
 
-/// Quiet dots + "Page N of 14" status line, styled like the Story Reader's
+/// Quiet dots + "Page N of 23" status line, styled like the Story Reader's
 /// page indicator but counting comic pages.
 class _ComicPageIndicator extends StatelessWidget {
   final List<ComicPage> pages;
@@ -756,7 +1002,7 @@ class _ComicPageIndicator extends StatelessWidget {
     final chapterNumber = current >= 0 && current < total
         ? pages[current].chapter
         : null;
-    // Dots cover the current chapter only — a row of fourteen is unreadable
+    // Dots cover the current chapter only — a row of 23 is unreadable
     // at this size, and a chapter is the unit a child works through.
     final indices = <int>[
       for (var i = 0; i < total; i++)

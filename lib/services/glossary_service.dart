@@ -34,21 +34,17 @@ class GlossaryService extends GetxService {
       id: 'Ahimsa',
       aliases: ['अहिंसा', 'ಅಹಿಂಸೆ'],
       term: {'en': 'Ahimsa', 'hi': 'अहिंसा', 'kn': 'ಅಹಿಂಸೆ'},
-      pronunciation: {
-        'en': 'uh-HIM-sa',
-        'hi': 'अ-हिं-सा',
-        'kn': 'ಅ-ಹಿಂ-ಸೆ',
-      },
+      pronunciation: {'en': 'uh-HIM-sa', 'hi': 'अ-हिं-सा', 'kn': 'ಅ-ಹಿಂ-ಸೆ'},
       definition: {
         'en':
             'Ahimsa means never hurting any living thing, not even a tiny insect. '
-                'It means being kind with your words and thoughts too.',
+            'It means being kind with your words and thoughts too.',
         'hi':
             'अहिंसा का मतलब है किसी भी जीव को कभी चोट न पहुँचाना, एक छोटे कीड़े को भी नहीं। '
-                'इसका मतलब अपने शब्दों और विचारों में भी दयालु होना है।',
+            'इसका मतलब अपने शब्दों और विचारों में भी दयालु होना है।',
         'kn':
             'ಅಹಿಂಸೆ ಎಂದರೆ ಯಾವುದೇ ಜೀವಿಗೆ ನೋವು ಮಾಡದಿರುವುದು, ಒಂದು ಪುಟ್ಟ ಕೀಟಕ್ಕೂ ಸಹ. '
-                'ನಿಮ್ಮ ಮಾತು ಮತ್ತು ಆಲೋಚನೆಗಳಲ್ಲೂ ದಯೆ ತೋರುವುದು.',
+            'ನಿಮ್ಮ ಮಾತು ಮತ್ತು ಆಲೋಚನೆಗಳಲ್ಲೂ ದಯೆ ತೋರುವುದು.',
       },
     ),
     _GlossaryEntry(
@@ -63,13 +59,13 @@ class GlossaryService extends GetxService {
       definition: {
         'en':
             'A Tirthankara is a great teacher who found perfect peace and showed '
-                'others the way. There were 24 of them, and Mahavira was the last.',
+            'others the way. There were 24 of them, and Mahavira was the last.',
         'hi':
             'तीर्थंकर एक महान गुरु होते हैं जिन्होंने पूर्ण शांति पाई और दूसरों को रास्ता दिखाया। '
-                'ऐसे 24 तीर्थंकर हुए, और महावीर अंतिम थे।',
+            'ऐसे 24 तीर्थंकर हुए, और महावीर अंतिम थे।',
         'kn':
             'ತೀರ್ಥಂಕರ ಎಂದರೆ ಪರಿಪೂರ್ಣ ಶಾಂತಿಯನ್ನು ಕಂಡುಕೊಂಡು ಇತರರಿಗೆ ದಾರಿ ತೋರಿಸಿದ ಮಹಾನ್ ಗುರು. '
-                'ಅಂಥವರು 24 ಮಂದಿ ಇದ್ದರು, ಮಹಾವೀರರು ಕೊನೆಯವರು.',
+            'ಅಂಥವರು 24 ಮಂದಿ ಇದ್ದರು, ಮಹಾವೀರರು ಕೊನೆಯವರು.',
       },
     ),
     _GlossaryEntry(
@@ -84,13 +80,13 @@ class GlossaryService extends GetxService {
       definition: {
         'en':
             'Kayotsarga is standing very still and quiet to calm your mind. '
-                'Bahubali stood this way in the forest for a whole year.',
+            'Bahubali stood this way in the forest for a whole year.',
         'hi':
             'कायोत्सर्ग का मतलब है मन को शांत करने के लिए बिल्कुल स्थिर और चुप खड़े रहना। '
-                'बाहुबली पूरे एक साल तक वन में ऐसे ही खड़े रहे।',
+            'बाहुबली पूरे एक साल तक वन में ऐसे ही खड़े रहे।',
         'kn':
             'ಕಾಯೋತ್ಸರ್ಗ ಎಂದರೆ ಮನಸ್ಸನ್ನು ಶಾಂತಗೊಳಿಸಲು ಸಂಪೂರ್ಣ ನಿಶ್ಚಲವಾಗಿ ನಿಲ್ಲುವುದು. '
-                'ಬಾಹುಬಲಿ ಕಾಡಿನಲ್ಲಿ ಒಂದು ವರ್ಷ ಹೀಗೆಯೇ ನಿಂತಿದ್ದರು.',
+            'ಬಾಹುಬಲಿ ಕಾಡಿನಲ್ಲಿ ಒಂದು ವರ್ಷ ಹೀಗೆಯೇ ನಿಂತಿದ್ದರು.',
       },
     ),
     _GlossaryEntry(
@@ -101,34 +97,30 @@ class GlossaryService extends GetxService {
       definition: {
         'en':
             'Moksha is being completely free and happy forever, with no sadness '
-                'or worry left at all. It is the goal of every soul.',
+            'or worry left at all. It is the goal of every soul.',
         'hi':
             'मोक्ष का मतलब है हमेशा के लिए पूरी तरह मुक्त और सुखी हो जाना, जहाँ कोई दुख '
-                'या चिंता न बचे। यही हर आत्मा का लक्ष्य है।',
+            'या चिंता न बचे। यही हर आत्मा का लक्ष्य है।',
         'kn':
             'ಮೋಕ್ಷ ಎಂದರೆ ಶಾಶ್ವತವಾಗಿ ಸಂಪೂರ್ಣ ಮುಕ್ತ ಮತ್ತು ಸಂತೋಷವಾಗಿರುವುದು, ಯಾವುದೇ ದುಃಖ '
-                'ಅಥವಾ ಚಿಂತೆ ಉಳಿಯದೆ. ಇದು ಪ್ರತಿ ಆತ್ಮದ ಗುರಿ.',
+            'ಅಥವಾ ಚಿಂತೆ ಉಳಿಯದೆ. ಇದು ಪ್ರತಿ ಆತ್ಮದ ಗುರಿ.',
       },
     ),
     _GlossaryEntry(
       id: 'Digambara',
       aliases: ['Digambar', 'दिगंबर', 'ದಿಗಂಬರ'],
       term: {'en': 'Digambara', 'hi': 'दिगंबर', 'kn': 'ದಿಗಂಬರ'},
-      pronunciation: {
-        'en': 'dig-AM-ba-ra',
-        'hi': 'दि-गं-बर',
-        'kn': 'ದಿ-ಗಂ-ಬರ',
-      },
+      pronunciation: {'en': 'dig-AM-ba-ra', 'hi': 'दि-गं-बर', 'kn': 'ದಿ-ಗಂ-ಬರ'},
       definition: {
         'en':
             'Digambara monks give up everything they own, even clothes, to show '
-                'they need nothing. The word means "dressed in sky".',
+            'they need nothing. The word means "dressed in sky".',
         'hi':
             'दिगंबर मुनि अपनी सारी चीज़ें, यहाँ तक कि कपड़े भी छोड़ देते हैं ताकि दिखा सकें '
-                'कि उन्हें कुछ नहीं चाहिए। इस शब्द का अर्थ है "आकाश ही जिनका वस्त्र"।',
+            'कि उन्हें कुछ नहीं चाहिए। इस शब्द का अर्थ है "आकाश ही जिनका वस्त्र"।',
         'kn':
             'ದಿಗಂಬರ ಮುನಿಗಳು ತಮ್ಮ ಎಲ್ಲಾ ವಸ್ತುಗಳನ್ನು, ಬಟ್ಟೆಯನ್ನೂ ಸಹ ತ್ಯಜಿಸುತ್ತಾರೆ, ತಮಗೆ ಏನೂ '
-                'ಬೇಡವೆಂದು ತೋರಿಸಲು. ಈ ಪದದ ಅರ್ಥ "ಆಕಾಶವೇ ಉಡುಪು".',
+            'ಬೇಡವೆಂದು ತೋರಿಸಲು. ಈ ಪದದ ಅರ್ಥ "ಆಕಾಶವೇ ಉಡುಪು".',
       },
     ),
     _GlossaryEntry(
@@ -143,13 +135,13 @@ class GlossaryService extends GetxService {
       definition: {
         'en':
             'Aparigraha means not wanting more and more things. You keep what you '
-                'need and happily share the rest.',
+            'need and happily share the rest.',
         'hi':
             'अपरिग्रह का मतलब है ज़्यादा से ज़्यादा चीज़ों की चाह न रखना। जितना ज़रूरी हो '
-                'उतना रखो और बाकी खुशी से बाँट दो।',
+            'उतना रखो और बाकी खुशी से बाँट दो।',
         'kn':
             'ಅಪರಿಗ್ರಹ ಎಂದರೆ ಹೆಚ್ಚು ಹೆಚ್ಚು ವಸ್ತುಗಳನ್ನು ಬಯಸದಿರುವುದು. ಬೇಕಾದಷ್ಟನ್ನು ಇಟ್ಟುಕೊಂಡು '
-                'ಉಳಿದದ್ದನ್ನು ಸಂತೋಷದಿಂದ ಹಂಚುವುದು.',
+            'ಉಳಿದದ್ದನ್ನು ಸಂತೋಷದಿಂದ ಹಂಚುವುದು.',
       },
     ),
     _GlossaryEntry(
@@ -164,13 +156,13 @@ class GlossaryService extends GetxService {
       definition: {
         'en':
             'Kevala Jnana is knowing everything perfectly, like a light switching '
-                'on inside you. Bahubali found it when he let go of his pride.',
+            'on inside you. Bahubali found it when he let go of his pride.',
         'hi':
             'केवल ज्ञान का मतलब है सब कुछ पूरी तरह जान लेना, जैसे भीतर एक रोशनी जल उठी हो। '
-                'बाहुबली को यह तब मिला जब उन्होंने अपना घमंड छोड़ा।',
+            'बाहुबली को यह तब मिला जब उन्होंने अपना घमंड छोड़ा।',
         'kn':
             'ಕೇವಲ ಜ್ಞಾನ ಎಂದರೆ ಎಲ್ಲವನ್ನೂ ಪರಿಪೂರ್ಣವಾಗಿ ತಿಳಿಯುವುದು, ಒಳಗೆ ಬೆಳಕು ಹೊತ್ತಿಕೊಂಡಂತೆ. '
-                'ಬಾಹುಬಲಿ ಅಹಂಕಾರ ಬಿಟ್ಟಾಗ ಇದನ್ನು ಪಡೆದರು.',
+            'ಬಾಹುಬಲಿ ಅಹಂಕಾರ ಬಿಟ್ಟಾಗ ಇದನ್ನು ಪಡೆದರು.',
       },
     ),
     _GlossaryEntry(
@@ -185,13 +177,13 @@ class GlossaryService extends GetxService {
       definition: {
         'en':
             'Sallekhana is a very old Jain practice where a wise elder, at the very '
-                'end of a long life, calmly lets go of food and worries.',
+            'end of a long life, calmly lets go of food and worries.',
         'hi':
             'संलेखना एक बहुत पुरानी जैन परंपरा है जिसमें कोई बुद्धिमान बुज़ुर्ग, लंबे जीवन के '
-                'बिल्कुल अंत में, शांति से भोजन और चिंताएँ छोड़ देते हैं।',
+            'बिल्कुल अंत में, शांति से भोजन और चिंताएँ छोड़ देते हैं।',
         'kn':
             'ಸಲ್ಲೇಖನ ಎಂಬುದು ಬಹಳ ಹಳೆಯ ಜೈನ ಪದ್ಧತಿ; ದೀರ್ಘ ಜೀವನದ ಕೊನೆಯಲ್ಲಿ ಜ್ಞಾನಿ ಹಿರಿಯರು '
-                'ಶಾಂತವಾಗಿ ಆಹಾರ ಮತ್ತು ಚಿಂತೆಗಳನ್ನು ಬಿಡುತ್ತಾರೆ.',
+            'ಶಾಂತವಾಗಿ ಆಹಾರ ಮತ್ತು ಚಿಂತೆಗಳನ್ನು ಬಿಡುತ್ತಾರೆ.',
       },
     ),
     _GlossaryEntry(
@@ -206,13 +198,13 @@ class GlossaryService extends GetxService {
       definition: {
         'en':
             'Anekantavada means every story has more than one side. Before you '
-                'argue, try seeing it the way the other person sees it.',
+            'argue, try seeing it the way the other person sees it.',
         'hi':
             'अनेकांतवाद का मतलब है हर बात के एक से ज़्यादा पहलू होते हैं। बहस करने से पहले '
-                'उसे दूसरे की नज़र से देखने की कोशिश करो।',
+            'उसे दूसरे की नज़र से देखने की कोशिश करो।',
         'kn':
             'ಅನೇಕಾಂತವಾದ ಎಂದರೆ ಪ್ರತಿ ವಿಷಯಕ್ಕೂ ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚು ಮುಖಗಳಿವೆ. ವಾದಿಸುವ ಮೊದಲು '
-                'ಇನ್ನೊಬ್ಬರ ದೃಷ್ಟಿಯಿಂದ ನೋಡಲು ಪ್ರಯತ್ನಿಸಿ.',
+            'ಇನ್ನೊಬ್ಬರ ದೃಷ್ಟಿಯಿಂದ ನೋಡಲು ಪ್ರಯತ್ನಿಸಿ.',
       },
     ),
     _GlossaryEntry(
@@ -227,13 +219,13 @@ class GlossaryService extends GetxService {
       definition: {
         'en':
             'A Chakravartin is an emperor who rules over all the lands. Bharata '
-                'wanted to be one, and that wish started the whole quarrel.',
+            'wanted to be one, and that wish started the whole quarrel.',
         'hi':
             'चक्रवर्ती वह सम्राट होता है जो सारी धरती पर राज करता है। भरत यही बनना चाहते थे, '
-                'और इसी इच्छा से पूरा झगड़ा शुरू हुआ।',
+            'और इसी इच्छा से पूरा झगड़ा शुरू हुआ।',
         'kn':
             'ಚಕ್ರವರ್ತಿ ಎಂದರೆ ಎಲ್ಲಾ ನಾಡುಗಳನ್ನೂ ಆಳುವ ಸಾಮ್ರಾಟ. ಭರತ ಅದನ್ನೇ ಬಯಸಿದರು, '
-                'ಅದೇ ಆಸೆಯಿಂದ ಇಡೀ ಜಗಳ ಶುರುವಾಯಿತು.',
+            'ಅದೇ ಆಸೆಯಿಂದ ಇಡೀ ಜಗಳ ಶುರುವಾಯಿತು.',
       },
     ),
     _GlossaryEntry(
@@ -244,13 +236,13 @@ class GlossaryService extends GetxService {
       definition: {
         'en':
             'A Basadi is a Jain temple, especially in Karnataka. It is a quiet '
-                'place where people go to think peaceful thoughts.',
+            'place where people go to think peaceful thoughts.',
         'hi':
             'बसदी एक जैन मंदिर होता है, खासकर कर्नाटक में। यह एक शांत जगह है जहाँ लोग '
-                'शांत विचार करने जाते हैं।',
+            'शांत विचार करने जाते हैं।',
         'kn':
             'ಬಸದಿ ಎಂದರೆ ಜೈನ ದೇವಾಲಯ, ಮುಖ್ಯವಾಗಿ ಕರ್ನಾಟಕದಲ್ಲಿ. ಜನರು ಶಾಂತ ಆಲೋಚನೆಗಳಿಗಾಗಿ '
-                'ಹೋಗುವ ಪ್ರಶಾಂತ ಸ್ಥಳ.',
+            'ಹೋಗುವ ಪ್ರಶಾಂತ ಸ್ಥಳ.',
       },
     ),
     _GlossaryEntry(
@@ -269,13 +261,13 @@ class GlossaryService extends GetxService {
       definition: {
         'en':
             'Every twelve years, people pour milk and flowers over the giant '
-                'Bahubali statue. This big, happy festival is called Mahamastakabhisheka.',
+            'Bahubali statue. This big, happy festival is called Mahamastakabhisheka.',
         'hi':
             'हर बारह साल में लोग बाहुबली की विशाल प्रतिमा पर दूध और फूल चढ़ाते हैं। '
-                'इस बड़े, आनंदमय उत्सव को महामस्तकाभिषेक कहते हैं।',
+            'इस बड़े, आनंदमय उत्सव को महामस्तकाभिषेक कहते हैं।',
         'kn':
             'ಪ್ರತಿ ಹನ್ನೆರಡು ವರ್ಷಕ್ಕೊಮ್ಮೆ ಜನರು ಬಾಹುಬಲಿಯ ಬೃಹತ್ ಪ್ರತಿಮೆಗೆ ಹಾಲು ಮತ್ತು ಹೂವುಗಳನ್ನು '
-                'ಸುರಿಯುತ್ತಾರೆ. ಈ ದೊಡ್ಡ ಸಂತಸದ ಹಬ್ಬವೇ ಮಹಾಮಸ್ತಕಾಭಿಷೇಕ.',
+            'ಸುರಿಯುತ್ತಾರೆ. ಈ ದೊಡ್ಡ ಸಂತಸದ ಹಬ್ಬವೇ ಮಹಾಮಸ್ತಕಾಭಿಷೇಕ.',
       },
     ),
   ];
@@ -335,19 +327,22 @@ class GlossaryService extends GetxService {
         unicode: true,
       );
       for (final m in pattern.allMatches(text)) {
-        final overlaps =
-            List.generate(m.end - m.start, (i) => taken[m.start + i])
-                .any((t) => t);
+        final overlaps = List.generate(
+          m.end - m.start,
+          (i) => taken[m.start + i],
+        ).any((t) => t);
         if (overlaps) continue;
         for (var i = m.start; i < m.end; i++) {
           taken[i] = true;
         }
-        matches.add(GlossaryMatch(
-          start: m.start,
-          end: m.end,
-          termId: candidate.id,
-          matchedText: text.substring(m.start, m.end),
-        ));
+        matches.add(
+          GlossaryMatch(
+            start: m.start,
+            end: m.end,
+            termId: candidate.id,
+            matchedText: text.substring(m.start, m.end),
+          ),
+        );
       }
     }
 

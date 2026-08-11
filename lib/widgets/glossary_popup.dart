@@ -106,7 +106,9 @@ class _GlossaryCardState extends State<_GlossaryCard>
                   const SizedBox(height: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.saffron.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(14),
@@ -114,19 +116,19 @@ class _GlossaryCardState extends State<_GlossaryCard>
                     child: Text(
                       widget.pronunciation,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: AppColors.maroon,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
-                          ),
+                        color: AppColors.maroon,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(
                     widget.definition,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          height: 1.6,
-                          color: AppColors.ink.withValues(alpha: 0.9),
-                        ),
+                      height: 1.6,
+                      color: AppColors.ink.withValues(alpha: 0.9),
+                    ),
                   ),
                   const SizedBox(height: 20),
                   SizedBox(

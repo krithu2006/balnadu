@@ -7,28 +7,39 @@ illustrations for the prose reader; this one holds full comic pages.
 
 ## Filenames (exact)
 
-`comic_page_1.png` … `comic_page_14.png` — **PNG, not JPG.**
+`comic_page_1.jpeg` … `comic_page_14.jpeg`
 
-| Page | Chapter | Beats on the page (top → middle → bottom) |
-| --- | --- | --- |
-| 1 | 1 — The Kingdom Divided | Neelanjana dances → she goes still → the king cannot look away |
-| 2 | 1 | Rishabhadeva's choice → he becomes a monk → the kingdom divided |
-| 3 | 1 | The Chakra conquers → six campaigns → it stops at his own gate |
-| 4 | 2 — Two Brothers, One Choice | The ministers explain → "bow or war" → 98 brothers give up their crowns |
-| 5 | 2 | One brother refuses → Bahubali's answer → two armies gather |
-| 6 | 3 — The Three Peaceful Contests | Ministers intervene → the staring contest → Bharata blinks |
-| 7 | 3 | The water fight → Bharata yields → wrestling begins |
-| 8 | 4 — The Change of Heart | Bahubali lifts Bharata → held overhead → he stops |
-| 9 | 4 | He sets Bharata down → the Chakra is hurled → it will not strike |
-| 10 | 5 — The Path to Peace | Bahubali walks away → he meditates alone → a year, vines and anthills |
-| 11 | 5 | Brahmi and Sundari → wisdom arrives → Bharata's ring |
-| 12 | 6 — The Giant of Shravanabelagola | Kalaladevi's wish → the search → arriving at Shravanabelagola |
-| 13 | 6 | The shared dream → the arrow strikes Vindhyagiri → twelve years of carving |
-| 14 | 6 | The statue finished → the milk stops at the waist → the little pot |
+**`.jpeg`, spelled out — not `.jpg`.** Flutter resolves asset paths by exact
+string match, so a file saved as `comic_page_11.jpg` will not be found and
+that page will silently fall back to the placeholder. If you'd rather use
+`.jpg`, rename every file *and* change the one extension in
+`bahubaliComicPages()` in `lib/data/sample_comic.dart` — the two have to agree.
 
-Chapters break on page boundaries (3 / 2 / 2 / 2 / 2 / 3 pages) so the
-reader's chapter gate has somewhere to fire. Keep that grouping if you
-re-cut the pages.
+Each page holds three consecutive panels from
+`bahubali_comic_final_prompts.md` — page N carries panels 3N-2, 3N-1, 3N.
+
+| Page | Panels | Chapter | Beats on the page (top → middle → bottom) |
+| --- | --- | --- | --- |
+| 1 | 1–3 | 1 — The Kingdom Divided | Neelanjana dances → she collapses → the king rises in silence |
+| 2 | 4–6 | 1 | He removes his crown → the kingdom divided over a map → he leaves with Brahmi and Sundari |
+| 3 | 7–9 | 1 | The brothers grow up → the Chakra appears in the armoury → conquest after conquest |
+| 4 | 10–12 | 2 — Two Brothers, One Choice | The Chakra stops at the gate → the ministers explain → Bharata dictates his ultimatum |
+| 5 | 13–15 | 2 | 98 princes lay down their crowns → they join their father → Bahubali reads the scroll |
+| 6 | 16–18 | 3 — The Three Peaceful Contests | Two armies face off → the ministers confer → terms are set |
+| 7 | 19–21 | 3 | The staring contest → Bharata blinks → the water fight begins |
+| 8 | 22–24 | 3 | Bharata goes under → wrestling, evenly matched → Bahubali gains the upper hand |
+| 9 | 25–27 | 4 — The Change of Heart | Bharata held overhead → Bahubali's realisation → he sets him down gently |
+| 10 | 28–30 | 4 | The Chakra is hurled → it circles harmlessly → Bharata kneels and apologises |
+| 11 | 31–33 | 5 — The Path to Peace | He walks into the forest → meditation begins → a year on, vines and anthills |
+| 12 | 34–36 | 5 | Rishabhanatha's vision → the sisters speak → the elephant dissolves |
+| 13 | 37–39 | 6 — The Giant of Shravanabelagola | Bharata's ring → Kalaladevi hears the story → the arrow strikes Vindhyagiri |
+| 14 | 40–42 | 6 | Twelve years of carving → the milk stops at the waist → it reaches his feet |
+
+**Chapters follow the panels, not an even split.** The 42 panels don't divide
+evenly along the story's six chapters, so each page takes the chapter most of
+its three panels belong to: pages 1–3, 4–5, 6–8, 9–10, 11–12, 13–14. The
+reader's chapter gate fires between pages, so this grouping is what makes the
+gate land in the right places. Keep it if you re-cut the pages.
 
 ## Page layout — this part matters
 
@@ -58,9 +69,11 @@ different ratio, change the single `comicPageAspectRatio` constant in
 
 ## Format & size
 
-- `.png`, as generated.
+- `.jpeg` at ~80–85% quality. Good for this kind of full-colour painted art,
+  and far smaller than PNG for the same page.
 - Keep each file **under ~1MB** — 14 pages bundle into the app binary, so
-  oversized files cost download size and runtime memory.
+  oversized files cost download size and runtime memory. The current pages sit
+  at roughly 600–750KB each, which is comfortably inside that.
 
 ## Art style
 

@@ -8,17 +8,17 @@ extension ReaderTextSizeMetrics on ReaderTextSize {
   /// rather than a multiplier — the old 0.85/1.0/1.2 scale produced a
   /// 15→21pt spread that was easy to miss at a glance.
   double get bodySize => switch (this) {
-        ReaderTextSize.small => 14,
-        ReaderTextSize.medium => 18,
-        ReaderTextSize.large => 24,
-      };
+    ReaderTextSize.small => 14,
+    ReaderTextSize.medium => 18,
+    ReaderTextSize.large => 24,
+  };
 
   /// Scene-title size, kept a step above the body at every setting.
   double get titleSize => switch (this) {
-        ReaderTextSize.small => 19,
-        ReaderTextSize.medium => 24,
-        ReaderTextSize.large => 30,
-      };
+    ReaderTextSize.small => 19,
+    ReaderTextSize.medium => 24,
+    ReaderTextSize.large => 30,
+  };
 }
 
 /// App-wide preferences (as opposed to [ProgressService], which tracks

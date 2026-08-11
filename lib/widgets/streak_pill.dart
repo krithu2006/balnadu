@@ -13,7 +13,10 @@ class StreakPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = days > 0;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: iconSize, vertical: iconSize * 0.4),
+      padding: EdgeInsets.symmetric(
+        horizontal: iconSize,
+        vertical: iconSize * 0.4,
+      ),
       decoration: BoxDecoration(
         color: active
             ? AppColors.brightOrange.withValues(alpha: 0.16)
@@ -39,12 +42,12 @@ class StreakPill extends StatelessWidget {
           Text(
             '$days',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: active
-                      ? AppColors.maroon
-                      : AppColors.ink.withValues(alpha: 0.5),
-                  fontWeight: FontWeight.w800,
-                  fontSize: iconSize * 0.85,
-                ),
+              color: active
+                  ? AppColors.maroon
+                  : AppColors.ink.withValues(alpha: 0.5),
+              fontWeight: FontWeight.w800,
+              fontSize: iconSize * 0.85,
+            ),
           ),
         ],
       ),

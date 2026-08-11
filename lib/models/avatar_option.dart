@@ -6,5 +6,9 @@ class AvatarOption {
   final IconData icon;
   final Color color;
 
-  const AvatarOption({required this.id, required this.icon, required this.color});
+  const AvatarOption({
+    required this.id,
+    required this.icon,
+    required this.color,
+  });
 }

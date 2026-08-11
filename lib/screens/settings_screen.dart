@@ -122,10 +122,10 @@ class SettingsScreen extends StatelessWidget {
   }
 
   String _textSizeLabel(ReaderTextSize size) => switch (size) {
-        ReaderTextSize.small => 'text_size_small'.tr,
-        ReaderTextSize.medium => 'text_size_medium'.tr,
-        ReaderTextSize.large => 'text_size_large'.tr,
-      };
+    ReaderTextSize.small => 'text_size_small'.tr,
+    ReaderTextSize.medium => 'text_size_medium'.tr,
+    ReaderTextSize.large => 'text_size_large'.tr,
+  };
 }
 
 void _confirmReset(BuildContext context, ProgressService progress) {
@@ -169,10 +169,10 @@ class _Section extends StatelessWidget {
           Text(
             titleKey!.tr,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.55),
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
-                ),
+              color: AppColors.ink.withValues(alpha: 0.55),
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.0,
+            ),
           ),
           const SizedBox(height: 10),
         ],
@@ -233,9 +233,9 @@ class _ChoiceButton extends StatelessWidget {
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: selected ? Colors.white : AppColors.ink,
-                  fontWeight: FontWeight.w700,
-                ),
+              color: selected ? Colors.white : AppColors.ink,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -272,8 +272,8 @@ class _SwitchRow extends StatelessWidget {
           child: Text(
             labelKey.tr,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: disabled ? AppColors.ink.withValues(alpha: 0.4) : null,
-                ),
+              color: disabled ? AppColors.ink.withValues(alpha: 0.4) : null,
+            ),
           ),
         ),
         Switch(
@@ -302,16 +302,16 @@ class _AboutSection extends StatelessWidget {
           Text(
             '${'settings_version'.tr} 1.0.0',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.55),
-                ),
+              color: AppColors.ink.withValues(alpha: 0.55),
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             'settings_credits'.tr,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.45),
-                ),
+              color: AppColors.ink.withValues(alpha: 0.45),
+            ),
           ),
         ],
       ),

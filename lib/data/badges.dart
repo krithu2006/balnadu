@@ -53,4 +53,29 @@ const List<BadgeDef> allBadges = [
     titleKey: 'badge_night_owl_title',
     descriptionKey: 'badge_night_owl_desc',
   ),
+  // Comic Reader badges. Criteria live in ProgressService._isEarned.
+  BadgeDef(
+    id: 'first_comic',
+    icon: Icons.chat_bubble_rounded,
+    titleKey: 'badge_first_comic_title',
+    descriptionKey: 'badge_first_comic_desc',
+  ),
+  BadgeDef(
+    id: 'comic_fan',
+    icon: Icons.auto_awesome_motion_rounded,
+    titleKey: 'badge_comic_fan_title',
+    descriptionKey: 'badge_comic_fan_desc',
+  ),
+  BadgeDef(
+    id: 'page_turner',
+    icon: Icons.swipe_rounded,
+    titleKey: 'badge_page_turner_title',
+    descriptionKey: 'badge_page_turner_desc',
+  ),
+  BadgeDef(
+    id: 'comic_explorer',
+    icon: Icons.public_rounded,
+    titleKey: 'badge_comic_explorer_title',
+    descriptionKey: 'badge_comic_explorer_desc',
+  ),
 ];

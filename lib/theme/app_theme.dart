@@ -34,8 +34,8 @@ class AppFonts {
 
   static TextStyle display(Locale? locale, {TextStyle? base}) =>
       isKannada(locale)
-          ? GoogleFonts.balooTamma2(textStyle: base)
-          : GoogleFonts.baloo2(textStyle: base);
+      ? GoogleFonts.balooTamma2(textStyle: base)
+      : GoogleFonts.baloo2(textStyle: base);
 
   static TextStyle body(Locale? locale, {TextStyle? base}) => isKannada(locale)
       ? GoogleFonts.notoSansKannada(textStyle: base)
@@ -44,8 +44,9 @@ class AppFonts {
   /// Elegant italic serif for quotes. Lora carries no Devanagari or Kannada
   /// glyphs, so those locales fall back to the italicised body font.
   static TextStyle quote(Locale? locale, {TextStyle? base}) {
-    final italic = (base ?? const TextStyle())
-        .copyWith(fontStyle: FontStyle.italic);
+    final italic = (base ?? const TextStyle()).copyWith(
+      fontStyle: FontStyle.italic,
+    );
     return locale == null || locale.languageCode == 'en'
         ? GoogleFonts.lora(textStyle: italic)
         : body(locale, base: italic);
@@ -88,12 +89,15 @@ class AppTheme {
           headlineLarge: headlineFont.headlineLarge,
           headlineMedium: headlineFont.headlineMedium,
           headlineSmall: headlineFont.headlineSmall,
-          titleLarge:
-              headlineFont.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          titleMedium:
-              headlineFont.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          titleSmall:
-              headlineFont.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          titleLarge: headlineFont.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+          titleMedium: headlineFont.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+          titleSmall: headlineFont.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         )
         .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink);
 

@@ -49,7 +49,11 @@ class _GlossaryTextState extends State<GlossaryText> {
     final matches = glossary.findMatches(widget.text);
 
     if (matches.isEmpty) {
-      return Text(widget.text, style: widget.style, textAlign: widget.textAlign);
+      return Text(
+        widget.text,
+        style: widget.style,
+        textAlign: widget.textAlign,
+      );
     }
 
     _disposeRecognizers();
@@ -64,20 +68,22 @@ class _GlossaryTextState extends State<GlossaryText> {
         ..onTap = () => showGlossaryPopup(m.termId);
       _recognizers.add(recognizer);
 
-      spans.add(TextSpan(
-        text: m.matchedText,
-        recognizer: recognizer,
-        style: widget.style.copyWith(
-          color: AppColors.maroon,
-          fontWeight: FontWeight.w700,
-          // Dotted underline: present enough to invite a tap, quiet enough
-          // not to chop up the line while reading.
-          decoration: TextDecoration.underline,
-          decorationStyle: TextDecorationStyle.dotted,
-          decorationColor: AppColors.saffronDeep,
-          decorationThickness: 1.6,
+      spans.add(
+        TextSpan(
+          text: m.matchedText,
+          recognizer: recognizer,
+          style: widget.style.copyWith(
+            color: AppColors.maroon,
+            fontWeight: FontWeight.w700,
+            // Dotted underline: present enough to invite a tap, quiet enough
+            // not to chop up the line while reading.
+            decoration: TextDecoration.underline,
+            decorationStyle: TextDecorationStyle.dotted,
+            decorationColor: AppColors.saffronDeep,
+            decorationThickness: 1.6,
+          ),
         ),
-      ));
+      );
       cursor = m.end;
     }
     if (cursor < widget.text.length) {

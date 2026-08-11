@@ -111,8 +111,11 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
                   shape: BoxShape.circle,
                   color: AppColors.maroon.withValues(alpha: 0.10),
                 ),
-                child: const Icon(Icons.lock_person_rounded,
-                    size: 46, color: AppColors.maroon),
+                child: const Icon(
+                  Icons.lock_person_rounded,
+                  size: 46,
+                  color: AppColors.maroon,
+                ),
               ),
               const SizedBox(height: 18),
               Text(
@@ -122,11 +125,13 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                _isSettingUp ? 'pin_setup_subtitle'.tr : 'pin_enter_subtitle'.tr,
+                _isSettingUp
+                    ? 'pin_setup_subtitle'.tr
+                    : 'pin_enter_subtitle'.tr,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.ink.withValues(alpha: 0.65),
-                    ),
+                  color: AppColors.ink.withValues(alpha: 0.65),
+                ),
               ),
               const SizedBox(height: 26),
               _PinField(
@@ -149,9 +154,9 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
                   _error!,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.clay,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    color: AppColors.clay,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
               const SizedBox(height: 24),
@@ -159,7 +164,9 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _submit,
-                  child: Text(_isSettingUp ? 'pin_set_button'.tr : 'pin_unlock_button'.tr),
+                  child: Text(
+                    _isSettingUp ? 'pin_set_button'.tr : 'pin_unlock_button'.tr,
+                  ),
                 ),
               ),
               if (!_isSettingUp) ...[
@@ -201,10 +208,10 @@ class _PinField extends StatelessWidget {
       maxLength: 4,
       onSubmitted: onSubmitted,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      style: Theme.of(context)
-          .textTheme
-          .headlineSmall
-          ?.copyWith(letterSpacing: 18, fontWeight: FontWeight.w800),
+      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+        letterSpacing: 18,
+        fontWeight: FontWeight.w800,
+      ),
       decoration: InputDecoration(
         labelText: label,
         counterText: '',

@@ -17,22 +17,22 @@ class StoryProgress {
   });
 
   factory StoryProgress.fromJson(Map<String, dynamic> json) => StoryProgress(
-        storyId: json['storyId'] as String,
-        storyTitle: json['storyTitle'] as String,
-        score: json['score'] as int,
-        total: json['total'] as int,
-        stars: json['stars'] as int,
-        completedAt: DateTime.parse(json['completedAt'] as String),
-      );
+    storyId: json['storyId'] as String,
+    storyTitle: json['storyTitle'] as String,
+    score: json['score'] as int,
+    total: json['total'] as int,
+    stars: json['stars'] as int,
+    completedAt: DateTime.parse(json['completedAt'] as String),
+  );
 
   Map<String, dynamic> toJson() => {
-        'storyId': storyId,
-        'storyTitle': storyTitle,
-        'score': score,
-        'total': total,
-        'stars': stars,
-        'completedAt': completedAt.toIso8601String(),
-      };
+    'storyId': storyId,
+    'storyTitle': storyTitle,
+    'score': score,
+    'total': total,
+    'stars': stars,
+    'completedAt': completedAt.toIso8601String(),
+  };
 }
 
 /// Star thresholds are proportional, so they hold whatever a quiz is worth:

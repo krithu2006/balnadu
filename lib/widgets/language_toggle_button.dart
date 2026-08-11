@@ -120,3 +120,4 @@ class _LockedLabel extends StatelessWidget {
     );
   }
 }
+

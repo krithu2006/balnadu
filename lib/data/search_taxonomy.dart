@@ -59,7 +59,10 @@ const List<SearchTag> characterTags = [
 ];
 
 const List<SearchTag> festivalTags = [
-  SearchTag(id: 'Mahamastakabhisheka', labelKey: 'festival_mahamastakabhisheka'),
+  SearchTag(
+    id: 'Mahamastakabhisheka',
+    labelKey: 'festival_mahamastakabhisheka',
+  ),
   SearchTag(id: 'Paryushan', labelKey: 'festival_paryushan'),
   SearchTag(id: 'MahavirJayanti', labelKey: 'festival_mahavir_jayanti'),
   SearchTag(id: 'Diwali', labelKey: 'festival_diwali'),

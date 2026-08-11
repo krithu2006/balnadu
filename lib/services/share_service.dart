@@ -114,14 +114,16 @@ class ShareService {
     try {
       // Let it lay out and paint before capturing.
       await WidgetsBinding.instance.endOfFrame;
-      var boundary = boundaryKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      var boundary =
+          boundaryKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
       for (var i = 0; boundary == null || boundary.debugNeedsPaint; i++) {
         if (i > 5) return null;
         await Future.delayed(const Duration(milliseconds: 32));
         await WidgetsBinding.instance.endOfFrame;
-        boundary = boundaryKey.currentContext?.findRenderObject()
-            as RenderRepaintBoundary?;
+        boundary =
+            boundaryKey.currentContext?.findRenderObject()
+                as RenderRepaintBoundary?;
       }
 
       final image = await boundary.toImage(pixelRatio: 1.0);

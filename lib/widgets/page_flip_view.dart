@@ -182,7 +182,8 @@ class PageFlipViewState extends State<PageFlipView>
       return;
     }
     final fling = details.velocity.pixelsPerSecond.dx;
-    final shouldCommit = _controller.value > 0.4 ||
+    final shouldCommit =
+        _controller.value > 0.4 ||
         (_direction == 1 && fling < -600) ||
         (_direction == -1 && fling > 600);
 
@@ -192,11 +193,14 @@ class PageFlipViewState extends State<PageFlipView>
           .whenComplete(_commit);
     } else {
       _controller
-          .animateBack(0,
-              duration: const Duration(milliseconds: 260), curve: _turnCurve)
+          .animateBack(
+            0,
+            duration: const Duration(milliseconds: 260),
+            curve: _turnCurve,
+          )
           .whenComplete(() {
-        if (mounted) setState(() => _direction = 0);
-      });
+            if (mounted) setState(() => _direction = 0);
+          });
     }
     _dragExtent = 0;
   }
@@ -291,8 +295,9 @@ class _TurningPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black
-                        .withValues(alpha: (0.38 * remaining).clamp(0.0, 0.38)),
+                    color: Colors.black.withValues(
+                      alpha: (0.38 * remaining).clamp(0.0, 0.38),
+                    ),
                     blurRadius: 26,
                     spreadRadius: 1,
                     offset: Offset(-direction * 12, 0),

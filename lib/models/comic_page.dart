@@ -1,18 +1,30 @@
-/// Aspect ratio (width / height) of a generated comic page.
+/// Default aspect ratio (width / height) of a generated comic page.
 ///
-/// The page art already contains three panels stacked vertically, so the
-/// reader has to letterbox the image to *exactly* this ratio rather than
-/// cropping it with `BoxFit.cover` — a crop would slide the panels out from
-/// under their caption zones and every overlay would land on the wrong panel.
-/// 2:3 matches the usual 1024x1536 portrait page. If the real pages come out
-/// at a different ratio, change this one number and the zones re-align.
+/// Most artwork is 1024x1536. Individual pages can override this when their
+/// source image has a different shape, so the reader never crops the art.
 const double comicPageAspectRatio = 2 / 3;
 
-/// Which corner of a panel *zone* an overlay is pinned to.
-///
-/// Anchors are relative to the zone (one third of the page), not the screen,
-/// so `topLeft` on the middle panel means the top-left of that middle panel.
-enum PanelAnchor { topLeft, topRight, bottomLeft, bottomRight }
+/// The artwork layout carried by a comic page.
+enum ComicPageLayout { threePanels, titleCard }
+
+/// Where an overlay is pinned inside one visible panel zone.
+enum PanelAnchor {
+  topLeft,
+  topCenter,
+
+  /// An upper pocket just right of centre, useful beside a halo or face.
+  topCenterRight,
+  topRight,
+  bottomLeft,
+  bottomCenter,
+
+  /// A lower-edge pocket between the central subject and right-side crowd.
+  bottomCenterRight,
+  bottomRight,
+}
+
+/// Which corner of a speech bubble points toward its speaker.
+enum BubbleTail { topLeft, topRight, bottomLeft, bottomRight }
 
 /// A single line of dialogue, pinned near the speaking character.
 class SpeechBubble {
@@ -20,75 +32,119 @@ class SpeechBubble {
   final String line;
   final PanelAnchor position;
 
+  /// The tail is independent from [position], because the clearest empty
+  /// corner can be above, below, or across the panel from the speaker.
+  final BubbleTail tail;
+
+  /// Maximum bubble width as a fraction of its panel zone.
+  final double maxWidthFactor;
+
+  /// Per-bubble lettering adjustment for especially crowded panels.
+  final double textScale;
+
+  /// Keeps the speaker name and dialogue on the same lines when a clean art
+  /// pocket is shallow but wide.
+  final bool inlineCharacterLabel;
+
   const SpeechBubble({
     required this.character,
     required this.line,
     required this.position,
-  });
+    required this.tail,
+    this.maxWidthFactor = 0.5,
+    this.textScale = 1,
+    this.inlineCharacterLabel = false,
+  }) : assert(maxWidthFactor > 0 && maxWidthFactor <= 1),
+       assert(textScale > 0);
 }
 
-/// The text overlaid on one of a page's three panels.
+/// The text overlaid on one of a page's visible art panels.
 ///
-/// Holds no image of its own — the artwork for all three panels lives in the
-/// parent [ComicPage.imagePath] as one combined image, and this just says what
-/// text goes where within its third of it.
-///
-/// Convention for the data in `sample_comic.dart`: when a zone carries both a
-/// caption and a bubble, put them in *opposite vertical halves* of the zone
-/// (caption `topLeft` + bubble `bottomRight`, say). Panels are only a third of
-/// a page tall, so two overlays in the same half will crowd each other and
-/// risk covering a face.
-///
-/// Strings arrive already resolved for the current locale (same convention as
-/// [StoryPage.title]/[StoryPage.text] calling `.tr`), so Hindi and Kannada
-/// need only new translation keys, never a change here.
+/// The artwork for all three panels lives in the parent [ComicPage.imagePath].
+/// This object only describes text and placement inside its own panel zone.
 class ComicPanel {
-  /// Short third-person narration boxes, one sentence each. May be empty for
-  /// a panel that carries only dialogue, or that the art speaks for alone.
+  /// Short third-person narration boxes, one sentence each.
   final List<String> captions;
 
-  /// Corner of the zone the caption stack sits in.
   final PanelAnchor captionAnchor;
+
+  /// Maximum caption width as a fraction of its panel zone.
+  final double captionWidthFactor;
+
+  /// Per-panel caption adjustment for crowded artwork.
+  final double captionTextScale;
 
   final List<SpeechBubble> speechBubbles;
 
   const ComicPanel({
     this.captions = const [],
     this.captionAnchor = PanelAnchor.topLeft,
+    this.captionWidthFactor = 0.66,
+    this.captionTextScale = 1,
     this.speechBubbles = const [],
-  });
+  }) : assert(captionWidthFactor > 0 && captionWidthFactor <= 1),
+       assert(captionTextScale > 0);
 
-  /// A panel the art tells on its own, with no text over it.
   static const ComicPanel silent = ComicPanel();
 }
 
-/// One full comic page: a single image holding three panels stacked top to
-/// bottom (with the black gutters already drawn into the art), plus the text
-/// that belongs over each of those three panels.
-///
-/// This is the unit the reader pages through — 14 of them for Bahubali, not
-/// one screen per panel. All three panels' captions and bubbles are on screen
-/// at once, the way a real printed page reads.
+/// One reader page: either three stacked art panels with overlays, or a clean
+/// full-page title card.
 class ComicPage {
   final String imagePath;
 
-  /// 1-based chapter this page belongs to, matching [StoryChapter.number].
-  /// Chapters break on page boundaries so the reader's chapter gate can fire
-  /// between pages.
+  /// 1-based chapter this page belongs to, matching StoryChapter.number.
   final int chapter;
 
-  final ComicPanel top;
-  final ComicPanel middle;
-  final ComicPanel bottom;
+  final ComicPageLayout layout;
 
-  const ComicPage({
+  /// Per-page ratio prevents differently shaped sources from being cropped.
+  final double aspectRatio;
+
+  final ComicPanel? top;
+  final ComicPanel? middle;
+  final ComicPanel? bottom;
+
+  /// Relative heights of the three visible art panels. Most are equal thirds;
+  /// page 13 has visibly uneven gutters and supplies custom values.
+  final int topFlex;
+  final int middleFlex;
+  final int bottomFlex;
+
+  const ComicPage.threePanels({
     required this.imagePath,
     required this.chapter,
     required this.top,
     required this.middle,
     required this.bottom,
-  });
+    this.aspectRatio = comicPageAspectRatio,
+    this.topFlex = 1,
+    this.middleFlex = 1,
+    this.bottomFlex = 1,
+  }) : layout = ComicPageLayout.threePanels,
+       assert(aspectRatio > 0),
+       assert(topFlex > 0 && middleFlex > 0 && bottomFlex > 0);
 
-  /// The three panels in reading order, for laying out the zone overlays.
-  List<ComicPanel> get panels => [top, middle, bottom];
+  const ComicPage.titleCard({
+    required this.imagePath,
+    required this.chapter,
+    this.aspectRatio = comicPageAspectRatio,
+  }) : layout = ComicPageLayout.titleCard,
+       top = null,
+       middle = null,
+       bottom = null,
+       topFlex = 0,
+       middleFlex = 0,
+       bottomFlex = 0,
+       assert(aspectRatio > 0);
+
+  /// The three panels and their matching art-zone heights in reading order.
+  List<(ComicPanel, int)> get panelZones => switch (layout) {
+    ComicPageLayout.threePanels => [
+      (top!, topFlex),
+      (middle!, middleFlex),
+      (bottom!, bottomFlex),
+    ],
+    ComicPageLayout.titleCard => const [],
+  };
 }
