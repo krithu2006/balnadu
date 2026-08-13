@@ -27,9 +27,9 @@ class StoryCard extends StatelessWidget {
   /// each mode remembers its own place.
   final int? comicResumeAt;
 
-  /// How many pages the comic runs to. Not [Story.pages] — the illustrated
-  /// edition has its own 23-page sequence, so its progress bar must count
-  /// against the comic's total rather than the prose reader's 17 scenes.
+  /// How many pages the comic runs to. Not [Story.pages] — the comic re-cuts
+  /// the same story into fewer, denser pages (14 vs 17 for Bahubali), so its
+  /// progress bar has to count against its own total.
   final int comicPageCount;
 
   /// Clears the Story Reader's saved place and starts again.

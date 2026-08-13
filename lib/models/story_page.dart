@@ -1,6 +1,13 @@
 /// Emotional mood of a scene, used to drive the Story Reader's per-page
 /// background treatment and entry animation.
-enum SceneMood { majestic, tense, playful, epiphany, stillness, joyful }
+enum SceneMood {
+  majestic,
+  tense,
+  playful,
+  epiphany,
+  stillness,
+  joyful,
+}
 
 class StoryPage {
   final String imagePath;

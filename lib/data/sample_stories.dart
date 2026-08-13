@@ -29,9 +29,9 @@ String? _audioFor(int scene) {
 /// The 6 chapters, resolved for the current locale. Scene→chapter mapping
 /// lives on each [StoryPage.chapter] below.
 List<StoryChapter> _bahubaliChapters() => [
-  for (var n = 1; n <= 6; n++)
-    StoryChapter(number: n, title: 'chapter${n}_title'.tr),
-];
+      for (var n = 1; n <= 6; n++)
+        StoryChapter(number: n, title: 'chapter${n}_title'.tr),
+    ];
 
 /// Builds a fresh [Story] with strings resolved for the *current* locale.
 /// Call this again after a language change (e.g. inside an [Obx]) so the

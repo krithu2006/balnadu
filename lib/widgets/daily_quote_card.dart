@@ -24,7 +24,11 @@ class DailyQuoteCard extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFFFDF3DD), Color(0xFFF7E7C6), Color(0xFFF1DBB0)],
+              colors: [
+                Color(0xFFFDF3DD),
+                Color(0xFFF7E7C6),
+                Color(0xFFF1DBB0),
+              ],
             ),
             boxShadow: [
               BoxShadow(
@@ -55,10 +59,10 @@ class DailyQuoteCard extends StatelessWidget {
                       Text(
                         'daily_moral'.tr,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: AppColors.saffronDeep,
-                          letterSpacing: 1.1,
-                          fontWeight: FontWeight.w700,
-                        ),
+                              color: AppColors.saffronDeep,
+                              letterSpacing: 1.1,
+                              fontWeight: FontWeight.w700,
+                            ),
                       ),
                     ],
                   ),
@@ -97,7 +101,12 @@ class _TornEdgeClipper extends CustomClipper<Path> {
     var up = true;
     while (x < size.width) {
       final next = (x + 26).clamp(0.0, size.width);
-      path.quadraticBezierTo((x + next) / 2, up ? 0 : tear * 1.7, next, tear);
+      path.quadraticBezierTo(
+        (x + next) / 2,
+        up ? 0 : tear * 1.7,
+        next,
+        tear,
+      );
       up = !up;
       x = next;
     }

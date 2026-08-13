@@ -87,111 +87,147 @@ class AppTranslations extends Translations {
       // Comic Reader captions & dialogue — English only for now. Hindi and
       // Kannada can be added later by populating those locale maps with
       // these same keys; until then `.tr` falls back to English here.
-      // ---- Chapter 1: The Kingdom Divided (pages 1-3, panels 1-9) ----
+      //
+      // Keys read comic_p<page>_<zone>_<slot>, where zone is t/m/b for the
+      // top, middle and bottom panel of that page. 14 pages x 3 panels.
+      // ---- Chapter 1: The Kingdom Divided ----
       'comic_p1_t_c1':
-          'In Ayodhya, King Rishabhadeva invited the famous dancer Neelanjana to perform in his court.',
-      'comic_p1_m_c1':
-          'She danced beautifully — then suddenly, in the middle of her dance, she fell.',
+          'Long ago, in the golden court of Ayodhya, a dancer named Neelanjana began to dance.',
+      'comic_p1_t_b1_name': 'King Rishabhadeva',
+      'comic_p1_t_b1_line': 'Beautiful! Let the music play on.',
+      'comic_p1_m_c1': 'Mid-step... she went still. Forever.',
       'comic_p1_b_c1':
-          'The king rose in silence: if life could end so quickly, what was he really holding on to?',
-      'comic_p2_t_c1':
-          'Rishabhadeva decided to give up his throne and become a monk.',
+          'The whole court gasped. But the king could not look away.',
+      'comic_p1_b_b1_name': 'King Rishabhadeva',
+      'comic_p1_b_b1_line':
+          'If a life can end that quickly... what am I really holding on to?',
+      'comic_p2_t_c1': 'That very day, King Rishabhadeva made his choice.',
+      'comic_p2_t_b1_name': 'Rishabhadeva',
+      'comic_p2_t_b1_line':
+          'I have ruled a kingdom. Now I will conquer something harder — myself.',
       'comic_p2_m_c1':
-          'First he divided his kingdom — Ayodhya to Bharata, Podanapura to Bahubali.',
+          'He laid down his crown and became the monk Rishabhanatha.',
       'comic_p2_b_c1':
-          'He became Rishabhanatha, and his daughters Brahmi and Sundari followed his path.',
+          'But first he divided his lands — Ayodhya for Bharata, Podanapura for mighty Bahubali.',
+      'comic_p2_b_b1_name': 'Rishabhanatha',
+      'comic_p2_b_b1_line': 'Rule with wisdom, my sons.',
       'comic_p3_t_c1':
-          'Bharata grew into a brave warrior, and Bahubali into the strongest of all the brothers.',
+          "Years passed. Bharata's magical Ratna Chakra rolled ahead of his army, and kingdom after kingdom bowed.",
       'comic_p3_m_c1':
-          "One day a magical spinning wheel, the Ratna Chakra, appeared in Bharata's armoury.",
+          'Six great campaigns. Not one army could stand against the glowing wheel.',
       'comic_p3_b_c1':
-          'Whichever king he sent it against was defeated, until he was the greatest emperor of all.',
-      // ---- Chapter 2: Two Brothers, One Choice (pages 4-5, panels 10-15) ----
-      'comic_p4_t_c1':
-          'But returning home in victory, the Chakra stopped at his own palace gate and would not enter.',
-      'comic_p4_m_c1': 'His ministers knew the reason.',
-      'comic_p4_m_b1_name': 'The Ministers',
-      'comic_p4_m_b1_line':
-          'Great King, you are not yet a complete emperor. Your own brothers still rule their own lands.',
+          'Then, at his own palace gate, the Chakra stopped dead — and would not go in.',
+      'comic_p3_b_b1_name': 'Bharata',
+      'comic_p3_b_b1_line': 'Why do you defy me NOW, of all moments?',
+      // ---- Chapter 2: Two Brothers, One Choice ----
+      'comic_p4_t_c1': 'His ministers knew exactly why.',
+      'comic_p4_t_b1_name': 'Royal Minister',
+      'comic_p4_t_b1_line':
+          'No wheel will enter, great king, while your ninety-nine brothers still rule as kings.',
+      'comic_p4_m_c1': 'So Bharata sent the same message to every one of them.',
+      'comic_p4_m_b1_name': 'Bharata',
+      'comic_p4_m_b1_line': 'Bow to me as your emperor — or prepare for war!',
       'comic_p4_b_c1':
-          'So Bharata sent the same message to every one of his brothers.',
-      'comic_p4_b_b1_name': 'Bharata',
-      'comic_p4_b_b1_line':
-          'Bow to me and accept me as your king — or prepare for war.',
-      'comic_p5_t_c1':
-          'Ninety-eight brothers read it, and would not fight their own brother for a kingdom that would not last.',
+          'Ninety-eight brothers laid down their crowns rather than fight their own family.',
+      'comic_p5_t_c1': 'One brother did not.',
       'comic_p5_m_c1':
-          'They gave up their lands and went to join their father as monks.',
-      'comic_p5_b_c1': 'The same message reached Bahubali in Podanapura.',
-      'comic_p5_b_b1_name': 'Bahubali',
-      'comic_p5_b_b1_line':
-          'If my brother had asked me with love, I would have given him my whole kingdom happily.',
-      // ---- Chapter 3: The Three Peaceful Contests (pages 6-8, panels 16-24) ----
+          "In Podanapura, Bahubali read his brother's message twice.",
+      'comic_p5_m_b1_name': 'Bahubali',
+      'comic_p5_m_b1_line':
+          "Ask me with love, and I'd give you everything. Demand it with pride — and I will not kneel.",
+      'comic_p5_b_c1':
+          'Two enormous armies gathered on the plain, waiting for the order to charge.',
+      // ---- Chapter 3: The Three Peaceful Contests ----
       'comic_p6_t_c1':
-          'Soon two great armies stood facing each other, ready for battle.',
-      'comic_p6_m_c1': 'The ministers of both kingdoms met, and worried.',
-      'comic_p6_m_b1_name': 'The Ministers',
-      'comic_p6_m_b1_line':
-          'If these two mighty brothers fight, thousands of innocent soldiers will die for nothing.',
+          'Then the ministers of both armies stepped into the space between them.',
+      'comic_p6_t_b1_name': 'Royal Minister',
+      'comic_p6_t_b1_line':
+          'Why should thousands die for two brothers? Let them settle it themselves!',
+      'comic_p6_m_c1':
+          'So it was agreed — three contests, no weapons, no armies. First: the staring contest.',
       'comic_p6_b_c1':
-          'So they made a wise plan: three contests between the brothers alone, with no weapons at all.',
+          "Bharata's eyes stung, watered, and blinked. Bahubali's never did. One to Bahubali.",
+      'comic_p6_b_b1_name': 'Crowd',
+      'comic_p6_b_b1_line': 'Not one blink! How does he DO that?',
       'comic_p7_t_c1':
-          'The first was Drishti Yuddha — a staring contest, eye to eye, without blinking.',
+          'Next — the water fight, both brothers waist-deep in the lake.',
       'comic_p7_m_c1':
-          "Bahubali's gaze never wavered, and Bharata blinked first.",
-      'comic_p7_b_c1':
-          'Next came Jala Yuddha — the water fight, both brothers standing deep in a lake.',
+          "One mighty sweep of Bahubali's arm sent a wave crashing over Bharata.",
+      'comic_p7_m_b1_name': 'Bharata',
+      'comic_p7_m_b1_line': 'Enough — ENOUGH! You win!',
+      'comic_p7_b_c1': 'Two to Bahubali. Now the last contest: wrestling.',
+      'comic_p7_b_b1_name': 'Crowd',
+      'comic_p7_b_b1_line': 'Whoever wins this one wins the whole empire!',
+      // ---- Chapter 4: The Change of Heart ----
       'comic_p8_t_c1':
-          'Bahubali splashed with such force that Bharata sank down into the lake.',
+          'The brothers locked arms — and Bahubali lifted Bharata clean off the ground.',
+      'comic_p8_t_b1_name': 'Crowd',
+      'comic_p8_t_b1_line': "He's got him — it's OVER!",
       'comic_p8_m_c1':
-          'The last contest was Malla Yuddha — wrestling. At first the brothers were evenly matched.',
+          'High overhead, the emperor hung helpless. One throw would end everything.',
       'comic_p8_b_c1':
-          'Then Bahubali remembered the kingdoms his brothers had lost, and fought with all his might.',
-      // ---- Chapter 4: The Change of Heart (pages 9-10, panels 25-30) ----
+          'And there, with victory already in his hands, Bahubali stopped.',
+      'comic_p8_b_b1_name': 'Bahubali',
+      'comic_p8_b_b1_line':
+          'What am I doing? Even Father walked away from this throne...',
       'comic_p9_t_c1':
-          'Bahubali lifted his elder brother high above his head. The watching crowd gasped.',
+          'Gently — so gently — he set his elder brother back down on his feet.',
       'comic_p9_m_c1':
-          'Then a thought struck him — his father and his brothers had all given this kingdom up willingly.',
+          'But Bharata burned with shame, and hurled the sacred Ratna Chakra at his own brother.',
       'comic_p9_b_c1':
-          'Filled with sorrow, Bahubali gently lowered Bharata safely back to the ground.',
-      'comic_p10_t_c1':
-          'Ashamed at losing before everyone, Bharata broke the rule and hurled his Ratna Chakra.',
+          "The wheel circled Bahubali once... and stopped. It would never strike its master's own blood.",
+      'comic_p9_b_b1_name': 'Bahubali',
+      'comic_p9_b_b1_line': 'Keep the kingdom, brother. I want no more of it.',
+      // ---- Chapter 5: The Path to Peace ----
+      'comic_p10_t_c1': 'Bahubali walked away from everything he had just won.',
       'comic_p10_m_c1':
-          "But it could never harm its master's own blood — it circled him three times and came to rest.",
+          'He would not bow even to his younger brothers — so he stood alone, and meditated.',
       'comic_p10_b_c1':
-          'Bharata finally understood his mistake, and apologised.',
-      'comic_p10_b_b1_name': 'Bahubali',
-      'comic_p10_b_b1_line': 'I do not want this worldly life any more.',
-      // ---- Chapter 5: The Path to Peace (pages 11-12, panels 31-36) ----
+          'A whole year passed. Vines curled up his legs and anthills rose around his feet.',
       'comic_p11_t_c1':
-          'He gave his kingdom to Bharata, removed his royal clothes, and walked into the forest.',
+          'Then his sisters Brahmi and Sundari came to him with one gentle sentence.',
+      'comic_p11_t_b1_name': 'Brahmi & Sundari',
+      'comic_p11_t_b1_line':
+          'Brother — step down from the elephant, and wisdom will come.',
       'comic_p11_m_c1':
-          'Seeking true wisdom, he stood alone in one place and meditated.',
+          'The moment he let his pride go, true wisdom filled him at last.',
       'comic_p11_b_c1':
-          'For a whole year he stood so still that creepers grew up his legs and anthills rose at his feet.',
+          "Years later, a ring slipped from Emperor Bharata's finger — and he saw a plain, ageing hand.",
+      'comic_p11_b_b1_name': 'Bharata',
+      'comic_p11_b_b1_line': 'It was never me they admired... only the gold.',
+      // ---- Chapter 6: The Giant of Shravanabelagola ----
       'comic_p12_t_c1':
-          'Rishabhanatha saw all this from far away, and sent Bahubali\'s sisters.',
-      'comic_p12_m_c1': 'Brahmi and Sundari came, and spoke to him gently.',
-      'comic_p12_m_b1_name': 'Brahmi & Sundari',
-      'comic_p12_m_b1_line':
-          'Brother, step down from the elephant, and wisdom will come to you.',
+          'Centuries later, a minister named Chavundaraya sat with his mother, Kalaladevi.',
+      'comic_p12_t_b1_name': 'Kalaladevi',
+      'comic_p12_t_b1_line':
+          'I wish, just once, to see Bahubali with my own eyes.',
+      'comic_p12_m_c1':
+          'So he set out to find a statue his mother had only ever heard of in stories.',
       'comic_p12_b_c1':
-          'The elephant was his own pride — and the moment he let it go, pure wisdom filled him at last.',
-      // ---- Chapter 6: The Giant of Shravanabelagola (pages 13-14, panels 37-42) ----
+          'One night, the search brought them to a quiet hill town called Shravanabelagola.',
       'comic_p13_t_c1':
-          "Years later a ring slipped from Bharata's finger, and he saw his ageing hand beneath the jewels.",
+          'That night, mother and son dreamed the very same dream.',
+      'comic_p13_t_b1_name': 'Goddess Padmavati',
+      'comic_p13_t_b1_line':
+          'Shoot an arrow from where you stand. There you will find Bahubali.',
       'comic_p13_m_c1':
-          'Long after, Kalaladevi heard a monk tell this story, and longed to see such a statue herself.',
+          "At dawn, Chavundaraya's arrow flew — and struck the great hill of Vindhyagiri.",
       'comic_p13_b_c1':
-          'Her son Chavundaraya shot an arrow as his dream had told him, and it struck the hill of Vindhyagiri.',
+          'For twelve years, master sculptor Arishtanemi and his artisans carved the living rock.',
       'comic_p14_t_c1':
-          'Skilled sculptors carved the hill for twelve long years, until the statue stood fifty-seven feet tall.',
+          'In the year 981 it stood finished — fifty-seven feet tall, carved from a single stone.',
+      'comic_p14_t_b1_name': 'Chavundaraya',
+      'comic_p14_t_b1_line': 'Look... look what I have built.',
       'comic_p14_m_c1':
-          "Priests poured pot after pot of milk, but not a drop flowed past Bahubali's waist.",
+          "At the great ceremony, pot after pot of milk was poured — yet not a drop flowed past Bahubali's waist.",
       'comic_p14_m_c2':
-          'Then a poor old grandmother, Gullakayajji, stepped forward with one tiny pot.',
+          'Then a poor grandmother, Gullakayajji, stepped up with one tiny pot.',
+      'comic_p14_m_b1_name': 'Crowd',
+      'comic_p14_m_b1_line': 'Ha! What good will THAT little pot do?',
       'comic_p14_b_c1':
-          'Her milk flowed all the way down to his feet — it was pride that had blocked it all along.',
+          "Her milk flowed all the way down, and bathed Bahubali's feet.",
+      'comic_p14_b_b1_name': 'Chavundaraya',
+      'comic_p14_b_b1_line': 'It was my own pride blocking the way, all along.',
       // Story Reader
       'page_label': 'Page',
       'chapter_complete_title': 'Chapter Complete!',
@@ -262,12 +298,6 @@ class AppTranslations extends Translations {
       'badges_title': 'Badges',
       'history_title': 'Story History',
       'choose_avatar': 'Choose an Avatar',
-      'avatar_upload_gallery': 'Upload from Gallery',
-      'avatar_remove_photo': 'Remove photo',
-      'avatar_photo_title': 'Profile Photo',
-      'avatar_permission_denied':
-          'Photo access is off. Turn it on in Settings to pick a picture.',
-      'avatar_pick_failed': "That photo couldn't be used. Please try another.",
       // Badges
       'badge_first_story_title': 'First Story',
       'badge_first_story_desc': 'Complete your first story and quiz.',
@@ -285,20 +315,7 @@ class AppTranslations extends Translations {
       'badge_early_bird_desc': 'Read a story before 9 AM.',
       'badge_night_owl_title': 'Night Owl',
       'badge_night_owl_desc': 'Read a story after 8 PM.',
-      'badge_first_comic_title': 'First Comic',
-      'badge_first_comic_desc': 'Finish reading a comic for the first time.',
-      'badge_comic_fan_title': 'Comic Fan',
-      'badge_comic_fan_desc': 'Finish 3 comics.',
-      'badge_page_turner_title': 'Page Turner',
-      'badge_page_turner_desc': 'Read 10 comic pages in a single sitting.',
-      'badge_comic_explorer_title': 'Comic Explorer',
-      'badge_comic_explorer_desc': 'Finish a comic in all 3 languages.',
       'badge_unlocked': 'Badge Unlocked!',
-      // Badges section
-      'badges_earned_count': 'Badges Earned: @count of @total',
-      'badges_view_all': 'View All Badges',
-      'badges_all_title': 'All Badges',
-      'badges_empty': 'Complete a story or comic to earn your first badge!',
       // Streak toast
       'streak_toast_title': 'Streak!',
       'streak_toast_message': '@days day streak! Keep it up!',
@@ -590,12 +607,6 @@ class AppTranslations extends Translations {
       'badges_title': 'बैज',
       'history_title': 'कहानी इतिहास',
       'choose_avatar': 'एक अवतार चुनें',
-      'avatar_upload_gallery': 'गैलरी से चुनें',
-      'avatar_remove_photo': 'फ़ोटो हटाएँ',
-      'avatar_photo_title': 'प्रोफ़ाइल फ़ोटो',
-      'avatar_permission_denied':
-          'फ़ोटो की अनुमति बंद है। तस्वीर चुनने के लिए सेटिंग्स में चालू करें।',
-      'avatar_pick_failed': 'यह फ़ोटो इस्तेमाल नहीं हो सकी। कोई दूसरी चुनें।',
       // Badges
       'badge_first_story_title': 'पहली कहानी',
       'badge_first_story_desc': 'अपनी पहली कहानी और प्रश्नोत्तरी पूरी करें।',
@@ -613,21 +624,7 @@ class AppTranslations extends Translations {
       'badge_early_bird_desc': 'सुबह 9 बजे से पहले एक कहानी पढ़ें।',
       'badge_night_owl_title': 'रात्रि जागरण',
       'badge_night_owl_desc': 'रात 8 बजे के बाद एक कहानी पढ़ें।',
-      'badge_first_comic_title': 'पहली चित्रकथा',
-      'badge_first_comic_desc': 'पहली बार कोई चित्रकथा पूरी पढ़ें।',
-      'badge_comic_fan_title': 'चित्रकथा प्रेमी',
-      'badge_comic_fan_desc': '3 चित्रकथाएँ पूरी करें।',
-      'badge_page_turner_title': 'पन्ने पलटने वाला',
-      'badge_page_turner_desc': 'एक ही बार में 10 चित्रकथा पृष्ठ पढ़ें।',
-      'badge_comic_explorer_title': 'चित्रकथा खोजी',
-      'badge_comic_explorer_desc': 'तीनों भाषाओं में एक चित्रकथा पूरी करें।',
       'badge_unlocked': 'बैज अनलॉक हुआ!',
-      // Badges section
-      'badges_earned_count': '@total में से @count बैज मिले',
-      'badges_view_all': 'सभी बैज देखें',
-      'badges_all_title': 'सभी बैज',
-      'badges_empty':
-          'अपना पहला बैज पाने के लिए एक कहानी या चित्रकथा पूरी करें!',
       // Streak toast
       'streak_toast_title': 'लगातार दिन!',
       'streak_toast_message': '@days दिनों की लगातार पढ़ाई! ऐसे ही जारी रखें!',
@@ -917,13 +914,6 @@ class AppTranslations extends Translations {
       'badges_title': 'ಬ್ಯಾಡ್ಜ್‌ಗಳು',
       'history_title': 'ಕಥೆಯ ಇತಿಹಾಸ',
       'choose_avatar': 'ಅವತಾರ ಆಯ್ಕೆಮಾಡಿ',
-      'avatar_upload_gallery': 'ಗ್ಯಾಲರಿಯಿಂದ ಆಯ್ಕೆಮಾಡಿ',
-      'avatar_remove_photo': 'ಫೋಟೋ ತೆಗೆದುಹಾಕಿ',
-      'avatar_photo_title': 'ಪ್ರೊಫೈಲ್ ಫೋಟೋ',
-      'avatar_permission_denied':
-          'ಫೋಟೋ ಅನುಮತಿ ಆಫ್ ಆಗಿದೆ. ಚಿತ್ರ ಆಯ್ಕೆಮಾಡಲು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಆನ್ ಮಾಡಿ.',
-      'avatar_pick_failed':
-          'ಆ ಫೋಟೋ ಬಳಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೇರೊಂದನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
       // Badges
       'badge_first_story_title': 'ಮೊದಲ ಕಥೆ',
       'badge_first_story_desc':
@@ -942,21 +932,7 @@ class AppTranslations extends Translations {
       'badge_early_bird_desc': 'ಬೆಳಿಗ್ಗೆ 9 ಗಂಟೆಯ ಮೊದಲು ಒಂದು ಕಥೆ ಓದಿ.',
       'badge_night_owl_title': 'ರಾತ್ರಿ ಹಕ್ಕಿ',
       'badge_night_owl_desc': 'ರಾತ್ರಿ 8 ಗಂಟೆಯ ನಂತರ ಒಂದು ಕಥೆ ಓದಿ.',
-      'badge_first_comic_title': 'ಮೊದಲ ಚಿತ್ರಕಥೆ',
-      'badge_first_comic_desc': 'ಮೊದಲ ಬಾರಿಗೆ ಒಂದು ಚಿತ್ರಕಥೆಯನ್ನು ಪೂರ್ಣ ಓದಿ.',
-      'badge_comic_fan_title': 'ಚಿತ್ರಕಥೆ ಅಭಿಮಾನಿ',
-      'badge_comic_fan_desc': '3 ಚಿತ್ರಕಥೆಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.',
-      'badge_page_turner_title': 'ಪುಟ ತಿರುಗಿಸುವವರು',
-      'badge_page_turner_desc': 'ಒಂದೇ ಸಲ 10 ಚಿತ್ರಕಥೆ ಪುಟಗಳನ್ನು ಓದಿ.',
-      'badge_comic_explorer_title': 'ಚಿತ್ರಕಥೆ ಅನ್ವೇಷಕ',
-      'badge_comic_explorer_desc': 'ಮೂರೂ ಭಾಷೆಗಳಲ್ಲಿ ಒಂದು ಚಿತ್ರಕಥೆ ಪೂರ್ಣಗೊಳಿಸಿ.',
       'badge_unlocked': 'ಬ್ಯಾಡ್ಜ್ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ!',
-      // Badges section
-      'badges_earned_count': '@total ರಲ್ಲಿ @count ಬ್ಯಾಡ್ಜ್‌ಗಳು ಸಿಕ್ಕಿವೆ',
-      'badges_view_all': 'ಎಲ್ಲಾ ಬ್ಯಾಡ್ಜ್‌ಗಳನ್ನು ನೋಡಿ',
-      'badges_all_title': 'ಎಲ್ಲಾ ಬ್ಯಾಡ್ಜ್‌ಗಳು',
-      'badges_empty':
-          'ನಿಮ್ಮ ಮೊದಲ ಬ್ಯಾಡ್ಜ್ ಪಡೆಯಲು ಒಂದು ಕಥೆ ಅಥವಾ ಚಿತ್ರಕಥೆ ಪೂರ್ಣಗೊಳಿಸಿ!',
       // Streak toast
       'streak_toast_title': 'ಸ್ಟ್ರೀಕ್!',
       'streak_toast_message': '@days ದಿನಗಳ ಸ್ಟ್ರೀಕ್! ಮುಂದುವರಿಸಿ!',

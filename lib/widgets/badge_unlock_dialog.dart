@@ -41,10 +41,10 @@ class _BadgeUnlockedDialog extends StatelessWidget {
               Text(
                 'badge_unlocked'.tr,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: AppColors.saffronDeep,
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.w700,
-                ),
+                      color: AppColors.saffronDeep,
+                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
               const SizedBox(height: 18),
               TweenAnimationBuilder<double>(
@@ -77,8 +77,8 @@ class _BadgeUnlockedDialog extends StatelessWidget {
                 badge.descriptionKey.tr,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.7),
-                ),
+                      color: AppColors.ink.withValues(alpha: 0.7),
+                    ),
               ),
               const SizedBox(height: 24),
               SizedBox(

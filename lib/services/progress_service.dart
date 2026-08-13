@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,10 +28,6 @@ class ProgressService extends GetxService {
   static const _keyLanguageReadCounts = 'progress_language_read_counts';
   static const _keyWordsLearned = 'progress_words_learned';
   static const _keyReaderPositions = 'progress_reader_positions';
-  static const _keyComicsCompleted = 'progress_comics_completed';
-  static const _keyComicLanguages = 'progress_comic_languages';
-  static const _keyBestComicSession = 'progress_best_comic_session';
-  static const _keyAvatarPhotoPath = 'progress_avatar_photo_path';
   static const _keyComicPositions = 'progress_comic_positions';
 
   late SharedPreferences _prefs;
@@ -70,27 +64,6 @@ class ProgressService extends GetxService {
   /// through the prose Story Reader and the Comic Reader at the same time,
   /// each remembering its own place.
   final RxMap<String, int> comicPositions = <String, int>{}.obs;
-
-  /// Story ids whose comic has been read all the way through. A set, not a
-  /// counter, so re-reading the same comic doesn't inflate "comics finished".
-  final RxSet<String> comicsCompleted = <String>{}.obs;
-
-  /// Locale codes a comic has been *finished* in. Comics ship English-only
-  /// today, so this only ever holds 'en' for now; it fills out on its own
-  /// once Hindi and Kannada comic text lands, without any change here.
-  final RxSet<String> comicLanguagesCompleted = <String>{}.obs;
-
-  /// Most comic pages read in one sitting, all-time. Drives Page Turner.
-  final RxInt bestComicPagesInSession = 0.obs;
-
-  /// Distinct pages seen since the Comic Reader was last opened. Held in
-  /// memory only — a "session" ends when the reader closes.
-  final Set<int> _comicSessionPages = {};
-
-  /// Absolute path to a photo the child picked from their gallery, or empty
-  /// when they're using one of the preset avatars. Takes precedence over
-  /// [avatarId] wherever the avatar is drawn.
-  final RxString avatarPhotoPath = ''.obs;
 
   String? _dailyReadingDate;
 
@@ -129,37 +102,9 @@ class ProgressService extends GetxService {
     _prefs.setString(_keyChildName, childName.value);
   }
 
-  /// Picks one of the preset avatars, clearing any uploaded photo — the two
-  /// are alternatives, and leaving a stale photo behind would keep
-  /// overriding the preset the child just chose.
   void setAvatar(String id) {
     avatarId.value = id;
     _prefs.setString(_keyAvatarId, id);
-    if (avatarPhotoPath.value.isNotEmpty) clearAvatarPhoto();
-  }
-
-  /// Uses a photo from the gallery as the profile picture. [path] must point
-  /// at a file the app owns (copied into its own documents directory), not
-  /// the picker's temporary cache, which the OS is free to purge.
-  void setAvatarPhoto(String path) {
-    avatarPhotoPath.value = path;
-    _prefs.setString(_keyAvatarPhotoPath, path);
-  }
-
-  /// Drops back to the preset avatar, deleting the stored copy so a discarded
-  /// photo doesn't sit in app storage forever.
-  void clearAvatarPhoto() {
-    final old = avatarPhotoPath.value;
-    avatarPhotoPath.value = '';
-    _prefs.remove(_keyAvatarPhotoPath);
-    if (old.isEmpty) return;
-    try {
-      final file = File(old);
-      if (file.existsSync()) file.deleteSync();
-    } catch (e) {
-      // Losing the old file is not worth failing the avatar change over.
-      debugPrint('Could not delete previous avatar photo: $e');
-    }
   }
 
   /// Call once per cold start, after the first frame (badge unlocks show a
@@ -260,18 +205,18 @@ class ProgressService extends GetxService {
   void _persistReaderPositions() =>
       _prefs.setString(_keyReaderPositions, jsonEncode(readerPositions));
 
-  /// 0-based page to resume [storyId]'s Comic Reader at, or 0 if unstarted.
+  /// 0-based panel to resume [storyId]'s Comic Reader at, or 0 if unstarted.
   int comicPosition(String storyId) => comicPositions[storyId] ?? 0;
 
   /// True when the child has started the comic but not reached the end.
   bool hasComicResumePoint(String storyId) => comicPosition(storyId) > 0;
 
-  /// Remembers the furthest page reached. Only ever moves forward, same as
+  /// Remembers the furthest panel reached. Only ever moves forward, same as
   /// [saveReaderPosition].
-  void saveComicPosition(String storyId, int pageIndex) {
-    if (pageIndex <= 0) return;
-    if (pageIndex <= comicPosition(storyId)) return;
-    comicPositions[storyId] = pageIndex;
+  void saveComicPosition(String storyId, int panelIndex) {
+    if (panelIndex <= 0) return;
+    if (panelIndex <= comicPosition(storyId)) return;
+    comicPositions[storyId] = panelIndex;
     _persistComicPositions();
   }
 
@@ -284,38 +229,6 @@ class ProgressService extends GetxService {
 
   void _persistComicPositions() =>
       _prefs.setString(_keyComicPositions, jsonEncode(comicPositions));
-
-  /// How many comics have been read all the way through.
-  int get comicsCompletedCount => comicsCompleted.length;
-
-  /// Call when the Comic Reader opens. Starts a fresh page tally — Page
-  /// Turner is about one sitting, so the count must not carry over between
-  /// visits.
-  void beginComicSession() => _comicSessionPages.clear();
-
-  /// Call for each page the child lands on. Counts *distinct* pages, so
-  /// flipping back and forth over the same two pages doesn't earn Page
-  /// Turner.
-  void recordComicPageRead(int pageIndex) {
-    if (!_comicSessionPages.add(pageIndex)) return;
-    if (_comicSessionPages.length <= bestComicPagesInSession.value) return;
-    bestComicPagesInSession.value = _comicSessionPages.length;
-    _prefs.setInt(_keyBestComicSession, bestComicPagesInSession.value);
-    _evaluateBadges();
-  }
-
-  /// Call when a comic is read through to its last page. Records the comic
-  /// and the language it was finished in.
-  void recordComicCompleted(String storyId) {
-    var changed = comicsCompleted.add(storyId);
-    final code = Get.locale?.languageCode;
-    if (code != null && comicLanguagesCompleted.add(code)) changed = true;
-    if (!changed) return;
-
-    _prefs.setStringList(_keyComicsCompleted, comicsCompleted.toList());
-    _prefs.setStringList(_keyComicLanguages, comicLanguagesCompleted.toList());
-    _evaluateBadges();
-  }
 
   /// The child tapped a glossary term. Ids are kept unique and in tap order.
   void recordWordLearned(String termId) {
@@ -393,12 +306,6 @@ class ProgressService extends GetxService {
     wordsLearned.clear();
     readerPositions.clear();
     comicPositions.clear();
-    comicsCompleted.clear();
-    comicLanguagesCompleted.clear();
-    bestComicPagesInSession.value = 0;
-    _comicSessionPages.clear();
-    // Deletes the stored file too, not just the pointer to it.
-    clearAvatarPhoto();
 
     await Future.wait([
       _prefs.remove(_keyResults),
@@ -419,10 +326,6 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyWordsLearned),
       _prefs.remove(_keyReaderPositions),
       _prefs.remove(_keyComicPositions),
-      _prefs.remove(_keyComicsCompleted),
-      _prefs.remove(_keyComicLanguages),
-      _prefs.remove(_keyBestComicSession),
-      _prefs.remove(_keyAvatarPhotoPath),
     ]);
   }
 
@@ -481,21 +384,6 @@ class ProgressService extends GetxService {
         ),
       );
     }
-    comicsCompleted.addAll(_prefs.getStringList(_keyComicsCompleted) ?? []);
-    comicLanguagesCompleted.addAll(
-      _prefs.getStringList(_keyComicLanguages) ?? [],
-    );
-    bestComicPagesInSession.value = _prefs.getInt(_keyBestComicSession) ?? 0;
-
-    // Only trust a stored photo path if the file is still there — the OS can
-    // reclaim app storage, and a dangling path would render a broken avatar.
-    final photo = _prefs.getString(_keyAvatarPhotoPath) ?? '';
-    avatarPhotoPath.value = photo.isNotEmpty && File(photo).existsSync()
-        ? photo
-        : '';
-    if (photo.isNotEmpty && avatarPhotoPath.value.isEmpty) {
-      _prefs.remove(_keyAvatarPhotoPath);
-    }
 
     // Safety net: recompute silently in case criteria differ from what was
     // last persisted (e.g. after an app update) — never celebrates on load.
@@ -511,13 +399,6 @@ class ProgressService extends GetxService {
     'polyglot' => languagesCompleted.length >= 3,
     'early_bird' => earlyBirdAchieved.value,
     'night_owl' => nightOwlAchieved.value,
-    'first_comic' => comicsCompleted.isNotEmpty,
-    'comic_fan' => comicsCompleted.length >= 3,
-    'page_turner' => bestComicPagesInSession.value >= 10,
-    // Real criterion, but unreachable today: the comic ships English-only, so
-    // there is only one language to finish it in. It starts unlocking on its
-    // own once Hindi and Kannada comic text lands — no change needed here.
-    'comic_explorer' => comicLanguagesCompleted.length >= 3,
     _ => false,
   };
 

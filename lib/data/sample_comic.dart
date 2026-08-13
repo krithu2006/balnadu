@@ -1,943 +1,551 @@
-import 'package:get/get.dart';
-
+import 'bahubali_comic_text.dart';
 import '../models/comic_page.dart';
 
 const String _comicArtDir = 'assets/images/comics/bahubali';
 
-/// Kept as a constant so progress UI can read the count without resolving all
-/// localized lettering. The assertion below keeps it in sync with the data.
+/// One image is one reader page. The supplied artwork contains 23 pages.
 const int bahubaliComicPageCount = 23;
 
-/// Builds the 23-page comic from the matching numbered JPEG assets.
-///
-/// Chapter breaks follow natural story beats and always land between pages:
-/// 1-3, 4-6, 7-9, 10-11, 12-13, and 14-23. Page 14 is the clean title-card
-/// transition into the Shravanabelagola chapter.
+/// Builds the comic using the numbered JPEGs in the Bahubali asset folder.
+/// Page 14 is a title card and deliberately has no overlay text.
 List<ComicPage> bahubaliComicPages() {
-  ComicPage page(
-    int number, {
-    required int chapter,
-    required ComicPanel top,
-    required ComicPanel middle,
-    required ComicPanel bottom,
-    double aspectRatio = comicPageAspectRatio,
-    int topFlex = 1,
-    int middleFlex = 1,
-    int bottomFlex = 1,
-  }) => ComicPage.threePanels(
-    imagePath: '$_comicArtDir/comic_page_$number.jpeg',
-    chapter: chapter,
-    top: top,
-    middle: middle,
-    bottom: bottom,
-    aspectRatio: aspectRatio,
-    topFlex: topFlex,
-    middleFlex: middleFlex,
-    bottomFlex: bottomFlex,
-  );
-
-  ComicPage titlePage(
-    int number, {
-    required int chapter,
-    required double aspectRatio,
-  }) => ComicPage.titleCard(
-    imagePath: '$_comicArtDir/comic_page_$number.jpeg',
-    chapter: chapter,
-    aspectRatio: aspectRatio,
-  );
-
-  ComicPanel panel({
-    List<String> captionKeys = const [],
-    PanelAnchor captionAnchor = PanelAnchor.topLeft,
-    double captionWidth = 0.66,
-    double captionScale = 1,
-    List<SpeechBubble> bubbles = const [],
-  }) => ComicPanel(
-    captions: captionKeys.map((key) => key.tr).toList(growable: false),
-    captionAnchor: captionAnchor,
-    captionWidthFactor: captionWidth,
-    captionTextScale: captionScale,
-    speechBubbles: bubbles,
-  );
+  String text(String key) => bahubaliComicEnglishText[key]!;
 
   SpeechBubble bubble(
     String key,
     PanelAnchor position,
     BubbleTail tail, {
-    double width = 0.5,
-    double scale = 1,
-    bool inlineLabel = false,
+    double width = .34,
+    double scale = .82,
   }) => SpeechBubble(
-    character: '${key}_name'.tr,
-    line: '${key}_line'.tr,
+    character: text('${key}_name'),
+    line: text('${key}_line'),
     position: position,
     tail: tail,
     maxWidthFactor: width,
     textScale: scale,
-    inlineCharacterLabel: inlineLabel,
+  );
+
+  ComicPanel panel(
+    String key, {
+    PanelAnchor caption = PanelAnchor.topLeft,
+    double captionWidth = .43,
+    double captionScale = .84,
+    List<SpeechBubble> bubbles = const [],
+  }) => ComicPanel(
+    captions: [text('${key}_c1')],
+    captionAnchor: caption,
+    captionWidthFactor: captionWidth,
+    captionTextScale: captionScale,
+    speechBubbles: bubbles,
+  );
+
+  ComicPage page(
+    int number,
+    int chapter,
+    ComicPanel top,
+    ComicPanel middle,
+    ComicPanel bottom,
+  ) => ComicPage.threePanels(
+    imagePath: '$_comicArtDir/comic_page_$number.jpeg',
+    chapter: chapter,
+    top: top,
+    middle: middle,
+    bottom: bottom,
   );
 
   final pages = <ComicPage>[
-    // Chapter 1: The Kingdom Divided (pages 1-3).
+    // 1. Neelanjana and Rishabhadeva
     page(
       1,
-      chapter: 1,
-      top: panel(
-        captionKeys: ['comic_p1_t_c1'],
-        // The court and sky at the lower edges are quieter than the seated
-        // king, dancer, and crowd of faces across the upper half.
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.50,
-        captionScale: 0.78,
+      1,
+      panel(
+        'comic_p1_t',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .35,
         bubbles: [
-          bubble(
-            'comic_p1_t_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topRight,
-            width: 0.32,
-            scale: 0.72,
-          ),
+          bubble('comic_p1_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p1_m_c1'],
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.50,
-      ),
-      bottom: panel(
-        captionKeys: ['comic_p1_b_c1'],
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.44,
-        captionScale: 0.86,
+      panel('comic_p1_m', caption: PanelAnchor.bottomRight, captionWidth: .36),
+      panel(
+        'comic_p1_b',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .38,
         bubbles: [
-          bubble(
-            'comic_p1_b_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.36,
-            scale: 0.82,
-          ),
+          bubble('comic_p1_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
     ),
     page(
       2,
-      chapter: 1,
-      top: panel(
-        captionKeys: ['comic_p2_t_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.58,
-      ),
-      middle: panel(
-        captionKeys: ['comic_p2_m_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.52,
+      1,
+      panel('comic_p2_t', caption: PanelAnchor.bottomRight, captionWidth: .36),
+      panel(
+        'comic_p2_m',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .36,
         bubbles: [
-          bubble(
-            'comic_p2_m_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topLeft,
-            width: 0.46,
-            scale: 0.86,
-          ),
+          bubble('comic_p2_m_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p2_b_c1'],
-        captionAnchor: PanelAnchor.bottomLeft,
-        captionWidth: 0.46,
-        captionScale: 0.86,
+      panel(
+        'comic_p2_b',
+        caption: PanelAnchor.bottomCenter,
+        captionWidth: .38,
         bubbles: [
-          bubble(
-            'comic_p2_b_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topLeft,
-            width: 0.46,
-            scale: 0.78,
-          ),
+          bubble('comic_p2_b_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
     ),
     page(
       3,
-      chapter: 1,
-      top: panel(
-        captionKeys: ['comic_p3_t_c1'],
-        captionAnchor: PanelAnchor.topCenter,
-        captionWidth: 0.58,
-      ),
-      middle: panel(
-        captionKeys: ['comic_p3_m_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.58,
-      ),
-      bottom: panel(
-        captionKeys: ['comic_p3_b_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.48,
-        captionScale: 0.86,
+      1,
+      panel('comic_p3_t', caption: PanelAnchor.topRight, captionWidth: .35),
+      panel('comic_p3_m', caption: PanelAnchor.bottomRight, captionWidth: .34),
+      panel(
+        'comic_p3_b',
+        caption: PanelAnchor.topLeft,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p3_b_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topRight,
-            width: 0.4,
-            scale: 0.84,
-          ),
+          bubble('comic_p3_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
     ),
 
-    // Chapter 2: Two Brothers, One Choice (pages 4-6).
+    // 2. Bharata's conquest and the brothers' choice
     page(
       4,
-      chapter: 2,
-      top: panel(
-        captionKeys: ['comic_p4_t_c1'],
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.48,
+      2,
+      panel(
+        'comic_p4_t',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p4_t_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.44,
-            scale: 0.86,
-          ),
+          bubble('comic_p4_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p4_m_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.48,
+      panel(
+        'comic_p4_m',
+        caption: PanelAnchor.topRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p4_m_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.42,
-            scale: 0.84,
-          ),
+          bubble('comic_p4_m_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p4_b_c1'],
-        captionAnchor: PanelAnchor.topCenter,
-        captionWidth: 0.46,
+      panel(
+        'comic_p4_b',
+        caption: PanelAnchor.topRight,
+        captionWidth: .36,
         bubbles: [
-          bubble(
-            'comic_p4_b_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.42,
-            scale: 0.88,
-          ),
+          bubble('comic_p4_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
     ),
     page(
       5,
-      chapter: 2,
-      top: panel(
-        captionKeys: ['comic_p5_t_c1'],
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.44,
-        captionScale: 0.82,
+      2,
+      panel(
+        'comic_p5_t',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p5_t_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topRight,
-            width: 0.46,
-            scale: 0.76,
-          ),
+          bubble('comic_p5_t_b1', PanelAnchor.topRight, BubbleTail.bottomLeft),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p5_m_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.45,
+      panel(
+        'comic_p5_m',
+        caption: PanelAnchor.topRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p5_m_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topRight,
-            width: 0.44,
-            scale: 0.82,
-          ),
+          bubble('comic_p5_m_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p5_b_c1'],
-        captionAnchor: PanelAnchor.bottomLeft,
-        captionWidth: 0.48,
-        captionScale: 0.86,
+      panel(
+        'comic_p5_b',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .35,
         bubbles: [
-          bubble(
-            'comic_p5_b_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topRight,
-            width: 0.43,
-            scale: 0.86,
-          ),
+          bubble('comic_p5_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
     ),
     page(
       6,
-      chapter: 2,
-      top: panel(
-        captionKeys: ['comic_p6_t_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.58,
-      ),
-      middle: panel(
-        captionKeys: ['comic_p6_m_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.52,
+      2,
+      panel('comic_p6_t', caption: PanelAnchor.topLeft, captionWidth: .34),
+      panel(
+        'comic_p6_m',
+        caption: PanelAnchor.topRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p6_m_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topLeft,
-            width: 0.47,
-            scale: 0.78,
-          ),
+          bubble('comic_p6_m_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p6_b_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.52,
+      panel(
+        'comic_p6_b',
+        caption: PanelAnchor.topCenter,
+        captionWidth: .38,
         bubbles: [
           bubble(
             'comic_p6_b_b1',
             PanelAnchor.bottomCenter,
-            BubbleTail.topLeft,
-            width: 0.42,
-            scale: 0.86,
+            BubbleTail.topRight,
           ),
         ],
       ),
     ),
 
-    // Chapter 3: The Three Peaceful Contests (pages 7-9).
+    // 3. The three peaceful contests
     page(
       7,
-      chapter: 3,
-      top: panel(
-        captionKeys: ['comic_p7_t_c1'],
-        captionAnchor: PanelAnchor.topCenter,
-        captionWidth: 0.58,
-      ),
-      middle: panel(
-        captionKeys: ['comic_p7_m_c1'],
-        captionAnchor: PanelAnchor.bottomCenter,
-        captionWidth: 0.56,
-      ),
-      bottom: panel(
-        captionKeys: ['comic_p7_b_c1'],
-        captionAnchor: PanelAnchor.bottomCenter,
-        captionWidth: 0.52,
-      ),
+      3,
+      panel('comic_p7_t', caption: PanelAnchor.topCenter, captionWidth: .38),
+      panel('comic_p7_m', caption: PanelAnchor.bottomCenter, captionWidth: .40),
+      panel('comic_p7_b', caption: PanelAnchor.topCenter, captionWidth: .38),
     ),
     page(
       8,
-      chapter: 3,
-      top: panel(
-        captionKeys: ['comic_p8_t_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.54,
-      ),
-      middle: panel(
-        captionKeys: ['comic_p8_m_c1'],
-        captionAnchor: PanelAnchor.topCenter,
-        captionWidth: 0.5,
+      3,
+      panel('comic_p8_t', caption: PanelAnchor.topLeft, captionWidth: .34),
+      panel(
+        'comic_p8_m',
+        caption: PanelAnchor.topLeft,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p8_m_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.4,
-            scale: 0.82,
-          ),
+          bubble('comic_p8_m_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p8_b_c1'],
-        captionAnchor: PanelAnchor.bottomCenter,
-        captionWidth: 0.55,
-      ),
+      panel('comic_p8_b', caption: PanelAnchor.topRight, captionWidth: .34),
     ),
     page(
       9,
-      chapter: 3,
-      top: panel(
-        captionKeys: ['comic_p9_t_c1'],
-        captionAnchor: PanelAnchor.bottomCenter,
-        captionWidth: 0.55,
-      ),
-      middle: panel(
-        captionKeys: ['comic_p9_m_c1'],
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.55,
-      ),
-      bottom: panel(
-        captionKeys: ['comic_p9_b_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.48,
+      3,
+      panel('comic_p9_t', caption: PanelAnchor.topCenter, captionWidth: .34),
+      panel('comic_p9_m', caption: PanelAnchor.topLeft, captionWidth: .34),
+      panel(
+        'comic_p9_b',
+        caption: PanelAnchor.bottomCenter,
+        captionWidth: .36,
         bubbles: [
-          bubble(
-            'comic_p9_b_b1',
-            PanelAnchor.topRight,
-            BubbleTail.bottomRight,
-            width: 0.4,
-            scale: 0.88,
-          ),
+          bubble('comic_p9_b_b1', PanelAnchor.topLeft, BubbleTail.bottomRight),
         ],
       ),
     ),
 
-    // Chapter 4: The Change of Heart (pages 10-11).
+    // 4. The change of heart
     page(
       10,
-      chapter: 4,
-      top: panel(
-        captionKeys: ['comic_p10_t_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.34,
-        captionScale: 0.72,
+      4,
+      panel(
+        'comic_p10_t',
+        caption: PanelAnchor.bottomLeft,
+        captionWidth: .30,
         bubbles: [
           bubble(
             'comic_p10_t_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topRight,
-            width: 0.30,
-            scale: 0.72,
+            PanelAnchor.bottomRight,
+            BubbleTail.topLeft,
+            width: .29,
           ),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p10_m_c1'],
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.42,
-        captionScale: 0.86,
+      panel(
+        'comic_p10_m',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .34,
         bubbles: [
           bubble(
             'comic_p10_m_b1',
-            PanelAnchor.topRight,
-            BubbleTail.bottomLeft,
-            width: 0.34,
-            scale: 0.78,
+            PanelAnchor.topLeft,
+            BubbleTail.bottomRight,
+            width: .31,
           ),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p10_b_c1'],
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.42,
-        captionScale: 0.84,
+      panel(
+        'comic_p10_b',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .34,
         bubbles: [
           bubble(
             'comic_p10_b_b1',
             PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.36,
-            scale: 0.84,
+            BubbleTail.topRight,
+            width: .30,
           ),
         ],
       ),
     ),
     page(
       11,
-      chapter: 4,
-      top: panel(
-        captionKeys: ['comic_p11_t_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.5,
-      ),
-      middle: panel(
-        captionKeys: ['comic_p11_m_c1'],
-        // The upper-left sunset is clear; the original upper-right position
-        // sat directly over Bahubali's hair and shoulder.
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.42,
+      4,
+      panel('comic_p11_t', caption: PanelAnchor.topLeft, captionWidth: .34),
+      panel(
+        'comic_p11_m',
+        caption: PanelAnchor.topLeft,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p11_m_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.4,
-            scale: 0.84,
-          ),
+          bubble('comic_p11_m_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p11_b_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.5,
+      panel(
+        'comic_p11_b',
+        caption: PanelAnchor.topLeft,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p11_b_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topLeft,
-            width: 0.43,
-            scale: 0.82,
-          ),
+          bubble('comic_p11_b_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
     ),
 
-    // Chapter 5: The Path to Peace (pages 12-13).
+    // 5. Bahubali's meditation and Bharata's insight
     page(
       12,
-      chapter: 5,
-      top: panel(
-        captionKeys: ['comic_p12_t_c1'],
-        captionAnchor: PanelAnchor.bottomLeft,
-        captionWidth: 0.55,
-      ),
-      middle: panel(
-        captionKeys: ['comic_p12_m_c1'],
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.55,
-      ),
-      bottom: panel(
-        captionKeys: ['comic_p12_b_c1'],
-        captionAnchor: PanelAnchor.bottomCenter,
-        captionWidth: 0.56,
-      ),
+      5,
+      panel('comic_p12_t', caption: PanelAnchor.bottomLeft, captionWidth: .38),
+      panel('comic_p12_m', caption: PanelAnchor.bottomLeft, captionWidth: .36),
+      panel('comic_p12_b', caption: PanelAnchor.topLeft, captionWidth: .36),
     ),
     page(
       13,
-      chapter: 5,
-      aspectRatio: 3 / 4,
-      topFlex: 40,
-      middleFlex: 32,
-      bottomFlex: 28,
-      top: panel(
-        captionKeys: ['comic_p13_t_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.5,
+      5,
+      panel(
+        'comic_p13_t',
+        caption: PanelAnchor.topRight,
+        captionWidth: .35,
         bubbles: [
-          bubble(
-            'comic_p13_t_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.43,
-            scale: 0.78,
-          ),
+          bubble('comic_p13_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p13_m_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.46,
-        captionScale: 0.86,
+      panel(
+        'comic_p13_m',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .36,
         bubbles: [
-          bubble(
-            'comic_p13_m_b1',
-            PanelAnchor.topRight,
-            BubbleTail.bottomLeft,
-            width: 0.38,
-            scale: 0.78,
-          ),
+          bubble('comic_p13_m_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p13_b_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.48,
-        captionScale: 0.82,
+      panel(
+        'comic_p13_b',
+        caption: PanelAnchor.topRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p13_b_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topLeft,
-            width: 0.42,
-            scale: 0.78,
-          ),
+          bubble('comic_p13_b_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
     ),
 
-    // Chapter 6: The Giant of Shravanabelagola (pages 14-23).
-    titlePage(14, chapter: 6, aspectRatio: 3 / 4),
+    // 6. Shravanabelagola
+    const ComicPage.titleCard(
+      imagePath: '$_comicArtDir/comic_page_14.jpeg',
+      chapter: 6,
+    ),
     page(
       15,
-      chapter: 6,
-      top: panel(
-        captionKeys: ['comic_p15_t_c1'],
-        captionAnchor: PanelAnchor.topCenter,
-        captionWidth: 0.48,
+      6,
+      panel(
+        'comic_p15_t',
+        caption: PanelAnchor.bottomLeft,
+        captionWidth: .35,
         bubbles: [
-          bubble(
-            'comic_p15_t_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topRight,
-            width: 0.43,
-            scale: 0.82,
-          ),
+          bubble('comic_p15_t_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p15_m_c1'],
-        captionAnchor: PanelAnchor.bottomLeft,
-        captionWidth: 0.55,
-      ),
-      bottom: panel(
-        captionKeys: ['comic_p15_b_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.47,
+      panel('comic_p15_m', caption: PanelAnchor.topLeft, captionWidth: .34),
+      panel(
+        'comic_p15_b',
+        caption: PanelAnchor.topRight,
+        captionWidth: .35,
         bubbles: [
-          bubble(
-            'comic_p15_b_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.43,
-            scale: 0.82,
-          ),
+          bubble('comic_p15_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
     ),
     page(
       16,
-      chapter: 6,
-      top: panel(
-        captionKeys: ['comic_p16_t_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.46,
-        captionScale: 0.84,
+      6,
+      panel(
+        'comic_p16_t',
+        caption: PanelAnchor.topRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p16_t_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topLeft,
-            width: 0.38,
-            scale: 0.84,
-          ),
+          bubble('comic_p16_t_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p16_m_c1'],
-        captionAnchor: PanelAnchor.topCenter,
-        captionWidth: 0.55,
-      ),
-      bottom: panel(
-        captionKeys: ['comic_p16_b_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.48,
+      panel('comic_p16_m', caption: PanelAnchor.topRight, captionWidth: .36),
+      panel(
+        'comic_p16_b',
+        caption: PanelAnchor.topRight,
+        captionWidth: .36,
         bubbles: [
-          bubble(
-            'comic_p16_b_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.42,
-            scale: 0.82,
-          ),
+          bubble('comic_p16_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
     ),
     page(
       17,
-      chapter: 6,
-      top: panel(
-        captionKeys: ['comic_p17_t_c1'],
-        // Share the open cloud bank along the top without touching the divine
-        // figure or either devotee.
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.34,
+      6,
+      panel(
+        'comic_p17_t',
+        caption: PanelAnchor.bottomLeft,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p17_t_b1',
-            PanelAnchor.topCenterRight,
-            BubbleTail.bottomLeft,
-            width: 0.26,
-            scale: 0.72,
-          ),
+          bubble('comic_p17_t_b1', PanelAnchor.topRight, BubbleTail.bottomLeft),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p17_m_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.34,
-        captionScale: 0.84,
+      panel(
+        'comic_p17_m',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p17_m_b1',
-            PanelAnchor.topCenter,
-            BubbleTail.bottomLeft,
-            width: 0.46,
-            scale: 0.68,
-            inlineLabel: true,
-          ),
+          bubble('comic_p17_m_b1', PanelAnchor.topLeft, BubbleTail.bottomRight),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p17_b_c1'],
-        // The narrow treetop gap separates the standing devotee from the
-        // teacher and keeps the caption off both figures.
-        captionAnchor: PanelAnchor.topCenter,
-        captionWidth: 0.30,
+      panel(
+        'comic_p17_b',
+        caption: PanelAnchor.topLeft,
+        captionWidth: .35,
         bubbles: [
-          bubble(
-            'comic_p17_b_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topRight,
-            width: 0.36,
-            scale: 0.82,
-          ),
+          bubble('comic_p17_b_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
     ),
     page(
       18,
-      chapter: 6,
-      top: panel(
-        captionKeys: ['comic_p18_t_c1'],
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.48,
+      6,
+      panel(
+        'comic_p18_t',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p18_t_b1',
-            PanelAnchor.topLeft,
-            BubbleTail.bottomLeft,
-            width: 0.42,
-            scale: 0.82,
-          ),
+          bubble('comic_p18_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p18_m_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.5,
-      ),
-      bottom: panel(
-        captionKeys: ['comic_p18_b_c1'],
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.48,
+      panel('comic_p18_m', caption: PanelAnchor.topLeft, captionWidth: .34),
+      panel(
+        'comic_p18_b',
+        caption: PanelAnchor.bottomLeft,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p18_b_b1',
-            PanelAnchor.topLeft,
-            BubbleTail.bottomRight,
-            width: 0.42,
-            scale: 0.82,
-          ),
+          bubble('comic_p18_b_b1', PanelAnchor.topRight, BubbleTail.bottomLeft),
         ],
       ),
     ),
     page(
       19,
-      chapter: 6,
-      top: panel(
-        captionKeys: ['comic_p19_t_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.44,
+      6,
+      panel(
+        'comic_p19_t',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p19_t_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.4,
-            scale: 0.84,
-          ),
+          bubble('comic_p19_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p19_m_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.44,
-        captionScale: 0.8,
+      panel(
+        'comic_p19_m',
+        caption: PanelAnchor.topLeft,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p19_m_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.4,
-            scale: 0.82,
-          ),
+          bubble('comic_p19_m_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p19_b_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.45,
+      panel(
+        'comic_p19_b',
+        caption: PanelAnchor.topRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p19_b_b1',
-            PanelAnchor.topRight,
-            BubbleTail.bottomRight,
-            width: 0.38,
-            scale: 0.84,
-          ),
+          bubble('comic_p19_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
     ),
     page(
       20,
-      chapter: 6,
-      top: panel(
-        captionKeys: ['comic_p20_t_c1'],
-        // Two compact boxes share the open sky above Chavundaraya's head and
-        // raised hand, leaving the statue completely unobstructed.
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.35,
+      6,
+      panel(
+        'comic_p20_t',
+        caption: PanelAnchor.topRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p20_t_b1',
-            PanelAnchor.topCenter,
-            BubbleTail.bottomLeft,
-            width: 0.30,
-            scale: 0.82,
-          ),
+          bubble('comic_p20_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p20_m_c1'],
-        // The slim upper-left sky pocket ends before the first priest; the
-        // lower centre is occupied by the idol and must stay clear.
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.31,
+      panel(
+        'comic_p20_m',
+        caption: PanelAnchor.topLeft,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p20_m_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topRight,
-            width: 0.36,
-            scale: 0.82,
-          ),
+          bubble('comic_p20_m_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p20_b_c1'],
-        // Shift into the vessel pocket between the foreground groups instead
-        // of covering the right-side crowd.
-        captionAnchor: PanelAnchor.bottomCenterRight,
-        captionWidth: 0.28,
-      ),
+      panel('comic_p20_b', caption: PanelAnchor.bottomRight, captionWidth: .36),
     ),
     page(
       21,
-      chapter: 6,
-      top: panel(
-        captionKeys: ['comic_p21_t_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.52,
-      ),
-      middle: panel(
-        captionKeys: ['comic_p21_m_c1'],
-        captionAnchor: PanelAnchor.topCenter,
-        captionWidth: 0.46,
+      6,
+      panel('comic_p21_t', caption: PanelAnchor.topRight, captionWidth: .34),
+      panel(
+        'comic_p21_m',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p21_m_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topLeft,
-            width: 0.4,
-            scale: 0.84,
-          ),
+          bubble('comic_p21_m_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p21_b_c1'],
-        captionAnchor: PanelAnchor.bottomLeft,
-        captionWidth: 0.46,
-        captionScale: 0.84,
+      panel(
+        'comic_p21_b',
+        caption: PanelAnchor.topLeft,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p21_b_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topRight,
-            width: 0.42,
-            scale: 0.82,
-          ),
+          bubble('comic_p21_b_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
     ),
     page(
       22,
-      chapter: 6,
-      top: panel(
-        captionKeys: ['comic_p22_t_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.44,
+      6,
+      panel(
+        'comic_p22_t',
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p22_t_b1',
-            PanelAnchor.bottomCenter,
-            BubbleTail.topLeft,
-            width: 0.42,
-            scale: 0.82,
-          ),
+          bubble('comic_p22_t_b1', PanelAnchor.topLeft, BubbleTail.bottomRight),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p22_m_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.44,
+      panel(
+        'comic_p22_m',
+        caption: PanelAnchor.topRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p22_m_b1',
-            PanelAnchor.topRight,
-            BubbleTail.bottomRight,
-            width: 0.38,
-            scale: 0.82,
-          ),
+          bubble('comic_p22_m_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      bottom: panel(
-        captionKeys: ['comic_p22_b_c1'],
-        captionAnchor: PanelAnchor.topCenter,
-        captionWidth: 0.48,
+      panel(
+        'comic_p22_b',
+        caption: PanelAnchor.topRight,
+        captionWidth: .34,
         bubbles: [
-          bubble(
-            'comic_p22_b_b1',
-            PanelAnchor.bottomRight,
-            BubbleTail.topRight,
-            width: 0.4,
-            scale: 0.78,
-          ),
+          bubble('comic_p22_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
     ),
     page(
       23,
-      chapter: 6,
-      top: panel(
-        captionKeys: ['comic_p23_t_c1'],
-        // Keep both overlays along the rocky lower edge and leave the line of
-        // faces across the top half unobstructed.
-        captionAnchor: PanelAnchor.bottomRight,
-        captionWidth: 0.44,
-        captionScale: 0.82,
+      6,
+      panel(
+        'comic_p23_t',
+        caption: PanelAnchor.topRight,
+        captionWidth: .35,
         bubbles: [
-          bubble(
-            'comic_p23_t_b1',
-            PanelAnchor.bottomLeft,
-            BubbleTail.topRight,
-            width: 0.36,
-            scale: 0.76,
-          ),
+          bubble('comic_p23_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      middle: panel(
-        captionKeys: ['comic_p23_m_c1'],
-        captionAnchor: PanelAnchor.topRight,
-        captionWidth: 0.46,
-      ),
-      bottom: panel(
-        captionKeys: ['comic_p23_b_c1'],
-        captionAnchor: PanelAnchor.topLeft,
-        captionWidth: 0.48,
-      ),
+      panel('comic_p23_m', caption: PanelAnchor.topLeft, captionWidth: .35),
+      panel('comic_p23_b', caption: PanelAnchor.topLeft, captionWidth: .38),
     ),
   ];
 
-  assert(
-    pages.length == bahubaliComicPageCount,
-    'bahubaliComicPageCount ($bahubaliComicPageCount) is out of step with '
-    '${pages.length} page definitions.',
-  );
+  assert(pages.length == bahubaliComicPageCount);
   return pages;
 }

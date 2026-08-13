@@ -11,9 +11,9 @@ class StoryChapter {
   const StoryChapter({required this.number, required this.title});
 
   factory StoryChapter.fromJson(Map<String, dynamic> json) => StoryChapter(
-    number: json['number'] as int,
-    title: json['title'] as String,
-  );
+        number: json['number'] as int,
+        title: json['title'] as String,
+      );
 
   Map<String, dynamic> toJson() => {'number': number, 'title': title};
 }

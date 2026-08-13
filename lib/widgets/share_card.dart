@@ -203,9 +203,7 @@ class ShareCard extends StatelessWidget {
                     const SizedBox(height: 34),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 34,
-                        vertical: 18,
-                      ),
+                          horizontal: 34, vertical: 18),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(60),
@@ -217,11 +215,8 @@ class ShareCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            badge!.icon,
-                            size: 46,
-                            color: AppColors.saffronDeep,
-                          ),
+                          Icon(badge!.icon,
+                              size: 46, color: AppColors.saffronDeep),
                           const SizedBox(width: 16),
                           // Flexible so a long badge title — Hindi and Kannada
                           // run noticeably longer than English — ellipsises
