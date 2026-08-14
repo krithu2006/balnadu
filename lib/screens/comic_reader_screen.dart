@@ -12,7 +12,6 @@ import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/chapter_complete_card.dart';
-import '../widgets/decorations.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/story_image.dart';
@@ -138,15 +137,53 @@ class ComicReaderScreen extends StatelessWidget {
       controller.onComicFinished = _goToQuiz;
 
       return Scaffold(
-        backgroundColor: AppColors.ink,
+        backgroundColor: const Color(0xFF160C13),
         appBar: AppBar(
-          backgroundColor: AppColors.ink,
-          iconTheme: const IconThemeData(color: Colors.white),
-          title: Text(
-            story.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white),
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          iconTheme: const IconThemeData(color: AppColors.cream),
+          leading: Padding(
+            padding: const EdgeInsets.all(8),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.cream.withValues(alpha: .08),
+                border: Border.all(
+                  color: AppColors.saffron.withValues(alpha: .24),
+                ),
+              ),
+              child: IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: Get.back,
+                icon: const Icon(Icons.arrow_back_rounded, size: 21),
+              ),
+            ),
+          ),
+          titleSpacing: 4,
+          title: Row(
+            children: [
+              Icon(
+                Icons.auto_stories_rounded,
+                size: 19,
+                color: AppColors.saffron.withValues(alpha: .95),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  story.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.baloo2(
+                    color: AppColors.cream,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .1,
+                  ),
+                ),
+              ),
+            ],
           ),
           actions: const [
             Padding(
@@ -154,52 +191,160 @@ class ComicReaderScreen extends StatelessWidget {
               child: LanguageToggleButton(),
             ),
           ],
+          flexibleSpace: ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xF25C1F2C),
+                      Color(0xEA321621),
+                      Color(0xE823171D),
+                    ],
+                  ),
+                  border: Border(bottom: BorderSide(color: Color(0x38F4A259))),
+                ),
+              ),
+            ),
+          ),
         ),
-        body: SafeArea(
-          child: Stack(
-            children: [
-              Column(
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-                      child: _ComicBookStack(
-                        pages: pages,
-                        controller: controller,
+        body: _ComicReaderBackdrop(
+          child: SafeArea(
+            child: Stack(
+              children: [
+                Column(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                        child: _ComicBookStack(
+                          pages: pages,
+                          controller: controller,
+                        ),
                       ),
                     ),
-                  ),
-                  Obx(
-                    () => _ComicPageIndicator(
-                      pages: pages,
-                      chapters: story.chapters,
-                      current: controller.currentPage.value,
+                    Obx(
+                      () => _ComicPageIndicator(
+                        pages: pages,
+                        chapters: story.chapters,
+                        current: controller.currentPage.value,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ),
-              Obx(() {
-                final chapter = controller.chapterJustCompleted.value;
-                if (chapter == null) return const SizedBox.shrink();
-                return Positioned.fill(
-                  child: ChapterCompleteCard(
-                    chapter: story.chapters.firstWhere(
-                      (c) => c.number == chapter,
-                      orElse: () => StoryChapter(number: chapter, title: ''),
+                    const SizedBox(height: 10),
+                  ],
+                ),
+                Obx(() {
+                  final chapter = controller.chapterJustCompleted.value;
+                  if (chapter == null) return const SizedBox.shrink();
+                  return Positioned.fill(
+                    child: ChapterCompleteCard(
+                      chapter: story.chapters.firstWhere(
+                        (c) => c.number == chapter,
+                        orElse: () => StoryChapter(number: chapter, title: ''),
+                      ),
+                      chapterCount: story.chapters.length,
+                      isFinalChapter: chapter == story.chapters.length,
+                      onContinue: controller.continueAfterChapter,
+                      onTakeABreak: controller.takeABreak,
                     ),
-                    chapterCount: story.chapters.length,
-                    isFinalChapter: chapter == story.chapters.length,
-                    onContinue: controller.continueAfterChapter,
-                    onTakeABreak: controller.takeABreak,
-                  ),
-                );
-              }),
-            ],
+                  );
+                }),
+              ],
+            ),
           ),
         ),
       );
     });
+  }
+}
+
+/// A warm, cinematic stage around the artwork. It deliberately lives behind
+/// the reader layout, so it cannot affect page geometry or overlay placement.
+class _ComicReaderBackdrop extends StatelessWidget {
+  final Widget child;
+
+  const _ComicReaderBackdrop({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF431522),
+                Color(0xFF2A131B),
+                Color(0xFF13231D),
+                Color(0xFF0D0A0D),
+              ],
+              stops: [0, .36, .72, 1],
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: FractionallySizedBox(
+              widthFactor: .78,
+              heightFactor: .92,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    radius: .72,
+                    colors: [
+                      Color(0x36F4A259),
+                      Color(0x16E87F3C),
+                      Color(0x00000000),
+                    ],
+                    stops: [0, .48, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          right: -140,
+          bottom: -190,
+          width: 420,
+          height: 420,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [Color(0x2B2E7D3A), Color(0x002E7D3A)],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  radius: 1.05,
+                  colors: [
+                    Color(0x00000000),
+                    Color(0x12000000),
+                    Color(0x82000000),
+                  ],
+                  stops: [0, .58, 1],
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
   }
 }
 
@@ -315,7 +460,7 @@ class _ComicBookStackState extends State<_ComicBookStack> {
               duration: const Duration(milliseconds: 200),
               child: IgnorePointer(
                 ignoring: controller.currentPage.value == 0,
-                child: ReaderArrowButton(
+                child: _ComicNavButton(
                   icon: Icons.chevron_left_rounded,
                   onTap: controller.flipController.flipPrevious,
                   isPrimary: false,
@@ -330,7 +475,7 @@ class _ComicBookStackState extends State<_ComicBookStack> {
           bottom: 14,
           child: Obx(() {
             final isLast = controller.currentPage.value == pageCount - 1;
-            return ReaderArrowButton(
+            return _ComicNavButton(
               icon: isLast
                   ? Icons.auto_awesome_rounded
                   : Icons.chevron_right_rounded,
@@ -341,6 +486,118 @@ class _ComicBookStackState extends State<_ComicBookStack> {
           }),
         ),
       ],
+    );
+  }
+}
+
+/// Reader-only navigation control with a soft press response. The 58dp hit
+/// target is generous for young readers while retaining the existing corner
+/// positions and tap behavior.
+class _ComicNavButton extends StatefulWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool isPrimary;
+  final String semanticLabel;
+
+  const _ComicNavButton({
+    required this.icon,
+    required this.onTap,
+    required this.isPrimary,
+    required this.semanticLabel,
+  });
+
+  @override
+  State<_ComicNavButton> createState() => _ComicNavButtonState();
+}
+
+class _ComicNavButtonState extends State<_ComicNavButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = widget.isPrimary;
+    return Semantics(
+      button: true,
+      label: widget.semanticLabel,
+      child: AnimatedScale(
+        scale: _pressed ? .91 : 1,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOutBack,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: primary
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFB052), Color(0xFFFF7C35)],
+                  )
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppColors.creamCard.withValues(alpha: .96),
+                      AppColors.parchmentDeep.withValues(alpha: .92),
+                    ],
+                  ),
+            border: Border.all(
+              color: primary
+                  ? AppColors.gold.withValues(alpha: .72)
+                  : AppColors.saffron.withValues(alpha: .72),
+              width: 1.4,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (primary ? AppColors.saffronDeep : Colors.black)
+                    .withValues(alpha: _pressed ? .18 : .42),
+                blurRadius: _pressed ? 8 : 18,
+                spreadRadius: _pressed ? 0 : 1,
+                offset: Offset(0, _pressed ? 2 : 7),
+              ),
+              if (primary && !_pressed)
+                BoxShadow(
+                  color: AppColors.gold.withValues(alpha: .20),
+                  blurRadius: 28,
+                  spreadRadius: 3,
+                ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              splashColor: Colors.white.withValues(alpha: .22),
+              highlightColor: Colors.white.withValues(alpha: .10),
+              onHighlightChanged: _setPressed,
+              onTap: widget.onTap,
+              child: SizedBox.square(
+                dimension: 58,
+                child: Icon(
+                  widget.icon,
+                  size: primary ? 34 : 31,
+                  color: primary ? Colors.white : AppColors.maroon,
+                  shadows: primary
+                      ? const [
+                          Shadow(
+                            color: Color(0x55000000),
+                            blurRadius: 5,
+                            offset: Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -373,9 +630,15 @@ class _ComicPageView extends StatelessWidget {
             border: Border.all(color: Colors.black, width: 4),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 22,
-                offset: const Offset(0, 10),
+                color: AppColors.saffron.withValues(alpha: .18),
+                blurRadius: 42,
+                spreadRadius: 2,
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.62),
+                blurRadius: 28,
+                spreadRadius: 1,
+                offset: const Offset(0, 12),
               ),
             ],
           ),
@@ -420,8 +683,70 @@ class _ComicPageArt extends StatelessWidget {
     // Decode to the size actually drawn rather than the file's full
     // resolution; see `_decodeWidth` on the book stack.
     cacheWidth: decodeWidth,
+    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+      if (wasSynchronouslyLoaded) return child;
+      return AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        child: frame == null
+            ? const _ComicPageLoading(key: ValueKey('comic-loading'))
+            : KeyedSubtree(key: const ValueKey('comic-art'), child: child),
+      );
+    },
     errorBuilder: (_, _, _) => const _PlaceholderComicPage(),
   );
+}
+
+/// A parchment-toned loading surface that avoids a blank flash while a large
+/// page is decoded. No story content or page geometry changes while it shows.
+class _ComicPageLoading extends StatelessWidget {
+  const _ComicPageLoading({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF3B2026), Color(0xFF23161A)],
+        ),
+      ),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+          decoration: BoxDecoration(
+            color: AppColors.cream.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.saffron.withValues(alpha: .24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.auto_stories_rounded,
+                size: 30,
+                color: AppColors.saffron.withValues(alpha: .92),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: 92,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: const LinearProgressIndicator(
+                    minHeight: 4,
+                    backgroundColor: Color(0x30FFF8EE),
+                    color: AppColors.saffronDeep,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Stand-in page art: three stacked panels with black gutters, exactly the
@@ -791,8 +1116,9 @@ class _BubbleShapePainter extends CustomPainter {
       oldDelegate.scale != scale;
 }
 
-/// Quiet dots + "Page N of 14" status line, styled like the Story Reader's
-/// page indicator but counting comic pages.
+/// Warm storybook marker for the current chapter and page. It retains the
+/// compact footprint of the original indicator, so the comic page keeps the
+/// same available space.
 class _ComicPageIndicator extends StatelessWidget {
   final List<ComicPage> pages;
   final List<StoryChapter> chapters;
@@ -825,38 +1151,110 @@ class _ComicPageIndicator extends StatelessWidget {
         ? label
         : '${'chapter_progress'.trParams({'n': '$chapterNumber', 'total': '${chapters.length}'})}  ·  $label';
 
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (final i in indices)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOut,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                height: 7,
-                width: i == current ? 20 : 7,
-                decoration: BoxDecoration(
-                  color: i == current
-                      ? AppColors.saffronDeep
-                      : Colors.white.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
+    return Center(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 360),
+        margin: const EdgeInsets.symmetric(horizontal: 56),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+        decoration: BoxDecoration(
+          color: AppColors.cream.withValues(alpha: .075),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.saffron.withValues(alpha: .24)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .18),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
           ],
         ),
-        const SizedBox(height: 6),
-        Text(
-          chapterLabel,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: Colors.white.withValues(alpha: 0.75),
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.3,
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final i in indices)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
+                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                    height: 5,
+                    width: i == current ? 20 : 5,
+                    decoration: BoxDecoration(
+                      gradient: i == current
+                          ? const LinearGradient(
+                              colors: [AppColors.gold, AppColors.saffronDeep],
+                            )
+                          : null,
+                      color: i == current
+                          ? null
+                          : AppColors.cream.withValues(alpha: .26),
+                      borderRadius: BorderRadius.circular(4),
+                      boxShadow: i == current
+                          ? [
+                              BoxShadow(
+                                color: AppColors.saffron.withValues(alpha: .34),
+                                blurRadius: 7,
+                              ),
+                            ]
+                          : null,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 18,
+                  height: 1,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0x00F4A259), Color(0xBFF4A259)],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.menu_book_rounded,
+                  size: 12,
+                  color: AppColors.saffron.withValues(alpha: .88),
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    chapterLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.baloo2(
+                      color: AppColors.cream.withValues(alpha: .84),
+                      fontSize: 11,
+                      height: 1,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: .25,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  width: 18,
+                  height: 1,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xBFF4A259), Color(0x00F4A259)],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
