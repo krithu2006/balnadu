@@ -45,10 +45,12 @@ List<ComicPage> bahubaliComicPages() {
     int chapter,
     ComicPanel top,
     ComicPanel middle,
-    ComicPanel bottom,
-  ) => ComicPage.threePanels(
+    ComicPanel bottom, {
+    double aspectRatio = comicPageAspectRatio,
+  }) => ComicPage.threePanels(
     imagePath: '$_comicArtDir/comic_page_$number.jpeg',
     chapter: chapter,
+    aspectRatio: aspectRatio,
     top: top,
     middle: middle,
     bottom: bottom,
@@ -91,10 +93,17 @@ List<ComicPage> bahubaliComicPages() {
       ),
       panel(
         'comic_p2_b',
-        caption: PanelAnchor.bottomCenter,
-        captionWidth: .38,
+        caption: PanelAnchor.bottomLeft,
+        captionWidth: .28,
+        captionScale: .72,
         bubbles: [
-          bubble('comic_p2_b_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
+          bubble(
+            'comic_p2_b_b1',
+            PanelAnchor.bottomRight,
+            BubbleTail.topLeft,
+            width: .28,
+            scale: .72,
+          ),
         ],
       ),
     ),
@@ -122,7 +131,13 @@ List<ComicPage> bahubaliComicPages() {
         caption: PanelAnchor.bottomRight,
         captionWidth: .34,
         bubbles: [
-          bubble('comic_p4_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
+          bubble(
+            'comic_p4_t_b1',
+            PanelAnchor.bottomCenter,
+            BubbleTail.topLeft,
+            width: .24,
+            scale: .68,
+          ),
         ],
       ),
       panel(
@@ -158,7 +173,13 @@ List<ComicPage> bahubaliComicPages() {
         caption: PanelAnchor.topRight,
         captionWidth: .34,
         bubbles: [
-          bubble('comic_p5_m_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
+          bubble(
+            'comic_p5_m_b1',
+            PanelAnchor.topLeft,
+            BubbleTail.bottomRight,
+            width: .27,
+            scale: .72,
+          ),
         ],
       ),
       panel(
@@ -200,9 +221,24 @@ List<ComicPage> bahubaliComicPages() {
     page(
       7,
       3,
-      panel('comic_p7_t', caption: PanelAnchor.topCenter, captionWidth: .38),
-      panel('comic_p7_m', caption: PanelAnchor.bottomCenter, captionWidth: .40),
-      panel('comic_p7_b', caption: PanelAnchor.topCenter, captionWidth: .38),
+      panel(
+        'comic_p7_t',
+        caption: PanelAnchor.bottomCenter,
+        captionWidth: .28,
+        captionScale: .72,
+      ),
+      panel(
+        'comic_p7_m',
+        caption: PanelAnchor.topCenter,
+        captionWidth: .17,
+        captionScale: .60,
+      ),
+      panel(
+        'comic_p7_b',
+        caption: PanelAnchor.bottomCenter,
+        captionWidth: .28,
+        captionScale: .72,
+      ),
     ),
     page(
       8,
@@ -216,7 +252,12 @@ List<ComicPage> bahubaliComicPages() {
           bubble('comic_p8_m_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
-      panel('comic_p8_b', caption: PanelAnchor.topRight, captionWidth: .34),
+      panel(
+        'comic_p8_b',
+        caption: PanelAnchor.bottomLeft,
+        captionWidth: .28,
+        captionScale: .72,
+      ),
     ),
     page(
       9,
@@ -225,8 +266,9 @@ List<ComicPage> bahubaliComicPages() {
       panel('comic_p9_m', caption: PanelAnchor.topLeft, captionWidth: .34),
       panel(
         'comic_p9_b',
-        caption: PanelAnchor.bottomCenter,
-        captionWidth: .36,
+        caption: PanelAnchor.bottomRight,
+        captionWidth: .28,
+        captionScale: .72,
         bubbles: [
           bubble('comic_p9_b_b1', PanelAnchor.topLeft, BubbleTail.bottomRight),
         ],
@@ -240,20 +282,23 @@ List<ComicPage> bahubaliComicPages() {
       panel(
         'comic_p10_t',
         caption: PanelAnchor.bottomLeft,
-        captionWidth: .30,
+        captionWidth: .26,
+        captionScale: .70,
         bubbles: [
           bubble(
             'comic_p10_t_b1',
             PanelAnchor.bottomRight,
             BubbleTail.topLeft,
-            width: .29,
+            width: .24,
+            scale: .68,
           ),
         ],
       ),
       panel(
         'comic_p10_m',
-        caption: PanelAnchor.bottomRight,
-        captionWidth: .34,
+        caption: PanelAnchor.topRight,
+        captionWidth: .28,
+        captionScale: .72,
         bubbles: [
           bubble(
             'comic_p10_m_b1',
@@ -265,14 +310,16 @@ List<ComicPage> bahubaliComicPages() {
       ),
       panel(
         'comic_p10_b',
-        caption: PanelAnchor.bottomRight,
-        captionWidth: .34,
+        caption: PanelAnchor.topCenter,
+        captionWidth: .25,
+        captionScale: .68,
         bubbles: [
           bubble(
             'comic_p10_b_b1',
             PanelAnchor.bottomLeft,
             BubbleTail.topRight,
-            width: .30,
+            width: .25,
+            scale: .68,
           ),
         ],
       ),
@@ -334,20 +381,23 @@ List<ComicPage> bahubaliComicPages() {
           bubble('comic_p13_b_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
+      aspectRatio: 3 / 4,
     ),
 
     // 6. Shravanabelagola
     const ComicPage.titleCard(
       imagePath: '$_comicArtDir/comic_page_14.jpeg',
       chapter: 6,
+      aspectRatio: 3 / 4,
     ),
     page(
       15,
       6,
       panel(
         'comic_p15_t',
-        caption: PanelAnchor.bottomLeft,
-        captionWidth: .35,
+        caption: PanelAnchor.topLeft,
+        captionWidth: .30,
+        captionScale: .72,
         bubbles: [
           bubble('comic_p15_t_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
@@ -356,7 +406,8 @@ List<ComicPage> bahubaliComicPages() {
       panel(
         'comic_p15_b',
         caption: PanelAnchor.topRight,
-        captionWidth: .35,
+        captionWidth: .28,
+        captionScale: .72,
         bubbles: [
           bubble('comic_p15_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
@@ -396,16 +447,24 @@ List<ComicPage> bahubaliComicPages() {
       ),
       panel(
         'comic_p17_m',
-        caption: PanelAnchor.bottomRight,
-        captionWidth: .34,
+        caption: PanelAnchor.topRight,
+        captionWidth: .30,
+        captionScale: .72,
         bubbles: [
-          bubble('comic_p17_m_b1', PanelAnchor.topLeft, BubbleTail.bottomRight),
+          bubble(
+            'comic_p17_m_b1',
+            PanelAnchor.bottomLeft,
+            BubbleTail.topRight,
+            width: .28,
+            scale: .72,
+          ),
         ],
       ),
       panel(
         'comic_p17_b',
-        caption: PanelAnchor.topLeft,
-        captionWidth: .35,
+        caption: PanelAnchor.bottomLeft,
+        captionWidth: .30,
+        captionScale: .72,
         bubbles: [
           bubble('comic_p17_b_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
@@ -425,8 +484,9 @@ List<ComicPage> bahubaliComicPages() {
       panel('comic_p18_m', caption: PanelAnchor.topLeft, captionWidth: .34),
       panel(
         'comic_p18_b',
-        caption: PanelAnchor.bottomLeft,
-        captionWidth: .34,
+        caption: PanelAnchor.topLeft,
+        captionWidth: .30,
+        captionScale: .72,
         bubbles: [
           bubble('comic_p18_b_b1', PanelAnchor.topRight, BubbleTail.bottomLeft),
         ],
@@ -438,17 +498,31 @@ List<ComicPage> bahubaliComicPages() {
       panel(
         'comic_p19_t',
         caption: PanelAnchor.bottomRight,
-        captionWidth: .34,
+        captionWidth: .28,
+        captionScale: .72,
         bubbles: [
-          bubble('comic_p19_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
+          bubble(
+            'comic_p19_t_b1',
+            PanelAnchor.topCenter,
+            BubbleTail.bottomLeft,
+            width: .27,
+            scale: .72,
+          ),
         ],
       ),
       panel(
         'comic_p19_m',
-        caption: PanelAnchor.topLeft,
-        captionWidth: .34,
+        caption: PanelAnchor.bottomLeft,
+        captionWidth: .28,
+        captionScale: .72,
         bubbles: [
-          bubble('comic_p19_m_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
+          bubble(
+            'comic_p19_m_b1',
+            PanelAnchor.topRight,
+            BubbleTail.bottomRight,
+            width: .26,
+            scale: .70,
+          ),
         ],
       ),
       panel(
@@ -466,9 +540,16 @@ List<ComicPage> bahubaliComicPages() {
       panel(
         'comic_p20_t',
         caption: PanelAnchor.topRight,
-        captionWidth: .34,
+        captionWidth: .27,
+        captionScale: .68,
         bubbles: [
-          bubble('comic_p20_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
+          bubble(
+            'comic_p20_t_b1',
+            PanelAnchor.topLeft,
+            BubbleTail.bottomRight,
+            width: .30,
+            scale: .72,
+          ),
         ],
       ),
       panel(
@@ -476,7 +557,13 @@ List<ComicPage> bahubaliComicPages() {
         caption: PanelAnchor.topLeft,
         captionWidth: .34,
         bubbles: [
-          bubble('comic_p20_m_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
+          bubble(
+            'comic_p20_m_b1',
+            PanelAnchor.topRight,
+            BubbleTail.bottomLeft,
+            width: .27,
+            scale: .68,
+          ),
         ],
       ),
       panel('comic_p20_b', caption: PanelAnchor.bottomRight, captionWidth: .36),
@@ -487,16 +574,18 @@ List<ComicPage> bahubaliComicPages() {
       panel('comic_p21_t', caption: PanelAnchor.topRight, captionWidth: .34),
       panel(
         'comic_p21_m',
-        caption: PanelAnchor.bottomRight,
-        captionWidth: .34,
+        caption: PanelAnchor.topRight,
+        captionWidth: .28,
+        captionScale: .72,
         bubbles: [
           bubble('comic_p21_m_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
         ],
       ),
       panel(
         'comic_p21_b',
-        caption: PanelAnchor.topLeft,
-        captionWidth: .34,
+        caption: PanelAnchor.bottomLeft,
+        captionWidth: .28,
+        captionScale: .72,
         bubbles: [
           bubble('comic_p21_b_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
@@ -507,8 +596,9 @@ List<ComicPage> bahubaliComicPages() {
       6,
       panel(
         'comic_p22_t',
-        caption: PanelAnchor.bottomRight,
-        captionWidth: .34,
+        caption: PanelAnchor.topRight,
+        captionWidth: .28,
+        captionScale: .72,
         bubbles: [
           bubble('comic_p22_t_b1', PanelAnchor.topLeft, BubbleTail.bottomRight),
         ],
@@ -536,12 +626,24 @@ List<ComicPage> bahubaliComicPages() {
       panel(
         'comic_p23_t',
         caption: PanelAnchor.topRight,
-        captionWidth: .35,
+        captionWidth: .30,
+        captionScale: .72,
         bubbles: [
-          bubble('comic_p23_t_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
+          bubble(
+            'comic_p23_t_b1',
+            PanelAnchor.bottomLeft,
+            BubbleTail.topRight,
+            width: .27,
+            scale: .72,
+          ),
         ],
       ),
-      panel('comic_p23_m', caption: PanelAnchor.topLeft, captionWidth: .35),
+      panel(
+        'comic_p23_m',
+        caption: PanelAnchor.bottomLeft,
+        captionWidth: .30,
+        captionScale: .72,
+      ),
       panel('comic_p23_b', caption: PanelAnchor.topLeft, captionWidth: .38),
     ),
   ];

@@ -1,4 +1,4 @@
-Drop the 14 Bahubali **comic pages** directly in this folder — no code changes
+;Drop the 14 Bahubali **comic pages** directly in this folder — no code changes
 needed, the app already points here (see `lib/data/sample_comic.dart`).
 
 These are separate from the Story Reader's art in
