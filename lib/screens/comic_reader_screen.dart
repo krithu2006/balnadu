@@ -83,6 +83,7 @@ class ComicController extends GetxController {
   }
 
   void finishComic() {
+    _progress.recordComicCompleted();
     _progress.clearComicPosition(storyId);
     onComicFinished?.call();
   }
@@ -952,18 +953,20 @@ class _CaptionBox extends StatelessWidget {
             ),
             child: Text(
               text,
-              style: GoogleFonts.lora(
-                fontSize: 10 * scale,
-                height: 1.16,
-                fontWeight: FontWeight.w600,
-                fontStyle: FontStyle.italic,
-                color: AppColors.ink,
-                shadows: [
-                  Shadow(
-                    color: Colors.white.withValues(alpha: .65),
-                    blurRadius: 1,
-                  ),
-                ],
+              style: AppFonts.quote(
+                Get.locale,
+                base: TextStyle(
+                  fontSize: 10 * scale,
+                  height: 1.16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                  shadows: [
+                    Shadow(
+                      color: Colors.white.withValues(alpha: .65),
+                      blurRadius: 1,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1015,29 +1018,49 @@ class _ComicBubble extends StatelessWidget {
               children: [
                 Text(
                   bubble.character.toUpperCase(),
-                  style: GoogleFonts.baloo2(
-                    fontSize: 7 * scale,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: .2,
-                    color: AppColors.maroon,
+                  style: AppFonts.display(
+                    Get.locale,
+                    base: TextStyle(
+                      fontSize: 7 * scale,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: .2,
+                      color: AppColors.maroon,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 1),
                 Text(
                   bubble.line,
-                  style: GoogleFonts.bangers(
-                    fontSize: 11 * scale,
-                    height: 1,
-                    color: AppColors.ink,
-                    letterSpacing: .15,
-                    shadows: [
-                      Shadow(
-                        color: Colors.white.withValues(alpha: .65),
-                        blurRadius: 1,
-                      ),
-                    ],
-                  ),
+                  style: Get.locale?.languageCode == 'en'
+                      ? GoogleFonts.bangers(
+                          fontSize: 11 * scale,
+                          height: 1,
+                          color: AppColors.ink,
+                          letterSpacing: .15,
+                          shadows: [
+                            Shadow(
+                              color: Colors.white.withValues(alpha: .65),
+                              blurRadius: 1,
+                            ),
+                          ],
+                        )
+                      : AppFonts.display(
+                          Get.locale,
+                          base: TextStyle(
+                            fontSize: 10 * scale,
+                            height: 1.08,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink,
+                            letterSpacing: .05,
+                            shadows: [
+                              Shadow(
+                                color: Colors.white.withValues(alpha: .65),
+                                blurRadius: 1,
+                              ),
+                            ],
+                          ),
+                        ),
                 ),
               ],
             ),

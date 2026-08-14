@@ -1,3 +1,5 @@
+import 'package:get/get.dart';
+
 import 'bahubali_comic_text.dart';
 import '../models/comic_page.dart';
 
@@ -9,7 +11,8 @@ const int bahubaliComicPageCount = 23;
 /// Builds the comic using the numbered JPEGs in the Bahubali asset folder.
 /// Page 14 is a title card and deliberately has no overlay text.
 List<ComicPage> bahubaliComicPages() {
-  String text(String key) => bahubaliComicEnglishText[key]!;
+  final localizedText = bahubaliComicTextFor(Get.locale?.languageCode ?? 'en');
+  String text(String key) => localizedText[key]!;
 
   SpeechBubble bubble(
     String key,

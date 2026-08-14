@@ -20,6 +20,8 @@ class ProgressService extends GetxService {
   static const _keyEarnedBadges = 'progress_earned_badges';
   static const _keyPerfectScoreCount = 'progress_perfect_score_count';
   static const _keyLanguagesCompleted = 'progress_languages_completed';
+  static const _keyComicLanguagesCompleted =
+      'progress_comic_languages_completed';
   static const _keyEarlyBird = 'progress_early_bird';
   static const _keyNightOwl = 'progress_night_owl';
   static const _keyTotalReadingSeconds = 'progress_total_reading_seconds';
@@ -40,6 +42,7 @@ class ProgressService extends GetxService {
   final RxSet<String> earnedBadgeIds = <String>{}.obs;
   final RxInt perfectScoreCount = 0.obs;
   final RxSet<String> languagesCompleted = <String>{}.obs;
+  final RxSet<String> comicLanguagesCompleted = <String>{}.obs;
   final RxBool earlyBirdAchieved = false.obs;
   final RxBool nightOwlAchieved = false.obs;
 
@@ -227,6 +230,19 @@ class ProgressService extends GetxService {
     _persistComicPositions();
   }
 
+  /// Records the language used to finish a comic. The Comic Explorer badge is
+  /// earned after a comic has been completed in English, Hindi, and Kannada.
+  void recordComicCompleted() {
+    final code = Get.locale?.languageCode;
+    if (code == null || comicLanguagesCompleted.contains(code)) return;
+    comicLanguagesCompleted.add(code);
+    _prefs.setStringList(
+      _keyComicLanguagesCompleted,
+      comicLanguagesCompleted.toList(),
+    );
+    _evaluateBadges();
+  }
+
   void _persistComicPositions() =>
       _prefs.setString(_keyComicPositions, jsonEncode(comicPositions));
 
@@ -295,6 +311,7 @@ class ProgressService extends GetxService {
     earnedBadgeIds.clear();
     perfectScoreCount.value = 0;
     languagesCompleted.clear();
+    comicLanguagesCompleted.clear();
     earlyBirdAchieved.value = false;
     nightOwlAchieved.value = false;
     childName.value = '';
@@ -317,6 +334,7 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyEarnedBadges),
       _prefs.remove(_keyPerfectScoreCount),
       _prefs.remove(_keyLanguagesCompleted),
+      _prefs.remove(_keyComicLanguagesCompleted),
       _prefs.remove(_keyEarlyBird),
       _prefs.remove(_keyNightOwl),
       _prefs.remove(_keyTotalReadingSeconds),
@@ -349,6 +367,9 @@ class ProgressService extends GetxService {
     perfectScoreCount.value = _prefs.getInt(_keyPerfectScoreCount) ?? 0;
     languagesCompleted.addAll(
       _prefs.getStringList(_keyLanguagesCompleted) ?? [],
+    );
+    comicLanguagesCompleted.addAll(
+      _prefs.getStringList(_keyComicLanguagesCompleted) ?? [],
     );
     earlyBirdAchieved.value = _prefs.getBool(_keyEarlyBird) ?? false;
     nightOwlAchieved.value = _prefs.getBool(_keyNightOwl) ?? false;
@@ -397,6 +418,7 @@ class ProgressService extends GetxService {
     'streak_7' => longestStreak.value >= 7,
     'quiz_master' => perfectScoreCount.value >= 3,
     'polyglot' => languagesCompleted.length >= 3,
+    'comic_explorer' => comicLanguagesCompleted.length >= 3,
     'early_bird' => earlyBirdAchieved.value,
     'night_owl' => nightOwlAchieved.value,
     _ => false,

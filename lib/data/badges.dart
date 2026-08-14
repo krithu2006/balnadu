@@ -42,6 +42,12 @@ const List<BadgeDef> allBadges = [
     descriptionKey: 'badge_polyglot_desc',
   ),
   BadgeDef(
+    id: 'comic_explorer',
+    icon: Icons.menu_book_rounded,
+    titleKey: 'badge_comic_explorer_title',
+    descriptionKey: 'badge_comic_explorer_desc',
+  ),
+  BadgeDef(
     id: 'early_bird',
     icon: Icons.wb_twilight_rounded,
     titleKey: 'badge_early_bird_title',

@@ -1,5 +1,6 @@
-/// English lettering for the 23-page Bahubali comic. It intentionally stays
-/// local to the Comic Reader; translation wiring is not part of this change.
+import 'bahubali_comic_translations.dart';
+
+/// English lettering for the 23-page Bahubali comic.
 const Map<String, String> bahubaliComicEnglishText = {
   'comic_p1_t_c1': 'Neelanjana danced beautifully before King Rishabhadeva.',
   'comic_p1_t_b1_name': 'Courtier',
@@ -206,3 +207,13 @@ const Map<String, String> bahubaliComicEnglishText = {
   'comic_p23_b_c1':
       'Gommateshwara stood peacefully as a lasting symbol of humility and spiritual victory.',
 };
+
+/// Returns the Comic Reader lettering for [languageCode], with English as the
+/// safe fallback. All locale maps use the same keys, so page layout and overlay
+/// placement stay completely language-independent.
+Map<String, String> bahubaliComicTextFor(String languageCode) =>
+    switch (languageCode) {
+      'hi' => bahubaliComicHindiText,
+      'kn' => bahubaliComicKannadaText,
+      _ => bahubaliComicEnglishText,
+    };
