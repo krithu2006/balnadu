@@ -42,7 +42,7 @@ Future<void> _dismissAnyBadgeDialogs(WidgetTester tester) async {
 /// The story card sits low enough on Home that its button can start below the
 /// fold in the test viewport, so scroll it into range before tapping.
 Future<void> _openReader(WidgetTester tester, {Finder? button}) async {
-  final target = button ?? find.widgetWithText(ElevatedButton, 'read'.tr);
+  final target = button ?? find.text('read'.tr);
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   await tester.tap(target);
@@ -83,8 +83,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  testWidgets('reader flip advances one page at a time within a chapter',
-      (tester) async {
+  testWidgets('reader flip advances one page at a time within a chapter', (
+    tester,
+  ) async {
     useTallPhone(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
@@ -96,10 +97,16 @@ void main() {
 
     // Chapter 1 runs scenes 1-3, so pages 2 and 3 are plain turns.
     for (var page = 2; page <= 3; page++) {
-      expect(await _tapForward(tester), isFalse,
-          reason: 'no chapter card expected mid-chapter');
-      expect(find.textContaining('Page $page / 17'), findsOneWidget,
-          reason: 'expected exactly one page to advance per tap');
+      expect(
+        await _tapForward(tester),
+        isFalse,
+        reason: 'no chapter card expected mid-chapter',
+      );
+      expect(
+        find.textContaining('Page $page / 17'),
+        findsOneWidget,
+        reason: 'expected exactly one page to advance per tap',
+      );
     }
 
     // Flip back one page, confirming backward flip also moves by exactly one.
@@ -108,8 +115,9 @@ void main() {
     expect(find.textContaining('Page 2 / 17'), findsOneWidget);
   });
 
-  testWidgets('a Chapter Complete card interrupts at the end of chapter 1',
-      (tester) async {
+  testWidgets('a Chapter Complete card interrupts at the end of chapter 1', (
+    tester,
+  ) async {
     useTallPhone(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
@@ -142,123 +150,123 @@ void main() {
   });
 
   testWidgets(
-      'Take a Break returns Home, and the card resumes at the next chapter',
-      (tester) async {
-    useTallPhone(tester);
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
+    'Take a Break returns Home, and the card resumes at the next chapter',
+    (tester) async {
+      useTallPhone(tester);
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
 
-    await _openReader(tester);
-    for (var i = 0; i < 2; i++) {
-      await _tapForward(tester);
-    }
-    await tester.tap(find.byIcon(Icons.chevron_right_rounded).hitTestable());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Take a Break'));
-    await tester.pumpAndSettle();
+      await _openReader(tester);
+      for (var i = 0; i < 2; i++) {
+        await _tapForward(tester);
+      }
+      await tester.tap(find.byIcon(Icons.chevron_right_rounded).hitTestable());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take a Break'));
+      await tester.pumpAndSettle();
 
-    // Back on Home, in the Continue Reading state.
-    expect(find.text('Continue Reading'), findsWidgets);
-    expect(find.text('Scene 4 of 17'), findsOneWidget);
+      // Back on Home, in the Continue Reading state.
+      expect(find.text('Continue Reading'), findsWidgets);
+      expect(find.text('Scene 4 of 17'), findsOneWidget);
 
-    // Reopening resumes at the start of chapter 2 rather than scene 1.
-    await _openReader(
-      tester,
-      button: find.widgetWithText(ElevatedButton, 'Continue Reading'),
-    );
-    expect(find.textContaining('Page 4 / 17'), findsOneWidget);
-    expect(find.text('The Message to the Brothers'), findsOneWidget);
-  });
+      // Reopening resumes at the start of chapter 2 rather than scene 1.
+      await _openReader(tester, button: find.text('Continue Reading').last);
+      expect(find.textContaining('Page 4 / 17'), findsOneWidget);
+      expect(find.text('The Message to the Brothers'), findsOneWidget);
+    },
+  );
 
   testWidgets(
-      'reading through all 17 scenes and answering every question reaches '
-      '100/100 with 3 stars, then Back to Home shows it on the Profile tab',
-      (tester) async {
-    useTallPhone(tester);
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
+    'reading through all 17 scenes and answering every question reaches '
+    '100/100 with 3 stars, then Back to Home shows it on the Profile tab',
+    (tester) async {
+      useTallPhone(tester);
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
 
-    await _openReader(tester);
+      await _openReader(tester);
 
-    // Walk scenes 1 -> 17, clearing the 5 intermediate chapter cards.
-    var chapterCards = 0;
-    for (var page = 2; page <= 17; page++) {
-      if (await _tapForward(tester)) chapterCards++;
-      expect(find.textContaining('Page $page / 17'), findsOneWidget);
-    }
-    expect(chapterCards, 5, reason: 'chapters 1-5 each end mid-story');
-    expect(find.text("The Grandmother's Little Pot"), findsOneWidget);
+      // Walk scenes 1 -> 17, clearing the 5 intermediate chapter cards.
+      var chapterCards = 0;
+      for (var page = 2; page <= 17; page++) {
+        if (await _tapForward(tester)) chapterCards++;
+        expect(find.textContaining('Page $page / 17'), findsOneWidget);
+      }
+      expect(chapterCards, 5, reason: 'chapters 1-5 each end mid-story');
+      expect(find.text("The Grandmother's Little Pot"), findsOneWidget);
 
-    // The final chapter's card leads to the quiz rather than another scene.
-    await tester.tap(find.byIcon(Icons.auto_awesome_rounded).hitTestable());
-    await tester.pumpAndSettle();
-    expect(find.text('Chapter 6 of 6'), findsOneWidget);
-    await tester.tap(find.text('Take the Quiz'));
-    await tester.pumpAndSettle();
+      // The final chapter's card leads to the quiz rather than another scene.
+      await tester.tap(find.byIcon(Icons.auto_awesome_rounded).hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Chapter 6 of 6'), findsOneWidget);
+      await tester.tap(find.text('Take the Quiz'));
+      await tester.pumpAndSettle();
 
-    expect(find.byType(QuizIntroScreen), findsOneWidget);
-    await tester.tap(find.byType(QuizIntroScreen));
-    await tester.pumpAndSettle();
+      expect(find.byType(QuizIntroScreen), findsOneWidget);
+      await tester.tap(find.byType(QuizIntroScreen));
+      await tester.pumpAndSettle();
 
-    const correctAnswers = [
-      'He saw a dancer suddenly die and realised life is short',
-      'Ratna Chakra',
-      'They gave up their kingdoms and became monks',
-      'By three peaceful contests with no weapons',
-      'Bharata sank into the water and lost',
-      'He gently set him back down safely',
-      'It circled him three times and stopped peacefully',
-      'He should let go of his pride',
-      'Twelve years',
-      'A humble old woman poured her small pot with pure devotion',
-    ];
-    // From here on, pump fixed durations rather than pumpAndSettle: the
-    // auto-advance is a plain Future.delayed(1100ms) that pumpAndSettle won't
-    // wait through, and the results screen runs looping confetti that never
-    // settles at all.
-    for (var i = 0; i < correctAnswers.length; i++) {
-      expect(find.text('Score: ${i * 10}/100'), findsOneWidget);
-      await tester.tap(find.text(correctAnswers[i]));
+      const correctAnswers = [
+        'He saw a dancer suddenly die and realised life is short',
+        'Ratna Chakra',
+        'They gave up their kingdoms and became monks',
+        'By three peaceful contests with no weapons',
+        'Bharata sank into the water and lost',
+        'He gently set him back down safely',
+        'It circled him three times and stopped peacefully',
+        'He should let go of his pride',
+        'Twelve years',
+        'A humble old woman poured her small pot with pure devotion',
+      ];
+      // From here on, pump fixed durations rather than pumpAndSettle: the
+      // auto-advance is a plain Future.delayed(1100ms) that pumpAndSettle won't
+      // wait through, and the results screen runs looping confetti that never
+      // settles at all.
+      for (var i = 0; i < correctAnswers.length; i++) {
+        expect(find.text('Score: ${i * 10}/100'), findsOneWidget);
+        await tester.tap(find.text(correctAnswers[i]));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 1200));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      // Let the trophy and staggered star animations play out.
+      await tester.pump(const Duration(milliseconds: 1400));
+      expect(find.text('100 / 100'), findsOneWidget);
+      expect(find.byIcon(Icons.star_rounded), findsNWidgets(3));
+
+      // A perfect first-ever quiz unlocks First Story + Perfect Score together.
+      await _dismissAnyBadgeDialogs(tester);
+
+      await tester.tap(find.text('Back to Home'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 1200));
+      await tester.pump(const Duration(milliseconds: 700));
+
+      // Finishing the story clears the resume point, so the card offers a
+      // fresh read again rather than a stale "Continue Reading".
+      expect(find.text('Continue Reading'), findsNothing);
+
+      await tester.tap(find.text('Profile'));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-    }
 
-    // Let the trophy and staggered star animations play out.
-    await tester.pump(const Duration(milliseconds: 1400));
-    expect(find.text('100 / 100'), findsOneWidget);
-    expect(find.byIcon(Icons.star_rounded), findsNWidgets(3));
+      // The header, stats row, and 8-badge grid push Story History below the
+      // fold in the test viewport — Flutter's ListView is lazy, so it isn't
+      // even built until scrolled into view. Drag manually rather than
+      // scrollUntilVisible: this screen has more than one Scrollable, which
+      // scrollUntilVisible can't disambiguate on its own.
+      for (var i = 0; i < 6; i++) {
+        if (find.text('Score: 100/100').evaluate().isNotEmpty) break;
+        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await tester.pump();
+      }
+      expect(find.text('Score: 100/100'), findsOneWidget);
+    },
+  );
 
-    // A perfect first-ever quiz unlocks First Story + Perfect Score together.
-    await _dismissAnyBadgeDialogs(tester);
-
-    await tester.tap(find.text('Back to Home'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 700));
-
-    // Finishing the story clears the resume point, so the card offers a
-    // fresh read again rather than a stale "Continue Reading".
-    expect(find.text('Continue Reading'), findsNothing);
-
-    await tester.tap(find.text('Profile'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    // The header, stats row, and 8-badge grid push Story History below the
-    // fold in the test viewport — Flutter's ListView is lazy, so it isn't
-    // even built until scrolled into view. Drag manually rather than
-    // scrollUntilVisible: this screen has more than one Scrollable, which
-    // scrollUntilVisible can't disambiguate on its own.
-    for (var i = 0; i < 6; i++) {
-      if (find.text('Score: 100/100').evaluate().isNotEmpty) break;
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
-      await tester.pump();
-    }
-    expect(find.text('Score: 100/100'), findsOneWidget);
-  });
-
-  testWidgets('switching to Kannada translates the home screen and reader',
-      (tester) async {
+  testWidgets('switching to Kannada translates the home screen and reader', (
+    tester,
+  ) async {
     useTallPhone(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();

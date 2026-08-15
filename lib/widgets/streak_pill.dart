@@ -6,24 +6,46 @@ import '../theme/app_theme.dart';
 class StreakPill extends StatelessWidget {
   final int days;
   final double iconSize;
+  final bool homeStyle;
 
-  const StreakPill({super.key, required this.days, this.iconSize = 16});
+  const StreakPill({
+    super.key,
+    required this.days,
+    this.iconSize = 16,
+    this.homeStyle = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final active = days > 0;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: iconSize, vertical: iconSize * 0.4),
+      padding: EdgeInsets.symmetric(
+        horizontal: iconSize,
+        vertical: iconSize * 0.4,
+      ),
       decoration: BoxDecoration(
-        color: active
+        color: homeStyle
+            ? AppColors.creamCard.withValues(alpha: .86)
+            : active
             ? AppColors.brightOrange.withValues(alpha: 0.16)
             : AppColors.ink.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: active
+          color: homeStyle
+              ? AppColors.saffronDeep.withValues(alpha: .28)
+              : active
               ? AppColors.brightOrange.withValues(alpha: 0.4)
               : AppColors.ink.withValues(alpha: 0.12),
         ),
+        boxShadow: homeStyle
+            ? [
+                BoxShadow(
+                  color: AppColors.maroon.withValues(alpha: .10),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -39,12 +61,12 @@ class StreakPill extends StatelessWidget {
           Text(
             '$days',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: active
-                      ? AppColors.maroon
-                      : AppColors.ink.withValues(alpha: 0.5),
-                  fontWeight: FontWeight.w800,
-                  fontSize: iconSize * 0.85,
-                ),
+              color: active
+                  ? AppColors.maroon
+                  : AppColors.ink.withValues(alpha: 0.5),
+              fontWeight: FontWeight.w800,
+              fontSize: iconSize * 0.85,
+            ),
           ),
         ],
       ),

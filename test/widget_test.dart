@@ -40,4 +40,26 @@ void main() {
     expect(find.text('Search'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
+
+  testWidgets(
+    'Home combines story and comic resume progress without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final progress = Get.find<ProgressService>();
+      progress.saveReaderPosition('bahubali_shravanabelagola', 5);
+      progress.saveComicPosition('bahubali_shravanabelagola', 8);
+
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Scene 6 of 17'), findsOneWidget);
+      expect(find.text('Page 9 of 23'), findsOneWidget);
+      expect(find.byTooltip('Start Over'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

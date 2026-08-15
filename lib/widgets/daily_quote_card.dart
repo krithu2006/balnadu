@@ -16,77 +16,190 @@ class DailyQuoteCard extends StatelessWidget {
 
     return Transform.rotate(
       angle: -0.012, // barely off-square — enough to feel hand-placed
-      child: ClipPath(
-        clipper: _TornEdgeClipper(),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFFDF3DD),
-                Color(0xFFF7E7C6),
-                Color(0xFFF1DBB0),
-              ],
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.maroon.withValues(alpha: 0.18),
+              blurRadius: 20,
+              offset: const Offset(0, 9),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.maroon.withValues(alpha: 0.16),
-                blurRadius: 14,
-                offset: const Offset(0, 6),
+            BoxShadow(
+              color: AppColors.gold.withValues(alpha: .13),
+              blurRadius: 4,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+        child: ClipPath(
+          clipper: _TornEdgeClipper(),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(22, 27, 22, 29),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFFFF8E8),
+                  Color(0xFFF7E5BF),
+                  Color(0xFFF0D5A2),
+                ],
               ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              // Faint lotus watermark behind the quote.
-              Positioned(
-                right: -8,
-                bottom: -12,
-                child: Opacity(
-                  opacity: 0.10,
-                  child: LotusIcon(size: 92, color: AppColors.maroon),
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            child: CustomPaint(
+              painter: const _MoralParchmentPainter(),
+              child: Stack(
                 children: [
-                  Row(
-                    children: [
-                      LotusIcon(size: 20, color: AppColors.saffronDeep),
-                      const SizedBox(width: 9),
-                      Text(
-                        'daily_moral'.tr,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              color: AppColors.saffronDeep,
-                              letterSpacing: 1.1,
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                    ],
+                  Positioned(
+                    right: -10,
+                    bottom: -14,
+                    child: Opacity(
+                      opacity: 0.09,
+                      child: LotusIcon(size: 104, color: AppColors.maroon),
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'daily_quote'.tr,
-                    style: AppFonts.quote(
-                      locale,
-                      base: TextStyle(
-                        fontSize: 16,
-                        height: 1.65,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.ink.withValues(alpha: 0.88),
+                  Positioned(
+                    right: 3,
+                    top: 2,
+                    child: Text(
+                      '“',
+                      style: AppFonts.quote(
+                        locale,
+                        base: TextStyle(
+                          fontSize: 54,
+                          height: .8,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.maroon.withValues(alpha: .12),
+                        ),
                       ),
                     ),
                   ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(child: _MoralRule()),
+                          Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.creamCard.withValues(alpha: .72),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: AppColors.saffronDeep.withValues(
+                                  alpha: .28,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const LotusIcon(
+                                  size: 18,
+                                  color: AppColors.saffronDeep,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'daily_moral'.tr,
+                                  style: AppFonts.display(
+                                    locale,
+                                    base: const TextStyle(
+                                      color: AppColors.maroon,
+                                      fontSize: 13,
+                                      letterSpacing: .8,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Expanded(child: _MoralRule(reverse: true)),
+                        ],
+                      ),
+                      const SizedBox(height: 15),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          'daily_quote'.tr,
+                          style: AppFonts.quote(
+                            locale,
+                            base: TextStyle(
+                              fontSize: 16.5,
+                              height: 1.58,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink.withValues(alpha: 0.91),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _MoralRule extends StatelessWidget {
+  final bool reverse;
+
+  const _MoralRule({this.reverse = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = [
+      AppColors.saffronDeep.withValues(alpha: reverse ? .35 : 0),
+      AppColors.saffronDeep.withValues(alpha: reverse ? 0 : .35),
+    ];
+    return Container(
+      height: 1,
+      decoration: BoxDecoration(gradient: LinearGradient(colors: colors)),
+    );
+  }
+}
+
+class _MoralParchmentPainter extends CustomPainter {
+  const _MoralParchmentPainter();
+
+  double _grain(int seed) => ((seed * 37 + 17) % 101) / 101;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint();
+    for (var i = 0; i < 54; i++) {
+      paint.color = (i.isEven ? AppColors.maroon : AppColors.saffronDeep)
+          .withValues(alpha: .018);
+      canvas.drawCircle(
+        Offset(_grain(i * 3) * size.width, _grain(i * 5 + 2) * size.height),
+        .6 + _grain(i * 7) * 1.15,
+        paint,
+      );
+    }
+    paint
+      ..color = AppColors.maroon.withValues(alpha: .08)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(9, 12, size.width - 9, size.height - 12),
+        const Radius.circular(13),
+      ),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Gives the scroll softly torn top and bottom edges.
@@ -101,12 +214,7 @@ class _TornEdgeClipper extends CustomClipper<Path> {
     var up = true;
     while (x < size.width) {
       final next = (x + 26).clamp(0.0, size.width);
-      path.quadraticBezierTo(
-        (x + next) / 2,
-        up ? 0 : tear * 1.7,
-        next,
-        tear,
-      );
+      path.quadraticBezierTo((x + next) / 2, up ? 0 : tear * 1.7, next, tear);
       up = !up;
       x = next;
     }

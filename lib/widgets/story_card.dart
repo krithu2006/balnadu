@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../data/search_taxonomy.dart';
 import '../models/story.dart';
 import '../theme/app_theme.dart';
+import 'decorations.dart';
 import 'story_image.dart';
 
 /// Palette the virtue chips cycle through, in order.
@@ -17,6 +18,7 @@ class StoryCard extends StatelessWidget {
   final Story story;
   final VoidCallback onRead;
   final VoidCallback onComic;
+  final bool homeHero;
 
   /// 0-based scene the child stopped at in the Story Reader, or null if it
   /// hasn't been started (or has been read all the way through). When set,
@@ -43,6 +45,7 @@ class StoryCard extends StatelessWidget {
     required this.story,
     required this.onRead,
     required this.onComic,
+    this.homeHero = false,
     this.resumeAt,
     this.comicResumeAt,
     this.comicPageCount = 0,
@@ -58,7 +61,12 @@ class StoryCard extends StatelessWidget {
     // No whole-card onTap: the card now offers two distinct actions (Read,
     // Comic), each with its own button — a card-wide default would race the
     // buttons' own tap handlers in the gesture arena.
-    return Card(
+    final card = Card(
+      elevation: homeHero ? 0 : null,
+      color: homeHero ? const Color(0xFFFFFCF6) : null,
+      shape: homeHero
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))
+          : null,
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -66,9 +74,15 @@ class StoryCard extends StatelessWidget {
           Stack(
             children: [
               AspectRatio(
-                aspectRatio: 16 / 9,
+                aspectRatio: homeHero ? 15 / 9 : 16 / 9,
                 child: StoryImage(imagePath: story.coverImagePath),
               ),
+              if (homeHero)
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(painter: _HeroCoverFramePainter()),
+                  ),
+                ),
               if (_isResuming)
                 const Positioned(top: 12, left: 12, child: _ContinueBadge()),
               // Soft scrim so the meta row below always reads cleanly.
@@ -90,29 +104,52 @@ class StoryCard extends StatelessWidget {
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+          Container(
+            padding: EdgeInsets.fromLTRB(
+              homeHero ? 20 : 18,
+              homeHero ? 18 : 14,
+              homeHero ? 20 : 18,
+              homeHero ? 20 : 18,
+            ),
+            decoration: homeHero
+                ? const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFFFFFEFB), Color(0xFFFFF8EB)],
+                    ),
+                  )
+                : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   story.title,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: homeHero
+                      ? AppFonts.display(
+                          Get.locale,
+                          base: const TextStyle(
+                            color: AppColors.maroonDeep,
+                            fontSize: 21,
+                            height: 1.12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        )
+                      : Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: homeHero ? 11 : 8),
                 // Wrap, not Row: the translated strings are longer in
                 // Hindi/Kannada and would otherwise overflow on narrow phones.
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
+                _MetaShelf(
+                  hero: homeHero,
+                  items: [
                     _MetaItem(
                       icon: Icons.auto_stories_rounded,
                       label: 'story_meta_scenes'.trParams({
                         'count': '${story.pages.length}',
                       }),
                       style: _metaStyle(context),
+                      hero: homeHero,
                     ),
                     if (story.chapters.isNotEmpty)
                       _MetaItem(
@@ -121,6 +158,7 @@ class StoryCard extends StatelessWidget {
                           'count': '${story.chapters.length}',
                         }),
                         style: _metaStyle(context),
+                        hero: homeHero,
                       ),
                     _MetaItem(
                       icon: Icons.schedule_rounded,
@@ -128,6 +166,7 @@ class StoryCard extends StatelessWidget {
                         'minutes': '${story.readingTimeMinutes}',
                       }),
                       style: _metaStyle(context),
+                      hero: homeHero,
                     ),
                   ],
                 ),
@@ -140,6 +179,7 @@ class StoryCard extends StatelessWidget {
                       _VirtueTag(
                         label: virtue,
                         color: _virtueColors[i % _virtueColors.length],
+                        hero: homeHero,
                       ),
                   ],
                 ),
@@ -153,7 +193,18 @@ class StoryCard extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
-                if (_isResuming) ...[
+                if (homeHero && (_isResuming || _isResumingComic)) ...[
+                  const SizedBox(height: 17),
+                  _HomeResumeShelf(
+                    storyCurrent: _isResuming ? resumeAt! + 1 : null,
+                    storyTotal: story.pages.length,
+                    comicCurrent: _isResumingComic ? comicResumeAt! + 1 : null,
+                    comicTotal: comicPageCount,
+                    onStartOver: onStartOver,
+                    onStartOverComic: onStartOverComic,
+                  ),
+                ],
+                if (!homeHero && _isResuming) ...[
                   const SizedBox(height: 16),
                   _ResumeProgress(
                     current: resumeAt! + 1,
@@ -161,7 +212,7 @@ class StoryCard extends StatelessWidget {
                     labelKey: 'resume_at_scene',
                   ),
                 ],
-                if (_isResumingComic) ...[
+                if (!homeHero && _isResumingComic) ...[
                   const SizedBox(height: 16),
                   _ResumeProgress(
                     current: comicResumeAt! + 1,
@@ -182,6 +233,7 @@ class StoryCard extends StatelessWidget {
                             : Icons.menu_book_rounded,
                         label: _isResuming ? 'continue_reading'.tr : 'read'.tr,
                         color: AppColors.brightOrange,
+                        hero: homeHero,
                         onTap: onRead,
                       ),
                     ),
@@ -195,13 +247,15 @@ class StoryCard extends StatelessWidget {
                             ? 'continue_comic'.tr
                             : 'comic_button'.tr,
                         color: AppColors.maroon,
+                        hero: homeHero,
                         onTap: onComic,
                       ),
                     ),
                   ],
                 ),
-                if ((_isResuming && onStartOver != null) ||
-                    (_isResumingComic && onStartOverComic != null)) ...[
+                if (!homeHero &&
+                    ((_isResuming && onStartOver != null) ||
+                        (_isResumingComic && onStartOverComic != null))) ...[
                   const SizedBox(height: 4),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -227,6 +281,27 @@ class StoryCard extends StatelessWidget {
         ],
       ),
     );
+
+    if (!homeHero) return card;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(32),
+        border: Border.all(color: AppColors.goldDeep.withValues(alpha: .30)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.maroonDeep.withValues(alpha: .19),
+            blurRadius: 26,
+            offset: const Offset(0, 13),
+          ),
+          BoxShadow(
+            color: AppColors.saffron.withValues(alpha: .12),
+            blurRadius: 7,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: card,
+    );
   }
 
   TextStyle? _metaStyle(BuildContext context) =>
@@ -245,6 +320,248 @@ class StoryCard extends StatelessWidget {
       if (labels.length == 3) break;
     }
     return labels;
+  }
+}
+
+class _HeroCoverFramePainter extends CustomPainter {
+  const _HeroCoverFramePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final vignette = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(0, -.2),
+        radius: .92,
+        colors: [
+          Colors.transparent,
+          AppColors.maroonDeep.withValues(alpha: .30),
+        ],
+      ).createShader(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, vignette);
+
+    final border = Paint()
+      ..color = AppColors.gold.withValues(alpha: .55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(10, 10, size.width - 10, size.height - 10),
+        const Radius.circular(20),
+      ),
+      border,
+    );
+
+    final corner = Paint()
+      ..color = AppColors.gold.withValues(alpha: .58)
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    const length = 18.0;
+    for (final point in [
+      const Offset(17, 17),
+      Offset(size.width - 17, 17),
+      Offset(17, size.height - 17),
+      Offset(size.width - 17, size.height - 17),
+    ]) {
+      final left = point.dx < size.width / 2;
+      final top = point.dy < size.height / 2;
+      canvas.drawLine(
+        point,
+        point + Offset(left ? length : -length, 0),
+        corner,
+      );
+      canvas.drawLine(point, point + Offset(0, top ? length : -length), corner);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _MetaShelf extends StatelessWidget {
+  final bool hero;
+  final List<Widget> items;
+
+  const _MetaShelf({required this.hero, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Wrap(
+      spacing: hero ? 10 : 14,
+      runSpacing: 7,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: items,
+    );
+    if (!hero) return content;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      decoration: BoxDecoration(
+        color: AppColors.parchment.withValues(alpha: .72),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: AppColors.saffronDeep.withValues(alpha: .14)),
+      ),
+      child: content,
+    );
+  }
+}
+
+class _HomeResumeShelf extends StatelessWidget {
+  final int? storyCurrent;
+  final int storyTotal;
+  final int? comicCurrent;
+  final int comicTotal;
+  final VoidCallback? onStartOver;
+  final VoidCallback? onStartOverComic;
+
+  const _HomeResumeShelf({
+    required this.storyCurrent,
+    required this.storyTotal,
+    required this.comicCurrent,
+    required this.comicTotal,
+    required this.onStartOver,
+    required this.onStartOverComic,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.saffron.withValues(alpha: .12),
+            AppColors.maroon.withValues(alpha: .065),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.maroon.withValues(alpha: .10)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (storyCurrent != null)
+            Expanded(
+              child: _JourneyTile(
+                icon: Icons.menu_book_rounded,
+                title: 'read'.tr,
+                progressLabel: 'resume_at_scene'.trParams({
+                  'n': '$storyCurrent',
+                  'total': '$storyTotal',
+                }),
+                value: storyTotal == 0 ? 0 : storyCurrent! / storyTotal,
+                color: AppColors.brightOrange,
+                onStartOver: onStartOver,
+              ),
+            ),
+          if (storyCurrent != null && comicCurrent != null)
+            Container(
+              width: 1,
+              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              color: AppColors.maroon.withValues(alpha: .12),
+            ),
+          if (comicCurrent != null)
+            Expanded(
+              child: _JourneyTile(
+                icon: Icons.chat_bubble_rounded,
+                title: 'comic_button'.tr,
+                progressLabel: 'comic_page_progress'.trParams({
+                  'n': '$comicCurrent',
+                  'total': '$comicTotal',
+                }),
+                value: comicTotal == 0 ? 0 : comicCurrent! / comicTotal,
+                color: AppColors.maroon,
+                onStartOver: onStartOverComic,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _JourneyTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String progressLabel;
+  final double value;
+  final Color color;
+  final VoidCallback? onStartOver;
+
+  const _JourneyTile({
+    required this.icon,
+    required this.title,
+    required this.progressLabel,
+    required this.value,
+    required this.color,
+    required this.onStartOver,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 27,
+              height: 27,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: .14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 14, color: color),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            if (onStartOver != null)
+              SizedBox.square(
+                dimension: 28,
+                child: IconButton(
+                  tooltip: 'start_over'.tr,
+                  padding: EdgeInsets.zero,
+                  onPressed: onStartOver,
+                  icon: Icon(Icons.replay_rounded, size: 16, color: color),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: LinearProgressIndicator(
+            value: value,
+            minHeight: 6,
+            backgroundColor: Colors.white.withValues(alpha: .70),
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          progressLabel,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: AppColors.ink.withValues(alpha: .62),
+            fontSize: 9.5,
+            height: 1.15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -335,16 +652,73 @@ class _ModeButton extends StatelessWidget {
   final String label;
   final Color color;
   final VoidCallback onTap;
+  final bool hero;
 
   const _ModeButton({
     required this.icon,
     required this.label,
     required this.color,
     required this.onTap,
+    this.hero = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (hero) {
+      return PressableScale(
+        onTap: onTap,
+        scale: .965,
+        child: Container(
+          height: 52,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [color.withValues(alpha: .88), color],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.white.withValues(alpha: .24)),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: .34),
+                blurRadius: 11,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 29,
+                height: 29,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 18, color: Colors.white),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.display(
+                    Get.locale,
+                    base: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return ElevatedButton.icon(
       onPressed: onTap,
       icon: Icon(icon, size: 19),
@@ -365,15 +739,32 @@ class _MetaItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final TextStyle? style;
+  final bool hero;
 
-  const _MetaItem({required this.icon, required this.label, this.style});
+  const _MetaItem({
+    required this.icon,
+    required this.label,
+    this.style,
+    this.hero = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: AppColors.saffronDeep),
+        if (hero)
+          Container(
+            width: 23,
+            height: 23,
+            decoration: BoxDecoration(
+              color: AppColors.saffronDeep.withValues(alpha: .11),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 12, color: AppColors.saffronDeep),
+          )
+        else
+          Icon(icon, size: 15, color: AppColors.saffronDeep),
         const SizedBox(width: 5),
         Text(label, style: style),
       ],
@@ -384,25 +775,42 @@ class _MetaItem extends StatelessWidget {
 class _VirtueTag extends StatelessWidget {
   final String label;
   final Color color;
+  final bool hero;
 
-  const _VirtueTag({required this.label, required this.color});
+  const _VirtueTag({
+    required this.label,
+    required this.color,
+    this.hero = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: hero ? 11 : 12,
+        vertical: hero ? 7 : 6,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.2,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (hero) ...[
+            Icon(Icons.diamond_outlined, size: 11, color: color),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -417,67 +825,130 @@ class LockedStoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: 0.62,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.creamCard,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: AppColors.ink.withValues(alpha: 0.12),
-            width: 1.5,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 62,
-              height: 62,
-              decoration: BoxDecoration(
-                color: AppColors.ink.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Icon(
-                Icons.lock_rounded,
-                color: AppColors.ink.withValues(alpha: 0.35),
-                size: 26,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppColors.ink.withValues(alpha: 0.68),
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.ink.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'locked'.tr,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.ink.withValues(alpha: 0.5),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    final accent = title.hashCode.isEven
+        ? const Color(0xFF4E7A67)
+        : const Color(0xFF79618C);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: .90),
+            const Color(0xFFFFF7EA),
           ],
         ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: accent.withValues(alpha: .18)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.maroon.withValues(alpha: .08),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 70,
+            height: 70,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  accent.withValues(alpha: .26),
+                  AppColors.saffron.withValues(alpha: .22),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(19),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  Icons.auto_stories_rounded,
+                  color: accent.withValues(alpha: .62),
+                  size: 31,
+                ),
+                Positioned(
+                  right: 7,
+                  bottom: 7,
+                  child: Container(
+                    width: 23,
+                    height: 23,
+                    decoration: BoxDecoration(
+                      color: AppColors.creamCard,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: accent.withValues(alpha: .18),
+                          blurRadius: 5,
+                        ),
+                      ],
+                    ),
+                    child: Icon(Icons.lock_rounded, color: accent, size: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.display(
+                    Get.locale,
+                    base: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 15,
+                      height: 1.15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: .10),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: accent.withValues(alpha: .14)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.schedule_rounded, size: 12, color: accent),
+                      const SizedBox(width: 5),
+                      Text(
+                        'locked'.tr,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: accent,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(
+            Icons.auto_awesome_rounded,
+            size: 18,
+            color: AppColors.goldDeep.withValues(alpha: .55),
+          ),
+        ],
       ),
     );
   }
