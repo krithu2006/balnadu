@@ -6,7 +6,7 @@ class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
     'en_US': {
-      'app_title': 'Thirtu Jain Stories',
+      'app_title': 'Balnadu',
       'home': 'Home',
       'search': 'Search',
       'profile': 'Profile',
@@ -242,6 +242,20 @@ class AppTranslations extends Translations {
       'story_meta_scenes': '@count Scenes',
       'story_meta_time': '@minutes min read',
       'story_meta_chapters': '@count Chapters',
+      'stories_section': 'Stories',
+      'streak_label': 'Streak',
+      'chapters': 'Chapters',
+      'scenes': 'Scenes',
+      'min_read': 'min read',
+      'comic_pages': 'Comic Pages',
+      'story_detail_description':
+          'Two brothers. Three peaceful contests. One great realization. And a statue that still inspires millions.',
+      'read_story': 'Read Story',
+      'read_story_description':
+          'Experience the story in a traditional way with chapters and narration.',
+      'read_comic': 'Read Comic',
+      'read_comic_description':
+          'Enjoy the story in comic book style with vivid artwork.',
       'continue_reading': 'Continue Reading',
       'resume_at_scene': 'Scene @n of @total',
       'start_over': 'Start Over',
@@ -462,7 +476,7 @@ class AppTranslations extends Translations {
       'quiz_q10_d': 'It rained heavily',
     },
     'hi_IN': {
-      'app_title': 'थीर्तु जैन कथाएँ',
+      'app_title': 'Balnadu',
       'home': 'होम',
       'search': 'खोज',
       'profile': 'प्रोफ़ाइल',
@@ -554,6 +568,20 @@ class AppTranslations extends Translations {
       'story_meta_scenes': '@count दृश्य',
       'story_meta_time': '@minutes मिनट',
       'story_meta_chapters': '@count अध्याय',
+      'stories_section': 'कहानियाँ',
+      'streak_label': 'लगातार दिन',
+      'chapters': 'अध्याय',
+      'scenes': 'दृश्य',
+      'min_read': 'मिनट',
+      'comic_pages': 'चित्रकथा पृष्ठ',
+      'story_detail_description':
+          'दो भाई। तीन शांतिपूर्ण प्रतियोगिताएँ। एक महान बोध। और एक ऐसी प्रतिमा, जो आज भी लाखों लोगों को प्रेरित करती है।',
+      'read_story': 'कहानी पढ़ें',
+      'read_story_description':
+          'अध्यायों और कथावाचन के साथ कहानी को पारंपरिक रूप से पढ़ें।',
+      'read_comic': 'चित्रकथा पढ़ें',
+      'read_comic_description':
+          'जीवंत चित्रों के साथ कहानी का आनंद चित्रकथा शैली में लें।',
       'continue_reading': 'पढ़ना जारी रखें',
       'resume_at_scene': '@total में से दृश्य @n',
       'start_over': 'शुरू से पढ़ें',
@@ -770,7 +798,7 @@ class AppTranslations extends Translations {
       'quiz_q10_d': 'ज़ोर की बारिश हुई',
     },
     'kn_IN': {
-      'app_title': 'ಥೀರ್ತು ಜೈನ ಕಥೆಗಳು',
+      'app_title': 'Balnadu',
       'home': 'ಮುಖಪುಟ',
       'search': 'ಹುಡುಕಿ',
       'profile': 'ಪ್ರೊಫೈಲ್',
@@ -862,6 +890,20 @@ class AppTranslations extends Translations {
       'story_meta_scenes': '@count ದೃಶ್ಯಗಳು',
       'story_meta_time': '@minutes ನಿಮಿಷ',
       'story_meta_chapters': '@count ಅಧ್ಯಾಯಗಳು',
+      'stories_section': 'ಕಥೆಗಳು',
+      'streak_label': 'ಸ್ಟ್ರೀಕ್',
+      'chapters': 'ಅಧ್ಯಾಯಗಳು',
+      'scenes': 'ದೃಶ್ಯಗಳು',
+      'min_read': 'ನಿಮಿಷ ಓದು',
+      'comic_pages': 'ಚಿತ್ರಕಥೆ ಪುಟಗಳು',
+      'story_detail_description':
+          'ಇಬ್ಬರು ಸಹೋದರರು. ಮೂರು ಶಾಂತಿಯುತ ಸ್ಪರ್ಧೆಗಳು. ಒಂದು ಮಹಾನ್ ಅರಿವು. ಇಂದಿಗೂ ಲಕ್ಷಾಂತರ ಜನರಿಗೆ ಸ್ಫೂರ್ತಿ ನೀಡುವ ಒಂದು ಪ್ರತಿಮೆ.',
+      'read_story': 'ಕಥೆ ಓದಿ',
+      'read_story_description':
+          'ಅಧ್ಯಾಯಗಳು ಮತ್ತು ಕಥನದೊಂದಿಗೆ ಕಥೆಯನ್ನು ಸಾಂಪ್ರದಾಯಿಕವಾಗಿ ಅನುಭವಿಸಿ.',
+      'read_comic': 'ಚಿತ್ರಕಥೆ ಓದಿ',
+      'read_comic_description':
+          'ಜೀವಂತ ಚಿತ್ರಗಳೊಂದಿಗೆ ಚಿತ್ರಕಥೆಯ ಶೈಲಿಯಲ್ಲಿ ಕಥೆಯನ್ನು ಆನಂದಿಸಿ.',
       'continue_reading': 'ಓದುವುದನ್ನು ಮುಂದುವರಿಸಿ',
       'resume_at_scene': '@total ರಲ್ಲಿ ದೃಶ್ಯ @n',
       'start_over': 'ಮೊದಲಿನಿಂದ ಓದಿ',

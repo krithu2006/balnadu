@@ -36,7 +36,7 @@ class MyApp extends StatelessWidget {
     // (Baloo 2 / Nunito have no Kannada glyphs).
     return Obx(
       () => GetMaterialApp(
-        title: 'Thirtu Jain Stories',
+        title: 'Balnadu',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.forLocale(languageService.currentLocale.value),
         translations: AppTranslations(),
