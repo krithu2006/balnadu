@@ -104,15 +104,19 @@ class LotusWatermarkPainter extends CustomPainter {
 /// Small solid lotus used as an icon (Daily Moral card header).
 class LotusIcon extends StatelessWidget {
   final double size;
-  final Color color;
 
-  const LotusIcon({super.key, this.size = 20, this.color = AppColors.maroon});
+  /// Null means "use the theme's maroon", resolved at build time. It can't be
+  /// a default parameter value any more — those must be compile-time
+  /// constants, and the palette is now resolved per theme.
+  final Color? color;
+
+  const LotusIcon({super.key, this.size = 20, this.color});
 
   @override
   Widget build(BuildContext context) {
     return SizedBox.square(
       dimension: size,
-      child: CustomPaint(painter: _LotusIconPainter(color)),
+      child: CustomPaint(painter: _LotusIconPainter(color ?? AppColors.maroon)),
     );
   }
 }
@@ -177,7 +181,7 @@ class ConfettiPainter extends CustomPainter {
 
   ConfettiPainter({required this.progress, this.pieces = 34});
 
-  static const _palette = [
+  static List<Color> get _palette => [
     AppColors.gold,
     AppColors.brightOrange,
     AppColors.softGreen,
@@ -330,9 +334,12 @@ class ReaderArrowButton extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isPrimary ? null : Colors.white,
+          // The secondary button is a plain face, not a brand fill, so it
+          // follows the surface colour — a fixed white disc would glare on
+          // the dark reader page.
+          color: isPrimary ? null : AppColors.creamCard,
           gradient: isPrimary
-              ? const LinearGradient(
+              ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [AppColors.brightOrange, AppColors.saffronDeep],
@@ -346,7 +353,7 @@ class ReaderArrowButton extends StatelessWidget {
                 ),
           boxShadow: [
             BoxShadow(
-              color: (isPrimary ? AppColors.saffronDeep : AppColors.maroon)
+              color: (isPrimary ? AppColors.saffronDeep : AppColors.shadow)
                   .withValues(alpha: isPrimary ? 0.45 : 0.22),
               blurRadius: isPrimary ? 14 : 8,
               offset: const Offset(0, 4),

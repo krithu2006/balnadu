@@ -114,6 +114,7 @@ class ComicController extends GetxController {
   void onPageChanged(int index) {
     currentPage.value = index;
     _progress.saveComicPosition(storyId, index);
+    _progress.recordComicPageTurned();
   }
 }
 
@@ -138,21 +139,21 @@ class ComicReaderScreen extends StatelessWidget {
       controller.onComicFinished = _goToQuiz;
 
       return Scaffold(
-        backgroundColor: const Color(0xFF160C13),
+        backgroundColor: ComicInk.stage,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           shadowColor: Colors.transparent,
-          iconTheme: const IconThemeData(color: AppColors.cream),
+          iconTheme: const IconThemeData(color: ComicInk.chrome),
           leading: Padding(
             padding: const EdgeInsets.all(8),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.cream.withValues(alpha: .08),
+                color: ComicInk.chrome.withValues(alpha: .08),
                 border: Border.all(
-                  color: AppColors.saffron.withValues(alpha: .24),
+                  color: ComicInk.chromeAccent.withValues(alpha: .24),
                 ),
               ),
               child: IconButton(
@@ -168,7 +169,7 @@ class ComicReaderScreen extends StatelessWidget {
               Icon(
                 Icons.auto_stories_rounded,
                 size: 19,
-                color: AppColors.saffron.withValues(alpha: .95),
+                color: ComicInk.chromeAccent.withValues(alpha: .95),
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -177,7 +178,7 @@ class ComicReaderScreen extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.baloo2(
-                    color: AppColors.cream,
+                    color: ComicInk.chrome,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .1,
@@ -543,19 +544,19 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      AppColors.creamCard.withValues(alpha: .96),
-                      AppColors.parchmentDeep.withValues(alpha: .92),
+                      ComicInk.navFace.withValues(alpha: .96),
+                      ComicInk.navFaceDeep.withValues(alpha: .92),
                     ],
                   ),
             border: Border.all(
               color: primary
-                  ? AppColors.gold.withValues(alpha: .72)
-                  : AppColors.saffron.withValues(alpha: .72),
+                  ? ComicInk.chromeGold.withValues(alpha: .72)
+                  : ComicInk.chromeAccent.withValues(alpha: .72),
               width: 1.4,
             ),
             boxShadow: [
               BoxShadow(
-                color: (primary ? AppColors.saffronDeep : Colors.black)
+                color: (primary ? ComicInk.chromeAccentDeep : Colors.black)
                     .withValues(alpha: _pressed ? .18 : .42),
                 blurRadius: _pressed ? 8 : 18,
                 spreadRadius: _pressed ? 0 : 1,
@@ -563,7 +564,7 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
               ),
               if (primary && !_pressed)
                 BoxShadow(
-                  color: AppColors.gold.withValues(alpha: .20),
+                  color: ComicInk.chromeGold.withValues(alpha: .20),
                   blurRadius: 28,
                   spreadRadius: 3,
                 ),
@@ -583,7 +584,7 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
                 child: Icon(
                   widget.icon,
                   size: primary ? 34 : 31,
-                  color: primary ? Colors.white : AppColors.maroon,
+                  color: primary ? Colors.white : ComicInk.navIcon,
                   shadows: primary
                       ? const [
                           Shadow(
@@ -631,7 +632,7 @@ class _ComicPageView extends StatelessWidget {
             border: Border.all(color: Colors.black, width: 4),
             boxShadow: [
               BoxShadow(
-                color: AppColors.saffron.withValues(alpha: .18),
+                color: ComicInk.chromeAccent.withValues(alpha: .18),
                 blurRadius: 42,
                 spreadRadius: 2,
               ),
@@ -718,9 +719,11 @@ class _ComicPageLoading extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
           decoration: BoxDecoration(
-            color: AppColors.cream.withValues(alpha: .08),
+            color: ComicInk.chrome.withValues(alpha: .08),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.saffron.withValues(alpha: .24)),
+            border: Border.all(
+              color: ComicInk.chromeAccent.withValues(alpha: .24),
+            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -728,7 +731,7 @@ class _ComicPageLoading extends StatelessWidget {
               Icon(
                 Icons.auto_stories_rounded,
                 size: 30,
-                color: AppColors.saffron.withValues(alpha: .92),
+                color: ComicInk.chromeAccent.withValues(alpha: .92),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -738,7 +741,7 @@ class _ComicPageLoading extends StatelessWidget {
                   child: const LinearProgressIndicator(
                     minHeight: 4,
                     backgroundColor: Color(0x30FFF8EE),
-                    color: AppColors.saffronDeep,
+                    color: ComicInk.chromeAccentDeep,
                   ),
                 ),
               ),
@@ -757,9 +760,9 @@ class _PlaceholderComicPage extends StatelessWidget {
   const _PlaceholderComicPage();
 
   static const _panelTints = [
-    [AppColors.saffron, AppColors.maroon],
-    [AppColors.maroon, AppColors.ink],
-    [AppColors.saffronDeep, AppColors.maroonDeep],
+    [ComicInk.placeholderA, ComicInk.placeholderB],
+    [ComicInk.placeholderB, ComicInk.placeholderC],
+    [ComicInk.placeholderD, ComicInk.placeholderE],
   ];
 
   @override
@@ -945,7 +948,10 @@ class _CaptionBox extends StatelessWidget {
               vertical: 4 * scale,
             ),
             decoration: BoxDecoration(
-              color: AppColors.parchment.withValues(alpha: .82),
+              // Opacity only — the box's size and position are fixed. A
+              // slightly more opaque fill keeps the lettering legible over
+              // bright artwork without altering the layout.
+              color: ComicInk.captionFill.withValues(alpha: .88),
               border: Border.all(
                 color: Colors.black.withValues(alpha: .36),
                 width: 1,
@@ -959,7 +965,7 @@ class _CaptionBox extends StatelessWidget {
                   fontSize: 10 * scale,
                   height: 1.16,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.ink,
+                  color: ComicInk.lettering,
                   shadows: [
                     Shadow(
                       color: Colors.white.withValues(alpha: .65),
@@ -1025,7 +1031,7 @@ class _ComicBubble extends StatelessWidget {
                       height: 1,
                       fontWeight: FontWeight.w800,
                       letterSpacing: .2,
-                      color: AppColors.maroon,
+                      color: ComicInk.letteringName,
                     ),
                   ),
                 ),
@@ -1036,7 +1042,7 @@ class _ComicBubble extends StatelessWidget {
                       ? GoogleFonts.bangers(
                           fontSize: 11 * scale,
                           height: 1,
-                          color: AppColors.ink,
+                          color: ComicInk.lettering,
                           letterSpacing: .15,
                           shadows: [
                             Shadow(
@@ -1051,7 +1057,7 @@ class _ComicBubble extends StatelessWidget {
                             fontSize: 10 * scale,
                             height: 1.08,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
+                            color: ComicInk.lettering,
                             letterSpacing: .05,
                             shadows: [
                               Shadow(
@@ -1121,12 +1127,14 @@ class _BubbleShapePainter extends CustomPainter {
     final silhouette = Path.combine(PathOperation.union, body, tail);
     canvas.drawPath(
       silhouette,
-      Paint()..color = Colors.white.withValues(alpha: .82),
+      // Same silhouette as before, just a touch more opaque so the lettering
+      // holds up over busy art. Geometry is untouched.
+      Paint()..color = ComicInk.bubbleFill.withValues(alpha: .88),
     );
     canvas.drawPath(
       silhouette,
       Paint()
-        ..color = AppColors.ink.withValues(alpha: .48)
+        ..color = ComicInk.lettering.withValues(alpha: .48)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2 * scale,
     );
@@ -1180,9 +1188,11 @@ class _ComicPageIndicator extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 56),
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
         decoration: BoxDecoration(
-          color: AppColors.cream.withValues(alpha: .075),
+          color: ComicInk.chrome.withValues(alpha: .075),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.saffron.withValues(alpha: .24)),
+          border: Border.all(
+            color: ComicInk.chromeAccent.withValues(alpha: .24),
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: .18),
@@ -1208,17 +1218,22 @@ class _ComicPageIndicator extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: i == current
                           ? const LinearGradient(
-                              colors: [AppColors.gold, AppColors.saffronDeep],
+                              colors: [
+                                ComicInk.chromeGold,
+                                ComicInk.chromeAccentDeep,
+                              ],
                             )
                           : null,
                       color: i == current
                           ? null
-                          : AppColors.cream.withValues(alpha: .26),
+                          : ComicInk.chrome.withValues(alpha: .26),
                       borderRadius: BorderRadius.circular(4),
                       boxShadow: i == current
                           ? [
                               BoxShadow(
-                                color: AppColors.saffron.withValues(alpha: .34),
+                                color: ComicInk.chromeAccent.withValues(
+                                  alpha: .34,
+                                ),
                                 blurRadius: 7,
                               ),
                             ]
@@ -1245,7 +1260,7 @@ class _ComicPageIndicator extends StatelessWidget {
                 Icon(
                   Icons.menu_book_rounded,
                   size: 12,
-                  color: AppColors.saffron.withValues(alpha: .88),
+                  color: ComicInk.chromeAccent.withValues(alpha: .88),
                 ),
                 const SizedBox(width: 5),
                 Flexible(
@@ -1255,7 +1270,7 @@ class _ComicPageIndicator extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: GoogleFonts.baloo2(
-                      color: AppColors.cream.withValues(alpha: .84),
+                      color: ComicInk.chrome.withValues(alpha: .84),
                       fontSize: 11,
                       height: 1,
                       fontWeight: FontWeight.w600,

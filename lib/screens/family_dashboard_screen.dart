@@ -5,17 +5,34 @@ import '../services/glossary_service.dart';
 import '../services/language_service.dart';
 import '../services/parent_service.dart';
 import '../services/progress_service.dart';
+import '../theme/app_theme.dart';
 
 /// Parent-facing dashboard. Deliberately cooler and denser than the child
 /// screens — slate/ink palette, tabular numbers, no confetti.
+///
+/// It keeps that cooler character in dark mode rather than borrowing the warm
+/// storybook palette: the point of this screen is that it reads as the
+/// grown-ups' area. The tones are getters so they follow the theme.
 class FamilyDashboardScreen extends StatelessWidget {
   const FamilyDashboardScreen({super.key});
 
-  static const _ink = Color(0xFF2C3440);
-  static const _slate = Color(0xFF5A6675);
-  static const _surface = Color(0xFFF7F8FA);
-  static const _card = Colors.white;
-  static const _accent = Color(0xFF3E6D8E);
+  static bool get _dark => AppColors.isDark;
+
+  static Color get _ink =>
+      _dark ? const Color(0xFFE6EAF0) : const Color(0xFF2C3440);
+  static Color get _slate =>
+      _dark ? const Color(0xFFA3AEBC) : const Color(0xFF5A6675);
+  static Color get _surface =>
+      _dark ? const Color(0xFF14171C) : const Color(0xFFF7F8FA);
+  static Color get _card => _dark ? const Color(0xFF1F242B) : Colors.white;
+  static Color get _accent =>
+      _dark ? const Color(0xFF7FB3D5) : const Color(0xFF3E6D8E);
+  static Color get _border =>
+      _dark ? const Color(0xFF2E353E) : const Color(0xFFE6E9EE);
+  static Color get _chipIdle =>
+      _dark ? const Color(0xFF262C34) : const Color(0xFFF2F4F7);
+  static Color get _danger =>
+      _dark ? const Color(0xFFE08A82) : const Color(0xFFC0564F);
 
   @override
   Widget build(BuildContext context) {
@@ -41,10 +58,10 @@ class FamilyDashboardScreen extends StatelessWidget {
           elevation: 0.5,
           title: Text(
             'family_dashboard'.tr,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(color: _ink, fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: _ink,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         body: SafeArea(
@@ -95,17 +112,19 @@ class FamilyDashboardScreen extends StatelessWidget {
               _Panel(
                 child: Row(
                   children: [
-                    const Icon(Icons.translate_rounded, color: _accent),
+                    Icon(Icons.translate_rounded, color: _accent),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text('dash_most_read_language'.tr,
-                          style: const TextStyle(color: _slate, fontSize: 13)),
+                      child: Text(
+                        'dash_most_read_language'.tr,
+                        style: TextStyle(color: _slate, fontSize: 13),
+                      ),
                     ),
                     Text(
                       mostRead == null
                           ? '—'
                           : (LanguageService.labels[mostRead] ?? mostRead),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _ink,
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
@@ -133,8 +152,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                     : Column(
                         children: [
                           for (var i = 0; i < history.length; i++) ...[
-                            if (i > 0)
-                              const Divider(height: 20, color: Color(0xFFE6E9EE)),
+                            if (i > 0) Divider(height: 20, color: _border),
                             Row(
                               children: [
                                 Expanded(
@@ -144,7 +162,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                                     children: [
                                       Text(
                                         history[i].storyTitle,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: _ink,
                                           fontWeight: FontWeight.w600,
                                           fontSize: 14,
@@ -153,15 +171,17 @@ class FamilyDashboardScreen extends StatelessWidget {
                                       const SizedBox(height: 2),
                                       Text(
                                         _formatDate(history[i].completedAt),
-                                        style: const TextStyle(
-                                            color: _slate, fontSize: 12),
+                                        style: TextStyle(
+                                          color: _slate,
+                                          fontSize: 12,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
                                 Text(
                                   '${history[i].score}/${history[i].total}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: _accent,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 15,
@@ -176,7 +196,8 @@ class FamilyDashboardScreen extends StatelessWidget {
 
               const SizedBox(height: 22),
               _SectionLabel(
-                  '${'dash_words_learned'.tr} (${words.length}/${glossary.allTerms.length})'),
+                '${'dash_words_learned'.tr} (${words.length}/${glossary.allTerms.length})',
+              ),
               _Panel(
                 child: words.isEmpty
                     ? _EmptyHint('dash_no_words'.tr)
@@ -187,16 +208,19 @@ class FamilyDashboardScreen extends StatelessWidget {
                           for (final id in words)
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 6),
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
                               decoration: BoxDecoration(
                                 color: _accent.withValues(alpha: 0.10),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                    color: _accent.withValues(alpha: 0.25)),
+                                  color: _accent.withValues(alpha: 0.25),
+                                ),
                               ),
                               child: Text(
                                 glossary.byId(id)?.term ?? id,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: _accent,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
@@ -215,7 +239,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                   children: [
                     Text(
                       'dash_daily_limit'.tr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _ink,
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
@@ -229,7 +253,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                               'done': '$todayMinutes',
                               'limit': '$limit',
                             }),
-                      style: const TextStyle(color: _slate, fontSize: 12),
+                      style: TextStyle(color: _slate, fontSize: 12),
                     ),
                     if (limit > 0) ...[
                       const SizedBox(height: 10),
@@ -238,11 +262,9 @@ class FamilyDashboardScreen extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: (todayMinutes / limit).clamp(0.0, 1.0),
                           minHeight: 8,
-                          backgroundColor: const Color(0xFFE6E9EE),
+                          backgroundColor: _border,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                            todayMinutes >= limit
-                                ? const Color(0xFFC0564F)
-                                : _accent,
+                            todayMinutes >= limit ? _danger : _accent,
                           ),
                         ),
                       ),
@@ -262,11 +284,14 @@ class FamilyDashboardScreen extends StatelessWidget {
                           ),
                       ],
                     ),
-                    const Divider(height: 28, color: Color(0xFFE6E9EE)),
+                    Divider(height: 28, color: _border),
                     Row(
                       children: [
-                        const Icon(Icons.lock_outline_rounded,
-                            color: _accent, size: 20),
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          color: _accent,
+                          size: 20,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -274,7 +299,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                             children: [
                               Text(
                                 'dash_lock_language'.tr,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: _ink,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 14,
@@ -283,8 +308,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 'dash_lock_language_hint'.tr,
-                                style: const TextStyle(
-                                    color: _slate, fontSize: 12),
+                                style: TextStyle(color: _slate, fontSize: 12),
                               ),
                             ],
                           ),
@@ -327,7 +351,7 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           color: FamilyDashboardScreen._slate,
           fontSize: 11,
           fontWeight: FontWeight.w800,
@@ -350,7 +374,7 @@ class _Panel extends StatelessWidget {
       decoration: BoxDecoration(
         color: FamilyDashboardScreen._card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE6E9EE)),
+        border: Border.all(color: FamilyDashboardScreen._border),
       ),
       child: child,
     );
@@ -375,7 +399,7 @@ class _MetricCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: FamilyDashboardScreen._card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE6E9EE)),
+        border: Border.all(color: FamilyDashboardScreen._border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,7 +408,7 @@ class _MetricCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: FamilyDashboardScreen._ink,
               fontSize: 24,
               fontWeight: FontWeight.w800,
@@ -393,8 +417,7 @@ class _MetricCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(
-                color: FamilyDashboardScreen._slate, fontSize: 12),
+            style: TextStyle(color: FamilyDashboardScreen._slate, fontSize: 12),
           ),
         ],
       ),
@@ -412,8 +435,7 @@ class _EmptyHint extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(
         text,
-        style: const TextStyle(
-            color: FamilyDashboardScreen._slate, fontSize: 13),
+        style: TextStyle(color: FamilyDashboardScreen._slate, fontSize: 13),
       ),
     );
   }
@@ -442,12 +464,12 @@ class _LimitChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected
                 ? FamilyDashboardScreen._accent
-                : const Color(0xFFF2F4F7),
+                : FamilyDashboardScreen._chipIdle,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: selected
                   ? FamilyDashboardScreen._accent
-                  : const Color(0xFFE6E9EE),
+                  : FamilyDashboardScreen._border,
             ),
           ),
           child: Text(
@@ -484,12 +506,20 @@ class _ScoreBarChart extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('${results.first.total}',
-                    style: const TextStyle(
-                        color: FamilyDashboardScreen._slate, fontSize: 10)),
-                const Text('0',
-                    style: TextStyle(
-                        color: FamilyDashboardScreen._slate, fontSize: 10)),
+                Text(
+                  '${results.first.total}',
+                  style: TextStyle(
+                    color: FamilyDashboardScreen._slate,
+                    fontSize: 10,
+                  ),
+                ),
+                Text(
+                  '0',
+                  style: TextStyle(
+                    color: FamilyDashboardScreen._slate,
+                    fontSize: 10,
+                  ),
+                ),
               ],
             ),
           ),
@@ -506,7 +536,7 @@ class _ScoreBarChart extends StatelessWidget {
                         children: [
                           Text(
                             '${r.score}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: FamilyDashboardScreen._ink,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -518,8 +548,10 @@ class _ScoreBarChart extends StatelessWidget {
                           Expanded(
                             child: FractionallySizedBox(
                               alignment: Alignment.bottomCenter,
-                              heightFactor:
-                                  (r.score / r.total).clamp(0.02, 1.0),
+                              heightFactor: (r.score / r.total).clamp(
+                                0.02,
+                                1.0,
+                              ),
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: FamilyDashboardScreen._accent,
@@ -533,9 +565,10 @@ class _ScoreBarChart extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             '${r.completedAt.day}/${r.completedAt.month}',
-                            style: const TextStyle(
-                                color: FamilyDashboardScreen._slate,
-                                fontSize: 9),
+                            style: TextStyle(
+                              color: FamilyDashboardScreen._slate,
+                              fontSize: 9,
+                            ),
                           ),
                         ],
                       ),

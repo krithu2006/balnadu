@@ -168,7 +168,7 @@ class ReaderController extends GetxController {
         'narration_unavailable_title'.tr,
         'narration_unavailable_message'.tr,
         snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.maroon,
+        backgroundColor: AppColors.maroonSurface,
         colorText: Colors.white,
         margin: const EdgeInsets.all(14),
         borderRadius: 18,
@@ -225,11 +225,11 @@ class StoryReaderScreen extends StatelessWidget {
           ],
         ),
         body: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [AppColors.cream, Color(0xFFF6E7D0)],
+              colors: [AppColors.cream, AppColors.parchmentDeep],
             ),
           ),
           child: SafeArea(
@@ -448,7 +448,9 @@ class _BookStackState extends State<_BookStack> {
       borderRadius: BorderRadius.circular(24),
       boxShadow: [
         BoxShadow(
-          color: AppColors.maroon.withValues(alpha: 0.10),
+          color: AppColors.shadow.withValues(
+            alpha: AppColors.isDark ? 0.32 : 0.1,
+          ),
           blurRadius: 10,
           offset: const Offset(0, 4),
         ),
@@ -475,7 +477,9 @@ class _BookPageContent extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppColors.maroon.withValues(alpha: 0.20),
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? 0.6 : 0.2,
+            ),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -517,7 +521,7 @@ class _BookPageContent extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      const Positioned.fill(
+                      Positioned.fill(
                         child: ColoredBox(color: AppColors.parchment),
                       ),
                       const Positioned.fill(
@@ -680,7 +684,7 @@ class _PageIndicator extends StatelessWidget {
           chapterLabel,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: AppColors.ink.withValues(alpha: 0.55),
+            color: AppColors.inkSoft,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.3,
           ),
@@ -722,7 +726,9 @@ class _AudioButton extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: hasAudio ? 0.94 : 0.75),
+            color: AppColors.creamCard.withValues(
+              alpha: hasAudio ? 0.94 : 0.75,
+            ),
             border: Border.all(
               color: hasAudio
                   ? AppColors.saffron.withValues(alpha: 0.6)

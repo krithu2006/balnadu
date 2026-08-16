@@ -7,8 +7,10 @@ import '../theme/app_theme.dart';
 import 'decorations.dart';
 import 'story_image.dart';
 
-/// Palette the virtue chips cycle through, in order.
-const List<Color> _virtueColors = [
+/// Palette the virtue chips cycle through, in order. A getter, not a `final`
+/// list — a top-level final would capture whichever theme happened to be
+/// active at first use and keep those colours forever.
+List<Color> get _virtueColors => [
   AppColors.softGreen,
   AppColors.saffronDeep,
   AppColors.maroon,
@@ -63,7 +65,7 @@ class StoryCard extends StatelessWidget {
     // buttons' own tap handlers in the gesture arena.
     final card = Card(
       elevation: homeHero ? 0 : null,
-      color: homeHero ? const Color(0xFFFFFCF6) : null,
+      color: homeHero ? AppColors.creamCard : null,
       shape: homeHero
           ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))
           : null,
@@ -112,11 +114,11 @@ class StoryCard extends StatelessWidget {
               homeHero ? 20 : 18,
             ),
             decoration: homeHero
-                ? const BoxDecoration(
+                ? BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFFFFFEFB), Color(0xFFFFF8EB)],
+                      colors: [AppColors.creamCard, AppColors.creamWarm],
                     ),
                   )
                 : null,
@@ -128,7 +130,7 @@ class StoryCard extends StatelessWidget {
                   style: homeHero
                       ? AppFonts.display(
                           Get.locale,
-                          base: const TextStyle(
+                          base: TextStyle(
                             color: AppColors.maroonDeep,
                             fontSize: 21,
                             height: 1.12,
@@ -189,7 +191,7 @@ class StoryCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.ink.withValues(alpha: 0.72),
+                    color: AppColors.inkSoft,
                     height: 1.45,
                   ),
                 ),
@@ -289,7 +291,9 @@ class StoryCard extends StatelessWidget {
         border: Border.all(color: AppColors.goldDeep.withValues(alpha: .30)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.maroonDeep.withValues(alpha: .19),
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? 0.6 : 0.19,
+            ),
             blurRadius: 26,
             offset: const Offset(0, 13),
           ),
@@ -304,11 +308,10 @@ class StoryCard extends StatelessWidget {
     );
   }
 
-  TextStyle? _metaStyle(BuildContext context) =>
-      Theme.of(context).textTheme.labelMedium?.copyWith(
-        color: AppColors.ink.withValues(alpha: 0.62),
-        fontWeight: FontWeight.w600,
-      );
+  TextStyle? _metaStyle(BuildContext context) => Theme.of(context)
+      .textTheme
+      .labelMedium
+      ?.copyWith(color: AppColors.inkSoft, fontWeight: FontWeight.w600);
 
   /// The story's first few virtues as translated labels. Capped at three —
   /// Bahubali carries six, and all of them would swamp the card.
@@ -544,7 +547,7 @@ class _JourneyTile extends StatelessWidget {
           child: LinearProgressIndicator(
             value: value,
             minHeight: 6,
-            backgroundColor: Colors.white.withValues(alpha: .70),
+            backgroundColor: AppColors.creamCard.withValues(alpha: .70),
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),
@@ -554,7 +557,7 @@ class _JourneyTile extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: AppColors.ink.withValues(alpha: .62),
+            color: AppColors.inkSoft,
             fontSize: 9.5,
             height: 1.15,
             fontWeight: FontWeight.w700,
@@ -579,7 +582,9 @@ class _ContinueBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppColors.maroonDeep.withValues(alpha: 0.35),
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? 0.6 : 0.35,
+            ),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -626,16 +631,14 @@ class _ResumeProgress extends StatelessWidget {
             value: total == 0 ? 0 : current / total,
             minHeight: 7,
             backgroundColor: AppColors.saffron.withValues(alpha: 0.22),
-            valueColor: const AlwaysStoppedAnimation<Color>(
-              AppColors.brightOrange,
-            ),
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.brightOrange),
           ),
         ),
         const SizedBox(height: 6),
         Text(
           labelKey.trParams({'n': '$current', 'total': '$total'}),
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: AppColors.ink.withValues(alpha: 0.6),
+            color: AppColors.inkSoft,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -825,9 +828,13 @@ class LockedStoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Muted green / muted violet, lifted on dark so they still read as
+    // text and icons against a charcoal card.
     final accent = title.hashCode.isEven
-        ? const Color(0xFF4E7A67)
-        : const Color(0xFF79618C);
+        ? (AppColors.isDark ? const Color(0xFF8FBFA8) : const Color(0xFF4E7A67))
+        : (AppColors.isDark
+              ? const Color(0xFFB69FC9)
+              : const Color(0xFF79618C));
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -835,15 +842,17 @@ class LockedStoryCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: .90),
-            const Color(0xFFFFF7EA),
+            AppColors.creamCard.withValues(alpha: .90),
+            AppColors.creamWarm,
           ],
         ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: accent.withValues(alpha: .18)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.maroon.withValues(alpha: .08),
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? 0.26 : 0.08,
+            ),
             blurRadius: 12,
             offset: const Offset(0, 5),
           ),
@@ -906,7 +915,7 @@ class LockedStoryCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppFonts.display(
                     Get.locale,
-                    base: const TextStyle(
+                    base: TextStyle(
                       color: AppColors.ink,
                       fontSize: 15,
                       height: 1.15,

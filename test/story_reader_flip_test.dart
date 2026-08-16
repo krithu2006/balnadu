@@ -12,6 +12,7 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/parent_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
+import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/widgets/chapter_complete_card.dart';
 
 /// Dismisses any badge-unlock dialog(s) currently on screen. Badges can pop
@@ -68,6 +69,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     Get.reset();
     await Get.putAsync(() => LanguageService().init());
+    await Get.putAsync(() => AppThemeService().init());
     await Get.putAsync(() => SettingsService().init());
     await Get.putAsync(() => ProgressService().init());
     await Get.putAsync(() => ParentService().init());

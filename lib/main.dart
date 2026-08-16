@@ -9,11 +9,13 @@ import 'services/language_service.dart';
 import 'services/parent_service.dart';
 import 'services/progress_service.dart';
 import 'services/settings_service.dart';
+import 'services/theme_service.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Get.putAsync(() => LanguageService().init());
+  await Get.putAsync(() => AppThemeService().init());
   await Get.putAsync(() => SettingsService().init());
   await Get.putAsync(() => ProgressService().init());
   await Get.putAsync(() => ParentService().init());
@@ -31,19 +33,31 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final languageService = Get.find<LanguageService>();
+    final themeService = Get.find<AppThemeService>();
 
     // Rebuilt on locale change so the theme can swap in Kannada-capable fonts
-    // (Baloo 2 / Nunito have no Kannada glyphs).
-    return Obx(
-      () => GetMaterialApp(
+    // (Baloo 2 / Nunito have no Kannada glyphs), and on theme change so the
+    // whole tree repaints against the new palette.
+    //
+    // The brightness is resolved by AppThemeService rather than handed to
+    // MaterialApp as `themeMode: system`: the same resolved palette then
+    // drives both this ThemeData and the AppColors statics the screens read,
+    // so the two can never disagree about which theme is on.
+    return Obx(() {
+      final locale = languageService.currentLocale.value;
+      final palette = themeService.isDark.value
+          ? AppPalette.dark
+          : AppPalette.light;
+
+      return GetMaterialApp(
         title: 'Balnadu',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.forLocale(languageService.currentLocale.value),
+        theme: AppTheme.forLocale(locale, palette),
         translations: AppTranslations(),
-        locale: languageService.currentLocale.value,
+        locale: locale,
         fallbackLocale: LanguageService.english,
         home: HomeScreen(),
-      ),
-    );
+      );
+    });
   }
 }

@@ -165,7 +165,9 @@ class _SearchField extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppColors.maroon.withValues(alpha: 0.10),
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? 0.32 : 0.1,
+            ),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -177,16 +179,13 @@ class _SearchField extends StatelessWidget {
         style: Theme.of(context).textTheme.bodyLarge,
         decoration: InputDecoration(
           hintText: 'search_placeholder'.tr,
-          hintStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: AppColors.ink.withValues(alpha: 0.4),
-          ),
-          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.maroon),
+          hintStyle: Theme.of(
+            context,
+          ).textTheme.bodyLarge?.copyWith(color: AppColors.inkFaint),
+          prefixIcon: Icon(Icons.search_rounded, color: AppColors.maroon),
           suffixIcon: hasValue
               ? IconButton(
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    color: AppColors.maroon,
-                  ),
+                  icon: Icon(Icons.close_rounded, color: AppColors.maroon),
                   onPressed: onClear,
                 )
               : null,
@@ -228,7 +227,7 @@ class _TagSection extends StatelessWidget {
             child: Text(
               labelKey.tr,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.5),
+                color: AppColors.inkFaint,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.1,
               ),
@@ -424,9 +423,9 @@ class _EmptyResults extends StatelessWidget {
             Text(
               'search_no_results'.tr,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.7),
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: AppColors.inkSoft),
             ),
           ],
         ),

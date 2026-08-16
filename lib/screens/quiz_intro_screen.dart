@@ -39,7 +39,7 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.maroon,
+      backgroundColor: AppColors.maroonSurface,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _proceed,
@@ -53,7 +53,7 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
                 curve: Curves.elasticOut,
                 builder: (context, t, child) =>
                     Transform.scale(scale: t, child: child),
-                child: const Icon(
+                child: Icon(
                   Icons.quiz_rounded,
                   size: 84,
                   color: AppColors.saffron,
@@ -63,25 +63,23 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
               Text(
                 'quiz_time_title'.tr,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 'quiz_time_subtitle'.tr,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyLarge
-                    ?.copyWith(color: Colors.white70),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.copyWith(color: Colors.white70),
               ),
               const SizedBox(height: 28),
               Text(
                 'tap_to_continue'.tr,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: Colors.white54),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: Colors.white54),
               ),
             ],
           ),

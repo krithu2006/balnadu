@@ -14,8 +14,8 @@ class StoryImage extends StatelessWidget {
   /// Resolves the right provider for a network URL or a bundled asset.
   static ImageProvider providerFor(String imagePath) =>
       imagePath.startsWith('http')
-          ? NetworkImage(imagePath)
-          : AssetImage(imagePath) as ImageProvider;
+      ? NetworkImage(imagePath)
+      : AssetImage(imagePath) as ImageProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +54,7 @@ class _PlaceholderIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,

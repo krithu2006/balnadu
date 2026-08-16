@@ -1,10 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../data/avatars.dart';
 import '../data/badges.dart';
+import '../models/avatar_option.dart';
 import '../models/badge_def.dart';
 import '../models/story_progress.dart';
+import '../services/avatar_photo_service.dart';
 import '../services/glossary_service.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
@@ -29,6 +33,7 @@ class ProfileTab extends StatelessWidget {
       // .value in their own build() would escape Obx's tracking and go stale.
       languageService.currentLocale.value;
       final avatarId = progress.avatarId.value;
+      final avatarPhoto = progress.avatarPhotoPath.value;
       final name = progress.displayName;
       final levelKey = progress.levelTitleKey;
       final streak = progress.currentStreak.value;
@@ -44,6 +49,7 @@ class ProfileTab extends StatelessWidget {
           children: [
             _ProfileHeader(
               avatarId: avatarId,
+              avatarPhotoPath: avatarPhoto,
               name: name,
               levelKey: levelKey,
               streak: streak,
@@ -56,16 +62,19 @@ class ProfileTab extends StatelessWidget {
               streak: streak,
             ),
             const SizedBox(height: 28),
-            Text('badges_title'.tr, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 14),
-            _BadgesGrid(earned: earned),
+            _BadgesSection(earned: earned),
             const SizedBox(height: 28),
-            Text('words_learned_title'.tr,
-                style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'words_learned_title'.tr,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 14),
             _WordsLearned(termIds: words),
             const SizedBox(height: 28),
-            Text('history_title'.tr, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'history_title'.tr,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 14),
             if (history.isEmpty)
               const _EmptyHistory()
@@ -80,6 +89,7 @@ class ProfileTab extends StatelessWidget {
 
 class _ProfileHeader extends StatelessWidget {
   final String avatarId;
+  final String avatarPhotoPath;
   final String name;
   final String levelKey;
   final int streak;
@@ -87,6 +97,7 @@ class _ProfileHeader extends StatelessWidget {
 
   const _ProfileHeader({
     required this.avatarId,
+    required this.avatarPhotoPath,
     required this.name,
     required this.levelKey,
     required this.streak,
@@ -95,8 +106,6 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = avatarById(avatarId);
-
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       decoration: BoxDecoration(
@@ -115,7 +124,7 @@ class _ProfileHeader extends StatelessWidget {
               // Parent Zone lives here rather than the bottom nav so it
               // isn't somewhere a child taps by accident.
               Material(
-                color: Colors.white.withValues(alpha: 0.55),
+                color: AppColors.creamCard.withValues(alpha: 0.55),
                 shape: const CircleBorder(),
                 child: IconButton(
                   tooltip: 'parent_zone'.tr,
@@ -129,38 +138,41 @@ class _ProfileHeader extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Material(
-                color: Colors.white.withValues(alpha: 0.7),
+                color: AppColors.creamCard.withValues(alpha: 0.7),
                 shape: const CircleBorder(),
                 child: IconButton(
                   tooltip: 'settings_title'.tr,
-                  icon: const Icon(Icons.settings_rounded,
-                      color: AppColors.maroon),
+                  icon: Icon(Icons.settings_rounded, color: AppColors.maroon),
                   onPressed: () => Get.to(() => const SettingsScreen()),
                 ),
               ),
             ],
           ),
           GestureDetector(
-            onTap: () => _showAvatarPicker(context, progress, avatarId),
+            onTap: () =>
+                _showAvatarPicker(context, progress, avatarId, avatarPhotoPath),
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                CircleAvatar(
+                _AvatarCircle(
+                  avatarId: avatarId,
+                  photoPath: avatarPhotoPath,
                   radius: 44,
-                  backgroundColor: avatar.color.withValues(alpha: 0.18),
-                  child: Icon(avatar.icon, size: 44, color: avatar.color),
                 ),
                 Positioned(
                   bottom: -2,
                   right: -2,
                   child: Container(
                     padding: const EdgeInsets.all(5),
-                    decoration: const BoxDecoration(
-                      color: AppColors.maroon,
+                    decoration: BoxDecoration(
+                      color: AppColors.maroonSurface,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.edit_rounded,
-                        size: 13, color: Colors.white),
+                    child: const Icon(
+                      Icons.edit_rounded,
+                      size: 13,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
@@ -174,8 +186,7 @@ class _ProfileHeader extends StatelessWidget {
               children: [
                 Text(name, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(width: 6),
-                Icon(Icons.edit_rounded,
-                    size: 16, color: AppColors.ink.withValues(alpha: 0.4)),
+                Icon(Icons.edit_rounded, size: 16, color: AppColors.inkFaint),
               ],
             ),
           ),
@@ -189,9 +200,9 @@ class _ProfileHeader extends StatelessWidget {
             child: Text(
               levelKey.tr,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.maroon,
-                    fontWeight: FontWeight.w700,
-                  ),
+                color: AppColors.maroon,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -202,45 +213,194 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
+/// The profile picture: an uploaded photo when there is one, otherwise the
+/// chosen preset icon. The photo is clipped to a circle and drawn with
+/// `BoxFit.cover`, so any shape of gallery picture lands as a centred
+/// circular crop rather than a squashed rectangle.
+class _AvatarCircle extends StatelessWidget {
+  final String avatarId;
+  final String photoPath;
+  final double radius;
+
+  const _AvatarCircle({
+    required this.avatarId,
+    required this.photoPath,
+    required this.radius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (photoPath.isNotEmpty) {
+      return CircleAvatar(
+        radius: radius,
+        backgroundColor: AppColors.saffron.withValues(alpha: 0.18),
+        child: ClipOval(
+          child: Image.file(
+            File(photoPath),
+            width: radius * 2,
+            height: radius * 2,
+            fit: BoxFit.cover,
+            // A file that vanished under us shouldn't leave a broken box —
+            // fall back to the preset the child had before.
+            errorBuilder: (_, _, _) =>
+                _PresetAvatar(option: avatarById(avatarId), radius: radius),
+          ),
+        ),
+      );
+    }
+    return _PresetAvatar(option: avatarById(avatarId), radius: radius);
+  }
+}
+
+class _PresetAvatar extends StatelessWidget {
+  final AvatarOption option;
+  final double radius;
+
+  const _PresetAvatar({required this.option, required this.radius});
+
+  @override
+  Widget build(BuildContext context) {
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: option.color.withValues(alpha: 0.18),
+      child: Icon(option.icon, size: radius, color: option.color),
+    );
+  }
+}
+
 void _showAvatarPicker(
-    BuildContext context, ProgressService progress, String currentId) {
-  showDialog(
+  BuildContext context,
+  ProgressService progress,
+  String currentId,
+  String currentPhotoPath,
+) {
+  showDialog<void>(
     context: context,
     builder: (context) => Dialog(
       backgroundColor: AppColors.creamCard,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('choose_avatar'.tr, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 14,
-              runSpacing: 14,
-              alignment: WrapAlignment.center,
-              children: [
-                for (final option in avatarOptions)
-                  GestureDetector(
-                    onTap: () {
-                      progress.setAvatar(option.id);
-                      Navigator.of(context).pop();
-                    },
-                    child: CircleAvatar(
-                      radius: 32,
-                      backgroundColor: option.color.withValues(
-                        alpha: option.id == currentId ? 0.35 : 0.15,
-                      ),
-                      child: Icon(option.icon, size: 32, color: option.color),
+      child: ConstrainedBox(
+        // Fourteen presets plus the upload row is taller than a phone on the
+        // smallest screens, so the grid scrolls rather than overflowing.
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.72,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'choose_avatar'.tr,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 16),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    spacing: 14,
+                    runSpacing: 14,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      for (final option in avatarOptions)
+                        GestureDetector(
+                          onTap: () {
+                            progress.setAvatar(option.id);
+                            Navigator.of(context).pop();
+                          },
+                          child: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color:
+                                    option.id == currentId &&
+                                        currentPhotoPath.isEmpty
+                                    ? option.color
+                                    : Colors.transparent,
+                                width: 3,
+                              ),
+                            ),
+                            child: CircleAvatar(
+                              radius: 30,
+                              backgroundColor: option.color.withValues(
+                                alpha:
+                                    option.id == currentId &&
+                                        currentPhotoPath.isEmpty
+                                    ? 0.35
+                                    : 0.15,
+                              ),
+                              child: Icon(
+                                option.icon,
+                                size: 30,
+                                color: option.color,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              const Divider(height: 1),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _uploadAvatarPhoto(context, progress),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.maroon,
+                    side: BorderSide(
+                      color: AppColors.saffron.withValues(alpha: 0.6),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
                     ),
                   ),
-              ],
-            ),
-          ],
+                  icon: const Icon(Icons.add_photo_alternate_rounded, size: 20),
+                  label: Text(
+                    'avatar_upload'.tr,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.maroon,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
+  );
+}
+
+/// Runs the gallery pick and reports anything that went wrong. Errors go
+/// through `Get.snackbar` rather than the dialog's context, which is gone by
+/// the time the picker returns.
+Future<void> _uploadAvatarPhoto(
+  BuildContext context,
+  ProgressService progress,
+) async {
+  Navigator.of(context).pop();
+  final result = await AvatarPhotoService().pickFromGallery();
+
+  if (result.path != null) {
+    progress.setAvatarPhoto(result.path!);
+    return;
+  }
+  if (result.isCancelled) return;
+
+  final denied = result.failure == AvatarPickFailure.permissionDenied;
+  Get.snackbar(
+    denied ? 'avatar_permission_title'.tr : 'avatar_upload_failed_title'.tr,
+    denied ? 'avatar_permission_message'.tr : 'avatar_upload_failed_message'.tr,
+    snackPosition: SnackPosition.BOTTOM,
+    backgroundColor: AppColors.maroonSurface,
+    colorText: Colors.white,
+    margin: const EdgeInsets.all(16),
+    borderRadius: 18,
   );
 }
 
@@ -342,7 +502,9 @@ class _StatCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.maroon.withValues(alpha: 0.10),
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? 0.32 : 0.1,
+            ),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -355,18 +517,18 @@ class _StatCard extends StatelessWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             labelKey.tr,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.6),
-                  fontWeight: FontWeight.w600,
-                ),
+              color: AppColors.inkSoft,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -374,26 +536,195 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _BadgesGrid extends StatelessWidget {
+/// The Profile's badge shelf. It shows only what the child has actually
+/// won — a wall of grey padlocks is a poor thing to greet a beginner with —
+/// and keeps the full collection one tap away behind "View All Badges".
+class _BadgesSection extends StatelessWidget {
   final Set<String> earned;
 
-  const _BadgesGrid({required this.earned});
+  const _BadgesSection({required this.earned});
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 4,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 0.8,
+    final unlocked = allBadges.where((d) => earned.contains(d.id)).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final def in allBadges)
-          _BadgeTile(def: def, earned: earned.contains(def.id)),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'badges_title'.tr,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppColors.gold.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.goldDeep.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Text(
+                'badges_earned_count'.trParams({
+                  'count': '${unlocked.length}',
+                  'total': '${allBadges.length}',
+                }),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppColors.goldText,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (unlocked.isEmpty)
+          const _NoBadgesYet()
+        else
+          Wrap(
+            spacing: 12,
+            runSpacing: 16,
+            children: [
+              for (final def in unlocked)
+                SizedBox(width: 72, child: _BadgeTile(def: def, earned: true)),
+            ],
+          ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _showAllBadgesSheet(context, earned),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.maroon,
+              side: BorderSide(color: AppColors.saffron.withValues(alpha: 0.6)),
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+            icon: const Icon(Icons.grid_view_rounded, size: 19),
+            label: Text(
+              'view_all_badges'.tr,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.maroon,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
+}
+
+/// Shown before the first badge lands. Deliberately encouraging rather than
+/// an empty grid — it tells the child where badges come from.
+class _NoBadgesYet extends StatelessWidget {
+  const _NoBadgesYet();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 18),
+      decoration: BoxDecoration(
+        color: AppColors.creamCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.saffron.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.emoji_events_rounded,
+            size: 34,
+            color: AppColors.gold.withValues(alpha: 0.75),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'badges_empty'.tr,
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The complete collection, earned and unearned together, so a child can see
+/// what there is to aim for. Locked badges are greyed with a padlock.
+void _showAllBadgesSheet(BuildContext context, Set<String> earned) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.cream,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      minChildSize: 0.4,
+      maxChildSize: 0.92,
+      builder: (context, scrollController) => Column(
+        children: [
+          Container(
+            width: 44,
+            height: 4,
+            margin: const EdgeInsets.only(top: 12, bottom: 14),
+            decoration: BoxDecoration(
+              color: AppColors.ink.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'all_badges_title'.tr,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                Text(
+                  'badges_earned_count'.trParams({
+                    'count': '${earned.length}',
+                    'total': '${allBadges.length}',
+                  }),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: AppColors.goldText,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: GridView.count(
+              controller: scrollController,
+              crossAxisCount: 4,
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.78,
+              children: [
+                for (final def in allBadges)
+                  _BadgeTile(def: def, earned: earned.contains(def.id)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _BadgeTile extends StatelessWidget {
@@ -414,7 +745,7 @@ class _BadgeTile extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: earned
-                  ? const LinearGradient(
+                  ? LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [AppColors.gold, AppColors.saffronDeep],
@@ -424,7 +755,9 @@ class _BadgeTile extends StatelessWidget {
             ),
             child: Icon(
               earned ? def.icon : Icons.lock_rounded,
-              color: earned ? Colors.white : AppColors.ink.withValues(alpha: 0.35),
+              color: earned
+                  ? Colors.white
+                  : AppColors.ink.withValues(alpha: 0.35),
               size: 26,
             ),
           ),
@@ -435,11 +768,9 @@ class _BadgeTile extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: earned
-                      ? AppColors.ink
-                      : AppColors.ink.withValues(alpha: 0.45),
-                  fontWeight: FontWeight.w700,
-                ),
+              color: earned ? AppColors.ink : AppColors.inkFaint,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
@@ -457,7 +788,7 @@ void _showBadgeDetail(BuildContext context, BadgeDef def, bool earned) {
         children: [
           Icon(
             earned ? def.icon : Icons.lock_rounded,
-            color: earned ? AppColors.saffronDeep : AppColors.ink.withValues(alpha: 0.4),
+            color: earned ? AppColors.saffronDeep : AppColors.inkFaint,
           ),
           const SizedBox(width: 10),
           Expanded(child: Text(def.titleKey.tr)),
@@ -496,15 +827,18 @@ class _WordsLearned extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(Icons.menu_book_rounded,
-                size: 34, color: AppColors.saffron.withValues(alpha: 0.6)),
+            Icon(
+              Icons.menu_book_rounded,
+              size: 34,
+              color: AppColors.saffron.withValues(alpha: 0.6),
+            ),
             const SizedBox(height: 8),
             Text(
               'words_learned_empty'.tr,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.ink.withValues(alpha: 0.65),
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
             ),
           ],
         ),
@@ -520,9 +854,9 @@ class _WordsLearned extends StatelessWidget {
             'total': '${glossary.allTerms.length}',
           }),
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: AppColors.ink.withValues(alpha: 0.6),
-                fontWeight: FontWeight.w600,
-              ),
+            color: AppColors.inkSoft,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 10),
         Wrap(
@@ -566,15 +900,18 @@ class _WordChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.check_circle_rounded,
-                  size: 14, color: AppColors.softGreenDeep),
+              Icon(
+                Icons.check_circle_rounded,
+                size: 14,
+                color: AppColors.softGreenDeep,
+              ),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: AppColors.softGreenDeep,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  color: AppColors.softGreenDeep,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -602,9 +939,9 @@ class _EmptyHistory extends StatelessWidget {
           Text(
             'profile_no_progress'.tr,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.7),
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyLarge?.copyWith(color: AppColors.inkSoft),
           ),
         ],
       ),
@@ -636,9 +973,9 @@ class _ProgressCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${'score_label'.tr}: ${progress.score}/${progress.total}',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.ink.withValues(alpha: 0.75),
-                        ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
                   ),
                 ],
               ),

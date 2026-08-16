@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,7 @@ class ProgressService extends GetxService {
   static const _keyResults = 'progress_results';
   static const _keyChildName = 'progress_child_name';
   static const _keyAvatarId = 'progress_avatar_id';
+  static const _keyAvatarPhotoPath = 'progress_avatar_photo_path';
   static const _keyCurrentStreak = 'progress_current_streak';
   static const _keyLongestStreak = 'progress_longest_streak';
   static const _keyLastOpenedDate = 'progress_last_opened_date';
@@ -22,6 +24,8 @@ class ProgressService extends GetxService {
   static const _keyLanguagesCompleted = 'progress_languages_completed';
   static const _keyComicLanguagesCompleted =
       'progress_comic_languages_completed';
+  static const _keyComicsCompleted = 'progress_comics_completed';
+  static const _keyComicPagesTurned = 'progress_comic_pages_turned';
   static const _keyEarlyBird = 'progress_early_bird';
   static const _keyNightOwl = 'progress_night_owl';
   static const _keyTotalReadingSeconds = 'progress_total_reading_seconds';
@@ -37,12 +41,25 @@ class ProgressService extends GetxService {
   final RxMap<String, StoryProgress> _results = <String, StoryProgress>{}.obs;
   final RxString childName = ''.obs; // empty => use the translated default
   final RxString avatarId = 'lion'.obs;
+
+  /// Absolute path to a gallery photo the child chose instead of a preset,
+  /// or empty when a preset is in use. The file lives in the app's documents
+  /// directory (not the picker's cache, which the OS is free to clear), so
+  /// the choice survives a restart.
+  final RxString avatarPhotoPath = ''.obs;
   final RxInt currentStreak = 0.obs;
   final RxInt longestStreak = 0.obs;
   final RxSet<String> earnedBadgeIds = <String>{}.obs;
   final RxInt perfectScoreCount = 0.obs;
   final RxSet<String> languagesCompleted = <String>{}.obs;
   final RxSet<String> comicLanguagesCompleted = <String>{}.obs;
+
+  /// How many times a comic has been read all the way to the end, and how
+  /// many comic pages have been turned in total. Both drive comic badges,
+  /// and both are cumulative across re-reads — finishing the same comic a
+  /// second time counts again, which is the point of Comic Fan.
+  final RxInt comicsCompleted = 0.obs;
+  final RxInt comicPagesTurned = 0.obs;
   final RxBool earlyBirdAchieved = false.obs;
   final RxBool nightOwlAchieved = false.obs;
 
@@ -105,9 +122,38 @@ class ProgressService extends GetxService {
     _prefs.setString(_keyChildName, childName.value);
   }
 
+  /// Picks a preset. Choosing one clears any uploaded photo — the two are
+  /// alternatives, and leaving a stale file behind would resurrect it the
+  /// next time the child switched back.
   void setAvatar(String id) {
     avatarId.value = id;
     _prefs.setString(_keyAvatarId, id);
+    if (avatarPhotoPath.value.isNotEmpty) _clearAvatarPhoto();
+  }
+
+  /// Points the profile at a photo already copied into permanent storage.
+  void setAvatarPhoto(String path) {
+    final previous = avatarPhotoPath.value;
+    avatarPhotoPath.value = path;
+    _prefs.setString(_keyAvatarPhotoPath, path);
+    if (previous.isNotEmpty && previous != path) _deleteQuietly(previous);
+  }
+
+  void _clearAvatarPhoto() {
+    final previous = avatarPhotoPath.value;
+    avatarPhotoPath.value = '';
+    _prefs.remove(_keyAvatarPhotoPath);
+    if (previous.isNotEmpty) _deleteQuietly(previous);
+  }
+
+  /// Best-effort cleanup: a leftover avatar file is not worth an error path.
+  void _deleteQuietly(String path) {
+    try {
+      final file = File(path);
+      if (file.existsSync()) file.deleteSync();
+    } on FileSystemException {
+      // Ignore — the file is unreachable, which is the outcome we wanted.
+    }
   }
 
   /// Call once per cold start, after the first frame (badge unlocks show a
@@ -230,16 +276,29 @@ class ProgressService extends GetxService {
     _persistComicPositions();
   }
 
-  /// Records the language used to finish a comic. The Comic Explorer badge is
-  /// earned after a comic has been completed in English, Hindi, and Kannada.
+  /// Records a comic being read to the end: the running completion tally
+  /// (First Comic, Comic Fan) and the language it was finished in (Comic
+  /// Explorer, earned once a comic is done in English, Hindi and Kannada).
   void recordComicCompleted() {
+    comicsCompleted.value += 1;
+    _prefs.setInt(_keyComicsCompleted, comicsCompleted.value);
+
     final code = Get.locale?.languageCode;
-    if (code == null || comicLanguagesCompleted.contains(code)) return;
-    comicLanguagesCompleted.add(code);
-    _prefs.setStringList(
-      _keyComicLanguagesCompleted,
-      comicLanguagesCompleted.toList(),
-    );
+    if (code != null && comicLanguagesCompleted.add(code)) {
+      _prefs.setStringList(
+        _keyComicLanguagesCompleted,
+        comicLanguagesCompleted.toList(),
+      );
+    }
+    _evaluateBadges();
+  }
+
+  /// One comic page turned. Called on every page change in the Comic Reader,
+  /// including backwards flips and re-reads — Page Turner rewards time spent
+  /// in the comic, not how far through it the child got.
+  void recordComicPageTurned() {
+    comicPagesTurned.value += 1;
+    _prefs.setInt(_keyComicPagesTurned, comicPagesTurned.value);
     _evaluateBadges();
   }
 
@@ -312,10 +371,13 @@ class ProgressService extends GetxService {
     perfectScoreCount.value = 0;
     languagesCompleted.clear();
     comicLanguagesCompleted.clear();
+    comicsCompleted.value = 0;
+    comicPagesTurned.value = 0;
     earlyBirdAchieved.value = false;
     nightOwlAchieved.value = false;
     childName.value = '';
     avatarId.value = 'lion';
+    _clearAvatarPhoto();
     totalReadingSeconds.value = 0;
     todayReadingSeconds.value = 0;
     _dailyReadingDate = null;
@@ -328,6 +390,7 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyResults),
       _prefs.remove(_keyChildName),
       _prefs.remove(_keyAvatarId),
+      _prefs.remove(_keyAvatarPhotoPath),
       _prefs.remove(_keyCurrentStreak),
       _prefs.remove(_keyLongestStreak),
       _prefs.remove(_keyLastOpenedDate),
@@ -335,6 +398,8 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyPerfectScoreCount),
       _prefs.remove(_keyLanguagesCompleted),
       _prefs.remove(_keyComicLanguagesCompleted),
+      _prefs.remove(_keyComicsCompleted),
+      _prefs.remove(_keyComicPagesTurned),
       _prefs.remove(_keyEarlyBird),
       _prefs.remove(_keyNightOwl),
       _prefs.remove(_keyTotalReadingSeconds),
@@ -359,6 +424,14 @@ class ProgressService extends GetxService {
     }
     childName.value = _prefs.getString(_keyChildName) ?? '';
     avatarId.value = _prefs.getString(_keyAvatarId) ?? 'lion';
+    // Only trust the stored photo if the file is still there; app data can be
+    // cleared underneath us, and a dangling path would show a broken avatar.
+    final storedPhoto = _prefs.getString(_keyAvatarPhotoPath);
+    if (storedPhoto != null && File(storedPhoto).existsSync()) {
+      avatarPhotoPath.value = storedPhoto;
+    } else if (storedPhoto != null) {
+      _prefs.remove(_keyAvatarPhotoPath);
+    }
     currentStreak.value = _prefs.getInt(_keyCurrentStreak) ?? 0;
     longestStreak.value = _prefs.getInt(_keyLongestStreak) ?? 0;
     final lastOpened = _prefs.getString(_keyLastOpenedDate);
@@ -371,6 +444,8 @@ class ProgressService extends GetxService {
     comicLanguagesCompleted.addAll(
       _prefs.getStringList(_keyComicLanguagesCompleted) ?? [],
     );
+    comicsCompleted.value = _prefs.getInt(_keyComicsCompleted) ?? 0;
+    comicPagesTurned.value = _prefs.getInt(_keyComicPagesTurned) ?? 0;
     earlyBirdAchieved.value = _prefs.getBool(_keyEarlyBird) ?? false;
     nightOwlAchieved.value = _prefs.getBool(_keyNightOwl) ?? false;
 
@@ -418,6 +493,9 @@ class ProgressService extends GetxService {
     'streak_7' => longestStreak.value >= 7,
     'quiz_master' => perfectScoreCount.value >= 3,
     'polyglot' => languagesCompleted.length >= 3,
+    'first_comic' => comicsCompleted.value >= 1,
+    'page_turner' => comicPagesTurned.value >= 25,
+    'comic_fan' => comicsCompleted.value >= 3,
     'comic_explorer' => comicLanguagesCompleted.length >= 3,
     'early_bird' => earlyBirdAchieved.value,
     'night_owl' => nightOwlAchieved.value,

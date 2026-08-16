@@ -50,7 +50,7 @@ class BahubaliDetailScreen extends StatelessWidget {
             copy.title,
             style: AppFonts.display(
               Get.locale,
-              base: const TextStyle(
+              base: TextStyle(
                 color: AppColors.ink,
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -82,7 +82,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: AppFonts.display(
                     Get.locale,
-                    base: const TextStyle(
+                    base: TextStyle(
                       color: AppColors.ink,
                       fontSize: 34,
                       height: 1,
@@ -96,7 +96,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                     copy.subtitle,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.ink.withValues(alpha: .72),
+                      color: AppColors.inkSoft,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -110,7 +110,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                   'story_detail_description'.tr,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppColors.ink.withValues(alpha: .72),
+                    color: AppColors.inkSoft,
                     height: 1.45,
                   ),
                 ),
@@ -144,7 +144,7 @@ class _DetailHero extends StatelessWidget {
               bahubaliHeroAsset,
               fit: BoxFit.cover,
               alignment: Alignment.center,
-              errorBuilder: (context, error, stackTrace) => const ColoredBox(
+              errorBuilder: (context, error, stackTrace) => ColoredBox(
                 color: AppColors.parchment,
                 child: Center(
                   child: Icon(
@@ -179,15 +179,17 @@ class BalnaduMark extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: const Color(0xFFFFE9B7),
+        color: AppColors.goldTint,
         shape: BoxShape.circle,
         border: Border.all(
-          color: Colors.white.withValues(alpha: .86),
+          color: AppColors.creamCard.withValues(alpha: .86),
           width: 3,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.maroonDeep.withValues(alpha: .17),
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? 0.54 : 0.17,
+            ),
             blurRadius: 14,
             offset: const Offset(0, 6),
           ),
@@ -233,7 +235,7 @@ class _StoryMetadata extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 15),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7E9),
+        color: AppColors.creamWarm,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.goldDeep.withValues(alpha: .18)),
       ),
@@ -272,7 +274,7 @@ class _MetadataItem extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: AppFonts.display(
             Get.locale,
-            base: const TextStyle(
+            base: TextStyle(
               color: AppColors.ink,
               fontSize: 16,
               fontWeight: FontWeight.w800,
@@ -284,7 +286,7 @@ class _MetadataItem extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: AppColors.ink.withValues(alpha: .68),
+            color: AppColors.inkSoft,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -303,7 +305,7 @@ class _ReadingChoices extends StatelessWidget {
             title: 'read_story'.tr,
             description: 'read_story_description'.tr,
             icon: Icons.menu_book_rounded,
-            color: const Color(0xFFFFF0CC),
+            color: AppColors.goldTintSoft,
             iconColor: AppColors.goldDeep,
             onTap: () => Get.to(() => StoryReaderScreen()),
           ),
@@ -311,8 +313,8 @@ class _ReadingChoices extends StatelessWidget {
             title: 'read_comic'.tr,
             description: 'read_comic_description'.tr,
             icon: Icons.auto_stories_rounded,
-            color: const Color(0xFFF1EAF8),
-            iconColor: const Color(0xFF5C3A8C),
+            color: AppColors.violetTint,
+            iconColor: AppColors.violet,
             onTap: () => Get.to(() => ComicReaderScreen()),
           ),
         ];
@@ -367,7 +369,9 @@ class _ReadingChoice extends StatelessWidget {
             border: Border.all(color: iconColor.withValues(alpha: .18)),
             boxShadow: [
               BoxShadow(
-                color: AppColors.maroonDeep.withValues(alpha: .07),
+                color: AppColors.shadow.withValues(
+                  alpha: AppColors.isDark ? 0.22 : 0.07,
+                ),
                 blurRadius: 12,
                 offset: const Offset(0, 5),
               ),
@@ -390,7 +394,7 @@ class _ReadingChoice extends StatelessWidget {
                 title,
                 style: AppFonts.display(
                   Get.locale,
-                  base: const TextStyle(
+                  base: TextStyle(
                     color: AppColors.ink,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -402,7 +406,7 @@ class _ReadingChoice extends StatelessWidget {
                 child: Text(
                   description,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.ink.withValues(alpha: .74),
+                    color: AppColors.inkSoft,
                     height: 1.35,
                   ),
                 ),
@@ -444,7 +448,7 @@ class _StorybookRule extends StatelessWidget {
           height: 1,
           color: AppColors.goldDeep.withValues(alpha: .48),
         ),
-        const Padding(
+        Padding(
           padding: EdgeInsets.symmetric(horizontal: 12),
           child: Icon(Icons.spa_rounded, size: 21, color: AppColors.goldDeep),
         ),

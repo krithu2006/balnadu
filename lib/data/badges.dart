@@ -42,6 +42,24 @@ const List<BadgeDef> allBadges = [
     descriptionKey: 'badge_polyglot_desc',
   ),
   BadgeDef(
+    id: 'first_comic',
+    icon: Icons.photo_album_rounded,
+    titleKey: 'badge_first_comic_title',
+    descriptionKey: 'badge_first_comic_desc',
+  ),
+  BadgeDef(
+    id: 'page_turner',
+    icon: Icons.swipe_rounded,
+    titleKey: 'badge_page_turner_title',
+    descriptionKey: 'badge_page_turner_desc',
+  ),
+  BadgeDef(
+    id: 'comic_fan',
+    icon: Icons.favorite_rounded,
+    titleKey: 'badge_comic_fan_title',
+    descriptionKey: 'badge_comic_fan_desc',
+  ),
+  BadgeDef(
     id: 'comic_explorer',
     icon: Icons.menu_book_rounded,
     titleKey: 'badge_comic_explorer_title',

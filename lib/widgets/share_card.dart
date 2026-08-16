@@ -54,7 +54,10 @@ class ShareCard extends StatelessWidget {
               right: -60,
               child: Opacity(
                 opacity: 0.18,
-                child: LotusIcon(size: 340, color: AppColors.saffronDeep),
+                child: LotusIcon(
+                  size: 340,
+                  color: AppPalette.light.saffronDeep,
+                ),
               ),
             ),
             Positioned(
@@ -62,7 +65,7 @@ class ShareCard extends StatelessWidget {
               left: -70,
               child: Opacity(
                 opacity: 0.14,
-                child: LotusIcon(size: 300, color: AppColors.maroon),
+                child: LotusIcon(size: 300, color: AppPalette.light.maroon),
               ),
             ),
             // Decorative inner frame.
@@ -73,7 +76,7 @@ class ShareCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(48),
                     border: Border.all(
-                      color: AppColors.maroon.withValues(alpha: 0.35),
+                      color: AppPalette.light.maroon.withValues(alpha: 0.35),
                       width: 5,
                     ),
                   ),
@@ -90,10 +93,10 @@ class ShareCard extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: AppFonts.display(
                       locale,
-                      base: const TextStyle(
+                      base: TextStyle(
                         fontSize: 40,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.saffronDeep,
+                        color: AppPalette.light.saffronDeep,
                         letterSpacing: 6,
                       ),
                     ),
@@ -106,10 +109,10 @@ class ShareCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: AppFonts.display(
                       locale,
-                      base: const TextStyle(
+                      base: TextStyle(
                         fontSize: 84,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.maroonDeep,
+                        color: AppPalette.light.maroonDeep,
                         height: 1.1,
                       ),
                     ),
@@ -126,7 +129,7 @@ class ShareCard extends StatelessWidget {
                         fontSize: 34,
                         fontWeight: FontWeight.w600,
                         height: 1.35,
-                        color: AppColors.ink.withValues(alpha: 0.75),
+                        color: AppPalette.light.ink.withValues(alpha: 0.75),
                       ),
                     ),
                   ),
@@ -137,14 +140,19 @@ class ShareCard extends StatelessWidget {
                     height: 320,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [AppColors.gold, AppColors.saffronDeep],
+                        colors: [
+                          AppPalette.light.gold,
+                          AppPalette.light.saffronDeep,
+                        ],
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.saffronDeep.withValues(alpha: 0.45),
+                          color: AppPalette.light.saffronDeep.withValues(
+                            alpha: 0.45,
+                          ),
                           blurRadius: 50,
                           offset: const Offset(0, 18),
                         ),
@@ -193,8 +201,8 @@ class ShareCard extends StatelessWidget {
                               : Icons.star_outline_rounded,
                           size: 86,
                           color: i < stars
-                              ? AppColors.gold
-                              : AppColors.maroon.withValues(alpha: 0.25),
+                              ? AppPalette.light.gold
+                              : AppPalette.light.maroon.withValues(alpha: 0.25),
                         ),
                       ),
                     ),
@@ -203,20 +211,27 @@ class ShareCard extends StatelessWidget {
                     const SizedBox(height: 34),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 34, vertical: 18),
+                        horizontal: 34,
+                        vertical: 18,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(60),
                         border: Border.all(
-                          color: AppColors.saffronDeep.withValues(alpha: 0.5),
+                          color: AppPalette.light.saffronDeep.withValues(
+                            alpha: 0.5,
+                          ),
                           width: 3,
                         ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(badge!.icon,
-                              size: 46, color: AppColors.saffronDeep),
+                          Icon(
+                            badge!.icon,
+                            size: 46,
+                            color: AppPalette.light.saffronDeep,
+                          ),
                           const SizedBox(width: 16),
                           // Flexible so a long badge title — Hindi and Kannada
                           // run noticeably longer than English — ellipsises
@@ -228,10 +243,10 @@ class ShareCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: AppFonts.display(
                                 locale,
-                                base: const TextStyle(
+                                base: TextStyle(
                                   fontSize: 36,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.maroon,
+                                  color: AppPalette.light.maroon,
                                 ),
                               ),
                             ),
@@ -244,16 +259,16 @@ class ShareCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      LotusIcon(size: 40, color: AppColors.maroon),
+                      LotusIcon(size: 40, color: AppPalette.light.maroon),
                       const SizedBox(width: 16),
                       Text(
                         'Thirtu Jain Stories',
                         style: AppFonts.display(
                           locale,
-                          base: const TextStyle(
+                          base: TextStyle(
                             fontSize: 42,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.maroon,
+                            color: AppPalette.light.maroon,
                           ),
                         ),
                       ),

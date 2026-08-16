@@ -1,29 +1,292 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-class AppColors {
+/// One complete set of colour roles. The app ships two — [AppPalette.light]
+/// and [AppPalette.dark] — and [AppColors] resolves against whichever is
+/// active.
+///
+/// The dark palette is not an inversion of the light one. It keeps the same
+/// warm saffron/maroon identity: warm near-black grounds instead of cream,
+/// muted maroon and charcoal surfaces, saffron and amber accents that have
+/// been lifted so they read against a dark ground, and warm-white text in
+/// place of ink. Every foreground/background pair below is checked against
+/// WCAG AA (4.5:1 for text, 3:1 for large button labels).
+@immutable
+class AppPalette {
+  final Brightness brightness;
+
   // Core storybook palette
-  static const saffron = Color(0xFFF4A259);
-  static const saffronDeep = Color(0xFFE87F3C);
-  static const maroon = Color(0xFF7A2E3D);
-  static const maroonDeep = Color(0xFF5C1F2C);
-  static const cream = Color(0xFFFFF8EE);
-  static const creamCard = Color(0xFFFFFDF9);
-  static const ink = Color(0xFF3B2A2F);
+  final Color saffron;
+  final Color saffronDeep;
+  final Color maroon;
+  final Color maroonDeep;
+
+  /// Maroon as a *fill* that carries white text — the quiz intro backdrop,
+  /// snackbars, the avatar edit dot. It cannot just be [maroon]: on dark that
+  /// is a light rose, and white on light rose is unreadable. This stays a
+  /// deep, muted maroon in both themes.
+  final Color maroonSurface;
+
+  /// Page ground and raised card surface. Named for the light theme's cream,
+  /// but in dark they are warm charcoals.
+  final Color cream;
+  final Color creamCard;
+
+  /// A slightly warmer raised surface than [creamCard] (stat tiles, chips),
+  /// and the soft wash the page gradients fade into.
+  final Color creamWarm;
+  final Color creamTint;
+
+  /// Primary body text, plus two pre-mixed softer tones. [inkSoft] and
+  /// [inkFaint] exist because fading [ink] with an alpha is what quietly
+  /// breaks contrast — these are tuned to stay above 4.5:1 on both surfaces.
+  final Color ink;
+  final Color inkSoft;
+  final Color inkFaint;
 
   // Brighter accents for interactive elements
-  static const brightOrange = Color(0xFFFF8A3D);
-  static const gold = Color(0xFFFFC53D);
-  static const goldDeep = Color(0xFFE0A21A);
-  static const softGreen = Color(0xFF5FBF6B);
-  static const softGreenDeep = Color(0xFF2E7D3A);
-  static const softGreenTint = Color(0xFFE1F5E3);
-  static const clay = Color(0xFFC0564F);
-  static const clayTint = Color(0xFFF9E0E0);
+  final Color brightOrange;
+
+  /// Fill for solid primary buttons. Deeper than [brightOrange] so that the
+  /// white label on top clears the 3:1 large-text threshold; [brightOrange]
+  /// stays as-is for icons and accents that carry no text.
+  final Color primaryFill;
+  final Color gold;
+  final Color goldDeep;
+
+  /// Amber and saffron as *text*. [goldDeep]/[saffronDeep] are tuned to look
+  /// right as icons and borders and land near 2:1 against cream, so lettering
+  /// gets its own deeper tone on light and the bright one on dark.
+  final Color goldText;
+  final Color saffronText;
+  final Color softGreen;
+  final Color softGreenDeep;
+  final Color softGreenTint;
+  final Color clay;
+  final Color clayTint;
+
+  /// Tinted fills for the gold and violet accent cards on Story Detail.
+  final Color goldTint;
+  final Color goldTintSoft;
+  final Color violet;
+  final Color violetTint;
+
+  /// Quiz answer feedback. Kept separate from [softGreenDeep]/[clay] because
+  /// these are always read as text and need the stronger contrast.
+  final Color correctText;
+  final Color wrongText;
 
   // Paper tones for the reader page
-  static const parchment = Color(0xFFFDF6E6);
-  static const parchmentDeep = Color(0xFFF5E7C9);
+  final Color parchment;
+  final Color parchmentDeep;
+
+  /// Base colour for drop shadows. Warm maroon on light; plain black on dark,
+  /// where a tinted shadow reads as a glow rather than depth.
+  final Color shadow;
+
+  const AppPalette({
+    required this.brightness,
+    required this.saffron,
+    required this.saffronDeep,
+    required this.maroon,
+    required this.maroonDeep,
+    required this.maroonSurface,
+    required this.cream,
+    required this.creamCard,
+    required this.creamWarm,
+    required this.creamTint,
+    required this.ink,
+    required this.inkSoft,
+    required this.inkFaint,
+    required this.brightOrange,
+    required this.primaryFill,
+    required this.gold,
+    required this.goldDeep,
+    required this.goldText,
+    required this.saffronText,
+    required this.softGreen,
+    required this.softGreenDeep,
+    required this.softGreenTint,
+    required this.clay,
+    required this.clayTint,
+    required this.goldTint,
+    required this.goldTintSoft,
+    required this.violet,
+    required this.violetTint,
+    required this.correctText,
+    required this.wrongText,
+    required this.parchment,
+    required this.parchmentDeep,
+    required this.shadow,
+  });
+
+  static const light = AppPalette(
+    brightness: Brightness.light,
+    saffron: Color(0xFFF4A259),
+    saffronDeep: Color(0xFFE87F3C),
+    maroon: Color(0xFF7A2E3D),
+    maroonDeep: Color(0xFF5C1F2C),
+    maroonSurface: Color(0xFF7A2E3D),
+    cream: Color(0xFFFFF8EE),
+    creamCard: Color(0xFFFFFDF9),
+    creamWarm: Color(0xFFFFF7E9),
+    creamTint: Color(0xFFFFF3E0),
+    ink: Color(0xFF3B2A2F),
+    inkSoft: Color(0xFF6E5C61),
+    inkFaint: Color(0xFF7A686C),
+    brightOrange: Color(0xFFFF8A3D),
+    primaryFill: Color(0xFFE87020),
+    gold: Color(0xFFFFC53D),
+    goldDeep: Color(0xFFE0A21A),
+    goldText: Color(0xFF8A6210),
+    saffronText: Color(0xFFB55716),
+    softGreen: Color(0xFF5FBF6B),
+    softGreenDeep: Color(0xFF2E7D3A),
+    softGreenTint: Color(0xFFE1F5E3),
+    clay: Color(0xFFC0564F),
+    clayTint: Color(0xFFF9E0E0),
+    goldTint: Color(0xFFFFE9B7),
+    goldTintSoft: Color(0xFFFFF0CC),
+    violet: Color(0xFF5C3A8C),
+    violetTint: Color(0xFFF1EAF8),
+    correctText: Color(0xFF2E6B2B),
+    wrongText: Color(0xFF8E332D),
+    parchment: Color(0xFFFDF6E6),
+    parchmentDeep: Color(0xFFF5E7C9),
+    shadow: Color(0xFF7A2E3D),
+  );
+
+  static const dark = AppPalette(
+    brightness: Brightness.dark,
+    saffron: Color(0xFFF7B267),
+    saffronDeep: Color(0xFFF0924F),
+    // Maroon is a foreground accent far more often than a fill, so on dark it
+    // becomes a warm rose that can be read against charcoal.
+    maroon: Color(0xFFE79AA2),
+    maroonDeep: Color(0xFFF2B7B0),
+    maroonSurface: Color(0xFF4A2029),
+    cream: Color(0xFF17110E),
+    creamCard: Color(0xFF241A16),
+    creamWarm: Color(0xFF2A1F19),
+    creamTint: Color(0xFF1E1613),
+    ink: Color(0xFFF6EADC),
+    inkSoft: Color(0xFFC2B2A3),
+    inkFaint: Color(0xFFA89789),
+    brightOrange: Color(0xFFFF9A52),
+    primaryFill: Color(0xFFE0701F),
+    gold: Color(0xFFFFCE5C),
+    goldDeep: Color(0xFFEEBE55),
+    goldText: Color(0xFFEEBE55),
+    saffronText: Color(0xFFF0924F),
+    softGreen: Color(0xFF6FC97A),
+    softGreenDeep: Color(0xFF8AD694),
+    softGreenTint: Color(0xFF1C2A1E),
+    clay: Color(0xFFE0857E),
+    clayTint: Color(0xFF33201F),
+    goldTint: Color(0xFF3E301A),
+    goldTintSoft: Color(0xFF32281A),
+    violet: Color(0xFFC2A8EE),
+    violetTint: Color(0xFF251E36),
+    correctText: Color(0xFF8FD79A),
+    wrongText: Color(0xFFF0A79F),
+    // A warm dark paper for the reader — still "paper", just at night.
+    parchment: Color(0xFF241C15),
+    parchmentDeep: Color(0xFF1B140F),
+    shadow: Color(0xFF000000),
+  );
+}
+
+/// Theme-aware colour lookup.
+///
+/// Every member is a getter onto the active [AppPalette], so the several
+/// hundred `AppColors.x` references across the app follow the theme without
+/// each one needing a [BuildContext]. [AppThemeService] owns [palette] and
+/// swaps it before the rebuild that repaints the app.
+class AppColors {
+  AppColors._();
+
+  /// The active palette. [AppThemeService] assigns this; everything else
+  /// reads it through the getters below.
+  static AppPalette palette = AppPalette.light;
+
+  static bool get isDark => palette.brightness == Brightness.dark;
+
+  static Color get saffron => palette.saffron;
+  static Color get saffronDeep => palette.saffronDeep;
+  static Color get maroon => palette.maroon;
+  static Color get maroonDeep => palette.maroonDeep;
+  static Color get maroonSurface => palette.maroonSurface;
+  static Color get cream => palette.cream;
+  static Color get creamCard => palette.creamCard;
+  static Color get creamWarm => palette.creamWarm;
+  static Color get creamTint => palette.creamTint;
+  static Color get ink => palette.ink;
+  static Color get inkSoft => palette.inkSoft;
+  static Color get inkFaint => palette.inkFaint;
+  static Color get brightOrange => palette.brightOrange;
+  static Color get primaryFill => palette.primaryFill;
+  static Color get gold => palette.gold;
+  static Color get goldDeep => palette.goldDeep;
+  static Color get goldText => palette.goldText;
+  static Color get saffronText => palette.saffronText;
+
+  /// Foreground for text sitting on a saturated status fill (correct/wrong
+  /// answer chips). Those fills are dark on light and light on dark, so the
+  /// lettering has to flip with them.
+  static Color get onStatusFill =>
+      isDark ? palette.cream : const Color(0xFFFFFFFF);
+  static Color get softGreen => palette.softGreen;
+  static Color get softGreenDeep => palette.softGreenDeep;
+  static Color get softGreenTint => palette.softGreenTint;
+  static Color get clay => palette.clay;
+  static Color get clayTint => palette.clayTint;
+  static Color get goldTint => palette.goldTint;
+  static Color get goldTintSoft => palette.goldTintSoft;
+  static Color get violet => palette.violet;
+  static Color get violetTint => palette.violetTint;
+  static Color get correctText => palette.correctText;
+  static Color get wrongText => palette.wrongText;
+  static Color get parchment => palette.parchment;
+  static Color get parchmentDeep => palette.parchmentDeep;
+  static Color get shadow => palette.shadow;
+}
+
+/// Fixed colours for the Comic Reader.
+///
+/// The comic is a cinematic night scene in *both* themes — it always had a
+/// near-black stage and cream chrome — so none of it flips. Two reasons this
+/// matters beyond taste: the caption boxes and speech bubbles sit on top of
+/// artwork rather than on an app surface, so a light box with dark lettering
+/// stays the readable choice however the rest of the app is dressed; and
+/// pinning these values means a theme change cannot disturb overlay geometry.
+class ComicInk {
+  ComicInk._();
+
+  /// The dark stage the pages sit on.
+  static const stage = Color(0xFF160C13);
+
+  /// Cream used for chrome that has to read against the stage: the app bar
+  /// title, page indicator, nav button faces.
+  static const chrome = Color(0xFFFFF8EE);
+  static const chromeAccent = Color(0xFFF4A259);
+  static const chromeAccentDeep = Color(0xFFE87F3C);
+  static const chromeGold = Color(0xFFFFC53D);
+  static const navFace = Color(0xFFFFFDF9);
+  static const navFaceDeep = Color(0xFFF5E7C9);
+  static const navIcon = Color(0xFF7A2E3D);
+
+  /// Narration boxes and speech bubbles, and the lettering inside them.
+  static const captionFill = Color(0xFFFDF6E6);
+  static const bubbleFill = Color(0xFFFFFFFF);
+  static const lettering = Color(0xFF3B2A2F);
+  static const letteringName = Color(0xFF7A2E3D);
+
+  /// Placeholder art tints, used only when a page file is missing.
+  static const placeholderA = Color(0xFFF4A259);
+  static const placeholderB = Color(0xFF7A2E3D);
+  static const placeholderC = Color(0xFF3B2A2F);
+  static const placeholderD = Color(0xFFE87F3C);
+  static const placeholderE = Color(0xFF5C1F2C);
 }
 
 /// Locale-aware font helpers. Baloo 2 / Nunito cover Latin + Devanagari but
@@ -34,8 +297,8 @@ class AppFonts {
 
   static TextStyle display(Locale? locale, {TextStyle? base}) =>
       isKannada(locale)
-          ? GoogleFonts.balooTamma2(textStyle: base)
-          : GoogleFonts.baloo2(textStyle: base);
+      ? GoogleFonts.balooTamma2(textStyle: base)
+      : GoogleFonts.baloo2(textStyle: base);
 
   static TextStyle body(Locale? locale, {TextStyle? base}) => isKannada(locale)
       ? GoogleFonts.notoSansKannada(textStyle: base)
@@ -44,8 +307,9 @@ class AppFonts {
   /// Elegant italic serif for quotes. Lora carries no Devanagari or Kannada
   /// glyphs, so those locales fall back to the italicised body font.
   static TextStyle quote(Locale? locale, {TextStyle? base}) {
-    final italic = (base ?? const TextStyle())
-        .copyWith(fontStyle: FontStyle.italic);
+    final italic = (base ?? const TextStyle()).copyWith(
+      fontStyle: FontStyle.italic,
+    );
     return locale == null || locale.languageCode == 'en'
         ? GoogleFonts.lora(textStyle: italic)
         : body(locale, base: italic);
@@ -64,17 +328,29 @@ class AppTheme {
   /// Kept for callers that don't care about locale (tests, previews).
   static ThemeData get light => forLocale(const Locale('en', 'US'));
 
-  static ThemeData forLocale(Locale? locale) {
+  static ThemeData get dark =>
+      forLocale(const Locale('en', 'US'), AppPalette.dark);
+
+  /// Builds the theme from an explicit [palette] rather than reading
+  /// [AppColors], so a theme can be constructed for a brightness that is not
+  /// the active one without the two disagreeing.
+  static ThemeData forLocale(Locale? locale, [AppPalette? palette]) {
+    final p = palette ?? AppPalette.light;
+    final isDark = p.brightness == Brightness.dark;
+
     final base = ThemeData(
       useMaterial3: true,
+      brightness: p.brightness,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.saffron,
-        brightness: Brightness.light,
-        primary: AppColors.saffronDeep,
-        secondary: AppColors.maroon,
-        surface: AppColors.creamCard,
+        seedColor: p.saffron,
+        brightness: p.brightness,
+        primary: p.saffronDeep,
+        secondary: p.maroon,
+        surface: p.creamCard,
+        onSurface: p.ink,
+        error: p.clay,
       ),
-      scaffoldBackgroundColor: AppColors.cream,
+      scaffoldBackgroundColor: p.cream,
     );
 
     final headlineFont = AppFonts._displayTheme(locale);
@@ -88,37 +364,40 @@ class AppTheme {
           headlineLarge: headlineFont.headlineLarge,
           headlineMedium: headlineFont.headlineMedium,
           headlineSmall: headlineFont.headlineSmall,
-          titleLarge:
-              headlineFont.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          titleMedium:
-              headlineFont.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          titleSmall:
-              headlineFont.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          titleLarge: headlineFont.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+          titleMedium: headlineFont.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+          titleSmall: headlineFont.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         )
-        .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink);
+        .apply(bodyColor: p.ink, displayColor: p.ink);
 
     return base.copyWith(
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: AppColors.ink,
+        foregroundColor: p.ink,
         elevation: 0,
         centerTitle: true,
         titleTextStyle: headlineFont.titleLarge?.copyWith(
-          color: AppColors.ink,
+          color: p.ink,
           fontWeight: FontWeight.w700,
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.creamCard,
+        color: p.creamCard,
         elevation: 6,
-        shadowColor: AppColors.maroon.withValues(alpha: 0.18),
+        shadowColor: p.shadow.withValues(alpha: isDark ? 0.55 : 0.18),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         margin: EdgeInsets.zero,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.brightOrange,
+          backgroundColor: p.primaryFill,
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
@@ -129,26 +408,65 @@ class AppTheme {
             fontSize: 16,
           ),
           elevation: 3,
-          shadowColor: AppColors.saffronDeep.withValues(alpha: 0.5),
+          shadowColor: p.saffronDeep.withValues(alpha: 0.5),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.maroon,
+          foregroundColor: p.maroon,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.creamCard,
-        indicatorColor: AppColors.saffron.withValues(alpha: 0.35),
+        backgroundColor: p.creamCard,
+        indicatorColor: p.saffron.withValues(alpha: isDark ? 0.28 : 0.35),
         elevation: 4,
         labelTextStyle: WidgetStatePropertyAll(
-          bodyFont.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+          bodyFont.labelMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: p.ink,
+          ),
+        ),
+        iconTheme: WidgetStatePropertyAll(IconThemeData(color: p.maroon)),
+      ),
+      iconTheme: IconThemeData(color: p.maroon),
+      // Surfaces Material creates on our behalf. Without these a dialog or
+      // sheet keeps Material's own default and stays light in dark mode.
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.creamCard,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: textTheme.titleMedium,
+        contentTextStyle: textTheme.bodyMedium,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.cream,
+        surfaceTintColor: Colors.transparent,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: p.creamCard,
+        surfaceTintColor: Colors.transparent,
+        textStyle: textTheme.bodyMedium,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: p.maroonDeep,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: isDark ? p.cream : Colors.white,
         ),
       ),
-      iconTheme: const IconThemeData(color: AppColors.maroon),
+      dividerTheme: DividerThemeData(
+        color: p.ink.withValues(alpha: isDark ? 0.16 : 0.12),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        hintStyle: TextStyle(color: p.inkFaint),
+        filled: true,
+        fillColor: p.creamCard,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: p.saffronDeep,
+        linearTrackColor: p.ink.withValues(alpha: 0.12),
+      ),
     );
   }
 }

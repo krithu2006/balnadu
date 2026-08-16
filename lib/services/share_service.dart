@@ -71,7 +71,7 @@ class ShareService {
       'share_failed_title'.tr,
       'share_failed_message'.tr,
       snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.maroon,
+      backgroundColor: AppColors.maroonSurface,
       colorText: Colors.white,
       margin: const EdgeInsets.all(14),
       borderRadius: 18,
@@ -114,14 +114,16 @@ class ShareService {
     try {
       // Let it lay out and paint before capturing.
       await WidgetsBinding.instance.endOfFrame;
-      var boundary = boundaryKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      var boundary =
+          boundaryKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
       for (var i = 0; boundary == null || boundary.debugNeedsPaint; i++) {
         if (i > 5) return null;
         await Future.delayed(const Duration(milliseconds: 32));
         await WidgetsBinding.instance.endOfFrame;
-        boundary = boundaryKey.currentContext?.findRenderObject()
-            as RenderRepaintBoundary?;
+        boundary =
+            boundaryKey.currentContext?.findRenderObject()
+                as RenderRepaintBoundary?;
       }
 
       final image = await boundary.toImage(pixelRatio: 1.0);

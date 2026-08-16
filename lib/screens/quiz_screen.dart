@@ -145,9 +145,9 @@ class _QuestionView extends StatelessWidget {
                 child: Text(
                   '${'quiz_question_label'.tr} ${index + 1}/${questions.length}',
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: AppColors.maroon,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(color: AppColors.maroon),
                 ),
               ),
               const SizedBox(width: 8),
@@ -161,8 +161,7 @@ class _QuestionView extends StatelessWidget {
               value: (index + (answered ? 1 : 0)) / questions.length,
               minHeight: 8,
               backgroundColor: AppColors.saffron.withValues(alpha: 0.2),
-              valueColor:
-                  const AlwaysStoppedAnimation<Color>(AppColors.saffronDeep),
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.saffronDeep),
             ),
           ),
           const SizedBox(height: 24),
@@ -212,9 +211,7 @@ class _QuestionView extends StatelessWidget {
           SizedBox(
             height: 48,
             child: answered
-                ? _FeedbackBanner(
-                    correct: selected == quiz.correctOptionIndex,
-                  )
+                ? _FeedbackBanner(correct: selected == quiz.correctOptionIndex)
                 : null,
           ),
         ],
@@ -223,7 +220,11 @@ class _QuestionView extends StatelessWidget {
   }
 
   _OptionState _stateFor(
-      int optionIndex, int? selected, int correctIndex, bool answered) {
+    int optionIndex,
+    int? selected,
+    int correctIndex,
+    bool answered,
+  ) {
     if (!answered) return _OptionState.idle;
     if (optionIndex == correctIndex) return _OptionState.correct;
     if (optionIndex == selected) return _OptionState.wrong;
@@ -248,14 +249,14 @@ class _ScorePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.star_rounded, color: AppColors.saffronDeep, size: 16),
+          Icon(Icons.star_rounded, color: AppColors.saffronDeep, size: 16),
           const SizedBox(width: 4),
           Text(
             '${'score_label'.tr}: $score/$total',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: AppColors.maroon,
-                  fontWeight: FontWeight.w700,
-                ),
+              color: AppColors.maroon,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
@@ -285,29 +286,29 @@ class _OptionTile extends StatelessWidget {
     // answered — that's the moment the child actually learns the answer.
     final (background, border, foreground, borderWidth) = switch (state) {
       _OptionState.idle => (
-          AppColors.creamCard,
-          AppColors.saffron.withValues(alpha: 0.5),
-          AppColors.ink,
-          2.0,
-        ),
+        AppColors.creamCard,
+        AppColors.saffron.withValues(alpha: 0.5),
+        AppColors.ink,
+        2.0,
+      ),
       _OptionState.correct => (
-          AppColors.softGreenTint,
-          AppColors.softGreenDeep,
-          AppColors.softGreenDeep,
-          3.5,
-        ),
+        AppColors.softGreenTint,
+        AppColors.softGreenDeep,
+        AppColors.correctText,
+        3.5,
+      ),
       _OptionState.wrong => (
-          AppColors.clayTint,
-          AppColors.clay,
-          const Color(0xFF8E332D),
-          2.0,
-        ),
+        AppColors.clayTint,
+        AppColors.clay,
+        AppColors.wrongText,
+        2.0,
+      ),
       _OptionState.dimmed => (
-          AppColors.creamCard,
-          AppColors.saffron.withValues(alpha: 0.18),
-          AppColors.ink.withValues(alpha: 0.38),
-          2.0,
-        ),
+        AppColors.creamCard,
+        AppColors.saffron.withValues(alpha: 0.18),
+        AppColors.ink.withValues(alpha: 0.38),
+        2.0,
+      ),
     };
 
     final isCorrect = state == _OptionState.correct;
@@ -321,7 +322,9 @@ class _OptionTile extends StatelessWidget {
         boxShadow: state == _OptionState.idle
             ? [
                 BoxShadow(
-                  color: AppColors.maroon.withValues(alpha: 0.08),
+                  color: AppColors.shadow.withValues(
+                    alpha: AppColors.isDark ? 0.26 : 0.08,
+                  ),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
@@ -343,18 +346,16 @@ class _OptionTile extends StatelessWidget {
                   child: Text(
                     label,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: foreground,
-                          fontWeight:
-                              isCorrect ? FontWeight.w700 : FontWeight.w500,
-                          height: 1.35,
-                        ),
+                      color: foreground,
+                      fontWeight: isCorrect ? FontWeight.w700 : FontWeight.w500,
+                      height: 1.35,
+                    ),
                   ),
                 ),
                 if (isCorrect)
                   const _BouncingCheck()
                 else if (state == _OptionState.wrong)
-                  const Icon(Icons.cancel_rounded,
-                      color: AppColors.clay, size: 26),
+                  Icon(Icons.cancel_rounded, color: AppColors.clay, size: 26),
               ],
             ),
           ),
@@ -390,8 +391,7 @@ class _OptionTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color:
-                          AppColors.softGreen.withValues(alpha: 0.60 * glow),
+                      color: AppColors.softGreen.withValues(alpha: 0.60 * glow),
                       blurRadius: 26 * glow,
                       spreadRadius: 3 * glow,
                     ),
@@ -425,14 +425,16 @@ class _LetterBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (state) {
-      _OptionState.idle => (AppColors.saffron.withValues(alpha: 0.22),
-          AppColors.maroon),
-      _OptionState.correct => (AppColors.softGreenDeep, Colors.white),
-      _OptionState.wrong => (AppColors.clay, Colors.white),
+      _OptionState.idle => (
+        AppColors.saffron.withValues(alpha: 0.22),
+        AppColors.maroon,
+      ),
+      _OptionState.correct => (AppColors.softGreenDeep, AppColors.onStatusFill),
+      _OptionState.wrong => (AppColors.clay, AppColors.onStatusFill),
       _OptionState.dimmed => (
-          AppColors.ink.withValues(alpha: 0.07),
-          AppColors.ink.withValues(alpha: 0.35),
-        ),
+        AppColors.ink.withValues(alpha: 0.07),
+        AppColors.ink.withValues(alpha: 0.35),
+      ),
     };
 
     return AnimatedContainer(
@@ -444,10 +446,10 @@ class _LetterBadge extends StatelessWidget {
       child: Text(
         letter,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: fg,
-              fontWeight: FontWeight.w800,
-              fontSize: 15,
-            ),
+          color: fg,
+          fontWeight: FontWeight.w800,
+          fontSize: 15,
+        ),
       ),
     );
   }
@@ -464,8 +466,11 @@ class _BouncingCheck extends StatelessWidget {
       curve: Curves.elasticOut,
       builder: (context, t, _) => Transform.scale(
         scale: t,
-        child: const Icon(Icons.check_circle_rounded,
-            color: AppColors.softGreenDeep, size: 28),
+        child: Icon(
+          Icons.check_circle_rounded,
+          color: AppColors.softGreenDeep,
+          size: 28,
+        ),
       ),
     );
   }
@@ -492,10 +497,8 @@ class _FeedbackBanner extends StatelessWidget {
         child: Text(
           correct ? 'quiz_correct'.tr : 'quiz_wrong'.tr,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: correct
-                    ? const Color(0xFF2E6B2B)
-                    : const Color(0xFF8E332D),
-              ),
+            color: correct ? AppColors.correctText : AppColors.wrongText,
+          ),
         ),
       ),
     );
@@ -564,7 +567,7 @@ class _ScoreView extends StatelessWidget {
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [AppColors.gold, AppColors.saffronDeep],
@@ -595,9 +598,9 @@ class _ScoreView extends StatelessWidget {
               '$score / $total',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    color: AppColors.maroon,
-                    fontWeight: FontWeight.w800,
-                  ),
+                color: AppColors.maroon,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             const SizedBox(height: 16),
             // Stars pop in one after another.

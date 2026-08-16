@@ -1,0 +1,76 @@
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../theme/app_theme.dart';
+
+/// What the child (or their parent) picked in Settings. [system] defers to
+/// the device's own light/dark setting and follows it as it changes.
+enum AppThemeMode { light, dark, system }
+
+/// Owns the active [AppPalette] and the Light/Dark/System preference behind
+/// it. The choice is stored in SharedPreferences, so it survives a restart.
+class AppThemeService extends GetxService {
+  static const _keyThemeMode = 'settings_theme_mode';
+
+  late SharedPreferences _prefs;
+
+  final Rx<AppThemeMode> mode = AppThemeMode.system.obs;
+
+  /// The resolved answer — what [mode] means right now, with [AppThemeMode
+  /// .system] already folded into a concrete brightness. Widgets watch this.
+  final RxBool isDark = false.obs;
+
+  Future<AppThemeService> init() async {
+    _prefs = await SharedPreferences.getInstance();
+    final stored = _prefs.getString(_keyThemeMode);
+    mode.value = AppThemeMode.values.firstWhere(
+      (m) => m.name == stored,
+      orElse: () => AppThemeMode.system,
+    );
+
+    // Under "System", the device setting can change while the app is open.
+    _dispatcher.onPlatformBrightnessChanged = () {
+      if (mode.value == AppThemeMode.system) _apply();
+    };
+
+    _apply();
+    return this;
+  }
+
+  PlatformDispatcher get _dispatcher =>
+      WidgetsBinding.instance.platformDispatcher;
+
+  ThemeData get themeData => AppTheme.forLocale(Get.locale, activePalette);
+
+  AppPalette get activePalette =>
+      isDark.value ? AppPalette.dark : AppPalette.light;
+
+  void setMode(AppThemeMode value) {
+    if (mode.value == value) return;
+    mode.value = value;
+    _prefs.setString(_keyThemeMode, value.name);
+    _apply();
+  }
+
+  void _apply() {
+    final dark = switch (mode.value) {
+      AppThemeMode.light => false,
+      AppThemeMode.dark => true,
+      AppThemeMode.system => _dispatcher.platformBrightness == Brightness.dark,
+    };
+
+    // Set the static palette *before* notifying, so any rebuild triggered by
+    // `isDark` already reads the new colours.
+    AppColors.palette = dark ? AppPalette.dark : AppPalette.light;
+    isDark.value = dark;
+  }
+
+  @override
+  void onClose() {
+    _dispatcher.onPlatformBrightnessChanged = null;
+    super.onClose();
+  }
+}

@@ -68,18 +68,20 @@ class LanguageToggleButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.language_rounded,
-                  size: 18, color: AppColors.maroon),
+              Icon(Icons.language_rounded, size: 18, color: AppColors.maroon),
               const SizedBox(width: 6),
               Text(
                 languageService.currentLabel,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppColors.maroon,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  color: AppColors.maroon,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              const Icon(Icons.arrow_drop_down_rounded,
-                  size: 20, color: AppColors.maroon),
+              Icon(
+                Icons.arrow_drop_down_rounded,
+                size: 20,
+                color: AppColors.maroon,
+              ),
             ],
           ),
         ),
@@ -105,15 +107,14 @@ class _LockedLabel extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.lock_rounded,
-              size: 15, color: AppColors.ink.withValues(alpha: 0.45)),
+          Icon(Icons.lock_rounded, size: 15, color: AppColors.inkFaint),
           const SizedBox(width: 6),
           Text(
             label,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.55),
-                  fontWeight: FontWeight.w700,
-                ),
+              color: AppColors.inkSoft,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),

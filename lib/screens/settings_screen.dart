@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
+import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -14,9 +15,12 @@ class SettingsScreen extends StatelessWidget {
     final languageService = Get.find<LanguageService>();
     final settings = Get.find<SettingsService>();
     final progress = Get.find<ProgressService>();
+    final theme = Get.find<AppThemeService>();
 
     return Obx(() {
       final locale = languageService.currentLocale.value;
+      final themeMode = theme.mode.value;
+      theme.isDark.value; // repaint this screen when the palette flips
       final textSize = settings.textSize.value;
       final audioOn = settings.audioNarrationEnabled.value;
       final autoplayOn = settings.autoplayNarration.value;
@@ -40,6 +44,27 @@ class SettingsScreen extends StatelessWidget {
                         label: LanguageService.labels[l.languageCode]!,
                         selected: l.languageCode == locale.languageCode,
                         onTap: () => languageService.setLanguage(l),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              _Section(
+                titleKey: 'settings_appearance',
+                child: Row(
+                  children: [
+                    for (final option in AppThemeMode.values)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: _ChoiceButton(
+                            label: _themeModeLabel(option),
+                            icon: _themeModeIcon(option),
+                            selected: option == themeMode,
+                            onTap: () => theme.setMode(option),
+                            fullWidth: true,
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -101,7 +126,7 @@ class SettingsScreen extends StatelessWidget {
                     onPressed: () => _confirmReset(context, progress),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.clay,
-                      side: const BorderSide(color: AppColors.clay),
+                      side: BorderSide(color: AppColors.clay),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(18),
@@ -122,10 +147,22 @@ class SettingsScreen extends StatelessWidget {
   }
 
   String _textSizeLabel(ReaderTextSize size) => switch (size) {
-        ReaderTextSize.small => 'text_size_small'.tr,
-        ReaderTextSize.medium => 'text_size_medium'.tr,
-        ReaderTextSize.large => 'text_size_large'.tr,
-      };
+    ReaderTextSize.small => 'text_size_small'.tr,
+    ReaderTextSize.medium => 'text_size_medium'.tr,
+    ReaderTextSize.large => 'text_size_large'.tr,
+  };
+
+  String _themeModeLabel(AppThemeMode mode) => switch (mode) {
+    AppThemeMode.light => 'theme_light'.tr,
+    AppThemeMode.dark => 'theme_dark'.tr,
+    AppThemeMode.system => 'theme_system'.tr,
+  };
+
+  IconData _themeModeIcon(AppThemeMode mode) => switch (mode) {
+    AppThemeMode.light => Icons.light_mode_rounded,
+    AppThemeMode.dark => Icons.dark_mode_rounded,
+    AppThemeMode.system => Icons.brightness_auto_rounded,
+  };
 }
 
 void _confirmReset(BuildContext context, ProgressService progress) {
@@ -169,10 +206,10 @@ class _Section extends StatelessWidget {
           Text(
             titleKey!.tr,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.55),
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
-                ),
+              color: AppColors.inkFaint,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.0,
+            ),
           ),
           const SizedBox(height: 10),
         ],
@@ -184,7 +221,9 @@ class _Section extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.maroon.withValues(alpha: 0.08),
+                color: AppColors.shadow.withValues(
+                  alpha: AppColors.isDark ? 0.35 : 0.08,
+                ),
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               ),
@@ -202,16 +241,20 @@ class _ChoiceButton extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final bool fullWidth;
+  final IconData? icon;
 
   const _ChoiceButton({
     required this.label,
     required this.selected,
     required this.onTap,
     this.fullWidth = false,
+    this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
+    final foreground = selected ? Colors.white : AppColors.ink;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -220,22 +263,38 @@ class _ChoiceButton extends StatelessWidget {
         child: Container(
           width: fullWidth ? double.infinity : null,
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.brightOrange : AppColors.cream,
+            // primaryFill rather than brightOrange: this pill carries white
+            // text, and brightOrange is too light behind it to hit contrast.
+            color: selected ? AppColors.primaryFill : AppColors.cream,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: selected
-                  ? AppColors.brightOrange
+                  ? AppColors.primaryFill
                   : AppColors.saffron.withValues(alpha: 0.4),
             ),
           ),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: selected ? Colors.white : AppColors.ink,
-                  fontWeight: FontWeight.w700,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: foreground),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+              ),
+            ],
           ),
         ),
       ),
@@ -272,8 +331,8 @@ class _SwitchRow extends StatelessWidget {
           child: Text(
             labelKey.tr,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: disabled ? AppColors.ink.withValues(alpha: 0.4) : null,
-                ),
+              color: disabled ? AppColors.ink.withValues(alpha: 0.4) : null,
+            ),
           ),
         ),
         Switch(
@@ -301,17 +360,17 @@ class _AboutSection extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${'settings_version'.tr} 1.0.0',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.55),
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
           ),
           const SizedBox(height: 6),
           Text(
             'settings_credits'.tr,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.ink.withValues(alpha: 0.45),
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.inkFaint),
           ),
         ],
       ),

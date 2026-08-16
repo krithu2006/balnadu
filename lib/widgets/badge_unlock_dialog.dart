@@ -29,7 +29,9 @@ class _BadgeUnlockedDialog extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
               BoxShadow(
-                color: AppColors.maroon.withValues(alpha: 0.3),
+                color: AppColors.shadow.withValues(
+                  alpha: AppColors.isDark ? 0.6 : 0.3,
+                ),
                 blurRadius: 24,
                 offset: const Offset(0, 10),
               ),
@@ -41,10 +43,10 @@ class _BadgeUnlockedDialog extends StatelessWidget {
               Text(
                 'badge_unlocked'.tr,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppColors.saffronDeep,
-                      letterSpacing: 1.2,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  color: AppColors.saffronText,
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 18),
               TweenAnimationBuilder<double>(
@@ -55,7 +57,7 @@ class _BadgeUnlockedDialog extends StatelessWidget {
                     Transform.scale(scale: t, child: child),
                 child: Container(
                   padding: const EdgeInsets.all(22),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
@@ -76,9 +78,9 @@ class _BadgeUnlockedDialog extends StatelessWidget {
               Text(
                 badge.descriptionKey.tr,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.ink.withValues(alpha: 0.7),
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
               ),
               const SizedBox(height: 24),
               SizedBox(

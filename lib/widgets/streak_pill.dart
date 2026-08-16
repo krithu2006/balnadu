@@ -40,7 +40,9 @@ class StreakPill extends StatelessWidget {
         boxShadow: homeStyle
             ? [
                 BoxShadow(
-                  color: AppColors.maroon.withValues(alpha: .10),
+                  color: AppColors.shadow.withValues(
+                    alpha: AppColors.isDark ? 0.32 : 0.1,
+                  ),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
@@ -61,9 +63,7 @@ class StreakPill extends StatelessWidget {
           Text(
             '$days',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: active
-                  ? AppColors.maroon
-                  : AppColors.ink.withValues(alpha: 0.5),
+              color: active ? AppColors.maroon : AppColors.inkFaint,
               fontWeight: FontWeight.w800,
               fontSize: iconSize * 0.85,
             ),

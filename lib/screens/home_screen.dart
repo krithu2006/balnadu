@@ -140,7 +140,7 @@ class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
                 'Balnadu',
                 style: AppFonts.display(
                   Get.locale,
-                  base: const TextStyle(
+                  base: TextStyle(
                     color: AppColors.maroonDeep,
                     fontSize: 25,
                     height: 1,
@@ -153,7 +153,7 @@ class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
               Text(
                 'Jain Stories • Wisdom • Heritage',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.ink.withValues(alpha: .70),
+                  color: AppColors.inkSoft,
                   fontSize: 10.5,
                   letterSpacing: .25,
                   fontWeight: FontWeight.w600,
@@ -185,12 +185,14 @@ class _StreakCard extends StatelessWidget {
       height: 68,
       padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7E9),
+        color: AppColors.creamWarm,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.goldDeep.withValues(alpha: .22)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.maroonDeep.withValues(alpha: .08),
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? 0.26 : 0.08,
+            ),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -202,7 +204,7 @@ class _StreakCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
+              Icon(
                 Icons.local_fire_department_rounded,
                 color: AppColors.saffronDeep,
                 size: 18,
@@ -212,7 +214,7 @@ class _StreakCard extends StatelessWidget {
                 '$days',
                 style: AppFonts.display(
                   Get.locale,
-                  base: const TextStyle(
+                  base: TextStyle(
                     color: AppColors.ink,
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -225,7 +227,7 @@ class _StreakCard extends StatelessWidget {
           Text(
             'streak_label'.tr,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.ink.withValues(alpha: .72),
+              color: AppColors.inkSoft,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -248,11 +250,11 @@ class _HomeTab extends StatelessWidget {
       final copy = BahubaliTitleParts.fromStory(story);
 
       return DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.cream, Color(0xFFFFF3E0)],
+            colors: [AppColors.cream, AppColors.creamTint],
           ),
         ),
         child: SafeArea(
@@ -263,7 +265,7 @@ class _HomeTab extends StatelessWidget {
                 'stories_section'.tr,
                 style: AppFonts.display(
                   Get.locale,
-                  base: const TextStyle(
+                  base: TextStyle(
                     color: AppColors.ink,
                     fontSize: 25,
                     fontWeight: FontWeight.w800,
@@ -298,7 +300,7 @@ class _CompactStoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFFFFF8EC),
+      color: AppColors.creamWarm,
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
         onTap: onTap,
@@ -313,7 +315,9 @@ class _CompactStoryCard extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.maroonDeep.withValues(alpha: .08),
+                color: AppColors.shadow.withValues(
+                  alpha: AppColors.isDark ? 0.26 : 0.08,
+                ),
                 blurRadius: 16,
                 offset: const Offset(0, 7),
               ),
@@ -343,7 +347,7 @@ class _CompactStoryCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: AppFonts.display(
                         Get.locale,
-                        base: const TextStyle(
+                        base: TextStyle(
                           color: AppColors.ink,
                           fontSize: 21,
                           fontWeight: FontWeight.w800,
@@ -356,7 +360,7 @@ class _CompactStoryCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.ink.withValues(alpha: .70),
+                        color: AppColors.inkSoft,
                         height: 1.25,
                       ),
                     ),
@@ -374,7 +378,7 @@ class _CompactStoryCard extends StatelessWidget {
                     color: AppColors.goldDeep.withValues(alpha: .24),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.arrow_forward_rounded,
                   color: AppColors.maroonDeep,
                 ),

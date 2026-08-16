@@ -21,7 +21,9 @@ class DailyQuoteCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: AppColors.maroon.withValues(alpha: 0.18),
+              color: AppColors.shadow.withValues(
+                alpha: AppColors.isDark ? 0.58 : 0.18,
+              ),
               blurRadius: 20,
               offset: const Offset(0, 9),
             ),
@@ -36,15 +38,21 @@ class DailyQuoteCard extends StatelessWidget {
           clipper: _TornEdgeClipper(),
           child: Container(
             padding: const EdgeInsets.fromLTRB(22, 27, 22, 29),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFFFF8E8),
-                  Color(0xFFF7E5BF),
-                  Color(0xFFF0D5A2),
-                ],
+                colors: AppColors.isDark
+                    ? const [
+                        Color(0xFF2E2318),
+                        Color(0xFF261D14),
+                        Color(0xFF1F1710),
+                      ]
+                    : const [
+                        Color(0xFFFFF8E8),
+                        Color(0xFFF7E5BF),
+                        Color(0xFFF0D5A2),
+                      ],
               ),
             ),
             child: CustomPaint(
@@ -99,7 +107,7 @@ class DailyQuoteCard extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const LotusIcon(
+                                LotusIcon(
                                   size: 18,
                                   color: AppColors.saffronDeep,
                                 ),
@@ -108,7 +116,7 @@ class DailyQuoteCard extends StatelessWidget {
                                   'daily_moral'.tr,
                                   style: AppFonts.display(
                                     locale,
-                                    base: const TextStyle(
+                                    base: TextStyle(
                                       color: AppColors.maroon,
                                       fontSize: 13,
                                       letterSpacing: .8,

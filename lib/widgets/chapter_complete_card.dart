@@ -65,7 +65,9 @@ class ChapterCompleteCard extends StatelessWidget {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.maroonDeep.withValues(alpha: 0.35),
+                        color: AppColors.shadow.withValues(
+                          alpha: AppColors.isDark ? 0.6 : 0.35,
+                        ),
                         blurRadius: 30,
                         offset: const Offset(0, 12),
                       ),
@@ -78,7 +80,7 @@ class ChapterCompleteCard extends StatelessWidget {
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [AppColors.gold, AppColors.saffronDeep],
@@ -103,7 +105,7 @@ class ChapterCompleteCard extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: AppFonts.display(
                           locale,
-                          base: const TextStyle(
+                          base: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
                             color: AppColors.maroon,
@@ -136,11 +138,11 @@ class ChapterCompleteCard extends StatelessWidget {
                           'total': '$chapterCount',
                         }),
                         textAlign: TextAlign.center,
-                        style:
-                            Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: AppColors.ink.withValues(alpha: 0.6),
-                                  fontWeight: FontWeight.w700,
-                                ),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: AppColors.inkSoft,
+                              fontWeight: FontWeight.w700,
+                            ),
                       ),
                       const SizedBox(height: 22),
                       SizedBox(
@@ -192,13 +194,8 @@ class ChapterCompleteCard extends StatelessWidget {
                             child: Text(
                               'chapter_break_note'.tr,
                               textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                    color:
-                                        AppColors.ink.withValues(alpha: 0.55),
-                                  ),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(color: AppColors.inkSoft),
                             ),
                           ),
                         ],
