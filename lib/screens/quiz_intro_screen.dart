@@ -43,50 +43,67 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppColors.maroonSurface,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _proceed,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 650),
-                curve: Curves.elasticOut,
-                builder: (context, t, child) =>
-                    Transform.scale(scale: t, child: child),
-                child: Icon(
-                  Icons.quiz_rounded,
-                  size: 84,
-                  color: AppColors.saffron,
+      backgroundColor: isDark ? AppColors.maroonSurface : AppColors.cream,
+      body: DecoratedBox(
+        decoration: isDark
+            ? const BoxDecoration()
+            : BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.creamWarm,
+                    AppColors.cream,
+                    AppColors.creamTint,
+                  ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Text(
-                'quiz_time_title'.tr,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _proceed,
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 650),
+                  curve: Curves.elasticOut,
+                  builder: (context, t, child) =>
+                      Transform.scale(scale: t, child: child),
+                  child: Icon(
+                    Icons.quiz_rounded,
+                    size: 84,
+                    color: AppColors.saffron,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'quiz_time_subtitle'.tr,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.copyWith(color: Colors.white70),
-              ),
-              const SizedBox(height: 28),
-              Text(
-                'tap_to_continue'.tr,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: Colors.white54),
-              ),
-            ],
+                const SizedBox(height: 20),
+                Text(
+                  'quiz_time_title'.tr,
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    color: isDark ? Colors.white : AppColors.maroon,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'quiz_time_subtitle'.tr,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: isDark ? Colors.white70 : AppColors.inkSoft,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  'tap_to_continue'.tr,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: isDark ? Colors.white54 : AppColors.inkFaint,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

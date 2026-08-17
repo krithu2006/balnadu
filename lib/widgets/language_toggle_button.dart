@@ -68,7 +68,11 @@ class LanguageToggleButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.language_rounded, size: 18, color: AppColors.maroon),
+              Icon(
+                Icons.translate_rounded,
+                size: 19,
+                color: AppColors.saffronDeep,
+              ),
               const SizedBox(width: 6),
               Text(
                 languageService.currentLabel,

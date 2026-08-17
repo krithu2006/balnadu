@@ -251,18 +251,18 @@ class AppColors {
   static Color get shadow => palette.shadow;
 }
 
-/// Fixed colours for the Comic Reader.
+/// Fixed colours for comic artwork and the existing dark reader chrome.
 ///
-/// The comic is a cinematic night scene in *both* themes — it always had a
-/// near-black stage and cream chrome — so none of it flips. Two reasons this
-/// matters beyond taste: the caption boxes and speech bubbles sit on top of
-/// artwork rather than on an app surface, so a light box with dark lettering
-/// stays the readable choice however the rest of the app is dressed; and
-/// pinning these values means a theme change cannot disturb overlay geometry.
+/// The reader now uses [AppColors] for its light-theme chrome. These values
+/// preserve the original night-stage appearance when dark mode is active,
+/// while the caption boxes and speech bubbles remain fixed: they sit directly
+/// on artwork, so a light frosted fill with dark lettering is the readable
+/// choice in either app theme. Keeping those overlay colours fixed also means
+/// a theme switch cannot disturb their geometry or visual treatment.
 class ComicInk {
   ComicInk._();
 
-  /// The dark stage the pages sit on.
+  /// Night-only stage and chrome values, retained for the dark theme.
   static const stage = Color(0xFF160C13);
 
   /// Cream used for chrome that has to read against the stage: the app bar

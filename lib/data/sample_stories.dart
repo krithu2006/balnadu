@@ -26,8 +26,9 @@ String? _audioFor(int scene) {
   return '$_bahubaliAudio/scene_${scene}_$code.mp3';
 }
 
-/// The 6 chapters, resolved for the current locale. Scene→chapter mapping
-/// lives on each [StoryPage.chapter] below.
+/// The combined source chapter labels, resolved for the current locale.
+/// The public story builders below expose the two-story chapter structures;
+/// scene→chapter mapping lives on each [StoryPage.chapter].
 List<StoryChapter> _bahubaliChapters() => [
   for (var n = 1; n <= 6; n++)
     StoryChapter(number: n, title: 'chapter${n}_title'.tr),

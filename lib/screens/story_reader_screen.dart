@@ -16,6 +16,7 @@ import '../widgets/glossary_text.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/story_image.dart';
+import 'chapter_quiz_screen.dart';
 import 'quiz_intro_screen.dart';
 
 class ReaderController extends GetxController {
@@ -80,11 +81,22 @@ class ReaderController extends GetxController {
     chapterJustCompleted.value = pageChapters[index];
   }
 
-  /// "Continue" on the Chapter Complete card: remember that this chapter's
-  /// card has been seen, then carry on (or hand over to the quiz).
+  /// "Continue" opens the short quiz for this chapter. The chapter is only
+  /// acknowledged after that quiz's summary is dismissed.
   void continueAfterChapter() {
     final chapter = chapterJustCompleted.value;
     if (chapter == null) return;
+    Get.to(
+      () => ChapterQuizScreen(
+        storyId: storyId,
+        chapterNumber: chapter,
+        onFinished: () => _advanceAfterChapter(chapter),
+      ),
+    );
+  }
+
+  void _advanceAfterChapter(int chapter) {
+    if (chapterJustCompleted.value != chapter) return;
     _acknowledgedChapters.add(chapter);
     chapterJustCompleted.value = null;
     if (currentPage.value >= pageCount - 1) {

@@ -16,6 +16,7 @@ import '../widgets/chapter_complete_card.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/story_image.dart';
+import 'chapter_quiz_screen.dart';
 import 'quiz_intro_screen.dart';
 
 /// Drives the Comic Reader the same way [ReaderController] drives the Story
@@ -70,6 +71,17 @@ class ComicController extends GetxController {
   void continueAfterChapter() {
     final chapter = chapterJustCompleted.value;
     if (chapter == null) return;
+    Get.to(
+      () => ChapterQuizScreen(
+        storyId: storyId,
+        chapterNumber: chapter,
+        onFinished: () => _advanceAfterChapter(chapter),
+      ),
+    );
+  }
+
+  void _advanceAfterChapter(int chapter) {
+    if (chapterJustCompleted.value != chapter) return;
     _acknowledgedChapters.add(chapter);
     chapterJustCompleted.value = null;
     if (currentPage.value >= pageCount - 1) {
@@ -148,23 +160,30 @@ class ComicReaderScreen extends StatelessWidget {
           .toList(growable: false);
       controller.chapterCount = story.chapters.length;
       controller.onComicFinished = _goToQuiz;
+      final isDark = Theme.of(context).brightness == Brightness.dark;
 
       return Scaffold(
-        backgroundColor: ComicInk.stage,
+        backgroundColor: isDark ? ComicInk.stage : AppColors.cream,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           shadowColor: Colors.transparent,
-          iconTheme: const IconThemeData(color: ComicInk.chrome),
+          iconTheme: IconThemeData(
+            color: isDark ? ComicInk.chrome : AppColors.ink,
+          ),
           leading: Padding(
             padding: const EdgeInsets.all(8),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: ComicInk.chrome.withValues(alpha: .08),
+                color: isDark
+                    ? ComicInk.chrome.withValues(alpha: .08)
+                    : AppColors.creamCard.withValues(alpha: .92),
                 border: Border.all(
-                  color: ComicInk.chromeAccent.withValues(alpha: .24),
+                  color: isDark
+                      ? ComicInk.chromeAccent.withValues(alpha: .24)
+                      : AppColors.saffronDeep.withValues(alpha: .45),
                 ),
               ),
               child: IconButton(
@@ -180,7 +199,9 @@ class ComicReaderScreen extends StatelessWidget {
               Icon(
                 Icons.auto_stories_rounded,
                 size: 19,
-                color: ComicInk.chromeAccent.withValues(alpha: .95),
+                color: isDark
+                    ? ComicInk.chromeAccent.withValues(alpha: .95)
+                    : AppColors.saffronText,
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -189,7 +210,7 @@ class ComicReaderScreen extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.baloo2(
-                    color: ComicInk.chrome,
+                    color: isDark ? ComicInk.chrome : AppColors.ink,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .1,
@@ -212,13 +233,25 @@ class ComicReaderScreen extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xF25C1F2C),
-                      Color(0xEA321621),
-                      Color(0xE823171D),
-                    ],
+                    colors: isDark
+                        ? const [
+                            Color(0xF25C1F2C),
+                            Color(0xEA321621),
+                            Color(0xE823171D),
+                          ]
+                        : [
+                            AppColors.creamCard.withValues(alpha: .96),
+                            AppColors.creamWarm.withValues(alpha: .94),
+                            AppColors.creamTint.withValues(alpha: .92),
+                          ],
                   ),
-                  border: Border(bottom: BorderSide(color: Color(0x38F4A259))),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isDark
+                          ? const Color(0x38F4A259)
+                          : AppColors.saffronDeep.withValues(alpha: .35),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -283,20 +316,29 @@ class _ComicReaderBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Stack(
       fit: StackFit.expand,
       children: [
-        const DecoratedBox(
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF431522),
-                Color(0xFF2A131B),
-                Color(0xFF13231D),
-                Color(0xFF0D0A0D),
-              ],
+              colors: isDark
+                  ? const [
+                      Color(0xFF431522),
+                      Color(0xFF2A131B),
+                      Color(0xFF13231D),
+                      Color(0xFF0D0A0D),
+                    ]
+                  : [
+                      AppColors.creamWarm,
+                      AppColors.cream,
+                      AppColors.creamTint,
+                      AppColors.parchment,
+                    ],
               stops: [0, .36, .72, 1],
             ),
           ),
@@ -310,11 +352,17 @@ class _ComicReaderBackdrop extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
                     radius: .72,
-                    colors: [
-                      Color(0x36F4A259),
-                      Color(0x16E87F3C),
-                      Color(0x00000000),
-                    ],
+                    colors: isDark
+                        ? const [
+                            Color(0x36F4A259),
+                            Color(0x16E87F3C),
+                            Color(0x00000000),
+                          ]
+                        : [
+                            AppColors.saffron.withValues(alpha: .22),
+                            AppColors.gold.withValues(alpha: .09),
+                            AppColors.saffron.withValues(alpha: 0),
+                          ],
                     stops: [0, .48, 1],
                   ),
                 ),
@@ -332,23 +380,34 @@ class _ComicReaderBackdrop extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
-                  colors: [Color(0x2B2E7D3A), Color(0x002E7D3A)],
+                  colors: isDark
+                      ? const [Color(0x2B2E7D3A), Color(0x002E7D3A)]
+                      : [
+                          AppColors.saffron.withValues(alpha: .14),
+                          AppColors.saffron.withValues(alpha: 0),
+                        ],
                 ),
               ),
             ),
           ),
         ),
-        const Positioned.fill(
+        Positioned.fill(
           child: IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   radius: 1.05,
-                  colors: [
-                    Color(0x00000000),
-                    Color(0x12000000),
-                    Color(0x82000000),
-                  ],
+                  colors: isDark
+                      ? const [
+                          Color(0x00000000),
+                          Color(0x12000000),
+                          Color(0x82000000),
+                        ]
+                      : [
+                          AppColors.cream.withValues(alpha: 0),
+                          AppColors.maroon.withValues(alpha: .035),
+                          AppColors.maroon.withValues(alpha: .14),
+                        ],
                   stops: [0, .58, 1],
                 ),
               ),
@@ -466,7 +525,9 @@ class _ComicBookStackState extends State<_ComicBookStack> {
         ),
         Positioned(
           left: -6,
-          bottom: 14,
+          // Match the forward control below the artwork so both navigation
+          // buttons sit on the same baseline outside the bottom panel.
+          bottom: -20,
           child: Obx(
             () => AnimatedOpacity(
               opacity: controller.currentPage.value > 0 ? 1 : 0,
@@ -485,7 +546,10 @@ class _ComicBookStackState extends State<_ComicBookStack> {
         ),
         Positioned(
           right: -6,
-          bottom: 14,
+          // Keep the forward control below the artwork so it does not sit on
+          // top of the bottom comic panel.  The stack allows this small
+          // overflow into the indicator's surrounding space.
+          bottom: -20,
           child: Obx(() {
             final isLast = controller.currentPage.value == pageCount - 1;
             return _ComicNavButton(
@@ -534,6 +598,7 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
   @override
   Widget build(BuildContext context) {
     final primary = widget.isPrimary;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       button: true,
       label: widget.semanticLabel,
@@ -546,36 +611,52 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: primary
-                ? const LinearGradient(
+                ? LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFFFFB052), Color(0xFFFF7C35)],
+                    colors: isDark
+                        ? const [Color(0xFFFFB052), Color(0xFFFF7C35)]
+                        : [AppColors.saffron, AppColors.primaryFill],
                   )
                 : LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      ComicInk.navFace.withValues(alpha: .96),
-                      ComicInk.navFaceDeep.withValues(alpha: .92),
-                    ],
+                    colors: isDark
+                        ? [
+                            ComicInk.navFace.withValues(alpha: .96),
+                            ComicInk.navFaceDeep.withValues(alpha: .92),
+                          ]
+                        : [
+                            AppColors.creamCard.withValues(alpha: .98),
+                            AppColors.parchmentDeep.withValues(alpha: .94),
+                          ],
                   ),
             border: Border.all(
               color: primary
-                  ? ComicInk.chromeGold.withValues(alpha: .72)
-                  : ComicInk.chromeAccent.withValues(alpha: .72),
+                  ? (isDark ? ComicInk.chromeGold : AppColors.gold).withValues(
+                      alpha: .72,
+                    )
+                  : (isDark ? ComicInk.chromeAccent : AppColors.saffronDeep)
+                        .withValues(alpha: .72),
               width: 1.4,
             ),
             boxShadow: [
               BoxShadow(
-                color: (primary ? ComicInk.chromeAccentDeep : Colors.black)
-                    .withValues(alpha: _pressed ? .18 : .42),
+                color:
+                    (primary
+                            ? (isDark
+                                  ? ComicInk.chromeAccentDeep
+                                  : AppColors.saffronDeep)
+                            : (isDark ? Colors.black : AppColors.shadow))
+                        .withValues(alpha: _pressed ? .18 : .42),
                 blurRadius: _pressed ? 8 : 18,
                 spreadRadius: _pressed ? 0 : 1,
                 offset: Offset(0, _pressed ? 2 : 7),
               ),
               if (primary && !_pressed)
                 BoxShadow(
-                  color: ComicInk.chromeGold.withValues(alpha: .20),
+                  color: (isDark ? ComicInk.chromeGold : AppColors.gold)
+                      .withValues(alpha: .20),
                   blurRadius: 28,
                   spreadRadius: 3,
                 ),
@@ -595,7 +676,9 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
                 child: Icon(
                   widget.icon,
                   size: primary ? 34 : 31,
-                  color: primary ? Colors.white : ComicInk.navIcon,
+                  color: primary
+                      ? Colors.white
+                      : (isDark ? ComicInk.navIcon : AppColors.maroon),
                   shadows: primary
                       ? const [
                           Shadow(
@@ -718,22 +801,29 @@ class _ComicPageLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF3B2026), Color(0xFF23161A)],
+          colors: isDark
+              ? const [Color(0xFF3B2026), Color(0xFF23161A)]
+              : [AppColors.parchment, AppColors.creamTint],
         ),
       ),
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
           decoration: BoxDecoration(
-            color: ComicInk.chrome.withValues(alpha: .08),
+            color: isDark
+                ? ComicInk.chrome.withValues(alpha: .08)
+                : AppColors.creamCard.withValues(alpha: .84),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: ComicInk.chromeAccent.withValues(alpha: .24),
+              color: (isDark ? ComicInk.chromeAccent : AppColors.saffronDeep)
+                  .withValues(alpha: .34),
             ),
           ),
           child: Column(
@@ -742,17 +832,22 @@ class _ComicPageLoading extends StatelessWidget {
               Icon(
                 Icons.auto_stories_rounded,
                 size: 30,
-                color: ComicInk.chromeAccent.withValues(alpha: .92),
+                color: (isDark ? ComicInk.chromeAccent : AppColors.saffronText)
+                    .withValues(alpha: .92),
               ),
               const SizedBox(height: 12),
               SizedBox(
                 width: 92,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(4),
-                  child: const LinearProgressIndicator(
+                  child: LinearProgressIndicator(
                     minHeight: 4,
-                    backgroundColor: Color(0x30FFF8EE),
-                    color: ComicInk.chromeAccentDeep,
+                    backgroundColor: isDark
+                        ? const Color(0x30FFF8EE)
+                        : AppColors.saffron.withValues(alpha: .22),
+                    color: isDark
+                        ? ComicInk.chromeAccentDeep
+                        : AppColors.saffronDeep,
                   ),
                 ),
               ),
@@ -1174,6 +1269,7 @@ class _ComicPageIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final total = pages.length;
     final chapterNumber = current >= 0 && current < total
         ? pages[current].chapter
@@ -1199,14 +1295,19 @@ class _ComicPageIndicator extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 56),
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
         decoration: BoxDecoration(
-          color: ComicInk.chrome.withValues(alpha: .075),
+          color: isDark
+              ? ComicInk.chrome.withValues(alpha: .075)
+              : AppColors.creamCard.withValues(alpha: .94),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: ComicInk.chromeAccent.withValues(alpha: .24),
+            color: (isDark ? ComicInk.chromeAccent : AppColors.saffronDeep)
+                .withValues(alpha: isDark ? .24 : .48),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: .18),
+              color: (isDark ? Colors.black : AppColors.shadow).withValues(
+                alpha: isDark ? .18 : .16,
+              ),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -1228,23 +1329,28 @@ class _ComicPageIndicator extends StatelessWidget {
                     width: i == current ? 20 : 5,
                     decoration: BoxDecoration(
                       gradient: i == current
-                          ? const LinearGradient(
-                              colors: [
-                                ComicInk.chromeGold,
-                                ComicInk.chromeAccentDeep,
-                              ],
+                          ? LinearGradient(
+                              colors: isDark
+                                  ? const [
+                                      ComicInk.chromeGold,
+                                      ComicInk.chromeAccentDeep,
+                                    ]
+                                  : [AppColors.gold, AppColors.saffronDeep],
                             )
                           : null,
                       color: i == current
                           ? null
-                          : ComicInk.chrome.withValues(alpha: .26),
+                          : (isDark ? ComicInk.chrome : AppColors.ink)
+                                .withValues(alpha: isDark ? .26 : .16),
                       borderRadius: BorderRadius.circular(4),
                       boxShadow: i == current
                           ? [
                               BoxShadow(
-                                color: ComicInk.chromeAccent.withValues(
-                                  alpha: .34,
-                                ),
+                                color:
+                                    (isDark
+                                            ? ComicInk.chromeAccent
+                                            : AppColors.saffronDeep)
+                                        .withValues(alpha: .34),
                                 blurRadius: 7,
                               ),
                             ]
@@ -1261,9 +1367,14 @@ class _ComicPageIndicator extends StatelessWidget {
                 Container(
                   width: 18,
                   height: 1,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Color(0x00F4A259), Color(0xBFF4A259)],
+                      colors: isDark
+                          ? const [Color(0x00F4A259), Color(0xBFF4A259)]
+                          : [
+                              AppColors.saffron.withValues(alpha: 0),
+                              AppColors.saffronDeep.withValues(alpha: .72),
+                            ],
                     ),
                   ),
                 ),
@@ -1271,7 +1382,9 @@ class _ComicPageIndicator extends StatelessWidget {
                 Icon(
                   Icons.menu_book_rounded,
                   size: 12,
-                  color: ComicInk.chromeAccent.withValues(alpha: .88),
+                  color:
+                      (isDark ? ComicInk.chromeAccent : AppColors.saffronText)
+                          .withValues(alpha: .88),
                 ),
                 const SizedBox(width: 5),
                 Flexible(
@@ -1281,7 +1394,8 @@ class _ComicPageIndicator extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: GoogleFonts.baloo2(
-                      color: ComicInk.chrome.withValues(alpha: .84),
+                      color: (isDark ? ComicInk.chrome : AppColors.inkSoft)
+                          .withValues(alpha: .84),
                       fontSize: 11,
                       height: 1,
                       fontWeight: FontWeight.w600,
@@ -1293,9 +1407,14 @@ class _ComicPageIndicator extends StatelessWidget {
                 Container(
                   width: 18,
                   height: 1,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Color(0xBFF4A259), Color(0x00F4A259)],
+                      colors: isDark
+                          ? const [Color(0xBFF4A259), Color(0x00F4A259)]
+                          : [
+                              AppColors.saffronDeep.withValues(alpha: .72),
+                              AppColors.saffron.withValues(alpha: 0),
+                            ],
                     ),
                   ),
                 ),

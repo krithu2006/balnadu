@@ -35,6 +35,7 @@ class ProgressService extends GetxService {
   static const _keyWordsLearned = 'progress_words_learned';
   static const _keyReaderPositions = 'progress_reader_positions';
   static const _keyComicPositions = 'progress_comic_positions';
+  static const _keyChapterQuizResults = 'progress_chapter_quiz_results';
 
   late SharedPreferences _prefs;
 
@@ -84,6 +85,11 @@ class ProgressService extends GetxService {
   /// through the prose Story Reader and the Comic Reader at the same time,
   /// each remembering its own place.
   final RxMap<String, int> comicPositions = <String, int>{}.obs;
+
+  /// Latest score for each chapter quiz, kept separately from the final
+  /// story quiz results. Keys are `storyId:chapterNumber` and values are the
+  /// number of correct answers out of three.
+  final RxMap<String, int> chapterQuizResults = <String, int>{}.obs;
 
   String? _dailyReadingDate;
 
@@ -305,6 +311,19 @@ class ProgressService extends GetxService {
   void _persistComicPositions() =>
       _prefs.setString(_keyComicPositions, jsonEncode(comicPositions));
 
+  int chapterQuizScore(String storyId, int chapterNumber) =>
+      chapterQuizResults['$storyId:$chapterNumber'] ?? 0;
+
+  void recordChapterQuizResult({
+    required String storyId,
+    required int chapterNumber,
+    required int score,
+  }) {
+    final key = '$storyId:$chapterNumber';
+    chapterQuizResults[key] = score.clamp(0, 3).toInt();
+    _prefs.setString(_keyChapterQuizResults, jsonEncode(chapterQuizResults));
+  }
+
   /// The child tapped a glossary term. Ids are kept unique and in tap order.
   void recordWordLearned(String termId) {
     if (wordsLearned.contains(termId)) return;
@@ -385,6 +404,7 @@ class ProgressService extends GetxService {
     wordsLearned.clear();
     readerPositions.clear();
     comicPositions.clear();
+    chapterQuizResults.clear();
 
     await Future.wait([
       _prefs.remove(_keyResults),
@@ -409,6 +429,7 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyWordsLearned),
       _prefs.remove(_keyReaderPositions),
       _prefs.remove(_keyComicPositions),
+      _prefs.remove(_keyChapterQuizResults),
     ]);
   }
 
@@ -476,6 +497,14 @@ class ProgressService extends GetxService {
     if (rawComicPositions != null) {
       comicPositions.addAll(
         (jsonDecode(rawComicPositions) as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, v as int),
+        ),
+      );
+    }
+    final rawChapterQuizResults = _prefs.getString(_keyChapterQuizResults);
+    if (rawChapterQuizResults != null) {
+      chapterQuizResults.addAll(
+        (jsonDecode(rawChapterQuizResults) as Map<String, dynamic>).map(
           (k, v) => MapEntry(k, v as int),
         ),
       );

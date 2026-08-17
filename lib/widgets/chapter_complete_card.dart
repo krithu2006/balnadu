@@ -5,7 +5,7 @@ import '../models/story_chapter.dart';
 import '../theme/app_theme.dart';
 import 'decorations.dart';
 
-/// The pause between chapters.
+/// The pause between chapters, followed by that chapter's short quiz.
 ///
 /// Shown over the book when the child finishes the last scene of a chapter.
 /// The point is to make stopping an easy, celebrated choice rather than
@@ -15,7 +15,8 @@ class ChapterCompleteCard extends StatelessWidget {
   final StoryChapter chapter;
   final int chapterCount;
 
-  /// On the last chapter "Continue" leads to the quiz, so it says so.
+  /// Kept in the constructor for the reader's chapter metadata. Every
+  /// chapter now routes through the same short quiz, including the last one.
   final bool isFinalChapter;
 
   final VoidCallback onContinue;
@@ -149,17 +150,8 @@ class ChapterCompleteCard extends StatelessWidget {
                         width: double.infinity,
                         child: ElevatedButton.icon(
                           onPressed: onContinue,
-                          icon: Icon(
-                            isFinalChapter
-                                ? Icons.auto_awesome_rounded
-                                : Icons.arrow_forward_rounded,
-                            size: 20,
-                          ),
-                          label: Text(
-                            isFinalChapter
-                                ? 'take_quiz'.tr
-                                : 'chapter_continue'.tr,
-                          ),
+                          icon: Icon(Icons.quiz_rounded, size: 20),
+                          label: Text('chapter_quiz_start'.tr),
                         ),
                       ),
                       const SizedBox(height: 10),
