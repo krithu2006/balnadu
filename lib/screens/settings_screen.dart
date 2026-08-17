@@ -353,10 +353,7 @@ class _AboutSection extends StatelessWidget {
     return Center(
       child: Column(
         children: [
-          Text(
-            'Thirtu Jain Stories',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text('Balnadu', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           Text(
             '${'settings_version'.tr} 1.0.0',

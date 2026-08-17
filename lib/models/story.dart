@@ -4,6 +4,7 @@ import 'story_page.dart';
 class Story {
   final String id;
   final String title;
+  final String subtitle;
   final String description;
   final String coverImagePath;
   final List<StoryPage> pages;
@@ -17,6 +18,7 @@ class Story {
 
   /// Roughly how long the story takes a child to read, for the Home card.
   final int readingTimeMinutes;
+  final int comicPageCount;
 
   // Tagging metadata for the Search feature. Values are canonical (English,
   // locale-independent) identifiers — e.g. 'Ahimsa', 'Bahubali' — matched
@@ -29,12 +31,14 @@ class Story {
   const Story({
     required this.id,
     required this.title,
+    this.subtitle = '',
     required this.description,
     required this.coverImagePath,
     required this.pages,
     this.language = 'en',
     this.chapters = const [],
     this.readingTimeMinutes = 0,
+    this.comicPageCount = 0,
     this.characters = const [],
     this.virtues = const [],
     this.festivals = const [],
@@ -64,6 +68,7 @@ class Story {
     return Story(
       id: json['id'] as String,
       title: json['title'] as String,
+      subtitle: json['subtitle'] as String? ?? '',
       description: json['description'] as String,
       coverImagePath: json['coverImagePath'] as String,
       pages: (json['pages'] as List)
@@ -74,6 +79,7 @@ class Story {
           .map((c) => StoryChapter.fromJson(c as Map<String, dynamic>))
           .toList(),
       readingTimeMinutes: json['readingTimeMinutes'] as int? ?? 0,
+      comicPageCount: json['comicPageCount'] as int? ?? 0,
       characters: List<String>.from(json['characters'] as List? ?? []),
       virtues: List<String>.from(json['virtues'] as List? ?? []),
       festivals: List<String>.from(json['festivals'] as List? ?? []),
@@ -85,12 +91,14 @@ class Story {
     return {
       'id': id,
       'title': title,
+      'subtitle': subtitle,
       'description': description,
       'coverImagePath': coverImagePath,
       'pages': pages.map((p) => p.toJson()).toList(),
       'language': language,
       'chapters': chapters.map((c) => c.toJson()).toList(),
       'readingTimeMinutes': readingTimeMinutes,
+      'comicPageCount': comicPageCount,
       'characters': characters,
       'virtues': virtues,
       'festivals': festivals,

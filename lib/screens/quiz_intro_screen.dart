@@ -9,7 +9,9 @@ import 'quiz_screen.dart';
 /// Short "Quiz Time!" beat shown between the Story Reader and the Quiz —
 /// auto-advances, or tap anywhere to skip ahead.
 class QuizIntroScreen extends StatefulWidget {
-  const QuizIntroScreen({super.key});
+  final String storyId;
+
+  const QuizIntroScreen({super.key, this.storyId = 'bahubali'});
 
   @override
   State<QuizIntroScreen> createState() => _QuizIntroScreenState();
@@ -33,7 +35,10 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
   void _proceed() {
     if (!mounted) return;
     _timer?.cancel();
-    Get.off(() => QuizScreen(), transition: Transition.zoom);
+    Get.off(
+      () => QuizScreen(storyId: widget.storyId),
+      transition: Transition.zoom,
+    );
   }
 
   @override

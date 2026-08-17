@@ -131,8 +131,13 @@ class SearchTab extends StatelessWidget {
                                 const SizedBox(height: 16),
                             itemBuilder: (context, i) => StoryCard(
                               story: results[i],
-                              onRead: () => Get.to(() => StoryReaderScreen()),
-                              onComic: () => Get.to(() => ComicReaderScreen()),
+                              onRead: () => Get.to(
+                                () => StoryReaderScreen(story: results[i]),
+                              ),
+                              onComic: () => Get.to(
+                                () => ComicReaderScreen(story: results[i]),
+                              ),
+                              comicPageCount: results[i].comicPageCount,
                             ),
                           ))
                   : _BrowseByVirtueGrid(onTap: controller.browseVirtue),

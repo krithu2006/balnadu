@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
+import '../models/story.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
@@ -261,8 +262,7 @@ class _HomeTab extends StatelessWidget {
 
     return Obx(() {
       language.currentLocale.value;
-      final story = bahubaliStory();
-      final copy = BahubaliTitleParts.fromStory(story);
+      final stories = allStories();
 
       return DecoratedBox(
         decoration: BoxDecoration(
@@ -288,13 +288,18 @@ class _HomeTab extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 13),
-              _CompactStoryCard(
-                title: copy.title,
-                subtitle: copy.subtitle,
-                onTap: () => Get.to(
-                  () => BahubaliDetailScreen(onTabSelected: onTabSelected),
+              for (final story in stories) ...[
+                _CompactStoryCard(
+                  story: story,
+                  onTap: () => Get.to(
+                    () => BahubaliDetailScreen(
+                      storyOverride: story,
+                      onTabSelected: onTabSelected,
+                    ),
+                  ),
                 ),
-              ),
+                if (story != stories.last) const SizedBox(height: 14),
+              ],
             ],
           ),
         ),
@@ -304,15 +309,10 @@ class _HomeTab extends StatelessWidget {
 }
 
 class _CompactStoryCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
+  final Story story;
   final VoidCallback onTap;
 
-  const _CompactStoryCard({
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
+  const _CompactStoryCard({required this.story, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -345,7 +345,7 @@ class _CompactStoryCard extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: Image.asset(
-                  bahubaliHeroAsset,
+                  story.coverImagePath,
                   width: 92,
                   height: 92,
                   fit: BoxFit.cover,
@@ -359,7 +359,7 @@ class _CompactStoryCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      title,
+                      story.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppFonts.display(
@@ -373,7 +373,7 @@ class _CompactStoryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      subtitle,
+                      story.subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(

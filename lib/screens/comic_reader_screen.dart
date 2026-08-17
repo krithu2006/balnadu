@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../data/sample_comic.dart';
 import '../data/sample_stories.dart';
 import '../models/comic_page.dart';
+import '../models/story.dart';
 import '../models/story_chapter.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
@@ -23,8 +24,13 @@ import 'quiz_intro_screen.dart';
 /// mid-way through both readers at once without either losing its place.
 ///
 /// A "page" here is one full comic page (three panels of art in one image),
-/// so this counts to 14, not to the 17 scenes the Story Reader counts.
+/// Each story receives its own page list and progress key, so the indicator
+/// never mixes the two comic arcs.
 class ComicController extends GetxController {
+  final String storyId;
+
+  ComicController(this.storyId);
+
   final PageFlipViewController flipController = PageFlipViewController();
   final RxInt currentPage = 0.obs;
 
@@ -40,8 +46,6 @@ class ComicController extends GetxController {
 
   /// Set by the screen: what "Continue" does at the end of the last chapter.
   VoidCallback? onComicFinished;
-
-  static const String storyId = 'bahubali_shravanabelagola';
 
   DateTime? _openedAt;
 
@@ -119,19 +123,26 @@ class ComicController extends GetxController {
 }
 
 class ComicReaderScreen extends StatelessWidget {
-  ComicReaderScreen({super.key});
+  final String storyId;
+  late final ComicController controller;
 
-  final ComicController controller = Get.put(ComicController());
   final LanguageService languageService = Get.find<LanguageService>();
 
-  void _goToQuiz() => Get.off(() => const QuizIntroScreen());
+  ComicReaderScreen({super.key, Story? story, String? storyId})
+    : storyId = story?.id ?? storyId ?? 'bahubali' {
+    controller = Get.put(ComicController(this.storyId));
+  }
+
+  void _goToQuiz() => Get.off(() => QuizIntroScreen(storyId: storyId));
 
   @override
   Widget build(BuildContext context) {
     return Obx(() {
       languageService.currentLocale.value;
-      final story = bahubaliStory();
-      final pages = bahubaliComicPages();
+      final story = storyForId(storyId);
+      final pages = storyId == 'shravanabelagola'
+          ? shravanabelagolaComicPages()
+          : bahubaliStoryComicPages();
       controller.pageChapters = pages
           .map((p) => p.chapter)
           .toList(growable: false);

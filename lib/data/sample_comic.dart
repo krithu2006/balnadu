@@ -654,3 +654,36 @@ List<ComicPage> bahubaliComicPages() {
   assert(pages.length == bahubaliComicPageCount);
   return pages;
 }
+
+/// Comic pages belonging to the first story (pages 1–13).
+List<ComicPage> bahubaliStoryComicPages() =>
+    bahubaliComicPages().take(13).toList(growable: false);
+
+ComicPage _withComicChapter(ComicPage page, int chapter) {
+  if (page.layout == ComicPageLayout.titleCard) {
+    return ComicPage.titleCard(
+      imagePath: page.imagePath,
+      chapter: chapter,
+      aspectRatio: page.aspectRatio,
+    );
+  }
+  return ComicPage.threePanels(
+    imagePath: page.imagePath,
+    chapter: chapter,
+    aspectRatio: page.aspectRatio,
+    top: page.top!,
+    middle: page.middle!,
+    bottom: page.bottom!,
+  );
+}
+
+/// Comic pages belonging to the second story (title card page 14 through
+/// the closing ceremony page 23). Its two chapters follow the prose arc:
+/// finding and carving the statue, then the milk miracle.
+List<ComicPage> shravanabelagolaComicPages() {
+  final pages = bahubaliComicPages().skip(13).toList(growable: false);
+  return [
+    for (var i = 0; i < pages.length; i++)
+      _withComicChapter(pages[i], i < 6 ? 1 : 2),
+  ];
+}

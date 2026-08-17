@@ -262,7 +262,7 @@ class ShareCard extends StatelessWidget {
                       LotusIcon(size: 40, color: AppPalette.light.maroon),
                       const SizedBox(width: 16),
                       Text(
-                        'Thirtu Jain Stories',
+                        'Balnadu',
                         style: AppFonts.display(
                           locale,
                           base: TextStyle(

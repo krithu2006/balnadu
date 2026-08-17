@@ -19,6 +19,10 @@ import '../widgets/story_image.dart';
 import 'quiz_intro_screen.dart';
 
 class ReaderController extends GetxController {
+  final String storyId;
+
+  ReaderController(this.storyId);
+
   final PageFlipViewController flipController = PageFlipViewController();
   final RxInt currentPage = 0.obs;
 
@@ -44,8 +48,6 @@ class ReaderController extends GetxController {
 
   /// Set by the screen: what "Continue" does at the end of the last chapter.
   VoidCallback? onStoryFinished;
-
-  static const String storyId = 'bahubali_shravanabelagola';
 
   DateTime? _openedAt;
   Worker? _narrationWorker;
@@ -187,18 +189,23 @@ class ReaderController extends GetxController {
 }
 
 class StoryReaderScreen extends StatelessWidget {
-  StoryReaderScreen({super.key});
+  final String storyId;
+  late final ReaderController controller;
 
-  final ReaderController controller = Get.put(ReaderController());
   final LanguageService languageService = Get.find<LanguageService>();
 
-  void _goToQuiz() => Get.off(() => const QuizIntroScreen());
+  StoryReaderScreen({super.key, Story? story, String? storyId})
+    : storyId = story?.id ?? storyId ?? 'bahubali' {
+    controller = Get.put(ReaderController(this.storyId));
+  }
+
+  void _goToQuiz() => Get.off(() => QuizIntroScreen(storyId: storyId));
 
   @override
   Widget build(BuildContext context) {
     return Obx(() {
       languageService.currentLocale.value;
-      final story = bahubaliStory();
+      final story = storyForId(storyId);
       final pageCount = story.pages.length;
       controller.pageAudioPaths = story.pages
           .map((p) => p.audioPath)

@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../data/badges.dart';
 import '../data/sample_quiz.dart';
+import '../data/sample_stories.dart';
 import '../models/badge_def.dart';
 import '../models/story_progress.dart';
 import '../services/language_service.dart';
@@ -18,6 +19,10 @@ import 'home_screen.dart';
 const int pointsPerQuestion = 10;
 
 class QuizController extends GetxController {
+  final String storyId;
+
+  QuizController(this.storyId);
+
   final ProgressService _progressService = Get.find<ProgressService>();
 
   final RxInt currentIndex = 0.obs;
@@ -41,8 +46,8 @@ class QuizController extends GetxController {
       } else {
         finished.value = true;
         _progressService.recordQuizResult(
-          storyId: 'bahubali_shravanabelagola',
-          storyTitle: 'bahubali_title'.tr,
+          storyId: storyId,
+          storyTitle: storyForId(storyId).title,
           score: score.value,
           total: questionCount * pointsPerQuestion,
         );
@@ -60,16 +65,20 @@ class QuizController extends GetxController {
 }
 
 class QuizScreen extends StatelessWidget {
-  QuizScreen({super.key});
+  final String storyId;
+  late final QuizController controller;
 
-  final QuizController controller = Get.put(QuizController());
   final LanguageService languageService = Get.find<LanguageService>();
+
+  QuizScreen({super.key, this.storyId = 'bahubali'}) {
+    controller = Get.put(QuizController(storyId));
+  }
 
   @override
   Widget build(BuildContext context) {
     return Obx(() {
       languageService.currentLocale.value;
-      final questions = bahubaliQuiz();
+      final questions = quizForStory(storyId);
 
       // Read ALL reactive state here, inside the Obx closure, so changes are
       // tracked. Child widgets receive plain values — reading .value in their
@@ -95,6 +104,7 @@ class QuizScreen extends StatelessWidget {
               ? _ScoreView(
                   score: score,
                   total: questions.length * pointsPerQuestion,
+                  storyTitle: storyForId(storyId).title,
                   onPlayAgain: controller.restart,
                 )
               : _QuestionView(
@@ -508,11 +518,13 @@ class _FeedbackBanner extends StatelessWidget {
 class _ScoreView extends StatelessWidget {
   final int score;
   final int total;
+  final String storyTitle;
   final VoidCallback onPlayAgain;
 
   const _ScoreView({
     required this.score,
     required this.total,
+    required this.storyTitle,
     required this.onPlayAgain,
   });
 
@@ -541,7 +553,7 @@ class _ScoreView extends StatelessWidget {
     final progress = Get.find<ProgressService>();
     await ShareService.shareAchievement(
       childName: progress.displayName,
-      storyTitle: 'bahubali_title'.tr,
+      storyTitle: storyTitle,
       score: score,
       total: total,
       stars: stars,

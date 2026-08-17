@@ -22,8 +22,16 @@ class AppTranslations extends Translations {
       'daily_quote':
           '"The heaviest weight we carry is our own pride; let it go, and your spirit will fly."',
       'bahubali_title': 'Bahubali — The Prince Who Conquered His Pride',
+      'bahubali_short_title': 'Bahubali',
+      'bahubali_subtitle': 'The Prince Who Conquered His Pride',
       'bahubali_desc':
           'Two brothers, three peaceful contests, and the towering statue at Shravanabelagola.',
+      'bahubali_story_desc':
+          'Rishabhadeva, two brothers, three peaceful contests, and the victory over pride.',
+      'shravanabelagola_title': 'Shravanabelagola',
+      'shravanabelagola_subtitle': 'The Story of the Great Statue',
+      'shravanabelagola_desc':
+          'A mother’s wish, a divine sign, and the miracle of the great statue.',
       // Chapters
       'chapter1_title': 'The Kingdom Divided',
       'chapter2_title': 'Two Brothers, One Choice',
@@ -31,6 +39,8 @@ class AppTranslations extends Translations {
       'chapter4_title': 'The Change of Heart',
       'chapter5_title': 'The Path to Peace',
       'chapter6_title': 'The Giant of Shravanabelagola',
+      'shravanabelagola_chapter1_title': 'The Dream and the Hill',
+      'shravanabelagola_chapter2_title': 'The Milk Miracle',
       // Scene titles
       'scene1_title': 'The Dance That Ended',
       'scene2_title': "A Father's Farewell",
@@ -284,6 +294,7 @@ class AppTranslations extends Translations {
       'char_bahubali': 'Bahubali',
       'char_bharata': 'Bharata',
       'char_rishabhanatha': 'Rishabhanatha',
+      'char_rishabhadeva': 'Rishabhadeva',
       'char_brahmi': 'Brahmi',
       'char_sundari': 'Sundari',
       'char_chavundaraya': 'Chavundaraya',
@@ -385,8 +396,7 @@ class AppTranslations extends Translations {
       // Share
       'share_button': 'Share My Result',
       'share_card_heading': 'Story Complete',
-      'share_card_message':
-          '@name scored @score/@total on Thirtu Jain Stories!',
+      'share_card_message': '@name scored @score/@total on Balnadu!',
       'share_failed_title': "Couldn't share",
       'share_failed_message':
           'Something went wrong making your card. Please try again.',
@@ -513,8 +523,16 @@ class AppTranslations extends Translations {
       'daily_quote':
           '"सबसे भारी बोझ जो हम उठाते हैं वह हमारा अपना घमंड है; उसे छोड़ दो, और तुम्हारी आत्मा उड़ान भरेगी।"',
       'bahubali_title': 'बाहुबली — वह राजकुमार जिसने घमंड को जीता',
+      'bahubali_short_title': 'बाहुबली',
+      'bahubali_subtitle': 'वह राजकुमार जिसने घमंड को जीता',
       'bahubali_desc':
           'दो भाई, तीन शांतिपूर्ण प्रतियोगिताएँ, और श्रवणबेलगोला की विशाल प्रतिमा की कहानी।',
+      'bahubali_story_desc':
+          'ऋषभदेव, दो भाई, तीन शांतिपूर्ण प्रतियोगिताएँ और घमंड पर विजय की कहानी।',
+      'shravanabelagola_title': 'श्रवणबेलगोला',
+      'shravanabelagola_subtitle': 'विशाल प्रतिमा की कहानी',
+      'shravanabelagola_desc':
+          'एक माँ की इच्छा, एक दिव्य संकेत और विशाल प्रतिमा का चमत्कार।',
       // Chapters
       'chapter1_title': 'बँटा हुआ राज्य',
       'chapter2_title': 'दो भाई, एक फैसला',
@@ -522,6 +540,8 @@ class AppTranslations extends Translations {
       'chapter4_title': 'मन का बदलाव',
       'chapter5_title': 'शांति का रास्ता',
       'chapter6_title': 'श्रवणबेलगोला का विशाल रूप',
+      'shravanabelagola_chapter1_title': 'सपना और पहाड़ी',
+      'shravanabelagola_chapter2_title': 'दूध का चमत्कार',
       // Scene titles
       'scene1_title': 'जो नृत्य थम गया',
       'scene2_title': 'पिता की विदाई',
@@ -630,6 +650,7 @@ class AppTranslations extends Translations {
       'char_bahubali': 'बाहुबली',
       'char_bharata': 'भरत',
       'char_rishabhanatha': 'ऋषभनाथ',
+      'char_rishabhadeva': 'ऋषभदेव',
       'char_brahmi': 'ब्राह्मी',
       'char_sundari': 'सुंदरी',
       'char_chavundaraya': 'चामुंडराय',
@@ -732,7 +753,7 @@ class AppTranslations extends Translations {
       'share_button': 'मेरा नतीजा साझा करें',
       'share_card_heading': 'कहानी पूरी हुई',
       'share_card_message':
-          '@name ने थीर्तु जैन कथाएँ में @total में से @score अंक पाए!',
+          '@name ने Balnadu में @total में से @score अंक पाए!',
       'share_failed_title': 'साझा नहीं हो सका',
       'share_failed_message':
           'आपका कार्ड बनाने में कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।',
@@ -856,8 +877,16 @@ class AppTranslations extends Translations {
       'daily_quote':
           '"ನಾವು ಹೊರುವ ಅತ್ಯಂತ ಭಾರವಾದ ಹೊರೆ ನಮ್ಮ ಸ್ವಂತ ಅಹಂಕಾರ; ಅದನ್ನು ಬಿಟ್ಟುಬಿಡಿ, ನಿಮ್ಮ ಆತ್ಮ ಹಾರುತ್ತದೆ."',
       'bahubali_title': 'ಬಾಹುಬಲಿ — ಅಹಂಕಾರವನ್ನು ಗೆದ್ದ ರಾಜಕುಮಾರ',
+      'bahubali_short_title': 'ಬಾಹುಬಲಿ',
+      'bahubali_subtitle': 'ಅಹಂಕಾರವನ್ನು ಗೆದ್ದ ರಾಜಕುಮಾರ',
       'bahubali_desc':
           'ಇಬ್ಬರು ಸಹೋದರರು, ಮೂರು ಶಾಂತಿಯುತ ಸ್ಪರ್ಧೆಗಳು ಮತ್ತು ಶ್ರವಣಬೆಳಗೊಳದ ಬೃಹತ್ ಪ್ರತಿಮೆಯ ಕಥೆ.',
+      'bahubali_story_desc':
+          'ಋಷಭದೇವರು, ಇಬ್ಬರು ಸಹೋದರರು, ಮೂರು ಶಾಂತಿಯುತ ಸ್ಪರ್ಧೆಗಳು ಮತ್ತು ಅಹಂಕಾರದ ಮೇಲಿನ ಜಯದ ಕಥೆ.',
+      'shravanabelagola_title': 'ಶ್ರವಣಬೆಳಗೊಳ',
+      'shravanabelagola_subtitle': 'ಬೃಹತ್ ಪ್ರತಿಮೆಯ ಕಥೆ',
+      'shravanabelagola_desc':
+          'ತಾಯಿಯ ಆಸೆ, ದೈವಿಕ ಸೂಚನೆ ಮತ್ತು ಮಹಾ ಪ್ರತಿಮೆಯ ಅದ್ಭುತ.',
       // Chapters
       'chapter1_title': 'ಹಂಚಿಹೋದ ರಾಜ್ಯ',
       'chapter2_title': 'ಇಬ್ಬರು ಸಹೋದರರು, ಒಂದು ಆಯ್ಕೆ',
@@ -865,6 +894,8 @@ class AppTranslations extends Translations {
       'chapter4_title': 'ಮನಸ್ಸಿನ ಬದಲಾವಣೆ',
       'chapter5_title': 'ಶಾಂತಿಯ ಹಾದಿ',
       'chapter6_title': 'ಶ್ರವಣಬೆಳಗೊಳದ ಬೃಹತ್ ಮೂರ್ತಿ',
+      'shravanabelagola_chapter1_title': 'ಕನಸು ಮತ್ತು ಬೆಟ್ಟ',
+      'shravanabelagola_chapter2_title': 'ಹಾಲಿನ ಅದ್ಭುತ',
       // Scene titles
       'scene1_title': 'ನಿಂತು ಹೋದ ನೃತ್ಯ',
       'scene2_title': 'ತಂದೆಯ ವಿದಾಯ',
@@ -974,6 +1005,7 @@ class AppTranslations extends Translations {
       'char_bahubali': 'ಬಾಹುಬಲಿ',
       'char_bharata': 'ಭರತ',
       'char_rishabhanatha': 'ಋಷಭನಾಥ',
+      'char_rishabhadeva': 'ಋಷಭದೇವ',
       'char_brahmi': 'ಬ್ರಾಹ್ಮಿ',
       'char_sundari': 'ಸುಂದರಿ',
       'char_chavundaraya': 'ಚಾವುಂಡರಾಯ',
@@ -1077,7 +1109,7 @@ class AppTranslations extends Translations {
       'share_button': 'ನನ್ನ ಫಲಿತಾಂಶ ಹಂಚಿಕೊಳ್ಳಿ',
       'share_card_heading': 'ಕಥೆ ಪೂರ್ಣಗೊಂಡಿದೆ',
       'share_card_message':
-          '@name ಅವರು ಥೀರ್ತು ಜೈನ ಕಥೆಗಳಲ್ಲಿ @total ರಲ್ಲಿ @score ಅಂಕ ಗಳಿಸಿದ್ದಾರೆ!',
+          '@name ಅವರು Balnadu ನಲ್ಲಿ @total ರಲ್ಲಿ @score ಅಂಕ ಗಳಿಸಿದ್ದಾರೆ!',
       'share_failed_title': 'ಹಂಚಿಕೊಳ್ಳಲಾಗಲಿಲ್ಲ',
       'share_failed_message':
           'ನಿಮ್ಮ ಕಾರ್ಡ್ ಮಾಡುವಾಗ ತೊಂದರೆಯಾಯಿತು. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',

@@ -29,9 +29,9 @@ String? _audioFor(int scene) {
 /// The 6 chapters, resolved for the current locale. Scene→chapter mapping
 /// lives on each [StoryPage.chapter] below.
 List<StoryChapter> _bahubaliChapters() => [
-      for (var n = 1; n <= 6; n++)
-        StoryChapter(number: n, title: 'chapter${n}_title'.tr),
-    ];
+  for (var n = 1; n <= 6; n++)
+    StoryChapter(number: n, title: 'chapter${n}_title'.tr),
+];
 
 /// Builds a fresh [Story] with strings resolved for the *current* locale.
 /// Call this again after a language change (e.g. inside an [Obx]) so the
@@ -40,7 +40,7 @@ List<StoryChapter> _bahubaliChapters() => [
 ///
 /// `sceneDescription` holds the illustrator's art-direction brief; it also
 /// doubles as alt-text until real illustrations replace the placeholders.
-Story bahubaliStory() {
+Story _combinedStory() {
   return Story(
     id: 'bahubali_shravanabelagola',
     title: 'bahubali_title'.tr,
@@ -50,9 +50,11 @@ Story bahubaliStory() {
     coverImagePath: '$_bahubaliArt/scene_2.jpg',
     chapters: _bahubaliChapters(),
     readingTimeMinutes: 12,
+    comicPageCount: 23,
     characters: const [
       'Bahubali',
       'Bharata',
+      'Rishabhadeva',
       'Rishabhanatha',
       'Brahmi',
       'Sundari',
@@ -321,6 +323,90 @@ Story bahubaliStory() {
   );
 }
 
-/// All stories in the library, for Search. Just the one story for now — this
-/// exists so Search doesn't need to change shape when more are added.
-List<Story> allStories() => [bahubaliStory()];
+StoryPage _withChapter(StoryPage page, int chapter) => StoryPage(
+  imagePath: page.imagePath,
+  title: page.title,
+  text: page.text,
+  sceneDescription: page.sceneDescription,
+  mood: page.mood,
+  audioPath: page.audioPath,
+  chapter: chapter,
+);
+
+/// The first narrative: Rishabhadeva's renunciation through Bahubali's
+/// enlightenment and Bharata's later renunciation (scenes 1–13).
+Story bahubaliStory() {
+  final all = _combinedStory();
+  return Story(
+    id: 'bahubali',
+    title: 'bahubali_short_title'.tr,
+    subtitle: 'bahubali_subtitle'.tr,
+    description: 'bahubali_story_desc'.tr,
+    coverImagePath: 'assets/images/comics/bahubali/comic_page_7.jpeg',
+    pages: all.pages.take(13).toList(growable: false),
+    language: all.language,
+    chapters: all.chapters.take(5).toList(growable: false),
+    readingTimeMinutes: 9,
+    comicPageCount: 13,
+    characters: const [
+      'Bahubali',
+      'Bharata',
+      'Rishabhadeva',
+      'Rishabhanatha',
+      'Brahmi',
+      'Sundari',
+      'Neelanjana',
+    ],
+    virtues: const [
+      'Ahimsa',
+      'Humility',
+      'Forgiveness',
+      'Aparigraha',
+      'Peace',
+      'EgoConquest',
+    ],
+    festivals: const [],
+    location: 'Ayodhya and Podanapura',
+  );
+}
+
+/// The later narrative: Chavundaraya's search and the creation and blessing
+/// of the Gomateshwara statue (scenes 14–17).
+Story shravanabelagolaStory() {
+  final all = _combinedStory();
+  final pages = all.pages.skip(13).toList(growable: false);
+  final rechaptered = [
+    for (var i = 0; i < pages.length; i++)
+      _withChapter(pages[i], i < 3 ? 1 : 2),
+  ];
+  return Story(
+    id: 'shravanabelagola',
+    title: 'shravanabelagola_title'.tr,
+    subtitle: 'shravanabelagola_subtitle'.tr,
+    description: 'shravanabelagola_desc'.tr,
+    coverImagePath: 'assets/images/comics/bahubali/comic_page_22.jpeg',
+    pages: rechaptered,
+    language: all.language,
+    chapters: [
+      StoryChapter(number: 1, title: 'shravanabelagola_chapter1_title'.tr),
+      StoryChapter(number: 2, title: 'shravanabelagola_chapter2_title'.tr),
+    ],
+    readingTimeMinutes: 3,
+    comicPageCount: 10,
+    characters: const [
+      'Chavundaraya',
+      'Kalaladevi',
+      'Gullakayajji',
+      'Padmavati',
+    ],
+    virtues: const ['Humility', 'Aparigraha', 'Peace'],
+    festivals: const ['Mahamastakabhisheka'],
+    location: 'Shravanabelagola, Hassan District, Karnataka',
+  );
+}
+
+/// All stories in the library, for Home and Search.
+List<Story> allStories() => [bahubaliStory(), shravanabelagolaStory()];
+
+Story storyForId(String id) =>
+    id == 'shravanabelagola' ? shravanabelagolaStory() : bahubaliStory();

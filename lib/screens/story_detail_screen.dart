@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../data/sample_comic.dart';
 import '../data/sample_stories.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
@@ -12,12 +11,6 @@ import '../widgets/language_toggle_button.dart';
 import 'comic_reader_screen.dart';
 import 'story_reader_screen.dart';
 
-/// The story illustration pack is optional in this project. The title-card
-/// artwork is bundled with the comic and gives this page a real, warm hero
-/// image without introducing a second copy of the artwork.
-const String bahubaliHeroAsset =
-    'assets/images/comics/bahubali/comic_page_20.jpeg';
-
 class BahubaliTitleParts {
   final String title;
   final String subtitle;
@@ -25,6 +18,9 @@ class BahubaliTitleParts {
   const BahubaliTitleParts(this.title, this.subtitle);
 
   factory BahubaliTitleParts.fromStory(Story story) {
+    if (story.subtitle.isNotEmpty) {
+      return BahubaliTitleParts(story.title, story.subtitle);
+    }
     final parts = story.title.split(' — ');
     if (parts.length < 2) return BahubaliTitleParts(story.title, '');
     return BahubaliTitleParts(parts.first, parts.skip(1).join(' — '));
@@ -33,8 +29,13 @@ class BahubaliTitleParts {
 
 class BahubaliDetailScreen extends StatelessWidget {
   final ValueChanged<int>? onTabSelected;
+  final Story? storyOverride;
 
-  const BahubaliDetailScreen({super.key, this.onTabSelected});
+  const BahubaliDetailScreen({
+    super.key,
+    this.onTabSelected,
+    this.storyOverride,
+  });
 
   void _selectTab(int index) {
     Get.back();
@@ -50,7 +51,9 @@ class BahubaliDetailScreen extends StatelessWidget {
 
     return Obx(() {
       language.currentLocale.value;
-      final story = bahubaliStory();
+      final story = storyOverride == null
+          ? bahubaliStory()
+          : storyForId(storyOverride!.id);
       final copy = BahubaliTitleParts.fromStory(story);
 
       return Scaffold(
@@ -124,7 +127,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                       SizedBox(
                         height: heroHeight,
                         width: double.infinity,
-                        child: const _DetailHero(),
+                        child: _DetailHero(assetPath: story.coverImagePath),
                       ),
                       SizedBox(height: gap),
                       SizedBox(
@@ -140,7 +143,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                       SizedBox(
                         height: descriptionHeight,
                         child: Text(
-                          'story_detail_description'.tr,
+                          story.description,
                           maxLines: compact ? 2 : 3,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
@@ -156,7 +159,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                       SizedBox(height: gap),
                       SizedBox(
                         height: actionHeight,
-                        child: _ReadingChoices(compact: compact),
+                        child: _ReadingChoices(story: story, compact: compact),
                       ),
                     ],
                   ),
@@ -194,7 +197,9 @@ class BahubaliDetailScreen extends StatelessWidget {
 }
 
 class _DetailHero extends StatelessWidget {
-  const _DetailHero();
+  final String assetPath;
+
+  const _DetailHero({required this.assetPath});
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +230,7 @@ class _DetailHero extends StatelessWidget {
             minHeight: constraints.maxHeight * 3,
             maxHeight: constraints.maxHeight * 3,
             child: Image.asset(
-              bahubaliHeroAsset,
+              assetPath,
               width: constraints.maxWidth,
               height: constraints.maxHeight * 3,
               fit: BoxFit.fill,
@@ -392,7 +397,7 @@ class _StoryMetadata extends StatelessWidget {
       (Icons.menu_book_rounded, '${story.chapters.length}', 'chapters'.tr),
       (Icons.movie_creation_outlined, '${story.pages.length}', 'scenes'.tr),
       (Icons.schedule_rounded, '~${story.readingTimeMinutes}', 'min_read'.tr),
-      (Icons.auto_stories_rounded, '$bahubaliComicPageCount', 'comic_pages'.tr),
+      (Icons.auto_stories_rounded, '${story.comicPageCount}', 'comic_pages'.tr),
     ];
 
     return Container(
@@ -475,9 +480,10 @@ class _MetadataItem extends StatelessWidget {
 }
 
 class _ReadingChoices extends StatelessWidget {
+  final Story story;
   final bool compact;
 
-  const _ReadingChoices({required this.compact});
+  const _ReadingChoices({required this.story, required this.compact});
 
   @override
   Widget build(BuildContext context) {
@@ -490,7 +496,7 @@ class _ReadingChoices extends StatelessWidget {
             color: AppColors.goldTintSoft,
             iconColor: AppColors.goldDeep,
             compact: compact,
-            onTap: () => Get.to(() => StoryReaderScreen()),
+            onTap: () => Get.to(() => StoryReaderScreen(story: story)),
           ),
         ),
         const SizedBox(width: 10),
@@ -501,7 +507,7 @@ class _ReadingChoices extends StatelessWidget {
             color: AppColors.creamWarm,
             iconColor: AppColors.maroonDeep,
             compact: compact,
-            onTap: () => Get.to(() => ComicReaderScreen()),
+            onTap: () => Get.to(() => ComicReaderScreen(story: story)),
           ),
         ),
       ],
