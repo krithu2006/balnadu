@@ -36,6 +36,9 @@ class ProgressService extends GetxService {
   static const _keyReaderPositions = 'progress_reader_positions';
   static const _keyComicPositions = 'progress_comic_positions';
   static const _keyChapterQuizResults = 'progress_chapter_quiz_results';
+  static const _keyReadingSecondsByStory = 'progress_reading_seconds_by_story';
+  static const _keyOpenedDates = 'progress_opened_dates';
+  static const _keyBadgeEarnedAt = 'progress_badge_earned_at';
 
   late SharedPreferences _prefs;
 
@@ -90,6 +93,22 @@ class ProgressService extends GetxService {
   /// story quiz results. Keys are `storyId:chapterNumber` and values are the
   /// number of correct answers out of three.
   final RxMap<String, int> chapterQuizResults = <String, int>{}.obs;
+
+  /// Cumulative reading seconds per story id ('bahubali',
+  /// 'shravanabelagola'), so the Family Dashboard can break "total reading"
+  /// down by story instead of only showing the combined figure.
+  final RxMap<String, int> readingSecondsByStory = <String, int>{}.obs;
+
+  /// Calendar days (as 'yyyy-mm-dd') the app has been opened on, for the
+  /// Family Dashboard's weekly activity view. Trimmed to a rolling window so
+  /// it can't grow forever.
+  final RxSet<String> openedDates = <String>{}.obs;
+
+  /// When each badge id was earned (ISO-8601), for the Family Dashboard's
+  /// badge list. Badges earned before this field existed have no entry here
+  /// — callers should treat a missing date as "earned, date unknown" rather
+  /// than backfilling one, since that would just be a guess.
+  final RxMap<String, String> badgeEarnedAt = <String, String>{}.obs;
 
   String? _dailyReadingDate;
 
@@ -191,7 +210,46 @@ class ProgressService extends GetxService {
     _prefs.setInt(_keyLongestStreak, longestStreak.value);
     _prefs.setString(_keyLastOpenedDate, today.toIso8601String());
 
+    if (openedDates.add(_dateKey(today))) {
+      _trimOpenedDates();
+      _prefs.setStringList(_keyOpenedDates, openedDates.toList());
+    }
+
     _evaluateBadges();
+  }
+
+  static String _dateKey(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  /// Keeps [openedDates] from growing forever — only a rolling window is
+  /// ever shown (the dashboard only needs the last 7 days), so anything
+  /// older is dropped once the set gets large.
+  void _trimOpenedDates() {
+    if (openedDates.length <= 60) return;
+    final sorted = openedDates.toList()..sort();
+    for (final old in sorted.take(sorted.length - 60)) {
+      openedDates.remove(old);
+    }
+  }
+
+  /// True if the app was opened on [day] (time of day ignored).
+  bool openedOnDate(DateTime day) => openedDates.contains(_dateKey(day));
+
+  /// The last 7 calendar days, oldest first, ending today — each paired
+  /// with whether the app was opened that day. Drives the Family
+  /// Dashboard's weekly activity view.
+  List<MapEntry<DateTime, bool>> weeklyActivity() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return [
+      for (var i = 6; i >= 0; i--)
+        MapEntry(
+          today.subtract(Duration(days: i)),
+          openedOnDate(today.subtract(Duration(days: i))),
+        ),
+    ];
   }
 
   /// Call when the Story Reader opens: time-of-day badges, plus a tally of
@@ -220,8 +278,11 @@ class ProgressService extends GetxService {
     }
   }
 
-  /// Adds a completed reader session to the all-time and today totals.
-  void addReadingTime(Duration elapsed) {
+  /// Adds a completed reader session to the all-time and today totals, and
+  /// — when [storyId] is given — to that story's own running total, so the
+  /// Family Dashboard can show reading time per story rather than only
+  /// combined.
+  void addReadingTime(Duration elapsed, {String? storyId}) {
     final seconds = elapsed.inSeconds;
     // Guard against a bogus session (clock change, instant close).
     if (seconds <= 0 || seconds > 6 * 60 * 60) return;
@@ -233,7 +294,20 @@ class ProgressService extends GetxService {
     _prefs.setInt(_keyTotalReadingSeconds, totalReadingSeconds.value);
     _prefs.setInt(_keyDailyReadingSeconds, todayReadingSeconds.value);
     _prefs.setString(_keyDailyReadingDate, _todayKey());
+
+    if (storyId != null) {
+      readingSecondsByStory[storyId] =
+          (readingSecondsByStory[storyId] ?? 0) + seconds;
+      _prefs.setString(
+        _keyReadingSecondsByStory,
+        jsonEncode(readingSecondsByStory),
+      );
+    }
   }
+
+  /// Cumulative reading seconds spent on [storyId] across the Story and
+  /// Comic readers.
+  int readingSecondsFor(String storyId) => readingSecondsByStory[storyId] ?? 0;
 
   /// 0-based scene to resume [storyId] at, or 0 if it isn't part-read.
   int readerPosition(String storyId) => readerPositions[storyId] ?? 0;
@@ -314,6 +388,21 @@ class ProgressService extends GetxService {
   int chapterQuizScore(String storyId, int chapterNumber) =>
       chapterQuizResults['$storyId:$chapterNumber'] ?? 0;
 
+  /// Every chapter-quiz score recorded for [storyId], keyed by chapter
+  /// number (1-based). Only chapters the child has actually taken the quiz
+  /// for appear — this deliberately doesn't take a chapter count, so it
+  /// stays decoupled from the story data (the caller already has that).
+  Map<int, int> chapterQuizScoresFor(String storyId) {
+    final result = <int, int>{};
+    for (final entry in chapterQuizResults.entries) {
+      final parts = entry.key.split(':');
+      if (parts.length != 2 || parts[0] != storyId) continue;
+      final chapterNumber = int.tryParse(parts[1]);
+      if (chapterNumber != null) result[chapterNumber] = entry.value;
+    }
+    return result;
+  }
+
   void recordChapterQuizResult({
     required String storyId,
     required int chapterNumber,
@@ -330,6 +419,33 @@ class ProgressService extends GetxService {
     wordsLearned.add(termId);
     _prefs.setStringList(_keyWordsLearned, wordsLearned.toList());
   }
+
+  /// A flat, JSON-serialisable snapshot of everything this service tracks,
+  /// for the Settings "Export My Data" action. Deliberately excludes the
+  /// parent PIN (that lives in [ParentService] and is never meant to leave
+  /// the device) and the avatar photo path (a local file path is meaningless
+  /// outside this device).
+  Map<String, dynamic> exportDataJson() => {
+    'exportedAt': DateTime.now().toIso8601String(),
+    'childName': displayName,
+    'avatarId': avatarId.value,
+    'currentStreak': currentStreak.value,
+    'longestStreak': longestStreak.value,
+    'daysOpened': (openedDates.toList()..sort()),
+    'totalReadingMinutes': (totalReadingSeconds.value / 60).floor(),
+    'readingMinutesByStory': readingSecondsByStory.map(
+      (id, seconds) => MapEntry(id, (seconds / 60).floor()),
+    ),
+    'storiesCompleted': storiesCompleted,
+    'totalPoints': totalPoints,
+    'quizResults': _results.values.map((r) => r.toJson()).toList(),
+    'chapterQuizResults': chapterQuizResults,
+    'earnedBadges': [
+      for (final id in earnedBadgeIds) {'id': id, 'earnedAt': badgeEarnedAt[id]},
+    ],
+    'wordsLearned': wordsLearned,
+    'languageReadCounts': languageReadCounts,
+  };
 
   /// Locale code the child has opened the reader in most, or null if never.
   String? get mostReadLanguage {
@@ -405,6 +521,9 @@ class ProgressService extends GetxService {
     readerPositions.clear();
     comicPositions.clear();
     chapterQuizResults.clear();
+    readingSecondsByStory.clear();
+    openedDates.clear();
+    badgeEarnedAt.clear();
 
     await Future.wait([
       _prefs.remove(_keyResults),
@@ -430,6 +549,9 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyReaderPositions),
       _prefs.remove(_keyComicPositions),
       _prefs.remove(_keyChapterQuizResults),
+      _prefs.remove(_keyReadingSecondsByStory),
+      _prefs.remove(_keyOpenedDates),
+      _prefs.remove(_keyBadgeEarnedAt),
     ]);
   }
 
@@ -509,6 +631,23 @@ class ProgressService extends GetxService {
         ),
       );
     }
+    final rawReadingByStory = _prefs.getString(_keyReadingSecondsByStory);
+    if (rawReadingByStory != null) {
+      readingSecondsByStory.addAll(
+        (jsonDecode(rawReadingByStory) as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, v as int),
+        ),
+      );
+    }
+    openedDates.addAll(_prefs.getStringList(_keyOpenedDates) ?? []);
+    final rawBadgeEarnedAt = _prefs.getString(_keyBadgeEarnedAt);
+    if (rawBadgeEarnedAt != null) {
+      badgeEarnedAt.addAll(
+        (jsonDecode(rawBadgeEarnedAt) as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, v as String),
+        ),
+      );
+    }
 
     // Safety net: recompute silently in case criteria differ from what was
     // last persisted (e.g. after an app update) — never celebrates on load.
@@ -533,15 +672,18 @@ class ProgressService extends GetxService {
 
   void _evaluateBadges({bool celebrate = true}) {
     final newlyEarned = <String>[];
+    final nowIso = DateTime.now().toIso8601String();
     for (final def in allBadges) {
       if (!earnedBadgeIds.contains(def.id) && _isEarned(def.id)) {
         earnedBadgeIds.add(def.id);
+        badgeEarnedAt[def.id] = nowIso;
         newlyEarned.add(def.id);
       }
     }
     if (newlyEarned.isEmpty) return;
 
     _prefs.setStringList(_keyEarnedBadges, earnedBadgeIds.toList());
+    _prefs.setString(_keyBadgeEarnedAt, jsonEncode(badgeEarnedAt));
 
     if (!celebrate) return;
     _celebrateBadges(newlyEarned);

@@ -49,6 +49,9 @@ dependencies:
 
   # Gallery picker for custom profile avatars
   image_picker: ^1.2.0
+
+  # Launches mailto: links for the Settings feedback option
+  url_launcher: ^6.3.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

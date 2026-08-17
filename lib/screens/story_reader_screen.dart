@@ -152,6 +152,7 @@ class ReaderController extends GetxController {
     if (opened != null) {
       Get.find<ProgressService>().addReadingTime(
         DateTime.now().difference(opened),
+        storyId: storyId,
       );
     }
     super.onClose();
@@ -557,8 +558,8 @@ class _BookPageContent extends StatelessWidget {
                         // from a plain build() registers no subscription and
                         // the page never rebuilds.
                         child: Obx(() {
-                          final size =
-                              Get.find<SettingsService>().textSize.value;
+                          final settings = Get.find<SettingsService>();
+                          final size = settings.textSize.value;
                           // Kannada glyphs are taller and its translations run
                           // longer, so ease both down a step to keep a scene
                           // on one screen.
@@ -585,9 +586,10 @@ class _BookPageContent extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: AppFonts.body(
                                     locale,
+                                    dyslexic: settings.dyslexiaFriendlyFont.value,
                                     base: TextStyle(
                                       fontSize: size.bodySize * k,
-                                      height: 1.66,
+                                      height: settings.lineSpacing.value.heightMultiplier,
                                       fontWeight: FontWeight.w500,
                                       color: AppColors.ink,
                                     ),

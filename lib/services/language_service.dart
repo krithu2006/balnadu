@@ -384,6 +384,53 @@ class AppTranslations extends Translations {
       'settings_reset_confirm_button': 'Reset',
       'settings_version': 'Version',
       'settings_credits': 'Made with care for young Jain learners.',
+      // Settings — notifications
+      'settings_notifications': 'Notifications',
+      'settings_daily_reminder': 'Daily Reading Reminder',
+      'settings_streak_risk_warning': 'Streak Risk Warning',
+      'settings_notifications_hint':
+          "Not turned on yet — these will send reminders once notifications are set up. Your choice is saved for then.",
+      // Settings — reading preferences
+      'settings_line_spacing': 'Line Spacing',
+      'line_spacing_compact': 'Compact',
+      'line_spacing_normal': 'Normal',
+      'line_spacing_relaxed': 'Relaxed',
+      'settings_dyslexia_font': 'Dyslexia-Friendly Font',
+      'settings_dyslexia_font_hint':
+          'Uses a typeface with wider, more distinct letters.',
+      'settings_reading_preview_label': 'Preview',
+      'settings_reading_preview_text':
+          'The lotus opens petal by petal, patient and unhurried.',
+      // Settings — data management
+      'settings_data_management': 'Data Management',
+      'settings_clear_cache': 'Clear Cache',
+      'settings_clear_cache_hint':
+          'Removes temporary files such as generated share images.',
+      'settings_clear_cache_done': '@count temporary files removed.',
+      'settings_clear_cache_empty': 'Cache was already empty.',
+      'settings_export_data': 'Export My Data',
+      'settings_export_data_hint':
+          "Saves a copy of this child's progress as a JSON file you can keep.",
+      'settings_export_data_failed': "Couldn't export your data",
+      // Settings — help
+      'settings_help_title': 'Help & FAQ',
+      'settings_faq_q1': 'How do I switch languages?',
+      'settings_faq_a1':
+          'Open Settings and tap a language under Default Language, or use the language toggle inside a story.',
+      'settings_faq_q2': 'How does the reading streak work?',
+      'settings_faq_a2':
+          'Open the app on consecutive days to build your streak. Missing a day resets it back to 1.',
+      'settings_faq_q3': 'How do I set a daily reading limit?',
+      'settings_faq_a3':
+          'Open Parent Zone from the Profile tab, enter your PIN, then choose a daily reading target on the Family Dashboard.',
+      'settings_faq_q4': 'I forgot my Parent PIN — what do I do?',
+      'settings_faq_a4':
+          'Tap "Forgot PIN?" on the Parent Zone screen. This resets the PIN, but it also clears the child\'s progress, so it can\'t be used to bypass the lock.',
+      'settings_feedback': 'Send Feedback',
+      'settings_feedback_hint': 'Email us your thoughts or report a problem.',
+      'settings_feedback_subject': 'Balnadu Feedback',
+      'settings_feedback_failed': "Couldn't open your email app",
+      'settings_action_failed_message': 'Something went wrong. Please try again.',
       // Glossary
       'words_learned_title': 'Words I Learned',
       'words_learned_empty':
@@ -443,6 +490,45 @@ class AppTranslations extends Translations {
       'dash_lock_language': 'Lock language',
       'dash_lock_language_hint':
           'Stops the child changing the reading language.',
+      // Family dashboard — per-story breakdown
+      'dash_by_story': 'By Story',
+      'dash_reading_time': 'Reading time',
+      'dash_status_label': 'Status',
+      'dash_status_completed': 'Completed',
+      'dash_status_in_progress': 'In progress',
+      'dash_status_not_started': 'Not started yet',
+      'dash_final_quiz_label': 'Final quiz',
+      'dash_final_quiz_not_taken': 'Not taken yet',
+      'dash_chapter_quizzes_label': 'Chapter quizzes',
+      // Family dashboard — weekly activity
+      'dash_weekly_activity_title': 'This Week',
+      'dash_weekly_activity_hint':
+          'Days the app was opened, most recent on the right.',
+      'day_short_1': 'Mon',
+      'day_short_2': 'Tue',
+      'day_short_3': 'Wed',
+      'day_short_4': 'Thu',
+      'day_short_5': 'Fri',
+      'day_short_6': 'Sat',
+      'day_short_7': 'Sun',
+      // Family dashboard — chapter quiz performance
+      'dash_chapter_quiz_perf_title': 'Chapter Quiz Performance',
+      'dash_chapter_quiz_perf_summary':
+          '@correct of @total correct across @chapters chapters',
+      'dash_chapter_quiz_none': 'No chapter quizzes taken yet.',
+      'dash_chapter_short': 'Ch. @n',
+      // Family dashboard — badges
+      'dash_badges_title': 'Badges Earned',
+      'dash_badges_none': 'No badges earned yet.',
+      'dash_badge_earned_unknown': 'Earned',
+      'dash_badge_earned_on': 'Earned @date',
+      // Family dashboard — share report
+      'dash_share_report_button': 'Share Progress Report',
+      'dash_share_report_subject': 'Balnadu Progress Report',
+      'dash_share_report_failed_title': "Couldn't create the report",
+      'dash_share_report_footer': 'Shared from Balnadu',
+      'dash_report_for': 'Progress report for @name',
+      'dash_report_generated_on': 'Generated on @date',
       // Quiz
       'quiz_title': 'Story Quiz',
       'quiz_question_label': 'Question',
@@ -818,6 +904,54 @@ class AppTranslations extends Translations {
       'settings_reset_confirm_button': 'रीसेट करें',
       'settings_version': 'संस्करण',
       'settings_credits': 'युवा जैन विद्यार्थियों के लिए प्रेम से बनाया गया।',
+      // Settings — notifications
+      'settings_notifications': 'सूचनाएं',
+      'settings_daily_reminder': 'रोज़ाना पढ़ने की याद दिलाना',
+      'settings_streak_risk_warning': 'लगातार दिन टूटने की चेतावनी',
+      'settings_notifications_hint':
+          'अभी चालू नहीं है — सूचनाएं सेट होने के बाद ये रिमाइंडर भेजेंगी। आपकी पसंद तब के लिए सेव कर ली गई है।',
+      // Settings — reading preferences
+      'settings_line_spacing': 'लाइन स्पेसिंग',
+      'line_spacing_compact': 'सघन',
+      'line_spacing_normal': 'सामान्य',
+      'line_spacing_relaxed': 'ढीली',
+      'settings_dyslexia_font': 'डिस्लेक्सिया-अनुकूल फ़ॉन्ट',
+      'settings_dyslexia_font_hint':
+          'चौड़े और अलग दिखने वाले अक्षरों वाला फ़ॉन्ट इस्तेमाल करता है।',
+      'settings_reading_preview_label': 'पूर्वावलोकन',
+      'settings_reading_preview_text':
+          'कमल पंखुड़ी दर पंखुड़ी, धीरे-धीरे और बिना जल्दबाज़ी के खुलता है।',
+      // Settings — data management
+      'settings_data_management': 'डेटा प्रबंधन',
+      'settings_clear_cache': 'कैश साफ़ करें',
+      'settings_clear_cache_hint':
+          'शेयर के लिए बनी अस्थायी छवियों जैसी फ़ाइलें हटाता है।',
+      'settings_clear_cache_done': '@count अस्थायी फ़ाइलें हटाई गईं।',
+      'settings_clear_cache_empty': 'कैश पहले से ही खाली था।',
+      'settings_export_data': 'मेरा डेटा निर्यात करें',
+      'settings_export_data_hint':
+          'बच्चे की प्रगति की एक कॉपी JSON फ़ाइल के रूप में सेव करता है।',
+      'settings_export_data_failed': 'आपका डेटा निर्यात नहीं हो सका',
+      // Settings — help
+      'settings_help_title': 'सहायता और सामान्य प्रश्न',
+      'settings_faq_q1': 'मैं भाषा कैसे बदलूँ?',
+      'settings_faq_a1':
+          'सेटिंग्स खोलें और डिफ़ॉल्ट भाषा में से कोई भाषा चुनें, या कहानी के अंदर भाषा बदलने वाला बटन इस्तेमाल करें।',
+      'settings_faq_q2': 'लगातार पढ़ने का सिलसिला (स्ट्रीक) कैसे काम करता है?',
+      'settings_faq_a2':
+          'लगातार दिनों तक ऐप खोलने से स्ट्रीक बढ़ती है। एक दिन छूटने पर यह वापस 1 पर आ जाती है।',
+      'settings_faq_q3': 'रोज़ाना पढ़ने की सीमा कैसे तय करूँ?',
+      'settings_faq_a3':
+          'प्रोफ़ाइल टैब से अभिभावक क्षेत्र खोलें, अपना पिन डालें, फिर फैमिली डैशबोर्ड पर रोज़ाना पढ़ने का लक्ष्य चुनें।',
+      'settings_faq_q4': 'मैं अपना अभिभावक पिन भूल गया — क्या करूँ?',
+      'settings_faq_a4':
+          'अभिभावक क्षेत्र स्क्रीन पर "पिन भूल गए?" पर टैप करें। इससे पिन रीसेट हो जाता है, लेकिन बच्चे की प्रगति भी मिट जाती है, ताकि इसे ताला खोलने का रास्ता न बनाया जा सके।',
+      'settings_feedback': 'फ़ीडबैक भेजें',
+      'settings_feedback_hint': 'हमें अपने विचार ईमेल करें या कोई समस्या बताएं।',
+      'settings_feedback_subject': 'Balnadu फ़ीडबैक',
+      'settings_feedback_failed': 'आपका ईमेल ऐप नहीं खुल सका',
+      'settings_action_failed_message':
+          'कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।',
       // Glossary
       'words_learned_title': 'मैंने सीखे शब्द',
       'words_learned_empty':
@@ -877,6 +1011,45 @@ class AppTranslations extends Translations {
       'dash_limit_minutes': '@m मिनट',
       'dash_lock_language': 'भाषा लॉक करें',
       'dash_lock_language_hint': 'बच्चे को पढ़ने की भाषा बदलने से रोकता है।',
+      // Family dashboard — per-story breakdown
+      'dash_by_story': 'कहानी अनुसार',
+      'dash_reading_time': 'पढ़ने का समय',
+      'dash_status_label': 'स्थिति',
+      'dash_status_completed': 'पूरी हुई',
+      'dash_status_in_progress': 'जारी है',
+      'dash_status_not_started': 'अभी शुरू नहीं हुई',
+      'dash_final_quiz_label': 'अंतिम प्रश्नोत्तरी',
+      'dash_final_quiz_not_taken': 'अभी नहीं दी गई',
+      'dash_chapter_quizzes_label': 'अध्याय प्रश्नोत्तरी',
+      // Family dashboard — weekly activity
+      'dash_weekly_activity_title': 'इस सप्ताह',
+      'dash_weekly_activity_hint':
+          'जिन दिनों ऐप खोला गया, सबसे हाल का दिन दाईं ओर।',
+      'day_short_1': 'सोम',
+      'day_short_2': 'मंगल',
+      'day_short_3': 'बुध',
+      'day_short_4': 'गुरु',
+      'day_short_5': 'शुक्र',
+      'day_short_6': 'शनि',
+      'day_short_7': 'रवि',
+      // Family dashboard — chapter quiz performance
+      'dash_chapter_quiz_perf_title': 'अध्याय प्रश्नोत्तरी प्रदर्शन',
+      'dash_chapter_quiz_perf_summary':
+          '@chapters अध्यायों में से @total में से @correct सही',
+      'dash_chapter_quiz_none': 'अभी तक कोई अध्याय प्रश्नोत्तरी नहीं दी गई।',
+      'dash_chapter_short': 'अध्याय @n',
+      // Family dashboard — badges
+      'dash_badges_title': 'अर्जित बैज',
+      'dash_badges_none': 'अभी तक कोई बैज अर्जित नहीं हुआ।',
+      'dash_badge_earned_unknown': 'अर्जित',
+      'dash_badge_earned_on': '@date को अर्जित',
+      // Family dashboard — share report
+      'dash_share_report_button': 'प्रगति रिपोर्ट साझा करें',
+      'dash_share_report_subject': 'Balnadu प्रगति रिपोर्ट',
+      'dash_share_report_failed_title': 'रिपोर्ट नहीं बन सकी',
+      'dash_share_report_footer': 'Balnadu से साझा किया गया',
+      'dash_report_for': '@name की प्रगति रिपोर्ट',
+      'dash_report_generated_on': '@date को बनाई गई',
       // Quiz
       'quiz_title': 'कहानी प्रश्नोत्तरी',
       'quiz_question_label': 'प्रश्न',
@@ -1251,6 +1424,55 @@ class AppTranslations extends Translations {
       'settings_reset_confirm_button': 'ಮರುಹೊಂದಿಸಿ',
       'settings_version': 'ಆವೃತ್ತಿ',
       'settings_credits': 'ಎಳೆಯ ಜೈನ ಕಲಿಕಾರ್ಥಿಗಳಿಗಾಗಿ ಪ್ರೀತಿಯಿಂದ ರಚಿಸಲಾಗಿದೆ.',
+      // Settings — notifications
+      'settings_notifications': 'ಸೂಚನೆಗಳು',
+      'settings_daily_reminder': 'ದೈನಂದಿನ ಓದುವ ಜ್ಞಾಪನೆ',
+      'settings_streak_risk_warning': 'ಸ್ಟ್ರೀಕ್ ಮುರಿಯುವ ಎಚ್ಚರಿಕೆ',
+      'settings_notifications_hint':
+          'ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ — ಸೂಚನೆಗಳನ್ನು ಹೊಂದಿಸಿದ ನಂತರ ಇವು ಜ್ಞಾಪನೆಗಳನ್ನು ಕಳುಹಿಸುತ್ತವೆ. ನಿಮ್ಮ ಆಯ್ಕೆ ಆಗಲೇ ಉಳಿಸಲಾಗಿದೆ.',
+      // Settings — reading preferences
+      'settings_line_spacing': 'ಸಾಲಿನ ಅಂತರ',
+      'line_spacing_compact': 'ಸಂಕುಚಿತ',
+      'line_spacing_normal': 'ಸಾಮಾನ್ಯ',
+      'line_spacing_relaxed': 'ವಿಶಾಲ',
+      'settings_dyslexia_font': 'ಡಿಸ್ಲೆಕ್ಸಿಯಾ-ಸ್ನೇಹಿ ಫಾಂಟ್',
+      'settings_dyslexia_font_hint':
+          'ಅಗಲವಾದ, ಸ್ಪಷ್ಟವಾಗಿ ಗುರುತಿಸಬಹುದಾದ ಅಕ್ಷರಗಳ ಫಾಂಟ್ ಬಳಸುತ್ತದೆ.',
+      'settings_reading_preview_label': 'ಮುನ್ನೋಟ',
+      'settings_reading_preview_text':
+          'ಕಮಲವು ದಳದಿಂದ ದಳಕ್ಕೆ, ತಾಳ್ಮೆಯಿಂದ ಮತ್ತು ನಿಧಾನವಾಗಿ ಅರಳುತ್ತದೆ.',
+      // Settings — data management
+      'settings_data_management': 'ದತ್ತಾಂಶ ನಿರ್ವಹಣೆ',
+      'settings_clear_cache': 'ಕ್ಯಾಶ್ ಅಳಿಸಿ',
+      'settings_clear_cache_hint':
+          'ಹಂಚಿಕೆಗಾಗಿ ರಚಿಸಿದ ಚಿತ್ರಗಳಂತಹ ತಾತ್ಕಾಲಿಕ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ.',
+      'settings_clear_cache_done': '@count ತಾತ್ಕಾಲಿಕ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.',
+      'settings_clear_cache_empty': 'ಕ್ಯಾಶ್ ಈಗಾಗಲೇ ಖಾಲಿಯಾಗಿತ್ತು.',
+      'settings_export_data': 'ನನ್ನ ಡೇಟಾ ರಫ್ತು ಮಾಡಿ',
+      'settings_export_data_hint':
+          'ಈ ಮಗುವಿನ ಪ್ರಗತಿಯ ಪ್ರತಿಯನ್ನು JSON ಫೈಲ್ ಆಗಿ ಉಳಿಸುತ್ತದೆ.',
+      'settings_export_data_failed': 'ನಿಮ್ಮ ಡೇಟಾ ರಫ್ತು ಆಗಲಿಲ್ಲ',
+      // Settings — help
+      'settings_help_title': 'ಸಹಾಯ ಮತ್ತು ಪ್ರಶ್ನೋತ್ತರ',
+      'settings_faq_q1': 'ನಾನು ಭಾಷೆಯನ್ನು ಹೇಗೆ ಬದಲಾಯಿಸಲಿ?',
+      'settings_faq_a1':
+          'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆದು ಡೀಫಾಲ್ಟ್ ಭಾಷೆಯಡಿ ಒಂದು ಭಾಷೆಯನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ಅಥವಾ ಕಥೆಯೊಳಗಿನ ಭಾಷಾ ಬದಲಾವಣೆ ಬಟನ್ ಬಳಸಿ.',
+      'settings_faq_q2': 'ಓದುವ ಸ್ಟ್ರೀಕ್ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?',
+      'settings_faq_a2':
+          'ಸತತ ದಿನಗಳಂದು ಆ್ಯಪ್ ತೆರೆಯುವುದರಿಂದ ಸ್ಟ್ರೀಕ್ ಹೆಚ್ಚಾಗುತ್ತದೆ. ಒಂದು ದಿನ ತಪ್ಪಿದರೆ ಅದು ಮತ್ತೆ 1 ಕ್ಕೆ ಮರಳುತ್ತದೆ.',
+      'settings_faq_q3': 'ದೈನಂದಿನ ಓದುವ ಮಿತಿಯನ್ನು ಹೇಗೆ ಹೊಂದಿಸಲಿ?',
+      'settings_faq_a3':
+          'ಪ್ರೊಫೈಲ್ ಟ್ಯಾಬ್‌ನಿಂದ ಪೋಷಕರ ವಲಯ ತೆರೆಯಿರಿ, ನಿಮ್ಮ ಪಿನ್ ನಮೂದಿಸಿ, ನಂತರ ಕುಟುಂಬ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ದೈನಂದಿನ ಓದಿನ ಗುರಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+      'settings_faq_q4': 'ನಾನು ನನ್ನ ಪೋಷಕರ ಪಿನ್ ಮರೆತಿದ್ದೇನೆ — ಏನು ಮಾಡಲಿ?',
+      'settings_faq_a4':
+          'ಪೋಷಕರ ವಲಯ ಪರದೆಯಲ್ಲಿ "ಪಿನ್ ಮರೆತಿರಾ?" ಟ್ಯಾಪ್ ಮಾಡಿ. ಇದು ಪಿನ್ ಅನ್ನು ಮರುಹೊಂದಿಸುತ್ತದೆ, ಆದರೆ ಮಗುವಿನ ಪ್ರಗತಿಯನ್ನೂ ಅಳಿಸುತ್ತದೆ, ಹಾಗಾಗಿ ಇದನ್ನು ಬೀಗ ತೆರೆಯುವ ದಾರಿಯಾಗಿ ಬಳಸಲಾಗದು.',
+      'settings_feedback': 'ಪ್ರತಿಕ್ರಿಯೆ ಕಳುಹಿಸಿ',
+      'settings_feedback_hint':
+          'ನಿಮ್ಮ ಆಲೋಚನೆಗಳನ್ನು ಇಮೇಲ್ ಮಾಡಿ ಅಥವಾ ಸಮಸ್ಯೆಯನ್ನು ವರದಿ ಮಾಡಿ.',
+      'settings_feedback_subject': 'Balnadu ಪ್ರತಿಕ್ರಿಯೆ',
+      'settings_feedback_failed': 'ನಿಮ್ಮ ಇಮೇಲ್ ಆ್ಯಪ್ ತೆರೆಯಲಾಗಲಿಲ್ಲ',
+      'settings_action_failed_message':
+          'ಏನೋ ತೊಂದರೆಯಾಯಿತು. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
       // Glossary
       'words_learned_title': 'ನಾನು ಕಲಿತ ಪದಗಳು',
       'words_learned_empty':
@@ -1309,6 +1531,45 @@ class AppTranslations extends Translations {
       'dash_limit_minutes': '@m ನಿಮಿಷ',
       'dash_lock_language': 'ಭಾಷೆ ಲಾಕ್ ಮಾಡಿ',
       'dash_lock_language_hint': 'ಮಗು ಓದುವ ಭಾಷೆಯನ್ನು ಬದಲಾಯಿಸದಂತೆ ತಡೆಯುತ್ತದೆ.',
+      // Family dashboard — per-story breakdown
+      'dash_by_story': 'ಕಥೆಯ ಪ್ರಕಾರ',
+      'dash_reading_time': 'ಓದುವ ಸಮಯ',
+      'dash_status_label': 'ಸ್ಥಿತಿ',
+      'dash_status_completed': 'ಪೂರ್ಣಗೊಂಡಿದೆ',
+      'dash_status_in_progress': 'ಪ್ರಗತಿಯಲ್ಲಿದೆ',
+      'dash_status_not_started': 'ಇನ್ನೂ ಪ್ರಾರಂಭಿಸಿಲ್ಲ',
+      'dash_final_quiz_label': 'ಅಂತಿಮ ರಸಪ್ರಶ್ನೆ',
+      'dash_final_quiz_not_taken': 'ಇನ್ನೂ ಕೊಟ್ಟಿಲ್ಲ',
+      'dash_chapter_quizzes_label': 'ಅಧ್ಯಾಯ ರಸಪ್ರಶ್ನೆಗಳು',
+      // Family dashboard — weekly activity
+      'dash_weekly_activity_title': 'ಈ ವಾರ',
+      'dash_weekly_activity_hint':
+          'ಆ್ಯಪ್ ತೆರೆದ ದಿನಗಳು, ಇತ್ತೀಚಿನದು ಬಲಭಾಗದಲ್ಲಿ.',
+      'day_short_1': 'ಸೋಮ',
+      'day_short_2': 'ಮಂಗಳ',
+      'day_short_3': 'ಬುಧ',
+      'day_short_4': 'ಗುರು',
+      'day_short_5': 'ಶುಕ್ರ',
+      'day_short_6': 'ಶನಿ',
+      'day_short_7': 'ಭಾನು',
+      // Family dashboard — chapter quiz performance
+      'dash_chapter_quiz_perf_title': 'ಅಧ್ಯಾಯ ರಸಪ್ರಶ್ನೆ ಸಾಧನೆ',
+      'dash_chapter_quiz_perf_summary':
+          '@chapters ಅಧ್ಯಾಯಗಳಲ್ಲಿ @total ರಲ್ಲಿ @correct ಸರಿ',
+      'dash_chapter_quiz_none': 'ಇನ್ನೂ ಯಾವುದೇ ಅಧ್ಯಾಯ ರಸಪ್ರಶ್ನೆ ಕೊಟ್ಟಿಲ್ಲ.',
+      'dash_chapter_short': 'ಅಧ್ಯಾಯ @n',
+      // Family dashboard — badges
+      'dash_badges_title': 'ಗಳಿಸಿದ ಬ್ಯಾಡ್ಜ್‌ಗಳು',
+      'dash_badges_none': 'ಇನ್ನೂ ಯಾವುದೇ ಬ್ಯಾಡ್ಜ್ ಗಳಿಸಿಲ್ಲ.',
+      'dash_badge_earned_unknown': 'ಗಳಿಸಲಾಗಿದೆ',
+      'dash_badge_earned_on': '@date ರಂದು ಗಳಿಸಲಾಗಿದೆ',
+      // Family dashboard — share report
+      'dash_share_report_button': 'ಪ್ರಗತಿ ವರದಿ ಹಂಚಿಕೊಳ್ಳಿ',
+      'dash_share_report_subject': 'Balnadu ಪ್ರಗತಿ ವರದಿ',
+      'dash_share_report_failed_title': 'ವರದಿ ರಚಿಸಲಾಗಲಿಲ್ಲ',
+      'dash_share_report_footer': 'Balnadu ನಿಂದ ಹಂಚಿಕೊಳ್ಳಲಾಗಿದೆ',
+      'dash_report_for': '@name ಅವರ ಪ್ರಗತಿ ವರದಿ',
+      'dash_report_generated_on': '@date ರಂದು ರಚಿಸಲಾಗಿದೆ',
       // Quiz
       'quiz_title': 'ಕಥೆಯ ರಸಪ್ರಶ್ನೆ',
       'quiz_question_label': 'ಪ್ರಶ್ನೆ',

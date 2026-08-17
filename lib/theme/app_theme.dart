@@ -300,9 +300,23 @@ class AppFonts {
       ? GoogleFonts.balooTamma2(textStyle: base)
       : GoogleFonts.baloo2(textStyle: base);
 
-  static TextStyle body(Locale? locale, {TextStyle? base}) => isKannada(locale)
-      ? GoogleFonts.notoSansKannada(textStyle: base)
-      : GoogleFonts.nunito(textStyle: base);
+  /// [dyslexic] swaps in Atkinson Hyperlegible — a typeface designed by the
+  /// Braille Institute for readers with low vision and dyslexia, with wide,
+  /// distinct letterforms. It has no Devanagari or Kannada glyphs, so
+  /// Kannada text ignores the flag and keeps Noto Sans Kannada; Hindi keeps
+  /// its own Devanagari-capable Nunito rather than Atkinson too, since
+  /// Atkinson only covers Latin script.
+  static TextStyle body(
+    Locale? locale, {
+    TextStyle? base,
+    bool dyslexic = false,
+  }) {
+    if (isKannada(locale)) return GoogleFonts.notoSansKannada(textStyle: base);
+    if (dyslexic && (locale == null || locale.languageCode == 'en')) {
+      return GoogleFonts.atkinsonHyperlegible(textStyle: base);
+    }
+    return GoogleFonts.nunito(textStyle: base);
+  }
 
   /// Elegant italic serif for quotes. Lora carries no Devanagari or Kannada
   /// glyphs, so those locales fall back to the italicised body font.

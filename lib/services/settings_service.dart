@@ -21,6 +21,19 @@ extension ReaderTextSizeMetrics on ReaderTextSize {
       };
 }
 
+/// Line-height multiplier for reader body text, on top of whatever
+/// [ReaderTextSize] is chosen. A separate axis from text size — a child who
+/// finds the default line spacing cramped may still want the medium font.
+enum LineSpacing { compact, normal, relaxed }
+
+extension LineSpacingMetrics on LineSpacing {
+  double get heightMultiplier => switch (this) {
+        LineSpacing.compact => 1.35,
+        LineSpacing.normal => 1.66,
+        LineSpacing.relaxed => 2.0,
+      };
+}
+
 /// App-wide preferences (as opposed to [ProgressService], which tracks
 /// earned progress). Backed by SharedPreferences so they survive a restart.
 class SettingsService extends GetxService {
@@ -28,6 +41,10 @@ class SettingsService extends GetxService {
   static const _keyAudioNarration = 'settings_audio_narration';
   static const _keyAutoplay = 'settings_autoplay_narration';
   static const _keyBackgroundMusic = 'settings_background_music';
+  static const _keyLineSpacing = 'settings_line_spacing';
+  static const _keyDyslexiaFont = 'settings_dyslexia_font';
+  static const _keyDailyReminder = 'settings_daily_reminder';
+  static const _keyStreakRiskWarning = 'settings_streak_risk_warning';
 
   late SharedPreferences _prefs;
 
@@ -35,6 +52,17 @@ class SettingsService extends GetxService {
   final RxBool audioNarrationEnabled = true.obs;
   final RxBool autoplayNarration = false.obs;
   final RxBool backgroundMusicEnabled = false.obs;
+
+  /// Reading-preference axes beyond text size.
+  final Rx<LineSpacing> lineSpacing = LineSpacing.normal.obs;
+  final RxBool dyslexiaFriendlyFont = false.obs;
+
+  /// Notification preferences. These are stored and surfaced as toggles now,
+  /// but nothing schedules a notification yet — there is no local-notification
+  /// plugin wired into the app. A parent flipping these on is "ready to go"
+  /// the moment that backend lands, without losing their choice.
+  final RxBool dailyReminderEnabled = false.obs;
+  final RxBool streakRiskWarningEnabled = false.obs;
 
   Future<SettingsService> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -46,6 +74,16 @@ class SettingsService extends GetxService {
     audioNarrationEnabled.value = _prefs.getBool(_keyAudioNarration) ?? true;
     autoplayNarration.value = _prefs.getBool(_keyAutoplay) ?? false;
     backgroundMusicEnabled.value = _prefs.getBool(_keyBackgroundMusic) ?? false;
+
+    final storedSpacing = _prefs.getString(_keyLineSpacing);
+    lineSpacing.value = LineSpacing.values.firstWhere(
+      (s) => s.name == storedSpacing,
+      orElse: () => LineSpacing.normal,
+    );
+    dyslexiaFriendlyFont.value = _prefs.getBool(_keyDyslexiaFont) ?? false;
+    dailyReminderEnabled.value = _prefs.getBool(_keyDailyReminder) ?? false;
+    streakRiskWarningEnabled.value =
+        _prefs.getBool(_keyStreakRiskWarning) ?? false;
     return this;
   }
 
@@ -71,5 +109,25 @@ class SettingsService extends GetxService {
   void setBackgroundMusicEnabled(bool value) {
     backgroundMusicEnabled.value = value;
     _prefs.setBool(_keyBackgroundMusic, value);
+  }
+
+  void setLineSpacing(LineSpacing value) {
+    lineSpacing.value = value;
+    _prefs.setString(_keyLineSpacing, value.name);
+  }
+
+  void setDyslexiaFriendlyFont(bool value) {
+    dyslexiaFriendlyFont.value = value;
+    _prefs.setBool(_keyDyslexiaFont, value);
+  }
+
+  void setDailyReminderEnabled(bool value) {
+    dailyReminderEnabled.value = value;
+    _prefs.setBool(_keyDailyReminder, value);
+  }
+
+  void setStreakRiskWarningEnabled(bool value) {
+    streakRiskWarningEnabled.value = value;
+    _prefs.setBool(_keyStreakRiskWarning, value);
   }
 }

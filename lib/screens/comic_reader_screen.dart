@@ -122,6 +122,7 @@ class ComicController extends GetxController {
     if (opened != null) {
       Get.find<ProgressService>().addReadingTime(
         DateTime.now().difference(opened),
+        storyId: storyId,
       );
     }
     super.onClose();
