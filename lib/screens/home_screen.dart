@@ -54,7 +54,11 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = [const _HomeTab(), const SearchTab(), const ProfileTab()];
+    final tabs = [
+      _HomeTab(onTabSelected: controller.changeTab),
+      const SearchTab(),
+      const ProfileTab(),
+    ];
 
     return Obx(() {
       Get.find<LanguageService>().currentLocale.value;
@@ -132,34 +136,40 @@ class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
         children: [
           const BalnaduMark(size: 54),
           const SizedBox(width: 11),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Balnadu',
-                style: AppFonts.display(
-                  Get.locale,
-                  base: TextStyle(
-                    color: AppColors.maroonDeep,
-                    fontSize: 25,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.35,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Balnadu',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.display(
+                    Get.locale,
+                    base: TextStyle(
+                      color: AppColors.maroonDeep,
+                      fontSize: 25,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.35,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                'Jain Stories • Wisdom • Heritage',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.inkSoft,
-                  fontSize: 10.5,
-                  letterSpacing: .25,
-                  fontWeight: FontWeight.w600,
+                const SizedBox(height: 5),
+                Text(
+                  'Jain Stories • Wisdom • Heritage',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.inkSoft,
+                    fontSize: 10.5,
+                    letterSpacing: .25,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -182,8 +192,8 @@ class _StreakCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 72,
-      height: 68,
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      height: 48,
+      padding: EdgeInsets.zero,
       decoration: BoxDecoration(
         color: AppColors.creamWarm,
         borderRadius: BorderRadius.circular(18),
@@ -198,47 +208,52 @@ class _StreakCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.local_fire_department_rounded,
-                color: AppColors.saffronDeep,
-                size: 18,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '$days',
-                style: AppFonts.display(
-                  Get.locale,
-                  base: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.local_fire_department_rounded,
+                  color: AppColors.saffronDeep,
+                  size: 14,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$days',
+                  style: AppFonts.display(
+                    Get.locale,
+                    base: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 1),
-          Text(
-            'streak_label'.tr,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.inkSoft,
-              fontWeight: FontWeight.w700,
+              ],
             ),
-          ),
-        ],
+            Text(
+              'streak_label'.tr,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: AppColors.inkSoft,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _HomeTab extends StatelessWidget {
-  const _HomeTab();
+  final ValueChanged<int> onTabSelected;
+
+  const _HomeTab({required this.onTabSelected});
 
   @override
   Widget build(BuildContext context) {
@@ -276,7 +291,9 @@ class _HomeTab extends StatelessWidget {
               _CompactStoryCard(
                 title: copy.title,
                 subtitle: copy.subtitle,
-                onTap: () => Get.to(() => const BahubaliDetailScreen()),
+                onTap: () => Get.to(
+                  () => BahubaliDetailScreen(onTabSelected: onTabSelected),
+                ),
               ),
             ],
           ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -10,11 +12,11 @@ import '../widgets/language_toggle_button.dart';
 import 'comic_reader_screen.dart';
 import 'story_reader_screen.dart';
 
-/// The story illustrations are optional in the starter data set. The comic
-/// title card is a real bundled illustration, so Home and the detail screen
-/// never fall back to a placeholder while the story-art pack is unavailable.
+/// The story illustration pack is optional in this project. The title-card
+/// artwork is bundled with the comic and gives this page a real, warm hero
+/// image without introducing a second copy of the artwork.
 const String bahubaliHeroAsset =
-    'assets/images/comics/bahubali/comic_page_14.jpeg';
+    'assets/images/comics/bahubali/comic_page_20.jpeg';
 
 class BahubaliTitleParts {
   final String title;
@@ -30,7 +32,17 @@ class BahubaliTitleParts {
 }
 
 class BahubaliDetailScreen extends StatelessWidget {
-  const BahubaliDetailScreen({super.key});
+  final ValueChanged<int>? onTabSelected;
+
+  const BahubaliDetailScreen({super.key, this.onTabSelected});
+
+  void _selectTab(int index) {
+    Get.back();
+    if (index == 0 || onTabSelected == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      onTabSelected!(index);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,15 +56,21 @@ class BahubaliDetailScreen extends StatelessWidget {
       return Scaffold(
         backgroundColor: AppColors.cream,
         appBar: AppBar(
-          backgroundColor: AppColors.cream.withValues(alpha: .96),
+          toolbarHeight: 64,
+          backgroundColor: AppColors.cream,
           surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: true,
           title: Text(
             copy.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppFonts.display(
               Get.locale,
               base: TextStyle(
                 color: AppColors.ink,
-                fontSize: 20,
+                fontSize: 24,
+                height: 1,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -60,65 +78,115 @@ class BahubaliDetailScreen extends StatelessWidget {
           leading: IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: Get.back,
-            icon: const Icon(Icons.arrow_back_rounded),
+            icon: Icon(Icons.arrow_back_rounded, color: AppColors.maroonDeep),
           ),
           actions: const [
             Padding(
-              padding: EdgeInsets.only(right: 10),
+              padding: EdgeInsets.only(right: 8),
               child: LanguageToggleButton(),
             ),
           ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(14),
+            child: _GoldRule(width: 142),
+          ),
         ),
         body: SafeArea(
           top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-            child: Column(
-              children: [
-                _DetailHero(),
-                const SizedBox(height: 24),
-                Text(
-                  copy.title,
-                  textAlign: TextAlign.center,
-                  style: AppFonts.display(
-                    Get.locale,
-                    base: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 34,
-                      height: 1,
-                      fontWeight: FontWeight.w800,
-                    ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final availableHeight = constraints.hasBoundedHeight
+                  ? constraints.maxHeight
+                  : MediaQuery.sizeOf(context).height - 64 - 70;
+              final compact = availableHeight < 690;
+              final widthPadding = constraints.maxWidth < 370 ? 12.0 : 16.0;
+              final heroHeight = math.min(
+                270.0,
+                math.max(184.0, constraints.maxHeight * .335),
+              );
+              final titleHeight = compact ? 70.0 : 82.0;
+              final metadataHeight = compact ? 88.0 : 98.0;
+              final descriptionHeight = compact ? 58.0 : 68.0;
+              final actionHeight = compact ? 78.0 : 88.0;
+              final gap = compact ? 6.0 : 9.0;
+
+              return SizedBox(
+                height: availableHeight,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    widthPadding,
+                    4,
+                    widthPadding,
+                    6,
+                  ),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: heroHeight,
+                        width: double.infinity,
+                        child: const _DetailHero(),
+                      ),
+                      SizedBox(height: gap),
+                      SizedBox(
+                        height: titleHeight,
+                        child: _TitleSection(copy: copy, compact: compact),
+                      ),
+                      SizedBox(height: gap),
+                      SizedBox(
+                        height: metadataHeight,
+                        child: _StoryMetadata(story: story, compact: compact),
+                      ),
+                      SizedBox(height: gap),
+                      SizedBox(
+                        height: descriptionHeight,
+                        child: Text(
+                          'story_detail_description'.tr,
+                          maxLines: compact ? 2 : 3,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: AppColors.inkSoft,
+                                height: 1.25,
+                                fontSize: compact ? 13.2 : 14.2,
+                              ),
+                        ),
+                      ),
+                      const Spacer(),
+                      SizedBox(height: gap),
+                      SizedBox(
+                        height: actionHeight,
+                        child: _ReadingChoices(compact: compact),
+                      ),
+                    ],
                   ),
                 ),
-                if (copy.subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    copy.subtitle,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.inkSoft,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                _StorybookRule(),
-                const SizedBox(height: 16),
-                _StoryMetadata(story: story),
-                const SizedBox(height: 20),
-                Text(
-                  'story_detail_description'.tr,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: AppColors.inkSoft,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                _ReadingChoices(),
-              ],
-            ),
+              );
+            },
           ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: 0,
+          onDestinationSelected: _selectTab,
+          height: 70,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_rounded),
+              label: 'home'.tr,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.search_outlined),
+              selectedIcon: const Icon(Icons.search_rounded),
+              label: 'search'.tr,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline_rounded),
+              selectedIcon: const Icon(Icons.person_rounded),
+              label: 'profile'.tr,
+            ),
+          ],
         ),
       );
     });
@@ -126,44 +194,55 @@ class BahubaliDetailScreen extends StatelessWidget {
 }
 
 class _DetailHero extends StatelessWidget {
+  const _DetailHero();
+
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        ClipRRect(
-          borderRadius: const BorderRadius.only(
-            bottomLeft: Radius.circular(34),
-            bottomRight: Radius.circular(34),
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: AppColors.goldDeep.withValues(alpha: .72),
+          width: 1.4,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? .38 : .14,
+            ),
+            blurRadius: 14,
+            offset: const Offset(0, 7),
           ),
-          child: AspectRatio(
-            aspectRatio: 1.12,
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: LayoutBuilder(
+          builder: (context, constraints) => OverflowBox(
+            alignment: Alignment.topCenter,
+            minWidth: constraints.maxWidth,
+            maxWidth: constraints.maxWidth,
+            minHeight: constraints.maxHeight * 3,
+            maxHeight: constraints.maxHeight * 3,
             child: Image.asset(
               bahubaliHeroAsset,
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
+              width: constraints.maxWidth,
+              height: constraints.maxHeight * 3,
+              fit: BoxFit.fill,
               errorBuilder: (context, error, stackTrace) => ColoredBox(
                 color: AppColors.parchment,
                 child: Center(
                   child: Icon(
                     Icons.auto_stories_rounded,
                     color: AppColors.maroon,
-                    size: 54,
+                    size: 48,
                   ),
                 ),
               ),
             ),
           ),
         ),
-        Positioned(
-          bottom: -24,
-          left: 0,
-          right: 0,
-          child: Center(child: BalnaduMark(size: 68)),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -188,7 +267,7 @@ class BalnaduMark extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? 0.54 : 0.17,
+              alpha: AppColors.isDark ? .54 : .17,
             ),
             blurRadius: 14,
             offset: const Offset(0, 6),
@@ -217,10 +296,95 @@ class BalnaduMark extends StatelessWidget {
   }
 }
 
+class _TitleSection extends StatelessWidget {
+  final BahubaliTitleParts copy;
+  final bool compact;
+
+  const _TitleSection({required this.copy, required this.compact});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.eco_rounded, color: AppColors.goldDeep, size: 18),
+            const SizedBox(width: 8),
+            Text(
+              copy.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppFonts.display(
+                Get.locale,
+                base: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: compact ? 29 : 33,
+                  height: .98,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.eco_rounded, color: AppColors.goldDeep, size: 18),
+          ],
+        ),
+        if (copy.subtitle.isNotEmpty) ...[
+          const SizedBox(height: 3),
+          Text(
+            copy.subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: AppColors.inkSoft,
+              fontSize: compact ? 13.2 : 14.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+        const SizedBox(height: 4),
+        _GoldRule(width: compact ? 112 : 142),
+      ],
+    );
+  }
+}
+
+class _GoldRule extends StatelessWidget {
+  final double width;
+
+  const _GoldRule({required this.width});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          width: width * .42,
+          height: 1,
+          color: AppColors.goldDeep.withValues(alpha: .42),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Icon(Icons.spa_rounded, size: 15, color: AppColors.goldDeep),
+        ),
+        Container(
+          width: width * .42,
+          height: 1,
+          color: AppColors.goldDeep.withValues(alpha: .42),
+        ),
+      ],
+    );
+  }
+}
+
 class _StoryMetadata extends StatelessWidget {
   final Story story;
+  final bool compact;
 
-  const _StoryMetadata({required this.story});
+  const _StoryMetadata({required this.story, required this.compact});
 
   @override
   Widget build(BuildContext context) {
@@ -233,11 +397,20 @@ class _StoryMetadata extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 15),
+      padding: EdgeInsets.symmetric(horizontal: 5, vertical: compact ? 7 : 9),
       decoration: BoxDecoration(
         color: AppColors.creamWarm,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.goldDeep.withValues(alpha: .18)),
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: AppColors.goldDeep.withValues(alpha: .22)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? .24 : .06,
+            ),
+            blurRadius: 9,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -245,11 +418,12 @@ class _StoryMetadata extends StatelessWidget {
             if (i > 0)
               Container(
                 width: 1,
-                height: 36,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                color: AppColors.goldDeep.withValues(alpha: .18),
+                height: compact ? 42 : 48,
+                color: AppColors.goldDeep.withValues(alpha: .24),
               ),
-            Expanded(child: _MetadataItem(item: items[i])),
+            Expanded(
+              child: _MetadataItem(item: items[i], compact: compact),
+            ),
           ],
         ],
       ),
@@ -259,15 +433,17 @@ class _StoryMetadata extends StatelessWidget {
 
 class _MetadataItem extends StatelessWidget {
   final (IconData, String, String) item;
+  final bool compact;
 
-  const _MetadataItem({required this.item});
+  const _MetadataItem({required this.item, required this.compact});
 
   @override
   Widget build(BuildContext context) {
     return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(item.$1, size: 20, color: AppColors.goldDeep),
-        const SizedBox(height: 5),
+        Icon(item.$1, size: compact ? 17 : 19, color: AppColors.goldDeep),
+        SizedBox(height: compact ? 2 : 3),
         Text(
           item.$2,
           maxLines: 1,
@@ -276,17 +452,20 @@ class _MetadataItem extends StatelessWidget {
             Get.locale,
             base: TextStyle(
               color: AppColors.ink,
-              fontSize: 16,
+              fontSize: compact ? 18 : 20,
+              height: .95,
               fontWeight: FontWeight.w800,
             ),
           ),
         ),
+        const SizedBox(height: 2),
         Text(
           item.$3,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: AppColors.inkSoft,
+            fontSize: compact ? 9.1 : 9.8,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -296,135 +475,111 @@ class _MetadataItem extends StatelessWidget {
 }
 
 class _ReadingChoices extends StatelessWidget {
+  final bool compact;
+
+  const _ReadingChoices({required this.compact});
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final choices = [
-          _ReadingChoice(
+    return Row(
+      children: [
+        Expanded(
+          child: _ReadingChoice(
             title: 'read_story'.tr,
-            description: 'read_story_description'.tr,
             icon: Icons.menu_book_rounded,
             color: AppColors.goldTintSoft,
             iconColor: AppColors.goldDeep,
+            compact: compact,
             onTap: () => Get.to(() => StoryReaderScreen()),
           ),
-          _ReadingChoice(
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _ReadingChoice(
             title: 'read_comic'.tr,
-            description: 'read_comic_description'.tr,
             icon: Icons.auto_stories_rounded,
-            color: AppColors.violetTint,
-            iconColor: AppColors.violet,
+            color: AppColors.creamWarm,
+            iconColor: AppColors.maroonDeep,
+            compact: compact,
             onTap: () => Get.to(() => ComicReaderScreen()),
           ),
-        ];
-        if (constraints.maxWidth < 350) {
-          return Column(
-            children: [choices.first, const SizedBox(height: 12), choices.last],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: choices.first),
-            const SizedBox(width: 12),
-            Expanded(child: choices.last),
-          ],
-        );
-      },
+        ),
+      ],
     );
   }
 }
 
 class _ReadingChoice extends StatelessWidget {
   final String title;
-  final String description;
   final IconData icon;
   final Color color;
   final Color iconColor;
+  final bool compact;
   final VoidCallback onTap;
 
   const _ReadingChoice({
     required this.title,
-    required this.description,
     required this.icon,
     required this.color,
     required this.iconColor,
+    required this.compact,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final iconSize = compact ? 42.0 : 48.0;
     return Material(
       color: color,
-      borderRadius: BorderRadius.circular(25),
+      borderRadius: BorderRadius.circular(22),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(25),
+        borderRadius: BorderRadius.circular(22),
         child: Container(
-          height: 250,
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+          height: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(25),
-            border: Border.all(color: iconColor.withValues(alpha: .18)),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: AppColors.goldDeep.withValues(alpha: .30),
+            ),
             boxShadow: [
               BoxShadow(
                 color: AppColors.shadow.withValues(
-                  alpha: AppColors.isDark ? 0.22 : 0.07,
+                  alpha: AppColors.isDark ? .26 : .07,
                 ),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 58,
-                height: 58,
+                width: iconSize,
+                height: iconSize,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: .16),
+                  color: AppColors.creamCard.withValues(alpha: .78),
                   shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: iconColor, size: 31),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                style: AppFonts.display(
-                  Get.locale,
-                  base: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                  border: Border.all(
+                    color: AppColors.goldDeep.withValues(alpha: .30),
                   ),
                 ),
+                child: Icon(icon, color: iconColor, size: compact ? 23 : 26),
               ),
-              const SizedBox(height: 7),
-              Expanded(
+              const SizedBox(width: 8),
+              Flexible(
                 child: Text(
-                  description,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.inkSoft,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-              Align(
-                alignment: Alignment.bottomRight,
-                child: SizedBox.square(
-                  dimension: 48,
-                  child: Material(
-                    color: iconColor,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      onTap: onTap,
-                      customBorder: const CircleBorder(),
-                      child: const Icon(
-                        Icons.arrow_forward_rounded,
-                        color: Colors.white,
-                      ),
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.display(
+                    Get.locale,
+                    base: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: compact ? 15.5 : 17,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
@@ -433,31 +588,6 @@ class _ReadingChoice extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _StorybookRule extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 58,
-          height: 1,
-          color: AppColors.goldDeep.withValues(alpha: .48),
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12),
-          child: Icon(Icons.spa_rounded, size: 21, color: AppColors.goldDeep),
-        ),
-        Container(
-          width: 58,
-          height: 1,
-          color: AppColors.goldDeep.withValues(alpha: .48),
-        ),
-      ],
     );
   }
 }
