@@ -6,41 +6,61 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/badges.dart';
 import '../models/story_progress.dart';
+import 'profile_service.dart';
 import '../widgets/badge_unlock_dialog.dart';
 
 /// Tracks everything about a child's progress: quiz history, points,
 /// reading streak, badges, and profile identity (name/avatar). Backed by
 /// SharedPreferences so it survives an app restart.
 class ProgressService extends GetxService {
-  static const _keyResults = 'progress_results';
-  static const _keyChildName = 'progress_child_name';
-  static const _keyAvatarId = 'progress_avatar_id';
-  static const _keyAvatarPhotoPath = 'progress_avatar_photo_path';
-  static const _keyCurrentStreak = 'progress_current_streak';
-  static const _keyLongestStreak = 'progress_longest_streak';
-  static const _keyLastOpenedDate = 'progress_last_opened_date';
-  static const _keyEarnedBadges = 'progress_earned_badges';
-  static const _keyPerfectScoreCount = 'progress_perfect_score_count';
-  static const _keyLanguagesCompleted = 'progress_languages_completed';
-  static const _keyComicLanguagesCompleted =
-      'progress_comic_languages_completed';
-  static const _keyComicsCompleted = 'progress_comics_completed';
-  static const _keyComicPagesTurned = 'progress_comic_pages_turned';
-  static const _keyEarlyBird = 'progress_early_bird';
-  static const _keyNightOwl = 'progress_night_owl';
-  static const _keyTotalReadingSeconds = 'progress_total_reading_seconds';
-  static const _keyDailyReadingSeconds = 'progress_daily_reading_seconds';
-  static const _keyDailyReadingDate = 'progress_daily_reading_date';
-  static const _keyLanguageReadCounts = 'progress_language_read_counts';
-  static const _keyWordsLearned = 'progress_words_learned';
-  static const _keyReaderPositions = 'progress_reader_positions';
-  static const _keyComicPositions = 'progress_comic_positions';
-  static const _keyChapterQuizResults = 'progress_chapter_quiz_results';
-  static const _keyReadingSecondsByStory = 'progress_reading_seconds_by_story';
-  static const _keyOpenedDates = 'progress_opened_dates';
-  static const _keyBadgeEarnedAt = 'progress_badge_earned_at';
+  String get _keyResults => _profiles.scopedKey('progress_results');
+  String get _keyChildName => _profiles.scopedKey('progress_child_name');
+  String get _keyAvatarId => _profiles.scopedKey('progress_avatar_id');
+  String get _keyAvatarPhotoPath =>
+      _profiles.scopedKey('progress_avatar_photo_path');
+  String get _keyCurrentStreak =>
+      _profiles.scopedKey('progress_current_streak');
+  String get _keyLongestStreak =>
+      _profiles.scopedKey('progress_longest_streak');
+  String get _keyLastOpenedDate =>
+      _profiles.scopedKey('progress_last_opened_date');
+  String get _keyEarnedBadges => _profiles.scopedKey('progress_earned_badges');
+  String get _keyPerfectScoreCount =>
+      _profiles.scopedKey('progress_perfect_score_count');
+  String get _keyLanguagesCompleted =>
+      _profiles.scopedKey('progress_languages_completed');
+  String get _keyComicLanguagesCompleted =>
+      _profiles.scopedKey('progress_comic_languages_completed');
+  String get _keyComicsCompleted =>
+      _profiles.scopedKey('progress_comics_completed');
+  String get _keyComicPagesTurned =>
+      _profiles.scopedKey('progress_comic_pages_turned');
+  String get _keyEarlyBird => _profiles.scopedKey('progress_early_bird');
+  String get _keyNightOwl => _profiles.scopedKey('progress_night_owl');
+  String get _keyTotalReadingSeconds =>
+      _profiles.scopedKey('progress_total_reading_seconds');
+  String get _keyDailyReadingSeconds =>
+      _profiles.scopedKey('progress_daily_reading_seconds');
+  String get _keyDailyReadingDate =>
+      _profiles.scopedKey('progress_daily_reading_date');
+  String get _keyLanguageReadCounts =>
+      _profiles.scopedKey('progress_language_read_counts');
+  String get _keyWordsLearned => _profiles.scopedKey('progress_words_learned');
+  String get _keyReaderPositions =>
+      _profiles.scopedKey('progress_reader_positions');
+  String get _keyComicPositions =>
+      _profiles.scopedKey('progress_comic_positions');
+  String get _keyChapterQuizResults =>
+      _profiles.scopedKey('progress_chapter_quiz_results');
+  String get _keyReadingSecondsByStory =>
+      _profiles.scopedKey('progress_reading_seconds_by_story');
+  String get _keyOpenedDates => _profiles.scopedKey('progress_opened_dates');
+  String get _keyBadgeEarnedAt =>
+      _profiles.scopedKey('progress_badge_earned_at');
 
   late SharedPreferences _prefs;
+  late ProfileService _profiles;
+  Worker? _profileWorker;
 
   final RxMap<String, StoryProgress> _results = <String, StoryProgress>{}.obs;
   final RxString childName = ''.obs; // empty => use the translated default
@@ -120,7 +140,9 @@ class ProgressService extends GetxService {
 
   Future<ProgressService> init() async {
     _prefs = await SharedPreferences.getInstance();
+    _profiles = Get.find<ProfileService>();
     _load();
+    _profileWorker = ever<String>(_profiles.activeProfileId, (_) => _load());
     return this;
   }
 
@@ -145,6 +167,7 @@ class ProgressService extends GetxService {
   void setChildName(String name) {
     childName.value = name.trim();
     _prefs.setString(_keyChildName, childName.value);
+    _profiles.updateActiveProfile(name: childName.value);
   }
 
   /// Picks a preset. Choosing one clears any uploaded photo — the two are
@@ -153,6 +176,7 @@ class ProgressService extends GetxService {
   void setAvatar(String id) {
     avatarId.value = id;
     _prefs.setString(_keyAvatarId, id);
+    _profiles.updateActiveProfile(avatarId: id, avatarPhotoPath: '');
     if (avatarPhotoPath.value.isNotEmpty) _clearAvatarPhoto();
   }
 
@@ -161,6 +185,7 @@ class ProgressService extends GetxService {
     final previous = avatarPhotoPath.value;
     avatarPhotoPath.value = path;
     _prefs.setString(_keyAvatarPhotoPath, path);
+    _profiles.updateActiveProfile(avatarPhotoPath: path);
     if (previous.isNotEmpty && previous != path) _deleteQuietly(previous);
   }
 
@@ -168,6 +193,7 @@ class ProgressService extends GetxService {
     final previous = avatarPhotoPath.value;
     avatarPhotoPath.value = '';
     _prefs.remove(_keyAvatarPhotoPath);
+    _profiles.updateActiveProfile(avatarPhotoPath: '');
     if (previous.isNotEmpty) _deleteQuietly(previous);
   }
 
@@ -441,7 +467,8 @@ class ProgressService extends GetxService {
     'quizResults': _results.values.map((r) => r.toJson()).toList(),
     'chapterQuizResults': chapterQuizResults,
     'earnedBadges': [
-      for (final id in earnedBadgeIds) {'id': id, 'earnedAt': badgeEarnedAt[id]},
+      for (final id in earnedBadgeIds)
+        {'id': id, 'earnedAt': badgeEarnedAt[id]},
     ],
     'wordsLearned': wordsLearned,
     'languageReadCounts': languageReadCounts,
@@ -510,9 +537,8 @@ class ProgressService extends GetxService {
     comicPagesTurned.value = 0;
     earlyBirdAchieved.value = false;
     nightOwlAchieved.value = false;
-    childName.value = '';
-    avatarId.value = 'lion';
-    _clearAvatarPhoto();
+    // A reset clears a child's learning history, not the local profile used
+    // to recognise them in the family switcher.
     totalReadingSeconds.value = 0;
     todayReadingSeconds.value = 0;
     _dailyReadingDate = null;
@@ -527,9 +553,6 @@ class ProgressService extends GetxService {
 
     await Future.wait([
       _prefs.remove(_keyResults),
-      _prefs.remove(_keyChildName),
-      _prefs.remove(_keyAvatarId),
-      _prefs.remove(_keyAvatarPhotoPath),
       _prefs.remove(_keyCurrentStreak),
       _prefs.remove(_keyLongestStreak),
       _prefs.remove(_keyLastOpenedDate),
@@ -556,6 +579,33 @@ class ProgressService extends GetxService {
   }
 
   void _load() {
+    _results.clear();
+    childName.value = '';
+    avatarId.value = 'lion';
+    avatarPhotoPath.value = '';
+    currentStreak.value = 0;
+    longestStreak.value = 0;
+    _lastOpenedDate = null;
+    earnedBadgeIds.clear();
+    perfectScoreCount.value = 0;
+    languagesCompleted.clear();
+    comicLanguagesCompleted.clear();
+    comicsCompleted.value = 0;
+    comicPagesTurned.value = 0;
+    earlyBirdAchieved.value = false;
+    nightOwlAchieved.value = false;
+    totalReadingSeconds.value = 0;
+    todayReadingSeconds.value = 0;
+    _dailyReadingDate = null;
+    languageReadCounts.clear();
+    wordsLearned.clear();
+    readerPositions.clear();
+    comicPositions.clear();
+    chapterQuizResults.clear();
+    readingSecondsByStory.clear();
+    openedDates.clear();
+    badgeEarnedAt.clear();
+
     final rawResults = _prefs.getString(_keyResults);
     if (rawResults != null) {
       final list = (jsonDecode(rawResults) as List).map(
@@ -565,14 +615,18 @@ class ProgressService extends GetxService {
         _results[r.storyId] = r;
       }
     }
-    childName.value = _prefs.getString(_keyChildName) ?? '';
-    avatarId.value = _prefs.getString(_keyAvatarId) ?? 'lion';
+    childName.value =
+        _prefs.getString(_keyChildName) ?? _profiles.activeProfile.name;
+    avatarId.value =
+        _prefs.getString(_keyAvatarId) ?? _profiles.activeProfile.avatarId;
     // Only trust the stored photo if the file is still there; app data can be
     // cleared underneath us, and a dangling path would show a broken avatar.
-    final storedPhoto = _prefs.getString(_keyAvatarPhotoPath);
-    if (storedPhoto != null && File(storedPhoto).existsSync()) {
+    final storedPhoto =
+        _prefs.getString(_keyAvatarPhotoPath) ??
+        _profiles.activeProfile.avatarPhotoPath;
+    if (storedPhoto.isNotEmpty && File(storedPhoto).existsSync()) {
       avatarPhotoPath.value = storedPhoto;
-    } else if (storedPhoto != null) {
+    } else if (storedPhoto.isNotEmpty) {
       _prefs.remove(_keyAvatarPhotoPath);
     }
     currentStreak.value = _prefs.getInt(_keyCurrentStreak) ?? 0;
@@ -700,5 +754,11 @@ class ProgressService extends GetxService {
       await showBadgeUnlockedDialog(def);
       await Future.delayed(const Duration(milliseconds: 300));
     }
+  }
+
+  @override
+  void onClose() {
+    _profileWorker?.dispose();
+    super.onClose();
   }
 }

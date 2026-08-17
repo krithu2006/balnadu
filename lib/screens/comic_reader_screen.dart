@@ -267,9 +267,15 @@ class ComicReaderScreen extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-                        child: _ComicBookStack(
-                          pages: pages,
-                          controller: controller,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 720),
+                            child: _ComicBookStack(
+                              pages: pages,
+                              controller: controller,
+                            ),
+                          ),
                         ),
                       ),
                     ),

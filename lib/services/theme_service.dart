@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
+import 'profile_service.dart';
 
 /// What the child (or their parent) picked in Settings. [system] defers to
 /// the device's own light/dark setting and follows it as it changes.
@@ -16,6 +17,8 @@ class AppThemeService extends GetxService {
   static const _keyThemeMode = 'settings_theme_mode';
 
   late SharedPreferences _prefs;
+  late ProfileService _profiles;
+  Worker? _profileWorker;
 
   final Rx<AppThemeMode> mode = AppThemeMode.system.obs;
 
@@ -25,19 +28,29 @@ class AppThemeService extends GetxService {
 
   Future<AppThemeService> init() async {
     _prefs = await SharedPreferences.getInstance();
-    final stored = _prefs.getString(_keyThemeMode);
-    mode.value = AppThemeMode.values.firstWhere(
-      (m) => m.name == stored,
-      orElse: () => AppThemeMode.system,
-    );
+    _profiles = Get.find<ProfileService>();
+    _loadActiveProfile();
 
     // Under "System", the device setting can change while the app is open.
     _dispatcher.onPlatformBrightnessChanged = () {
       if (mode.value == AppThemeMode.system) _apply();
     };
-
-    _apply();
+    _profileWorker = ever<String>(
+      _profiles.activeProfileId,
+      (_) => _loadActiveProfile(),
+    );
     return this;
+  }
+
+  String _key(String key) => _profiles.scopedKey(key);
+
+  void _loadActiveProfile() {
+    final stored = _prefs.getString(_key(_keyThemeMode));
+    mode.value = AppThemeMode.values.firstWhere(
+      (m) => m.name == stored,
+      orElse: () => AppThemeMode.system,
+    );
+    _apply();
   }
 
   PlatformDispatcher get _dispatcher =>
@@ -51,7 +64,7 @@ class AppThemeService extends GetxService {
   void setMode(AppThemeMode value) {
     if (mode.value == value) return;
     mode.value = value;
-    _prefs.setString(_keyThemeMode, value.name);
+    _prefs.setString(_key(_keyThemeMode), value.name);
     _apply();
   }
 
@@ -71,6 +84,7 @@ class AppThemeService extends GetxService {
   @override
   void onClose() {
     _dispatcher.onPlatformBrightnessChanged = null;
+    _profileWorker?.dispose();
     super.onClose();
   }
 }

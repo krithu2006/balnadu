@@ -7,6 +7,7 @@ import '../models/story.dart';
 import '../services/language_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/story_card.dart';
+import '../widgets/responsive_layout.dart';
 import 'comic_reader_screen.dart';
 import 'story_reader_screen.dart';
 
@@ -90,59 +91,67 @@ class SearchTab extends StatelessWidget {
       final results = _filterStories(allStories(), query, selected);
 
       return SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-              child: _SearchField(
-                controller: controller.textController,
-                hasValue: query.isNotEmpty,
-                onChanged: (v) => controller.query.value = v,
-                onClear: controller.clearQuery,
+        child: ResponsiveContent(
+          maxWidth: 960,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                child: _SearchField(
+                  controller: controller.textController,
+                  hasValue: query.isNotEmpty,
+                  onChanged: (v) => controller.query.value = v,
+                  onClear: controller.clearQuery,
+                ),
               ),
-            ),
-            _TagSection(
-              labelKey: 'search_virtues_label',
-              tags: virtueTags,
-              selected: selected,
-              onTap: controller.toggleTag,
-            ),
-            _TagSection(
-              labelKey: 'search_characters_label',
-              tags: characterTags,
-              selected: selected,
-              onTap: controller.toggleTag,
-            ),
-            _TagSection(
-              labelKey: 'search_festivals_label',
-              tags: festivalTags,
-              selected: selected,
-              onTap: controller.toggleTag,
-            ),
-            const SizedBox(height: 4),
-            Expanded(
-              child: hasFilter
-                  ? (results.isEmpty
-                        ? const _EmptyResults()
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-                            itemCount: results.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 16),
-                            itemBuilder: (context, i) => StoryCard(
-                              story: results[i],
-                              onRead: () => Get.to(
-                                () => StoryReaderScreen(story: results[i]),
+              _TagSection(
+                labelKey: 'search_virtues_label',
+                tags: virtueTags,
+                selected: selected,
+                onTap: controller.toggleTag,
+              ),
+              _TagSection(
+                labelKey: 'search_characters_label',
+                tags: characterTags,
+                selected: selected,
+                onTap: controller.toggleTag,
+              ),
+              _TagSection(
+                labelKey: 'search_festivals_label',
+                tags: festivalTags,
+                selected: selected,
+                onTap: controller.toggleTag,
+              ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: hasFilter
+                    ? (results.isEmpty
+                          ? const _EmptyResults()
+                          : ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                10,
+                                20,
+                                24,
                               ),
-                              onComic: () => Get.to(
-                                () => ComicReaderScreen(story: results[i]),
+                              itemCount: results.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 16),
+                              itemBuilder: (context, i) => StoryCard(
+                                story: results[i],
+                                onRead: () => Get.to(
+                                  () => StoryReaderScreen(story: results[i]),
+                                ),
+                                onComic: () => Get.to(
+                                  () => ComicReaderScreen(story: results[i]),
+                                ),
+                                comicPageCount: results[i].comicPageCount,
                               ),
-                              comicPageCount: results[i].comicPageCount,
-                            ),
-                          ))
-                  : _BrowseByVirtueGrid(onTap: controller.browseVirtue),
-            ),
-          ],
+                            ))
+                    : _BrowseByVirtueGrid(onTap: controller.browseVirtue),
+              ),
+            ],
+          ),
         ),
       );
     });

@@ -2,11 +2,24 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'profile_service.dart';
+
 class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
     'en_US': {
       'app_title': 'Balnadu',
+      'profile_switch_title': 'Switch Profile',
+      'profile_add_new': 'Add New Profile',
+      'profile_limit_reached': 'Profile limit reached',
+      'profile_active': 'Active profile',
+      'profile_create_title': 'Create New Profile',
+      'profile_create_name': 'Child\'s name',
+      'profile_create_action': 'Create Profile',
+      'profile_switch_hint': 'Double-tap your avatar to switch profiles',
+      'profile_switched_title': 'Profile switched',
+      'profile_quick_switch_single':
+          'Create another profile to switch quickly.',
       'home': 'Home',
       'search': 'Search',
       'profile': 'Profile',
@@ -430,7 +443,8 @@ class AppTranslations extends Translations {
       'settings_feedback_hint': 'Email us your thoughts or report a problem.',
       'settings_feedback_subject': 'Balnadu Feedback',
       'settings_feedback_failed': "Couldn't open your email app",
-      'settings_action_failed_message': 'Something went wrong. Please try again.',
+      'settings_action_failed_message':
+          'Something went wrong. Please try again.',
       // Glossary
       'words_learned_title': 'Words I Learned',
       'words_learned_empty':
@@ -672,6 +686,17 @@ class AppTranslations extends Translations {
     },
     'hi_IN': {
       'app_title': 'Balnadu',
+      'profile_switch_title': 'प्रोफ़ाइल बदलें',
+      'profile_add_new': 'नई प्रोफ़ाइल जोड़ें',
+      'profile_limit_reached': 'प्रोफ़ाइल सीमा पूरी हो गई',
+      'profile_active': 'सक्रिय प्रोफ़ाइल',
+      'profile_create_title': 'नई प्रोफ़ाइल बनाएँ',
+      'profile_create_name': 'बच्चे का नाम',
+      'profile_create_action': 'प्रोफ़ाइल बनाएँ',
+      'profile_switch_hint': 'प्रोफ़ाइल बदलने के लिए अवतार पर दो बार टैप करें',
+      'profile_switched_title': 'प्रोफ़ाइल बदल गई',
+      'profile_quick_switch_single':
+          'जल्दी बदलने के लिए एक और प्रोफ़ाइल बनाएँ।',
       'home': 'होम',
       'search': 'खोज',
       'profile': 'प्रोफ़ाइल',
@@ -947,11 +972,11 @@ class AppTranslations extends Translations {
       'settings_faq_a4':
           'अभिभावक क्षेत्र स्क्रीन पर "पिन भूल गए?" पर टैप करें। इससे पिन रीसेट हो जाता है, लेकिन बच्चे की प्रगति भी मिट जाती है, ताकि इसे ताला खोलने का रास्ता न बनाया जा सके।',
       'settings_feedback': 'फ़ीडबैक भेजें',
-      'settings_feedback_hint': 'हमें अपने विचार ईमेल करें या कोई समस्या बताएं।',
+      'settings_feedback_hint':
+          'हमें अपने विचार ईमेल करें या कोई समस्या बताएं।',
       'settings_feedback_subject': 'Balnadu फ़ीडबैक',
       'settings_feedback_failed': 'आपका ईमेल ऐप नहीं खुल सका',
-      'settings_action_failed_message':
-          'कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।',
+      'settings_action_failed_message': 'कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।',
       // Glossary
       'words_learned_title': 'मैंने सीखे शब्द',
       'words_learned_empty':
@@ -1189,6 +1214,18 @@ class AppTranslations extends Translations {
     },
     'kn_IN': {
       'app_title': 'Balnadu',
+      'profile_switch_title': 'ಪ್ರೊಫೈಲ್ ಬದಲಿಸಿ',
+      'profile_add_new': 'ಹೊಸ ಪ್ರೊಫೈಲ್ ಸೇರಿಸಿ',
+      'profile_limit_reached': 'ಪ್ರೊಫೈಲ್ ಮಿತಿ ತಲುಪಿದೆ',
+      'profile_active': 'ಸಕ್ರಿಯ ಪ್ರೊಫೈಲ್',
+      'profile_create_title': 'ಹೊಸ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ',
+      'profile_create_name': 'ಮಗುವಿನ ಹೆಸರು',
+      'profile_create_action': 'ಪ್ರೊಫೈಲ್ ರಚಿಸಿ',
+      'profile_switch_hint':
+          'ಪ್ರೊಫೈಲ್ ಬದಲಿಸಲು ಅವತಾರವನ್ನು ಎರಡು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡಿ',
+      'profile_switched_title': 'ಪ್ರೊಫೈಲ್ ಬದಲಾಗಿದೆ',
+      'profile_quick_switch_single':
+          'ತ್ವರಿತವಾಗಿ ಬದಲಿಸಲು ಮತ್ತೊಂದು ಪ್ರೊಫೈಲ್ ರಚಿಸಿ.',
       'home': 'ಮುಖಪುಟ',
       'search': 'ಹುಡುಕಿ',
       'profile': 'ಪ್ರೊಫೈಲ್',
@@ -1446,7 +1483,8 @@ class AppTranslations extends Translations {
       'settings_clear_cache': 'ಕ್ಯಾಶ್ ಅಳಿಸಿ',
       'settings_clear_cache_hint':
           'ಹಂಚಿಕೆಗಾಗಿ ರಚಿಸಿದ ಚಿತ್ರಗಳಂತಹ ತಾತ್ಕಾಲಿಕ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ.',
-      'settings_clear_cache_done': '@count ತಾತ್ಕಾಲಿಕ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.',
+      'settings_clear_cache_done':
+          '@count ತಾತ್ಕಾಲಿಕ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.',
       'settings_clear_cache_empty': 'ಕ್ಯಾಶ್ ಈಗಾಗಲೇ ಖಾಲಿಯಾಗಿತ್ತು.',
       'settings_export_data': 'ನನ್ನ ಡೇಟಾ ರಫ್ತು ಮಾಡಿ',
       'settings_export_data_hint':
@@ -1543,8 +1581,7 @@ class AppTranslations extends Translations {
       'dash_chapter_quizzes_label': 'ಅಧ್ಯಾಯ ರಸಪ್ರಶ್ನೆಗಳು',
       // Family dashboard — weekly activity
       'dash_weekly_activity_title': 'ಈ ವಾರ',
-      'dash_weekly_activity_hint':
-          'ಆ್ಯಪ್ ತೆರೆದ ದಿನಗಳು, ಇತ್ತೀಚಿನದು ಬಲಭಾಗದಲ್ಲಿ.',
+      'dash_weekly_activity_hint': 'ಆ್ಯಪ್ ತೆರೆದ ದಿನಗಳು, ಇತ್ತೀಚಿನದು ಬಲಭಾಗದಲ್ಲಿ.',
       'day_short_1': 'ಸೋಮ',
       'day_short_2': 'ಮಂಗಳ',
       'day_short_3': 'ಬುಧ',
@@ -1726,18 +1763,34 @@ class LanguageService extends GetxService {
   };
 
   late SharedPreferences _prefs;
+  late ProfileService _profiles;
+  Worker? _profileWorker;
   final Rx<Locale> currentLocale = english.obs;
 
   Future<LanguageService> init() async {
     _prefs = await SharedPreferences.getInstance();
-    final storedCode = _prefs.getString(_keyLocaleCode);
+    _profiles = Get.find<ProfileService>();
+    _loadActiveProfile();
+    _profileWorker = ever<String>(
+      _profiles.activeProfileId,
+      (_) => _loadActiveProfile(),
+    );
+    return this;
+  }
+
+  String _key(String key) => _profiles.scopedKey(key);
+
+  void _loadActiveProfile() {
+    final storedCode = _prefs.getString(_key(_keyLocaleCode));
     if (storedCode != null) {
       currentLocale.value = supported.firstWhere(
         (l) => l.languageCode == storedCode,
         orElse: () => english,
       );
+    } else {
+      currentLocale.value = english;
     }
-    return this;
+    Get.updateLocale(currentLocale.value);
   }
 
   bool get isHindi => currentLocale.value.languageCode == 'hi';
@@ -1760,6 +1813,12 @@ class LanguageService extends GetxService {
   void setLanguage(Locale locale) {
     currentLocale.value = locale;
     Get.updateLocale(locale);
-    _prefs.setString(_keyLocaleCode, locale.languageCode);
+    _prefs.setString(_key(_keyLocaleCode), locale.languageCode);
+  }
+
+  @override
+  void onClose() {
+    _profileWorker?.dispose();
+    super.onClose();
   }
 }

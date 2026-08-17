@@ -7,6 +7,7 @@ import 'services/audio_player_service.dart';
 import 'services/glossary_service.dart';
 import 'services/language_service.dart';
 import 'services/parent_service.dart';
+import 'services/profile_service.dart';
 import 'services/progress_service.dart';
 import 'services/settings_service.dart';
 import 'services/theme_service.dart';
@@ -14,6 +15,9 @@ import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // This runs before every child-owned service so it can safely migrate the
+  // old one-child preferences into local Profile 1 on first launch.
+  await Get.putAsync(() => ProfileService().init());
   await Get.putAsync(() => LanguageService().init());
   await Get.putAsync(() => AppThemeService().init());
   await Get.putAsync(() => SettingsService().init());

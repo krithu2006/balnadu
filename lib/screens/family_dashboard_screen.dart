@@ -9,10 +9,13 @@ import '../models/story_progress.dart';
 import '../services/glossary_service.dart';
 import '../services/language_service.dart';
 import '../services/parent_service.dart';
+import '../services/profile_service.dart';
 import '../services/progress_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/star_rating.dart';
+import '../widgets/profile_avatar.dart';
+import '../widgets/responsive_layout.dart';
 
 /// The two readable stories, in Home/Search order. Kept local to this screen
 /// rather than pulled from `allStories()` so the per-story cards have a
@@ -32,6 +35,7 @@ class FamilyDashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = Get.find<ProgressService>();
     final parent = Get.find<ParentService>();
+    final profiles = Get.find<ProfileService>();
     final glossary = Get.find<GlossaryService>();
     final theme = Get.find<AppThemeService>();
 
@@ -49,308 +53,372 @@ class FamilyDashboardScreen extends StatelessWidget {
       progress.openedDates.length;
       progress.chapterQuizResults.length;
       progress.earnedBadgeIds.length;
+      profiles.activeProfileId.value;
+      final allProfiles = profiles.profiles.toList();
+      final activeProfile = profiles.activeProfile;
 
       return Scaffold(
         backgroundColor: AppColors.cream,
         appBar: AppBar(title: Text('family_dashboard'.tr)),
         body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-            children: [
-              _SectionLabel('dash_overview'.tr),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MetricCard(
-                      icon: Icons.schedule_rounded,
-                      value: _formatMinutes(totalMinutes),
-                      label: 'dash_total_reading'.tr,
-                      accent: AppColors.saffronDeep,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _MetricCard(
-                      icon: Icons.menu_book_rounded,
-                      value: '${progress.storiesCompleted}',
-                      label: 'dash_stories_completed'.tr,
-                      accent: AppColors.softGreenDeep,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MetricCard(
-                      icon: Icons.local_fire_department_rounded,
-                      value: '${progress.currentStreak.value}',
-                      label: 'dash_current_streak'.tr,
-                      accent: AppColors.brightOrange,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _MetricCard(
-                      icon: Icons.emoji_events_rounded,
-                      value: '${progress.longestStreak.value}',
-                      label: 'dash_longest_streak'.tr,
-                      accent: AppColors.goldDeep,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _Panel(
-                child: Row(
-                  children: [
-                    Icon(Icons.translate_rounded, color: AppColors.maroon, size: 20),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'dash_most_read_language'.tr,
-                        style: TextStyle(color: AppColors.inkSoft, fontSize: 13),
+          child: ResponsiveContent(
+            maxWidth: 900,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              children: [
+                _Panel(
+                  child: Row(
+                    children: [
+                      ProfileAvatar(
+                        avatarId: activeProfile.avatarId,
+                        photoPath: activeProfile.avatarPhotoPath,
+                        radius: 20,
                       ),
-                    ),
-                    Text(
-                      mostRead == null
-                          ? '—'
-                          : (LanguageService.labels[mostRead] ?? mostRead),
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 22),
-              _SectionLabel('dash_by_story'.tr),
-              for (final storyId in _storyIds) ...[
-                _StoryBreakdownCard(storyId: storyId, progress: progress),
-                if (storyId != _storyIds.last) const SizedBox(height: 10),
-              ],
-
-              const SizedBox(height: 22),
-              _SectionLabel('dash_weekly_activity_title'.tr),
-              _Panel(child: _WeeklyActivityRow(progress: progress)),
-
-              const SizedBox(height: 22),
-              _SectionLabel('dash_quiz_scores'.tr),
-              _Panel(
-                child: history.isEmpty
-                    ? _EmptyHint('dash_no_quizzes'.tr)
-                    : _ScoreBarChart(
-                        results: history.reversed.toList(), // oldest first
-                      ),
-              ),
-
-              const SizedBox(height: 22),
-              _SectionLabel('dash_chapter_quiz_perf_title'.tr),
-              _Panel(child: _ChapterQuizPerfSummary(progress: progress)),
-
-              const SizedBox(height: 22),
-              _SectionLabel('dash_badges_title'.tr),
-              _Panel(child: _EarnedBadgesList(progress: progress)),
-
-              const SizedBox(height: 22),
-              _SectionLabel('dash_story_history'.tr),
-              _Panel(
-                child: history.isEmpty
-                    ? _EmptyHint('dash_no_stories'.tr)
-                    : Column(
-                        children: [
-                          for (var i = 0; i < history.length; i++) ...[
-                            if (i > 0) Divider(height: 20, color: _divider),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        history[i].storyTitle,
-                                        style: TextStyle(
-                                          color: AppColors.ink,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        _formatDate(history[i].completedAt),
-                                        style: TextStyle(
-                                          color: AppColors.inkSoft,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: activeProfile.id,
+                            isExpanded: true,
+                            icon: Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: AppColors.maroon,
+                            ),
+                            items: [
+                              for (final profile in allProfiles)
+                                DropdownMenuItem(
+                                  value: profile.id,
+                                  child: Text(
+                                    profile.name.trim().isEmpty
+                                        ? 'default_child_name'.tr
+                                        : profile.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: AppColors.ink,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
-                                Text(
-                                  '${history[i].score}/${history[i].total}',
-                                  style: TextStyle(
-                                    color: AppColors.saffronText,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-              ),
-
-              const SizedBox(height: 22),
-              _SectionLabel(
-                '${'dash_words_learned'.tr} (${words.length}/${glossary.allTerms.length})',
-              ),
-              _Panel(
-                child: words.isEmpty
-                    ? _EmptyHint('dash_no_words'.tr)
-                    : Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final id in words)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.saffron.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: AppColors.saffron.withValues(alpha: 0.3),
-                                ),
-                              ),
-                              child: Text(
-                                glossary.byId(id)?.term ?? id,
-                                style: TextStyle(
-                                  color: AppColors.saffronText,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-              ),
-
-              const SizedBox(height: 22),
-              _SectionLabel('dash_controls'.tr),
-              _Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'dash_daily_limit'.tr,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      limit == 0
-                          ? 'dash_daily_limit_off'.tr
-                          : 'dash_daily_limit_progress'.trParams({
-                              'done': '$todayMinutes',
-                              'limit': '$limit',
-                            }),
-                      style: TextStyle(color: AppColors.inkSoft, fontSize: 12),
-                    ),
-                    if (limit > 0) ...[
-                      const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: (todayMinutes / limit).clamp(0.0, 1.0),
-                          minHeight: 8,
-                          backgroundColor: _divider,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            todayMinutes >= limit
-                                ? AppColors.clay
-                                : AppColors.saffronDeep,
+                            ],
+                            onChanged: (id) {
+                              if (id != null) profiles.switchProfile(id);
+                            },
                           ),
                         ),
                       ),
                     ],
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final m in [0, 10, 15, 20, 30, 45, 60])
-                          _LimitChip(
-                            label: m == 0
-                                ? 'dash_limit_none'.tr
-                                : 'dash_limit_minutes'.trParams({'m': '$m'}),
-                            selected: limit == m,
-                            onTap: () => parent.setDailyLimitMinutes(m),
-                          ),
-                      ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _SectionLabel('dash_overview'.tr),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _MetricCard(
+                        icon: Icons.schedule_rounded,
+                        value: _formatMinutes(totalMinutes),
+                        label: 'dash_total_reading'.tr,
+                        accent: AppColors.saffronDeep,
+                      ),
                     ),
-                    Divider(height: 28, color: _divider),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.lock_outline_rounded,
-                          color: AppColors.maroon,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'dash_lock_language'.tr,
-                                style: TextStyle(
-                                  color: AppColors.ink,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'dash_lock_language_hint'.tr,
-                                style: TextStyle(
-                                  color: AppColors.inkSoft,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Switch(
-                          value: locked,
-                          activeThumbColor: AppColors.saffronDeep,
-                          onChanged: parent.setLanguageLocked,
-                        ),
-                      ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _MetricCard(
+                        icon: Icons.menu_book_rounded,
+                        value: '${progress.storiesCompleted}',
+                        label: 'dash_stories_completed'.tr,
+                        accent: AppColors.softGreenDeep,
+                      ),
                     ),
                   ],
                 ),
-              ),
-
-              const SizedBox(height: 26),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => _shareProgressReport(progress),
-                  icon: const Icon(Icons.ios_share_rounded, size: 19),
-                  label: Text('dash_share_report_button'.tr),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _MetricCard(
+                        icon: Icons.local_fire_department_rounded,
+                        value: '${progress.currentStreak.value}',
+                        label: 'dash_current_streak'.tr,
+                        accent: AppColors.brightOrange,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _MetricCard(
+                        icon: Icons.emoji_events_rounded,
+                        value: '${progress.longestStreak.value}',
+                        label: 'dash_longest_streak'.tr,
+                        accent: AppColors.goldDeep,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                _Panel(
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.translate_rounded,
+                        color: AppColors.maroon,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'dash_most_read_language'.tr,
+                          style: TextStyle(
+                            color: AppColors.inkSoft,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        mostRead == null
+                            ? '—'
+                            : (LanguageService.labels[mostRead] ?? mostRead),
+                        style: TextStyle(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 22),
+                _SectionLabel('dash_by_story'.tr),
+                for (final storyId in _storyIds) ...[
+                  _StoryBreakdownCard(storyId: storyId, progress: progress),
+                  if (storyId != _storyIds.last) const SizedBox(height: 10),
+                ],
+
+                const SizedBox(height: 22),
+                _SectionLabel('dash_weekly_activity_title'.tr),
+                _Panel(child: _WeeklyActivityRow(progress: progress)),
+
+                const SizedBox(height: 22),
+                _SectionLabel('dash_quiz_scores'.tr),
+                _Panel(
+                  child: history.isEmpty
+                      ? _EmptyHint('dash_no_quizzes'.tr)
+                      : _ScoreBarChart(
+                          results: history.reversed.toList(), // oldest first
+                        ),
+                ),
+
+                const SizedBox(height: 22),
+                _SectionLabel('dash_chapter_quiz_perf_title'.tr),
+                _Panel(child: _ChapterQuizPerfSummary(progress: progress)),
+
+                const SizedBox(height: 22),
+                _SectionLabel('dash_badges_title'.tr),
+                _Panel(child: _EarnedBadgesList(progress: progress)),
+
+                const SizedBox(height: 22),
+                _SectionLabel('dash_story_history'.tr),
+                _Panel(
+                  child: history.isEmpty
+                      ? _EmptyHint('dash_no_stories'.tr)
+                      : Column(
+                          children: [
+                            for (var i = 0; i < history.length; i++) ...[
+                              if (i > 0) Divider(height: 20, color: _divider),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          history[i].storyTitle,
+                                          style: TextStyle(
+                                            color: AppColors.ink,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _formatDate(history[i].completedAt),
+                                          style: TextStyle(
+                                            color: AppColors.inkSoft,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    '${history[i].score}/${history[i].total}',
+                                    style: TextStyle(
+                                      color: AppColors.saffronText,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                ),
+
+                const SizedBox(height: 22),
+                _SectionLabel(
+                  '${'dash_words_learned'.tr} (${words.length}/${glossary.allTerms.length})',
+                ),
+                _Panel(
+                  child: words.isEmpty
+                      ? _EmptyHint('dash_no_words'.tr)
+                      : Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final id in words)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.saffron.withValues(
+                                    alpha: 0.12,
+                                  ),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: AppColors.saffron.withValues(
+                                      alpha: 0.3,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  glossary.byId(id)?.term ?? id,
+                                  style: TextStyle(
+                                    color: AppColors.saffronText,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+
+                const SizedBox(height: 22),
+                _SectionLabel('dash_controls'.tr),
+                _Panel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'dash_daily_limit'.tr,
+                        style: TextStyle(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        limit == 0
+                            ? 'dash_daily_limit_off'.tr
+                            : 'dash_daily_limit_progress'.trParams({
+                                'done': '$todayMinutes',
+                                'limit': '$limit',
+                              }),
+                        style: TextStyle(
+                          color: AppColors.inkSoft,
+                          fontSize: 12,
+                        ),
+                      ),
+                      if (limit > 0) ...[
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: LinearProgressIndicator(
+                            value: (todayMinutes / limit).clamp(0.0, 1.0),
+                            minHeight: 8,
+                            backgroundColor: _divider,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              todayMinutes >= limit
+                                  ? AppColors.clay
+                                  : AppColors.saffronDeep,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final m in [0, 10, 15, 20, 30, 45, 60])
+                            _LimitChip(
+                              label: m == 0
+                                  ? 'dash_limit_none'.tr
+                                  : 'dash_limit_minutes'.trParams({'m': '$m'}),
+                              selected: limit == m,
+                              onTap: () => parent.setDailyLimitMinutes(m),
+                            ),
+                        ],
+                      ),
+                      Divider(height: 28, color: _divider),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            color: AppColors.maroon,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'dash_lock_language'.tr,
+                                  style: TextStyle(
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'dash_lock_language_hint'.tr,
+                                  style: TextStyle(
+                                    color: AppColors.inkSoft,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: locked,
+                            activeThumbColor: AppColors.saffronDeep,
+                            onChanged: parent.setLanguageLocked,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 26),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _shareProgressReport(progress),
+                    icon: const Icon(Icons.ios_share_rounded, size: 19),
+                    label: Text('dash_share_report_button'.tr),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -399,15 +467,25 @@ class FamilyDashboardScreen extends StatelessWidget {
     final buffer = StringBuffer();
     final now = DateTime.now();
     buffer.writeln('dash_report_for'.trParams({'name': progress.displayName}));
-    buffer.writeln('dash_report_generated_on'.trParams({'date': _formatDate(now)}));
+    buffer.writeln(
+      'dash_report_generated_on'.trParams({'date': _formatDate(now)}),
+    );
     buffer.writeln();
 
     buffer.writeln('dash_overview'.tr.toUpperCase());
     final totalMinutes = (progress.totalReadingSeconds.value / 60).floor();
-    buffer.writeln('${'dash_total_reading'.tr}: ${_formatMinutes(totalMinutes)}');
-    buffer.writeln('${'dash_stories_completed'.tr}: ${progress.storiesCompleted}');
-    buffer.writeln('${'dash_current_streak'.tr}: ${progress.currentStreak.value}');
-    buffer.writeln('${'dash_longest_streak'.tr}: ${progress.longestStreak.value}');
+    buffer.writeln(
+      '${'dash_total_reading'.tr}: ${_formatMinutes(totalMinutes)}',
+    );
+    buffer.writeln(
+      '${'dash_stories_completed'.tr}: ${progress.storiesCompleted}',
+    );
+    buffer.writeln(
+      '${'dash_current_streak'.tr}: ${progress.currentStreak.value}',
+    );
+    buffer.writeln(
+      '${'dash_longest_streak'.tr}: ${progress.longestStreak.value}',
+    );
     final mostRead = progress.mostReadLanguage;
     buffer.writeln(
       '${'dash_most_read_language'.tr}: '
@@ -421,7 +499,9 @@ class FamilyDashboardScreen extends StatelessWidget {
       buffer.writeln(story.title);
       final minutes = (progress.readingSecondsFor(storyId) / 60).floor();
       buffer.writeln('  ${'dash_reading_time'.tr}: ${_formatMinutes(minutes)}');
-      buffer.writeln('  ${'dash_status_label'.tr}: ${_statusLine(progress, storyId)}');
+      buffer.writeln(
+        '  ${'dash_status_label'.tr}: ${_statusLine(progress, storyId)}',
+      );
       final chapterScores = progress.chapterQuizScoresFor(storyId);
       buffer.writeln(
         '  ${'dash_chapter_quizzes_label'.tr}: '
@@ -451,7 +531,9 @@ class FamilyDashboardScreen extends StatelessWidget {
     }
     buffer.writeln();
 
-    buffer.writeln('${'dash_badges_title'.tr} (${progress.earnedBadgeIds.length}/${allBadges.length})');
+    buffer.writeln(
+      '${'dash_badges_title'.tr} (${progress.earnedBadgeIds.length}/${allBadges.length})',
+    );
     if (progress.earnedBadgeIds.isEmpty) {
       buffer.writeln('dash_badges_none'.tr);
     } else {
@@ -565,11 +647,15 @@ class _Panel extends StatelessWidget {
         color: AppColors.creamCard,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: AppColors.saffron.withValues(alpha: AppColors.isDark ? 0.14 : 0.18),
+          color: AppColors.saffron.withValues(
+            alpha: AppColors.isDark ? 0.14 : 0.18,
+          ),
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.shadow.withValues(alpha: AppColors.isDark ? 0.35 : 0.08),
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? 0.35 : 0.08,
+            ),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -601,11 +687,15 @@ class _MetricCard extends StatelessWidget {
         color: AppColors.creamCard,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.saffron.withValues(alpha: AppColors.isDark ? 0.14 : 0.18),
+          color: AppColors.saffron.withValues(
+            alpha: AppColors.isDark ? 0.14 : 0.18,
+          ),
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.shadow.withValues(alpha: AppColors.isDark ? 0.32 : 0.07),
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? 0.32 : 0.07,
+            ),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -632,10 +722,7 @@ class _MetricCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(color: AppColors.inkSoft, fontSize: 12),
-          ),
+          Text(label, style: TextStyle(color: AppColors.inkSoft, fontSize: 12)),
         ],
       ),
     );
@@ -679,9 +766,7 @@ class _LimitChip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primaryFill
-                : AppColors.cream,
+            color: selected ? AppColors.primaryFill : AppColors.cream,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: selected
@@ -753,7 +838,10 @@ class _StoryBreakdownCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
@@ -782,7 +870,9 @@ class _StoryBreakdownCard extends StatelessWidget {
             value: result != null
                 ? '${result.score}/${result.total}'
                 : 'dash_final_quiz_not_taken'.tr,
-            trailing: result != null ? StarRating(stars: result.stars, size: 13) : null,
+            trailing: result != null
+                ? StarRating(stars: result.stars, size: 13)
+                : null,
           ),
           const SizedBox(height: 8),
           _StoryStatRow(
@@ -829,10 +919,7 @@ class _StoryStatRow extends StatelessWidget {
             fontSize: 13,
           ),
         ),
-        if (trailing != null) ...[
-          const SizedBox(width: 6),
-          trailing!,
-        ],
+        if (trailing != null) ...[const SizedBox(width: 6), trailing!],
       ],
     );
   }
@@ -877,7 +964,11 @@ class _DayDot extends StatelessWidget {
   final bool opened;
   final bool isToday;
 
-  const _DayDot({required this.date, required this.opened, required this.isToday});
+  const _DayDot({
+    required this.date,
+    required this.opened,
+    required this.isToday,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -980,7 +1071,8 @@ class _ChapterQuizStoryRow extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (var ch = 1; ch <= story.chapters.length; ch++)
-              if (scores.containsKey(ch)) _ChapterScoreChip(chapter: ch, score: scores[ch]!),
+              if (scores.containsKey(ch))
+                _ChapterScoreChip(chapter: ch, score: scores[ch]!),
           ],
         ),
       ],
@@ -998,8 +1090,8 @@ class _ChapterScoreChip extends StatelessWidget {
     final color = score == 3
         ? AppColors.softGreenDeep
         : score >= 2
-            ? AppColors.goldDeep
-            : AppColors.clay;
+        ? AppColors.goldDeep
+        : AppColors.clay;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -1009,7 +1101,11 @@ class _ChapterScoreChip extends StatelessWidget {
       ),
       child: Text(
         '${'dash_chapter_short'.trParams({'n': '$chapter'})}: $score/3',
-        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12),
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
       ),
     );
   }
@@ -1024,7 +1120,9 @@ class _EarnedBadgesList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final earned = allBadges.where((b) => progress.earnedBadgeIds.contains(b.id)).toList();
+    final earned = allBadges
+        .where((b) => progress.earnedBadgeIds.contains(b.id))
+        .toList();
     if (earned.isEmpty) return _EmptyHint('dash_badges_none'.tr);
 
     return Column(
@@ -1111,7 +1209,10 @@ class _ScoreBarChart extends StatelessWidget {
                   '${results.first.total}',
                   style: TextStyle(color: AppColors.inkSoft, fontSize: 10),
                 ),
-                Text('0', style: TextStyle(color: AppColors.inkSoft, fontSize: 10)),
+                Text(
+                  '0',
+                  style: TextStyle(color: AppColors.inkSoft, fontSize: 10),
+                ),
               ],
             ),
           ),

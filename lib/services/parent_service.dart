@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'profile_service.dart';
+
 /// Parent-zone gate and parental controls.
 ///
 /// The PIN here is a soft lock to keep a child out of the dashboard, not a
@@ -13,6 +15,8 @@ class ParentService extends GetxService {
   static const _keyLanguageLocked = 'parent_language_locked';
 
   late SharedPreferences _prefs;
+  late ProfileService _profiles;
+  Worker? _profileWorker;
 
   final RxString _pin = ''.obs;
 
@@ -22,10 +26,21 @@ class ParentService extends GetxService {
 
   Future<ParentService> init() async {
     _prefs = await SharedPreferences.getInstance();
+    _profiles = Get.find<ProfileService>();
     _pin.value = _prefs.getString(_keyPin) ?? '';
-    dailyLimitMinutes.value = _prefs.getInt(_keyDailyLimitMinutes) ?? 0;
-    languageLocked.value = _prefs.getBool(_keyLanguageLocked) ?? false;
+    _loadActiveProfileControls();
+    _profileWorker = ever<String>(
+      _profiles.activeProfileId,
+      (_) => _loadActiveProfileControls(),
+    );
     return this;
+  }
+
+  String _key(String key) => _profiles.scopedKey(key);
+
+  void _loadActiveProfileControls() {
+    dailyLimitMinutes.value = _prefs.getInt(_key(_keyDailyLimitMinutes)) ?? 0;
+    languageLocked.value = _prefs.getBool(_key(_keyLanguageLocked)) ?? false;
   }
 
   bool get isPinSet => _pin.value.length == 4;
@@ -46,11 +61,17 @@ class ParentService extends GetxService {
 
   Future<void> setDailyLimitMinutes(int minutes) async {
     dailyLimitMinutes.value = minutes;
-    await _prefs.setInt(_keyDailyLimitMinutes, minutes);
+    await _prefs.setInt(_key(_keyDailyLimitMinutes), minutes);
   }
 
   Future<void> setLanguageLocked(bool locked) async {
     languageLocked.value = locked;
-    await _prefs.setBool(_keyLanguageLocked, locked);
+    await _prefs.setBool(_key(_keyLanguageLocked), locked);
+  }
+
+  @override
+  void onClose() {
+    _profileWorker?.dispose();
+    super.onClose();
   }
 }

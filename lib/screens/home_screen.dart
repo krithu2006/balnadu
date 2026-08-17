@@ -8,14 +8,36 @@ import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/decorations.dart';
 import '../widgets/language_toggle_button.dart';
+import '../widgets/profile_switcher_sheet.dart';
+import '../widgets/responsive_layout.dart';
 import 'profile_tab.dart';
 import 'search_tab.dart';
 import 'story_detail_screen.dart';
 
 class HomeController extends GetxController {
   final RxInt tabIndex = 0.obs;
+  DateTime? _lastProfileTapAt;
 
-  void changeTab(int index) => tabIndex.value = index;
+  void changeTab(int index) {
+    final now = DateTime.now();
+    final isProfileDoubleTap =
+        index == 2 &&
+        tabIndex.value == 2 &&
+        _lastProfileTapAt != null &&
+        now.difference(_lastProfileTapAt!) <= const Duration(milliseconds: 350);
+
+    if (index == 2) {
+      _lastProfileTapAt = now;
+    } else {
+      _lastProfileTapAt = null;
+    }
+    tabIndex.value = index;
+
+    if (isProfileDoubleTap) {
+      _lastProfileTapAt = null;
+      quickSwitchProfile();
+    }
+  }
 
   @override
   void onInit() {
@@ -65,6 +87,25 @@ class HomeScreen extends StatelessWidget {
       Get.find<LanguageService>().currentLocale.value;
       final selectedTab = controller.tabIndex.value;
       final streak = Get.find<ProgressService>().currentStreak.value;
+      final isDesktop = ResponsiveLayout.isDesktop(context);
+
+      final destinations = [
+        NavigationDestination(
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: 'home'.tr,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.search_outlined),
+          selectedIcon: const Icon(Icons.search_rounded),
+          label: 'search'.tr,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.person_outline_rounded),
+          selectedIcon: const Icon(Icons.person_rounded),
+          label: 'profile'.tr,
+        ),
+      ];
 
       return Scaffold(
         backgroundColor: AppColors.cream,
@@ -79,37 +120,49 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ],
               ),
-        body: Stack(
+        body: Row(
           children: [
-            const Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(painter: LotusWatermarkPainter()),
+            if (isDesktop)
+              NavigationRail(
+                selectedIndex: selectedTab,
+                onDestinationSelected: controller.changeTab,
+                backgroundColor: AppColors.creamWarm,
+                selectedIconTheme: IconThemeData(color: AppColors.maroon),
+                selectedLabelTextStyle: TextStyle(
+                  color: AppColors.maroon,
+                  fontWeight: FontWeight.w800,
+                ),
+                labelType: NavigationRailLabelType.all,
+                destinations: [
+                  for (final destination in destinations)
+                    NavigationRailDestination(
+                      icon: destination.icon,
+                      selectedIcon: destination.selectedIcon,
+                      label: Text(destination.label),
+                    ),
+                ],
+              ),
+            Expanded(
+              child: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(painter: LotusWatermarkPainter()),
+                    ),
+                  ),
+                  Positioned.fill(child: tabs[selectedTab]),
+                ],
               ),
             ),
-            tabs[selectedTab],
           ],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedTab,
-          onDestinationSelected: controller.changeTab,
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home_rounded),
-              label: 'home'.tr,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.search_outlined),
-              selectedIcon: const Icon(Icons.search_rounded),
-              label: 'search'.tr,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline_rounded),
-              selectedIcon: const Icon(Icons.person_rounded),
-              label: 'profile'.tr,
-            ),
-          ],
-        ),
+        bottomNavigationBar: isDesktop
+            ? null
+            : NavigationBar(
+                selectedIndex: selectedTab,
+                onDestinationSelected: controller.changeTab,
+                destinations: destinations,
+              ),
       );
     });
   }
@@ -273,34 +326,64 @@ class _HomeTab extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-            children: [
-              Text(
-                'stories_section'.tr,
-                style: AppFonts.display(
-                  Get.locale,
-                  base: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 25,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 13),
-              for (final story in stories) ...[
-                _CompactStoryCard(
-                  story: story,
-                  onTap: () => Get.to(
-                    () => BahubaliDetailScreen(
-                      storyOverride: story,
-                      onTabSelected: onTabSelected,
+          child: ResponsiveContent(
+            maxWidth: 960,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final useGrid = constraints.maxWidth >= ResponsiveLayout.tablet;
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+                  children: [
+                    Text(
+                      'stories_section'.tr,
+                      style: AppFonts.display(
+                        Get.locale,
+                        base: TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                if (story != stories.last) const SizedBox(height: 14),
-              ],
-            ],
+                    const SizedBox(height: 13),
+                    if (useGrid)
+                      GridView.count(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        childAspectRatio: 2.35,
+                        children: [
+                          for (final story in stories)
+                            _CompactStoryCard(
+                              story: story,
+                              onTap: () => Get.to(
+                                () => BahubaliDetailScreen(
+                                  storyOverride: story,
+                                  onTabSelected: onTabSelected,
+                                ),
+                              ),
+                            ),
+                        ],
+                      )
+                    else
+                      for (final story in stories) ...[
+                        _CompactStoryCard(
+                          story: story,
+                          onTap: () => Get.to(
+                            () => BahubaliDetailScreen(
+                              storyOverride: story,
+                              onTabSelected: onTabSelected,
+                            ),
+                          ),
+                        ),
+                        if (story != stories.last) const SizedBox(height: 14),
+                      ],
+                  ],
+                );
+              },
+            ),
           ),
         ),
       );

@@ -12,6 +12,7 @@ import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/responsive_layout.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -40,236 +41,243 @@ class SettingsScreen extends StatelessWidget {
         appBar: AppBar(title: Text('settings_title'.tr)),
         backgroundColor: AppColors.cream,
         body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            children: [
-              _Section(
-                titleKey: 'settings_language',
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final l in LanguageService.supported)
-                      _ChoiceButton(
-                        label: LanguageService.labels[l.languageCode]!,
-                        selected: l.languageCode == locale.languageCode,
-                        onTap: () => languageService.setLanguage(l),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              _Section(
-                titleKey: 'settings_appearance',
-                child: Row(
-                  children: [
-                    for (final option in AppThemeMode.values)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: _ChoiceButton(
-                            label: _themeModeLabel(option),
-                            icon: _themeModeIcon(option),
-                            selected: option == themeMode,
-                            onTap: () => theme.setMode(option),
-                            fullWidth: true,
-                          ),
+          child: ResponsiveContent(
+            maxWidth: 760,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              children: [
+                _Section(
+                  titleKey: 'settings_language',
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (final l in LanguageService.supported)
+                        _ChoiceButton(
+                          label: LanguageService.labels[l.languageCode]!,
+                          selected: l.languageCode == locale.languageCode,
+                          onTap: () => languageService.setLanguage(l),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              _Section(
-                titleKey: 'settings_text_size',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        for (final size in ReaderTextSize.values)
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: _ChoiceButton(
-                                label: _textSizeLabel(size),
-                                selected: size == textSize,
-                                onTap: () => settings.setTextSize(size),
-                                fullWidth: true,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'settings_line_spacing'.tr,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: AppColors.inkSoft,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        for (final spacing in LineSpacing.values)
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: _ChoiceButton(
-                                label: _lineSpacingLabel(spacing),
-                                selected: spacing == lineSpacing,
-                                onTap: () => settings.setLineSpacing(spacing),
-                                fullWidth: true,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    _SwitchRow(
-                      icon: Icons.accessibility_new_rounded,
-                      labelKey: 'settings_dyslexia_font',
-                      subtitleKey: 'settings_dyslexia_font_hint',
-                      value: dyslexiaFont,
-                      onChanged: settings.setDyslexiaFriendlyFont,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'settings_reading_preview_label'.tr,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: AppColors.inkSoft,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.cream,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppColors.saffron.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Text(
-                        'settings_reading_preview_text'.tr,
-                        style: AppFonts.body(
-                          locale,
-                          dyslexic: dyslexiaFont,
-                          base: TextStyle(
-                            fontSize: textSize.bodySize,
-                            height: lineSpacing.heightMultiplier,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              _Section(
-                titleKey: null,
-                child: Column(
-                  children: [
-                    _SwitchRow(
-                      icon: Icons.record_voice_over_rounded,
-                      labelKey: 'settings_audio_narration',
-                      value: audioOn,
-                      onChanged: settings.setAudioNarrationEnabled,
-                    ),
-                    const Divider(height: 24),
-                    _SwitchRow(
-                      icon: Icons.auto_awesome_motion_rounded,
-                      labelKey: 'settings_autoplay',
-                      value: autoplayOn,
-                      onChanged: audioOn ? settings.setAutoplayNarration : null,
-                    ),
-                    const Divider(height: 24),
-                    _SwitchRow(
-                      icon: Icons.music_note_rounded,
-                      labelKey: 'settings_background_music',
-                      value: musicOn,
-                      onChanged: settings.setBackgroundMusicEnabled,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              _Section(
-                titleKey: 'settings_notifications',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _SwitchRow(
-                      icon: Icons.notifications_active_rounded,
-                      labelKey: 'settings_daily_reminder',
-                      value: dailyReminderOn,
-                      onChanged: settings.setDailyReminderEnabled,
-                    ),
-                    const Divider(height: 24),
-                    _SwitchRow(
-                      icon: Icons.local_fire_department_outlined,
-                      labelKey: 'settings_streak_risk_warning',
-                      value: streakWarningOn,
-                      onChanged: settings.setStreakRiskWarningEnabled,
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.info_outline_rounded,
-                          size: 15,
-                          color: AppColors.inkFaint,
-                        ),
-                        const SizedBox(width: 8),
+                const SizedBox(height: 18),
+                _Section(
+                  titleKey: 'settings_appearance',
+                  child: Row(
+                    children: [
+                      for (final option in AppThemeMode.values)
                         Expanded(
-                          child: Text(
-                            'settings_notifications_hint'.tr,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: AppColors.inkFaint),
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: _ChoiceButton(
+                              label: _themeModeLabel(option),
+                              icon: _themeModeIcon(option),
+                              selected: option == themeMode,
+                              onTap: () => theme.setMode(option),
+                              fullWidth: true,
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              _Section(
-                titleKey: 'settings_data_management',
-                child: Column(
-                  children: [
-                    _ActionButton(
-                      icon: Icons.cleaning_services_rounded,
-                      label: 'settings_clear_cache'.tr,
-                      hint: 'settings_clear_cache_hint'.tr,
-                      onPressed: () => _clearCache(context),
-                    ),
-                    const SizedBox(height: 12),
-                    _ActionButton(
-                      icon: Icons.file_download_outlined,
-                      label: 'settings_export_data'.tr,
-                      hint: 'settings_export_data_hint'.tr,
-                      onPressed: () => _exportData(progress),
-                    ),
-                    const SizedBox(height: 12),
-                    _ActionButton(
-                      icon: Icons.restart_alt_rounded,
-                      label: 'settings_reset_progress'.tr,
-                      color: AppColors.clay,
-                      onPressed: () => _confirmReset(context, progress),
-                    ),
-                  ],
+                const SizedBox(height: 18),
+                _Section(
+                  titleKey: 'settings_text_size',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          for (final size in ReaderTextSize.values)
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: _ChoiceButton(
+                                  label: _textSizeLabel(size),
+                                  selected: size == textSize,
+                                  onTap: () => settings.setTextSize(size),
+                                  fullWidth: true,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'settings_line_spacing'.tr,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: AppColors.inkSoft,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (final spacing in LineSpacing.values)
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: _ChoiceButton(
+                                  label: _lineSpacingLabel(spacing),
+                                  selected: spacing == lineSpacing,
+                                  onTap: () => settings.setLineSpacing(spacing),
+                                  fullWidth: true,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      _SwitchRow(
+                        icon: Icons.accessibility_new_rounded,
+                        labelKey: 'settings_dyslexia_font',
+                        subtitleKey: 'settings_dyslexia_font_hint',
+                        value: dyslexiaFont,
+                        onChanged: settings.setDyslexiaFriendlyFont,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'settings_reading_preview_label'.tr,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: AppColors.inkSoft,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.cream,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppColors.saffron.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Text(
+                          'settings_reading_preview_text'.tr,
+                          style: AppFonts.body(
+                            locale,
+                            dyslexic: dyslexiaFont,
+                            base: TextStyle(
+                              fontSize: textSize.bodySize,
+                              height: lineSpacing.heightMultiplier,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              _AboutAndHelpSection(),
-            ],
+                const SizedBox(height: 18),
+                _Section(
+                  titleKey: null,
+                  child: Column(
+                    children: [
+                      _SwitchRow(
+                        icon: Icons.record_voice_over_rounded,
+                        labelKey: 'settings_audio_narration',
+                        value: audioOn,
+                        onChanged: settings.setAudioNarrationEnabled,
+                      ),
+                      const Divider(height: 24),
+                      _SwitchRow(
+                        icon: Icons.auto_awesome_motion_rounded,
+                        labelKey: 'settings_autoplay',
+                        value: autoplayOn,
+                        onChanged: audioOn
+                            ? settings.setAutoplayNarration
+                            : null,
+                      ),
+                      const Divider(height: 24),
+                      _SwitchRow(
+                        icon: Icons.music_note_rounded,
+                        labelKey: 'settings_background_music',
+                        value: musicOn,
+                        onChanged: settings.setBackgroundMusicEnabled,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _Section(
+                  titleKey: 'settings_notifications',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SwitchRow(
+                        icon: Icons.notifications_active_rounded,
+                        labelKey: 'settings_daily_reminder',
+                        value: dailyReminderOn,
+                        onChanged: settings.setDailyReminderEnabled,
+                      ),
+                      const Divider(height: 24),
+                      _SwitchRow(
+                        icon: Icons.local_fire_department_outlined,
+                        labelKey: 'settings_streak_risk_warning',
+                        value: streakWarningOn,
+                        onChanged: settings.setStreakRiskWarningEnabled,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 15,
+                            color: AppColors.inkFaint,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'settings_notifications_hint'.tr,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: AppColors.inkFaint),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _Section(
+                  titleKey: 'settings_data_management',
+                  child: Column(
+                    children: [
+                      _ActionButton(
+                        icon: Icons.cleaning_services_rounded,
+                        label: 'settings_clear_cache'.tr,
+                        hint: 'settings_clear_cache_hint'.tr,
+                        onPressed: () => _clearCache(context),
+                      ),
+                      const SizedBox(height: 12),
+                      _ActionButton(
+                        icon: Icons.file_download_outlined,
+                        label: 'settings_export_data'.tr,
+                        hint: 'settings_export_data_hint'.tr,
+                        onPressed: () => _exportData(progress),
+                      ),
+                      const SizedBox(height: 12),
+                      _ActionButton(
+                        icon: Icons.restart_alt_rounded,
+                        label: 'settings_reset_progress'.tr,
+                        color: AppColors.clay,
+                        onPressed: () => _confirmReset(context, progress),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _AboutAndHelpSection(),
+              ],
+            ),
           ),
         ),
       );
@@ -593,9 +601,9 @@ class _SwitchRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitleKey!.tr,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.inkFaint,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.inkFaint),
                 ),
               ],
             ],
@@ -715,7 +723,13 @@ class _AboutAndHelpSection extends StatelessWidget {
           child: Column(
             children: [
               for (var i = 1; i <= _faqCount; i++) ...[
-                if (i > 1) Divider(height: 20, color: AppColors.ink.withValues(alpha: AppColors.isDark ? 0.16 : 0.1)),
+                if (i > 1)
+                  Divider(
+                    height: 20,
+                    color: AppColors.ink.withValues(
+                      alpha: AppColors.isDark ? 0.16 : 0.1,
+                    ),
+                  ),
                 _FaqItem(
                   questionKey: 'settings_faq_q$i',
                   answerKey: 'settings_faq_a$i',

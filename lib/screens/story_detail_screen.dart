@@ -8,6 +8,7 @@ import '../models/story.dart';
 import '../services/language_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/language_toggle_button.dart';
+import '../widgets/responsive_layout.dart';
 import 'comic_reader_screen.dart';
 import 'story_reader_screen.dart';
 
@@ -96,76 +97,82 @@ class BahubaliDetailScreen extends StatelessWidget {
         ),
         body: SafeArea(
           top: false,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final availableHeight = constraints.hasBoundedHeight
-                  ? constraints.maxHeight
-                  : MediaQuery.sizeOf(context).height - 64 - 70;
-              final compact = availableHeight < 690;
-              final widthPadding = constraints.maxWidth < 370 ? 12.0 : 16.0;
-              final heroHeight = math.min(
-                270.0,
-                math.max(184.0, constraints.maxHeight * .335),
-              );
-              final titleHeight = compact ? 70.0 : 82.0;
-              final metadataHeight = compact ? 88.0 : 98.0;
-              final descriptionHeight = compact ? 58.0 : 68.0;
-              final actionHeight = compact ? 78.0 : 88.0;
-              final gap = compact ? 6.0 : 9.0;
+          child: ResponsiveContent(
+            maxWidth: 900,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final availableHeight = constraints.hasBoundedHeight
+                    ? constraints.maxHeight
+                    : MediaQuery.sizeOf(context).height - 64 - 70;
+                final compact = availableHeight < 690;
+                final widthPadding = constraints.maxWidth < 370 ? 12.0 : 16.0;
+                final heroHeight = math.min(
+                  270.0,
+                  math.max(184.0, constraints.maxHeight * .335),
+                );
+                final titleHeight = compact ? 70.0 : 82.0;
+                final metadataHeight = compact ? 88.0 : 98.0;
+                final descriptionHeight = compact ? 58.0 : 68.0;
+                final actionHeight = compact ? 78.0 : 88.0;
+                final gap = compact ? 6.0 : 9.0;
 
-              return SizedBox(
-                height: availableHeight,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    widthPadding,
-                    4,
-                    widthPadding,
-                    6,
-                  ),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        height: heroHeight,
-                        width: double.infinity,
-                        child: _DetailHero(assetPath: story.coverImagePath),
-                      ),
-                      SizedBox(height: gap),
-                      SizedBox(
-                        height: titleHeight,
-                        child: _TitleSection(copy: copy, compact: compact),
-                      ),
-                      SizedBox(height: gap),
-                      SizedBox(
-                        height: metadataHeight,
-                        child: _StoryMetadata(story: story, compact: compact),
-                      ),
-                      SizedBox(height: gap),
-                      SizedBox(
-                        height: descriptionHeight,
-                        child: Text(
-                          story.description,
-                          maxLines: compact ? 2 : 3,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: AppColors.inkSoft,
-                                height: 1.25,
-                                fontSize: compact ? 13.2 : 14.2,
-                              ),
+                return SizedBox(
+                  height: availableHeight,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      widthPadding,
+                      4,
+                      widthPadding,
+                      6,
+                    ),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: heroHeight,
+                          width: double.infinity,
+                          child: _DetailHero(assetPath: story.coverImagePath),
                         ),
-                      ),
-                      const Spacer(),
-                      SizedBox(height: gap),
-                      SizedBox(
-                        height: actionHeight,
-                        child: _ReadingChoices(story: story, compact: compact),
-                      ),
-                    ],
+                        SizedBox(height: gap),
+                        SizedBox(
+                          height: titleHeight,
+                          child: _TitleSection(copy: copy, compact: compact),
+                        ),
+                        SizedBox(height: gap),
+                        SizedBox(
+                          height: metadataHeight,
+                          child: _StoryMetadata(story: story, compact: compact),
+                        ),
+                        SizedBox(height: gap),
+                        SizedBox(
+                          height: descriptionHeight,
+                          child: Text(
+                            story.description,
+                            maxLines: compact ? 2 : 3,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: AppColors.inkSoft,
+                                  height: 1.25,
+                                  fontSize: compact ? 13.2 : 14.2,
+                                ),
+                          ),
+                        ),
+                        const Spacer(),
+                        SizedBox(height: gap),
+                        SizedBox(
+                          height: actionHeight,
+                          child: _ReadingChoices(
+                            story: story,
+                            compact: compact,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
         bottomNavigationBar: NavigationBar(

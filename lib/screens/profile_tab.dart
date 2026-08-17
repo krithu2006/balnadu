@@ -1,11 +1,11 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/avatars.dart';
 import '../data/badges.dart';
-import '../models/avatar_option.dart';
 import '../models/badge_def.dart';
 import '../models/story_progress.dart';
 import '../services/avatar_photo_service.dart';
@@ -14,13 +14,55 @@ import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glossary_popup.dart';
+import '../widgets/profile_avatar.dart';
+import '../widgets/profile_switcher_sheet.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/streak_pill.dart';
 import 'parent_gate_screen.dart';
 import 'settings_screen.dart';
 
-class ProfileTab extends StatelessWidget {
+class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key});
+
+  @override
+  State<ProfileTab> createState() => _ProfileTabState();
+}
+
+class _ProfileTabState extends State<ProfileTab> {
+  static const _switchHintSeenKey = 'profile_switch_hint_seen_v1';
+
+  bool _showSwitchHint = false;
+  Timer? _switchHintTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowSwitchHint());
+  }
+
+  Future<void> _maybeShowSwitchHint() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_switchHintSeenKey) ?? false) return;
+
+    // Persist immediately: it is a one-time, device-level discoverability
+    // hint, not a preference that should repeat for every local profile.
+    await prefs.setBool(_switchHintSeenKey, true);
+    if (!mounted) return;
+    setState(() => _showSwitchHint = true);
+    _switchHintTimer = Timer(const Duration(seconds: 5), _dismissSwitchHint);
+  }
+
+  void _dismissSwitchHint() {
+    _switchHintTimer?.cancel();
+    if (mounted) setState(() => _showSwitchHint = false);
+  }
+
+  @override
+  void dispose() {
+    _switchHintTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,43 +86,48 @@ class ProfileTab extends StatelessWidget {
       final words = progress.wordsLearned.toList();
 
       return SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-          children: [
-            _ProfileHeader(
-              avatarId: avatarId,
-              avatarPhotoPath: avatarPhoto,
-              name: name,
-              levelKey: levelKey,
-              streak: streak,
-              progress: progress,
-            ),
-            const SizedBox(height: 20),
-            _StatsRow(
-              storiesCompleted: storiesCompleted,
-              totalPoints: totalPoints,
-              streak: streak,
-            ),
-            const SizedBox(height: 28),
-            _BadgesSection(earned: earned),
-            const SizedBox(height: 28),
-            Text(
-              'words_learned_title'.tr,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 14),
-            _WordsLearned(termIds: words),
-            const SizedBox(height: 28),
-            Text(
-              'history_title'.tr,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 14),
-            if (history.isEmpty)
-              const _EmptyHistory()
-            else
-              ...history.map((r) => _ProgressCard(progress: r)),
-          ],
+        child: ResponsiveContent(
+          maxWidth: 900,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            children: [
+              _ProfileHeader(
+                avatarId: avatarId,
+                avatarPhotoPath: avatarPhoto,
+                name: name,
+                levelKey: levelKey,
+                streak: streak,
+                progress: progress,
+                showSwitchHint: _showSwitchHint,
+                onDismissSwitchHint: _dismissSwitchHint,
+              ),
+              const SizedBox(height: 20),
+              _StatsRow(
+                storiesCompleted: storiesCompleted,
+                totalPoints: totalPoints,
+                streak: streak,
+              ),
+              const SizedBox(height: 28),
+              _BadgesSection(earned: earned),
+              const SizedBox(height: 28),
+              Text(
+                'words_learned_title'.tr,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 14),
+              _WordsLearned(termIds: words),
+              const SizedBox(height: 28),
+              Text(
+                'history_title'.tr,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 14),
+              if (history.isEmpty)
+                const _EmptyHistory()
+              else
+                ...history.map((r) => _ProgressCard(progress: r)),
+            ],
+          ),
         ),
       );
     });
@@ -94,6 +141,8 @@ class _ProfileHeader extends StatelessWidget {
   final String levelKey;
   final int streak;
   final ProgressService progress;
+  final bool showSwitchHint;
+  final VoidCallback onDismissSwitchHint;
 
   const _ProfileHeader({
     required this.avatarId,
@@ -102,6 +151,8 @@ class _ProfileHeader extends StatelessWidget {
     required this.levelKey,
     required this.streak,
     required this.progress,
+    required this.showSwitchHint,
+    required this.onDismissSwitchHint,
   });
 
   @override
@@ -121,6 +172,19 @@ class _ProfileHeader extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
+              Material(
+                color: AppColors.creamCard.withValues(alpha: 0.7),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  tooltip: 'profile_switch_title'.tr,
+                  icon: Icon(
+                    Icons.switch_account_rounded,
+                    color: AppColors.maroon,
+                  ),
+                  onPressed: () => showProfileSwitcherSheet(context),
+                ),
+              ),
+              const SizedBox(width: 8),
               // Parent Zone lives here rather than the bottom nav so it
               // isn't somewhere a child taps by accident.
               Material(
@@ -148,13 +212,20 @@ class _ProfileHeader extends StatelessWidget {
               ),
             ],
           ),
+          if (showSwitchHint) ...[
+            const SizedBox(height: 7),
+            _SwitchProfileHint(onDismiss: onDismissSwitchHint),
+            const SizedBox(height: 5),
+          ],
           GestureDetector(
             onTap: () =>
                 _showAvatarPicker(context, progress, avatarId, avatarPhotoPath),
+            onDoubleTap: quickSwitchProfile,
+            onLongPress: () => showProfileSwitcherSheet(context),
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                _AvatarCircle(
+                ProfileAvatar(
                   avatarId: avatarId,
                   photoPath: avatarPhotoPath,
                   radius: 44,
@@ -213,57 +284,66 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
-/// The profile picture: an uploaded photo when there is one, otherwise the
-/// chosen preset icon. The photo is clipped to a circle and drawn with
-/// `BoxFit.cover`, so any shape of gallery picture lands as a centred
-/// circular crop rather than a squashed rectangle.
-class _AvatarCircle extends StatelessWidget {
-  final String avatarId;
-  final String photoPath;
-  final double radius;
+class _SwitchProfileHint extends StatelessWidget {
+  final VoidCallback onDismiss;
 
-  const _AvatarCircle({
-    required this.avatarId,
-    required this.photoPath,
-    required this.radius,
-  });
+  const _SwitchProfileHint({required this.onDismiss});
 
   @override
   Widget build(BuildContext context) {
-    if (photoPath.isNotEmpty) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundColor: AppColors.saffron.withValues(alpha: 0.18),
-        child: ClipOval(
-          child: Image.file(
-            File(photoPath),
-            width: radius * 2,
-            height: radius * 2,
-            fit: BoxFit.cover,
-            // A file that vanished under us shouldn't leave a broken box —
-            // fall back to the preset the child had before.
-            errorBuilder: (_, _, _) =>
-                _PresetAvatar(option: avatarById(avatarId), radius: radius),
+    return Semantics(
+      liveRegion: true,
+      label: 'profile_switch_hint'.tr,
+      child: Material(
+        color: AppColors.creamCard.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.only(left: 12, right: 4, top: 5, bottom: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppColors.saffronDeep.withValues(alpha: 0.32),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.shadow.withValues(alpha: 0.12),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.touch_app_rounded,
+                size: 15,
+                color: AppColors.saffronText,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'profile_switch_hint'.tr,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              IconButton(
+                tooltip: 'close'.tr,
+                onPressed: onDismiss,
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 15,
+                  color: AppColors.inkSoft,
+                ),
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                padding: EdgeInsets.zero,
+              ),
+            ],
           ),
         ),
-      );
-    }
-    return _PresetAvatar(option: avatarById(avatarId), radius: radius);
-  }
-}
-
-class _PresetAvatar extends StatelessWidget {
-  final AvatarOption option;
-  final double radius;
-
-  const _PresetAvatar({required this.option, required this.radius});
-
-  @override
-  Widget build(BuildContext context) {
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: option.color.withValues(alpha: 0.18),
-      child: Icon(option.icon, size: radius, color: option.color),
+      ),
     );
   }
 }

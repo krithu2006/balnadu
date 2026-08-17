@@ -54,3 +54,9 @@ android/app/upload-keystore.jks
 
 # Claude Code local state (machine-specific, not portable)
 .claude/
+
+# Local screenshots, attachments, and verification artifacts
+.codex-renders/
+.codex-remote-attachments/
+screenshots/
+artifacts/

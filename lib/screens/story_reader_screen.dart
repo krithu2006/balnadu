@@ -260,10 +260,16 @@ class StoryReaderScreen extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
-                        child: _BookStack(
-                          story: story,
-                          controller: controller,
-                          pageCount: pageCount,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 720),
+                            child: _BookStack(
+                              story: story,
+                              controller: controller,
+                              pageCount: pageCount,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -586,10 +592,14 @@ class _BookPageContent extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: AppFonts.body(
                                     locale,
-                                    dyslexic: settings.dyslexiaFriendlyFont.value,
+                                    dyslexic:
+                                        settings.dyslexiaFriendlyFont.value,
                                     base: TextStyle(
                                       fontSize: size.bodySize * k,
-                                      height: settings.lineSpacing.value.heightMultiplier,
+                                      height: settings
+                                          .lineSpacing
+                                          .value
+                                          .heightMultiplier,
                                       fontWeight: FontWeight.w500,
                                       color: AppColors.ink,
                                     ),

@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'profile_service.dart';
+
 enum ReaderTextSize { small, medium, large }
 
 extension ReaderTextSizeMetrics on ReaderTextSize {
@@ -8,17 +10,17 @@ extension ReaderTextSizeMetrics on ReaderTextSize {
   /// rather than a multiplier — the old 0.85/1.0/1.2 scale produced a
   /// 15→21pt spread that was easy to miss at a glance.
   double get bodySize => switch (this) {
-        ReaderTextSize.small => 14,
-        ReaderTextSize.medium => 18,
-        ReaderTextSize.large => 24,
-      };
+    ReaderTextSize.small => 14,
+    ReaderTextSize.medium => 18,
+    ReaderTextSize.large => 24,
+  };
 
   /// Scene-title size, kept a step above the body at every setting.
   double get titleSize => switch (this) {
-        ReaderTextSize.small => 19,
-        ReaderTextSize.medium => 24,
-        ReaderTextSize.large => 30,
-      };
+    ReaderTextSize.small => 19,
+    ReaderTextSize.medium => 24,
+    ReaderTextSize.large => 30,
+  };
 }
 
 /// Line-height multiplier for reader body text, on top of whatever
@@ -28,10 +30,10 @@ enum LineSpacing { compact, normal, relaxed }
 
 extension LineSpacingMetrics on LineSpacing {
   double get heightMultiplier => switch (this) {
-        LineSpacing.compact => 1.35,
-        LineSpacing.normal => 1.66,
-        LineSpacing.relaxed => 2.0,
-      };
+    LineSpacing.compact => 1.35,
+    LineSpacing.normal => 1.66,
+    LineSpacing.relaxed => 2.0,
+  };
 }
 
 /// App-wide preferences (as opposed to [ProgressService], which tracks
@@ -47,6 +49,8 @@ class SettingsService extends GetxService {
   static const _keyStreakRiskWarning = 'settings_streak_risk_warning';
 
   late SharedPreferences _prefs;
+  late ProfileService _profiles;
+  Worker? _profileWorker;
 
   final Rx<ReaderTextSize> textSize = ReaderTextSize.medium.obs;
   final RxBool audioNarrationEnabled = true.obs;
@@ -66,35 +70,50 @@ class SettingsService extends GetxService {
 
   Future<SettingsService> init() async {
     _prefs = await SharedPreferences.getInstance();
-    final storedSize = _prefs.getString(_keyTextSize);
+    _profiles = Get.find<ProfileService>();
+    _loadActiveProfile();
+    _profileWorker = ever<String>(
+      _profiles.activeProfileId,
+      (_) => _loadActiveProfile(),
+    );
+    return this;
+  }
+
+  String _key(String key) => _profiles.scopedKey(key);
+
+  void _loadActiveProfile() {
+    final storedSize = _prefs.getString(_key(_keyTextSize));
     textSize.value = ReaderTextSize.values.firstWhere(
       (s) => s.name == storedSize,
       orElse: () => ReaderTextSize.medium,
     );
-    audioNarrationEnabled.value = _prefs.getBool(_keyAudioNarration) ?? true;
-    autoplayNarration.value = _prefs.getBool(_keyAutoplay) ?? false;
-    backgroundMusicEnabled.value = _prefs.getBool(_keyBackgroundMusic) ?? false;
+    audioNarrationEnabled.value =
+        _prefs.getBool(_key(_keyAudioNarration)) ?? true;
+    autoplayNarration.value = _prefs.getBool(_key(_keyAutoplay)) ?? false;
+    backgroundMusicEnabled.value =
+        _prefs.getBool(_key(_keyBackgroundMusic)) ?? false;
 
-    final storedSpacing = _prefs.getString(_keyLineSpacing);
+    final storedSpacing = _prefs.getString(_key(_keyLineSpacing));
     lineSpacing.value = LineSpacing.values.firstWhere(
       (s) => s.name == storedSpacing,
       orElse: () => LineSpacing.normal,
     );
-    dyslexiaFriendlyFont.value = _prefs.getBool(_keyDyslexiaFont) ?? false;
-    dailyReminderEnabled.value = _prefs.getBool(_keyDailyReminder) ?? false;
+    dyslexiaFriendlyFont.value =
+        _prefs.getBool(_key(_keyDyslexiaFont)) ?? false;
+    dailyReminderEnabled.value =
+        _prefs.getBool(_key(_keyDailyReminder)) ?? false;
     streakRiskWarningEnabled.value =
-        _prefs.getBool(_keyStreakRiskWarning) ?? false;
-    return this;
+        _prefs.getBool(_key(_keyStreakRiskWarning)) ?? false;
   }
 
   void setTextSize(ReaderTextSize size) {
     textSize.value = size;
-    _prefs.setString(_keyTextSize, size.name);
+    _prefs.setString(_key(_keyTextSize), size.name);
   }
 
   void setAudioNarrationEnabled(bool value) {
     audioNarrationEnabled.value = value;
-    _prefs.setBool(_keyAudioNarration, value);
+    _prefs.setBool(_key(_keyAudioNarration), value);
     if (!value && autoplayNarration.value) {
       // Autoplay doesn't make sense with narration off.
       setAutoplayNarration(false);
@@ -103,31 +122,37 @@ class SettingsService extends GetxService {
 
   void setAutoplayNarration(bool value) {
     autoplayNarration.value = value;
-    _prefs.setBool(_keyAutoplay, value);
+    _prefs.setBool(_key(_keyAutoplay), value);
   }
 
   void setBackgroundMusicEnabled(bool value) {
     backgroundMusicEnabled.value = value;
-    _prefs.setBool(_keyBackgroundMusic, value);
+    _prefs.setBool(_key(_keyBackgroundMusic), value);
   }
 
   void setLineSpacing(LineSpacing value) {
     lineSpacing.value = value;
-    _prefs.setString(_keyLineSpacing, value.name);
+    _prefs.setString(_key(_keyLineSpacing), value.name);
   }
 
   void setDyslexiaFriendlyFont(bool value) {
     dyslexiaFriendlyFont.value = value;
-    _prefs.setBool(_keyDyslexiaFont, value);
+    _prefs.setBool(_key(_keyDyslexiaFont), value);
   }
 
   void setDailyReminderEnabled(bool value) {
     dailyReminderEnabled.value = value;
-    _prefs.setBool(_keyDailyReminder, value);
+    _prefs.setBool(_key(_keyDailyReminder), value);
   }
 
   void setStreakRiskWarningEnabled(bool value) {
     streakRiskWarningEnabled.value = value;
-    _prefs.setBool(_keyStreakRiskWarning, value);
+    _prefs.setBool(_key(_keyStreakRiskWarning), value);
+  }
+
+  @override
+  void onClose() {
+    _profileWorker?.dispose();
+    super.onClose();
   }
 }
