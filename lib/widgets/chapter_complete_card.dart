@@ -150,7 +150,7 @@ class ChapterCompleteCard extends StatelessWidget {
                         width: double.infinity,
                         child: ElevatedButton.icon(
                           onPressed: onContinue,
-                          icon: Icon(Icons.quiz_rounded, size: 20),
+                          icon: Icon(Icons.emoji_objects_rounded, size: 20),
                           label: Text('chapter_quiz_start'.tr),
                         ),
                       ),

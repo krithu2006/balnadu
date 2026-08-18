@@ -91,9 +91,14 @@ class ComicController extends GetxController {
     }
   }
 
+  /// Saves the *current* page — the last page of the chapter just
+  /// finished — not the next chapter's first page. [_acknowledgedChapters]
+  /// only lives as long as this controller, so advancing past the boundary
+  /// here would let a resumed session sail into the next chapter without
+  /// ever taking this one's quiz. Landing back on the same blocked page
+  /// means [canFlipForwardFrom] re-blocks it and the quiz gate reappears.
   void takeABreak() {
-    final next = currentPage.value + 1;
-    if (next < pageCount) _progress.saveComicPosition(storyId, next);
+    _progress.saveComicPosition(storyId, currentPage.value);
     chapterJustCompleted.value = null;
     Get.back();
   }

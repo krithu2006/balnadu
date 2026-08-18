@@ -10,6 +10,7 @@ import 'package:jain_stories_app/services/audio_player_service.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/parent_service.dart';
+import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
@@ -68,6 +69,8 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     Get.reset();
+    // Must run before ProgressService — it looks up ProfileService in init().
+    await Get.putAsync(() => ProfileService().init());
     await Get.putAsync(() => LanguageService().init());
     await Get.putAsync(() => AppThemeService().init());
     await Get.putAsync(() => SettingsService().init());

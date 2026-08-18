@@ -75,7 +75,7 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
                   builder: (context, t, child) =>
                       Transform.scale(scale: t, child: child),
                   child: Icon(
-                    Icons.quiz_rounded,
+                    Icons.emoji_objects_rounded,
                     size: 84,
                     color: AppColors.saffron,
                   ),

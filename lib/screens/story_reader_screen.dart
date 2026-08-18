@@ -106,11 +106,15 @@ class ReaderController extends GetxController {
     }
   }
 
-  /// "Take a Break": the chapter is done, so resume at the start of the next
-  /// one rather than making the child re-read the scene they just finished.
+  /// "Take a Break": saves the *current* page — the last scene of the
+  /// chapter just finished — not the next chapter's first scene.
+  /// [_acknowledgedChapters] only lives as long as this controller, so
+  /// advancing past the boundary here would let a resumed session sail
+  /// into the next chapter without ever taking this one's quiz. Landing
+  /// back on the same blocked scene means [canFlipForwardFrom] re-blocks
+  /// it and the quiz gate reappears.
   void takeABreak() {
-    final next = currentPage.value + 1;
-    if (next < pageCount) _progress.saveReaderPosition(storyId, next);
+    _progress.saveReaderPosition(storyId, currentPage.value);
     chapterJustCompleted.value = null;
     Get.back();
   }
