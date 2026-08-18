@@ -51,7 +51,7 @@ Story _combinedStory() {
     coverImagePath: '$_bahubaliArt/scene_2.jpg',
     chapters: _bahubaliChapters(),
     readingTimeMinutes: 12,
-    comicPageCount: 23,
+    comicPageCount: 24,
     characters: const [
       'Bahubali',
       'Bharata',
@@ -348,7 +348,7 @@ Story bahubaliStory() {
     language: all.language,
     chapters: all.chapters.take(5).toList(growable: false),
     readingTimeMinutes: 9,
-    comicPageCount: 13,
+    comicPageCount: 14,
     characters: const [
       'Bahubali',
       'Bharata',

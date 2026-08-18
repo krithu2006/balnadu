@@ -14,8 +14,8 @@ import 'package:jain_stories_app/services/progress_service.dart';
 void main() {
   tearDown(Get.reset);
 
-  test('all three comic locales contain exactly the same 152 text keys', () {
-    expect(bahubaliComicEnglishText, hasLength(152));
+  test('all three comic locales contain exactly the same 155 text keys', () {
+    expect(bahubaliComicEnglishText, hasLength(155));
     expect(
       bahubaliComicHindiText.keys.toSet(),
       bahubaliComicEnglishText.keys.toSet(),
@@ -37,19 +37,19 @@ void main() {
     Get.locale = const Locale('kn', 'IN');
     final kannada = bahubaliComicPages();
 
-    expect(english, hasLength(23));
+    expect(english, hasLength(24));
     expect(_geometry(hindi), _geometry(english));
     expect(_geometry(kannada), _geometry(english));
-    expect(english[13].layout, ComicPageLayout.titleCard);
-    expect(hindi[13].panels, isEmpty);
-    expect(kannada[13].panels, isEmpty);
+    expect(english[14].layout, ComicPageLayout.titleCard);
+    expect(hindi[14].panels, isEmpty);
+    expect(kannada[14].panels, isEmpty);
 
     expect(
       hindi.first.top!.captions.single,
-      bahubaliComicHindiText['comic_p1_t_c1'],
+      bahubaliComicHindiText['comic_p0_t_c1'],
     );
     expect(
-      kannada[9].top!.speechBubbles.single.line,
+      kannada[10].top!.speechBubbles.single.line,
       bahubaliComicKannadaText['comic_p10_t_b1_line'],
     );
   });

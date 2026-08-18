@@ -1,7 +1,14 @@
 import 'bahubali_comic_translations.dart';
 
-/// English lettering for the 23-page Bahubali comic.
+/// English lettering for the 24-page Bahubali comic.
 const Map<String, String> bahubaliComicEnglishText = {
+  'comic_p0_t_c1':
+      'Long ago, the great King Rishabhadeva ruled from the golden city of Ayodhya.',
+  'comic_p0_m_c1':
+      'He taught his people the arts of farming, pottery, writing, and craft — the skills of a civilized life.',
+  'comic_p0_b_c1':
+      'His children grew strong: Bharata the mighty warrior, Bahubali famous for his powerful arms, and his wise daughters Brahmi and Sundari.',
+
   'comic_p1_t_c1': 'Neelanjana danced beautifully before King Rishabhadeva.',
   'comic_p1_t_b1_name': 'Courtier',
   'comic_p1_t_b1_line': 'What a graceful dancer!',

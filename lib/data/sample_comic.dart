@@ -5,11 +5,12 @@ import '../models/comic_page.dart';
 
 const String _comicArtDir = 'assets/images/comics/bahubali';
 
-/// One image is one reader page. The supplied artwork contains 23 pages.
-const int bahubaliComicPageCount = 23;
+/// One image is one reader page. The supplied artwork contains 24 pages.
+const int bahubaliComicPageCount = 24;
 
 /// Builds the comic using the numbered JPEGs in the Bahubali asset folder.
-/// Page 14 is a title card and deliberately has no overlay text.
+/// The 15th reader page (asset file comic_page_14.jpeg, unrenumbered — see
+/// below) is a title card and deliberately has no overlay text.
 List<ComicPage> bahubaliComicPages() {
   final localizedText = bahubaliComicTextFor(Get.locale?.languageCode ?? 'en');
   String text(String key) => localizedText[key]!;
@@ -60,6 +61,40 @@ List<ComicPage> bahubaliComicPages() {
   );
 
   final pages = <ComicPage>[
+    // 0. Prologue — introducing Rishabhadeva. Kept inside Chapter 1
+    // (rather than a new Chapter 0) so the chapter count, chapter-quiz
+    // keys and the Comic Reader's chapter-progress indicator — all of
+    // which read from the prose Story's chapter list — stay untouched.
+    // The reader-facing page number this page and every page after it
+    // occupies is purely positional (its index in this list + 1); the
+    // asset filenames below intentionally do NOT shift to match.
+    page(
+      0,
+      1,
+      panel(
+        'comic_p0_t',
+        caption: PanelAnchor.topRight,
+        captionWidth: .32,
+        captionScale: .80,
+      ),
+      panel(
+        'comic_p0_m',
+        // Full top-right corner, snug against the thatched-hut roofline —
+        // topCenterRight's custom alignment let the box drift past the
+        // panel edge and clip on narrower renders.
+        caption: PanelAnchor.topRight,
+        captionWidth: .32,
+        captionScale: .78,
+      ),
+      panel(
+        'comic_p0_b',
+        // Bottom-center, in the open ground/robe space below the group
+        // rather than the sky above their heads.
+        caption: PanelAnchor.bottomCenter,
+        captionWidth: .32,
+        captionScale: .76,
+      ),
+    ),
     // 1. Neelanjana and Rishabhadeva
     page(
       1,
@@ -313,8 +348,12 @@ List<ComicPage> bahubaliComicPages() {
       ),
       panel(
         'comic_p10_b',
+        // Wider than the other captions on this page: at the old, narrower
+        // width the text wrapped to 3 lines and the box's bottom edge
+        // reached down into the Chakra's glow. Widening it lets the same
+        // text sit on 1–2 lines, staying clear above the Chakra.
         caption: PanelAnchor.topCenter,
-        captionWidth: .25,
+        captionWidth: .42,
         captionScale: .68,
         bubbles: [
           bubble(
@@ -370,10 +409,13 @@ List<ComicPage> bahubaliComicPages() {
       ),
       panel(
         'comic_p13_m',
-        caption: PanelAnchor.bottomRight,
+        // Sat at hip height, flanking him — top was too close to his face,
+        // bottom placement lands inside the golden radiance ("the
+        // elephant") spreading across the ground below him.
+        caption: PanelAnchor.midRight,
         captionWidth: .36,
         bubbles: [
-          bubble('comic_p13_m_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
+          bubble('comic_p13_m_b1', PanelAnchor.midLeft, BubbleTail.bottomRight),
         ],
       ),
       panel(
@@ -421,19 +463,36 @@ List<ComicPage> bahubaliComicPages() {
       6,
       panel(
         'comic_p16_t',
-        caption: PanelAnchor.topRight,
-        captionWidth: .34,
+        // topCenter landed on the mountain peak behind the group;
+        // nudged left, off the peak and into the sky beside the tree.
+        caption: PanelAnchor.topCenterLeft,
+        captionWidth: .38,
         bubbles: [
-          bubble('comic_p16_t_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
+          // Moved from the far bottomRight corner in toward the lake she's
+          // gesturing at, rather than sitting off to the side of it.
+          bubble(
+            'comic_p16_t_b1',
+            PanelAnchor.bottomCenter,
+            BubbleTail.topLeft,
+          ),
         ],
       ),
-      panel('comic_p16_m', caption: PanelAnchor.topRight, captionWidth: .36),
+      panel(
+        'comic_p16_m',
+        // Moved from topRight into the open sky above the monks' heads.
+        caption: PanelAnchor.topCenter,
+        captionWidth: .40,
+      ),
       panel(
         'comic_p16_b',
-        caption: PanelAnchor.topRight,
-        captionWidth: .36,
+        // Moved from topRight into the open sky above the tent.
+        caption: PanelAnchor.topCenter,
+        captionWidth: .40,
         bubbles: [
-          bubble('comic_p16_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
+          // Tail was topRight, pointing at Kalaladevi (seated right of
+          // Chavundaraya) even though he's the one speaking. topLeft
+          // points the tail at him instead.
+          bubble('comic_p16_b_b1', PanelAnchor.bottomLeft, BubbleTail.topLeft),
         ],
       ),
     ),
@@ -628,7 +687,8 @@ List<ComicPage> bahubaliComicPages() {
       6,
       panel(
         'comic_p23_t',
-        caption: PanelAnchor.topRight,
+        // Moved from topRight into the open sky above the temple towers.
+        caption: PanelAnchor.topLeft,
         captionWidth: .30,
         captionScale: .72,
         bubbles: [
@@ -657,7 +717,7 @@ List<ComicPage> bahubaliComicPages() {
 
 /// Comic pages belonging to the first story (pages 1–13).
 List<ComicPage> bahubaliStoryComicPages() =>
-    bahubaliComicPages().take(13).toList(growable: false);
+    bahubaliComicPages().take(14).toList(growable: false);
 
 ComicPage _withComicChapter(ComicPage page, int chapter) {
   if (page.layout == ComicPageLayout.titleCard) {
@@ -681,7 +741,7 @@ ComicPage _withComicChapter(ComicPage page, int chapter) {
 /// the closing ceremony page 23). Its two chapters follow the prose arc:
 /// finding and carving the statue, then the milk miracle.
 List<ComicPage> shravanabelagolaComicPages() {
-  final pages = bahubaliComicPages().skip(13).toList(growable: false);
+  final pages = bahubaliComicPages().skip(14).toList(growable: false);
   return [
     for (var i = 0; i < pages.length; i++)
       _withComicChapter(pages[i], i < 6 ? 1 : 2),

@@ -988,12 +988,15 @@ class _PanelZone extends StatelessWidget {
   static Alignment _alignment(PanelAnchor anchor) => switch (anchor) {
     PanelAnchor.topLeft => Alignment.topLeft,
     PanelAnchor.topCenter => Alignment.topCenter,
+    PanelAnchor.topCenterLeft => const Alignment(-.32, -1),
     PanelAnchor.topCenterRight => const Alignment(.32, -1),
     PanelAnchor.topRight => Alignment.topRight,
     PanelAnchor.bottomLeft => Alignment.bottomLeft,
     PanelAnchor.bottomCenter => Alignment.bottomCenter,
     PanelAnchor.bottomCenterRight => const Alignment(.70, 1),
     PanelAnchor.bottomRight => Alignment.bottomRight,
+    PanelAnchor.midLeft => const Alignment(-1, -.3),
+    PanelAnchor.midRight => const Alignment(1, -.3),
   };
 
   Widget _anchored(

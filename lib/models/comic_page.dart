@@ -8,12 +8,20 @@ enum ComicPageLayout { threePanels, titleCard }
 enum PanelAnchor {
   topLeft,
   topCenter,
+  topCenterLeft,
   topCenterRight,
   topRight,
   bottomLeft,
   bottomCenter,
   bottomCenterRight,
   bottomRight,
+
+  /// Hugs the left/right edge at roughly a third of the way down the
+  /// panel — for artwork where both the top (a face) and the bottom (e.g.
+  /// ground-level effects) need to stay clear, and a true top/bottom
+  /// corner would land on one of them.
+  midLeft,
+  midRight,
 }
 
 /// Which side of a speech bubble points back toward its speaker.
