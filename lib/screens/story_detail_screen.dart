@@ -6,11 +6,44 @@ import 'package:get/get.dart';
 import '../data/sample_stories.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
+import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
 import 'comic_reader_screen.dart';
 import 'story_reader_screen.dart';
+
+/// Where a child stands in one reading mode (Story or Comic) for the
+/// Read Story / Read Comic cards on the detail screen. Built from
+/// [ProgressService]'s existing per-story position maps and quiz-result
+/// records — no new progress storage.
+class _ResumeState {
+  final bool started;
+  final bool completed;
+
+  /// e.g. "Chapter 2 • 65%" — null unless [started] and not [completed].
+  final String? detail;
+
+  /// 0–1, how far through this mode the child has gone. Null unless
+  /// [started] and not [completed].
+  final double? fraction;
+
+  const _ResumeState.notStarted()
+    : started = false,
+      completed = false,
+      detail = null,
+      fraction = null;
+
+  const _ResumeState.inProgress({required this.detail, required this.fraction})
+    : started = true,
+      completed = false;
+
+  const _ResumeState.completed()
+    : started = true,
+      completed = true,
+      detail = null,
+      fraction = null;
+}
 
 class BahubaliTitleParts {
   final String title;
@@ -49,6 +82,7 @@ class BahubaliDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final language = Get.find<LanguageService>();
+    final progress = Get.find<ProgressService>();
 
     return Obx(() {
       language.currentLocale.value;
@@ -56,6 +90,46 @@ class BahubaliDetailScreen extends StatelessWidget {
           ? bahubaliStory()
           : storyForId(storyOverride!.id);
       final copy = BahubaliTitleParts.fromStory(story);
+
+      // Story (prose) resume state. progress.all holds one StoryProgress per
+      // story, written when its final quiz is recorded — the existing
+      // signal for "this story is fully done" (readerPosition alone can't
+      // tell completed from never-started: finishing clears it back to 0).
+      final storyCompleted = progress.all.any((r) => r.storyId == story.id);
+      final readerPos = progress.readerPosition(story.id);
+      final storyResume = storyCompleted
+          ? const _ResumeState.completed()
+          : readerPos > 0 && story.pages.isNotEmpty
+          ? _ResumeState.inProgress(
+              detail: 'story_progress_detail'.trParams({
+                'n': '${story.pages[readerPos.clamp(0, story.pages.length - 1)].chapter}',
+                'percent':
+                    '${(((readerPos.clamp(0, story.pages.length - 1) + 1) / story.pages.length) * 100).round().clamp(1, 99)}',
+              }),
+              fraction: ((readerPos.clamp(0, story.pages.length - 1) + 1) /
+                      story.pages.length)
+                  .clamp(0.01, 0.99),
+            )
+          : const _ResumeState.notStarted();
+
+      // Comic resume state. There's no existing per-story "comic completed"
+      // signal to reuse (recordComicCompleted only tracks a global count and
+      // completed languages, not which story) — so unlike the Story card,
+      // this one only distinguishes not-started from in-progress.
+      final comicPos = progress.comicPosition(story.id);
+      final comicResume = comicPos > 0 && story.comicPageCount > 0
+          ? _ResumeState.inProgress(
+              detail: 'comic_progress_detail'.trParams({
+                'n':
+                    '${comicPos.clamp(0, story.comicPageCount - 1) + 1}',
+                'percent':
+                    '${(((comicPos.clamp(0, story.comicPageCount - 1) + 1) / story.comicPageCount) * 100).round().clamp(1, 99)}',
+              }),
+              fraction: ((comicPos.clamp(0, story.comicPageCount - 1) + 1) /
+                      story.comicPageCount)
+                  .clamp(0.01, 0.99),
+            )
+          : const _ResumeState.notStarted();
 
       return Scaffold(
         backgroundColor: AppColors.cream,
@@ -113,7 +187,14 @@ class BahubaliDetailScreen extends StatelessWidget {
                 final titleHeight = compact ? 70.0 : 82.0;
                 final metadataHeight = compact ? 88.0 : 98.0;
                 final descriptionHeight = compact ? 58.0 : 68.0;
-                final actionHeight = compact ? 78.0 : 88.0;
+                // Cards only grow to fit resume details when there's
+                // actually a resume state to show — a brand-new story keeps
+                // the original compact height. The extra room comes out of
+                // the Spacer above, not the page's total height.
+                final anyResumable = storyResume.started || comicResume.started;
+                final actionHeight = anyResumable
+                    ? (compact ? 100.0 : 112.0)
+                    : (compact ? 78.0 : 88.0);
                 final gap = compact ? 6.0 : 9.0;
 
                 return SizedBox(
@@ -165,6 +246,8 @@ class BahubaliDetailScreen extends StatelessWidget {
                           child: _ReadingChoices(
                             story: story,
                             compact: compact,
+                            storyResume: storyResume,
+                            comicResume: comicResume,
                           ),
                         ),
                       ],
@@ -489,8 +572,15 @@ class _MetadataItem extends StatelessWidget {
 class _ReadingChoices extends StatelessWidget {
   final Story story;
   final bool compact;
+  final _ResumeState storyResume;
+  final _ResumeState comicResume;
 
-  const _ReadingChoices({required this.story, required this.compact});
+  const _ReadingChoices({
+    required this.story,
+    required this.compact,
+    required this.storyResume,
+    required this.comicResume,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -501,8 +591,12 @@ class _ReadingChoices extends StatelessWidget {
             title: 'read_story'.tr,
             icon: Icons.menu_book_rounded,
             color: AppColors.goldTintSoft,
-            iconColor: AppColors.goldDeep,
+            accentColor: AppColors.goldDeep,
             compact: compact,
+            resume: storyResume,
+            // Opening the reader always resumes automatically — it reads
+            // ProgressService.readerPosition in its own onInit(). Nothing
+            // special is needed here for the in-progress/completed cases.
             onTap: () => Get.to(() => StoryReaderScreen(story: story)),
           ),
         ),
@@ -512,8 +606,12 @@ class _ReadingChoices extends StatelessWidget {
             title: 'read_comic'.tr,
             icon: Icons.auto_stories_rounded,
             color: AppColors.creamWarm,
-            iconColor: AppColors.maroonDeep,
+            // Existing "soft pink" accent: AppColors.maroon is a deep
+            // burgundy in light mode but a warm rose in dark — this card
+            // already used it for its icon before this change.
+            accentColor: AppColors.maroonDeep,
             compact: compact,
+            resume: comicResume,
             onTap: () => Get.to(() => ComicReaderScreen(story: story)),
           ),
         ),
@@ -526,31 +624,47 @@ class _ReadingChoice extends StatelessWidget {
   final String title;
   final IconData icon;
   final Color color;
-  final Color iconColor;
+  final Color accentColor;
   final bool compact;
+  final _ResumeState resume;
   final VoidCallback onTap;
 
   const _ReadingChoice({
     required this.title,
     required this.icon,
     required this.color,
-    required this.iconColor,
+    required this.accentColor,
     required this.compact,
+    required this.resume,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final iconSize = compact ? 42.0 : 48.0;
+    // The not-started layout is untouched from before this feature — icon
+    // and title centered as one unit. The resume layout (in progress or
+    // completed) only replaces it once there's actually something to show,
+    // so a brand-new story's cards look exactly as they always have.
+    final iconSize = resume.started
+        ? (compact ? 28.0 : 32.0)
+        : (compact ? 42.0 : 48.0);
+
     return Material(
       color: color,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
+        // Opening either reader already resumes automatically from the
+        // saved position (ReaderController/ComicController read it in
+        // onInit()) and a completed story restarts at scene 0 the same way
+        // it always has — so one onTap covers every state.
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
         child: Container(
           height: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 9 : 12,
+            vertical: resume.started ? (compact ? 8 : 10) : 0,
+          ),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
@@ -566,41 +680,169 @@ class _ReadingChoice extends StatelessWidget {
               ),
             ],
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: resume.started
+              ? _ResumeContent(
+                  title: title,
+                  icon: icon,
+                  iconSize: iconSize,
+                  accentColor: accentColor,
+                  compact: compact,
+                  resume: resume,
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _ChoiceIcon(
+                      icon: icon,
+                      size: iconSize,
+                      color: accentColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.display(
+                          Get.locale,
+                          base: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: compact ? 15.5 : 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChoiceIcon extends StatelessWidget {
+  final IconData icon;
+  final double size;
+  final Color color;
+
+  const _ChoiceIcon({
+    required this.icon,
+    required this.size,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: AppColors.creamCard.withValues(alpha: .78),
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.goldDeep.withValues(alpha: .30)),
+      ),
+      child: Icon(icon, color: color, size: size * .55),
+    );
+  }
+}
+
+/// The Read Story / Read Comic card body once there's a saved position to
+/// show — either mid-way through, or completed.
+class _ResumeContent extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final double iconSize;
+  final Color accentColor;
+  final bool compact;
+  final _ResumeState resume;
+
+  const _ResumeContent({
+    required this.title,
+    required this.icon,
+    required this.iconSize,
+    required this.accentColor,
+    required this.compact,
+    required this.resume,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _ChoiceIcon(icon: icon, size: iconSize, color: accentColor),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: iconSize,
-                height: iconSize,
-                decoration: BoxDecoration(
-                  color: AppColors.creamCard.withValues(alpha: .78),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.goldDeep.withValues(alpha: .30),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppFonts.display(
+                  Get.locale,
+                  base: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: compact ? 13.5 : 15,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                child: Icon(icon, color: iconColor, size: compact ? 23 : 26),
               ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  title,
+              const SizedBox(height: 2),
+              Text(
+                // No leading icon here — at the card's narrowest widths
+                // (360dp) an icon + gap was enough to force this text to
+                // truncate. A checkmark is folded straight into the
+                // completed string instead of a separate icon.
+                resume.completed
+                    ? '${'dash_status_completed'.tr} ✓'
+                    : 'continue_reading'.tr,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: accentColor,
+                  fontSize: compact ? 9.5 : 10.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (!resume.completed) ...[
+                const SizedBox(height: 3),
+                Text(
+                  resume.detail!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppFonts.display(
-                    Get.locale,
-                    base: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: compact ? 15.5 : 17,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.inkSoft,
+                    fontSize: compact ? 9.5 : 10.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: resume.fraction,
+                    minHeight: 4,
+                    backgroundColor: accentColor.withValues(alpha: .16),
+                    valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
-      ),
+        if (!resume.completed) ...[
+          const SizedBox(width: 1),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: compact ? 15 : 17,
+            color: accentColor,
+          ),
+        ],
+      ],
     );
   }
 }
