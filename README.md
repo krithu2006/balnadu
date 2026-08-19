@@ -125,6 +125,22 @@ Flutter build is intentionally kept separate from `build/`, which remains ignore
 If GitHub Integration is unavailable in your Catalyst account, use Catalyst Pipelines or
 upload the generated `client/` package through Web Client Hosting instead.
 
+Typical first-time GitHub setup:
+
+```bash
+git init
+git add .
+git commit -m "Prepare Balnadu for Catalyst"
+git branch -M main
+git remote add origin YOUR_GITHUB_REPOSITORY_URL
+git push -u origin main
+```
+
+In Catalyst, choose **DevOps → GitHub Integration**, authorize GitHub, select the
+repository's `main` branch, and deploy it. The repository must include `catalyst.json`
+and the generated `client/` directory; screenshots, build caches, and Catalyst CLI
+metadata are ignored.
+
 ## Adding assets
 
 Comic pages are loaded from `assets/images/comics/bahubali/` and use the exact
