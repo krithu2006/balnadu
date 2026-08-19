@@ -14,14 +14,16 @@ import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glossary_popup.dart';
-import '../widgets/profile_avatar.dart';
+import '../widgets/profile_sections.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/star_rating.dart';
-import '../widgets/streak_pill.dart';
 import 'parent_gate_screen.dart';
 import 'settings_screen.dart';
 
+/// "My Jain learning journey" — who the child is, how far they've come, and
+/// what to do next. Every value below comes straight out of
+/// [ProgressService]; this screen only decides how to lay it out.
 class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key});
 
@@ -77,55 +79,189 @@ class _ProfileTabState extends State<ProfileTab> {
       final avatarId = progress.avatarId.value;
       final avatarPhoto = progress.avatarPhotoPath.value;
       final name = progress.displayName;
-      final levelKey = progress.levelTitleKey;
+      final rankKey = progress.levelTitleKey;
       final streak = progress.currentStreak.value;
       final storiesCompleted = progress.storiesCompleted;
       final totalPoints = progress.totalPoints;
       final earned = progress.earnedBadgeIds.toSet();
       final history = progress.all;
       final words = progress.wordsLearned.toList();
+      final hasTakenQuiz = progress.hasTakenAnyQuiz;
+      final weekDays = progress.weeklyReadingDays();
+      final readDaysThisWeek = progress.readingDaysThisWeek;
+
+      final milestones = [
+        JourneyMilestone(
+          labelKey: 'milestone_first_story',
+          icon: Icons.auto_stories_rounded,
+          done: storiesCompleted >= 1,
+          isNext: false,
+        ),
+        JourneyMilestone(
+          labelKey: 'milestone_first_quiz',
+          icon: Icons.quiz_rounded,
+          done: hasTakenQuiz,
+          isNext: false,
+        ),
+        JourneyMilestone(
+          labelKey: 'milestone_streak_3',
+          icon: Icons.local_fire_department_rounded,
+          done: streak >= 3,
+          isNext: false,
+        ),
+        JourneyMilestone(
+          labelKey: 'milestone_first_badge',
+          icon: Icons.workspace_premium_rounded,
+          done: earned.isNotEmpty,
+          isNext: false,
+        ),
+        JourneyMilestone(
+          labelKey: 'milestone_five_stories',
+          icon: Icons.local_library_rounded,
+          done: storiesCompleted >= 5,
+          isNext: false,
+        ),
+      ];
+      final firstUndone = milestones.indexWhere((m) => !m.done);
+      final markedMilestones = [
+        for (var i = 0; i < milestones.length; i++)
+          if (i == firstUndone)
+            JourneyMilestone(
+              labelKey: milestones[i].labelKey,
+              icon: milestones[i].icon,
+              done: milestones[i].done,
+              isNext: true,
+            )
+          else
+            milestones[i],
+      ];
+
+      final goal = _nextGoal(
+        storiesCompleted: storiesCompleted,
+        chapterQuizTaken: progress.chapterQuizResults.isNotEmpty,
+        streak: streak,
+        earnedCount: earned.length,
+      );
 
       return SafeArea(
         child: ResponsiveContent(
           maxWidth: 900,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              _ProfileHeader(
+              _ProfileTopBar(
+                onSettings: () => Get.to(() => const SettingsScreen()),
+                onSwitchProfile: () => showProfileSwitcherSheet(context),
+                onParentZone: () => Get.to(() => const ParentGateScreen()),
+              ),
+              if (_showSwitchHint) ...[
+                const SizedBox(height: 6),
+                _SwitchProfileHint(onDismiss: _dismissSwitchHint),
+              ],
+              const SizedBox(height: 12),
+              ProfileOverview(
                 avatarId: avatarId,
                 avatarPhotoPath: avatarPhoto,
                 name: name,
-                levelKey: levelKey,
+                rankKey: rankKey,
+                level: progress.level,
+                pointsIntoLevel: progress.pointsIntoLevel,
+                pointsPerLevel: ProgressService.pointsPerLevel,
                 streak: streak,
-                progress: progress,
-                showSwitchHint: _showSwitchHint,
-                onDismissSwitchHint: _dismissSwitchHint,
-              ),
-              const SizedBox(height: 20),
-              _StatsRow(
-                storiesCompleted: storiesCompleted,
                 totalPoints: totalPoints,
-                streak: streak,
-              ),
-              const SizedBox(height: 28),
-              _BadgesSection(earned: earned),
-              const SizedBox(height: 28),
-              Text(
-                'words_learned_title'.tr,
-                style: Theme.of(context).textTheme.titleLarge,
+                storiesCompleted: storiesCompleted,
+                onAvatarTap: () =>
+                    _showAvatarPicker(context, progress, avatarId, avatarPhoto),
+                onAvatarDoubleTap: quickSwitchProfile,
+                onAvatarLongPress: () => showProfileSwitcherSheet(context),
+                onEditName: () => _showEditNameDialog(context, progress),
               ),
               const SizedBox(height: 14),
-              _WordsLearned(termIds: words),
-              const SizedBox(height: 28),
-              Text(
-                'history_title'.tr,
-                style: Theme.of(context).textTheme.titleLarge,
+              JourneyTimeline(milestones: markedMilestones),
+              const SizedBox(height: 14),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final stacked = constraints.maxWidth < 420;
+                  final weekly = WeeklyActivityCard(
+                    days: weekDays,
+                    readDays: readDaysThisWeek,
+                    goal: ProgressService.weeklyReadingGoal,
+                  );
+                  final next = NextGoalCard(
+                    titleKey: goal.titleKey,
+                    current: goal.current,
+                    target: goal.target,
+                    hintKey: goal.hintKey,
+                  );
+                  if (stacked) {
+                    return Column(
+                      children: [
+                        weekly,
+                        const SizedBox(height: 14),
+                        next,
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: weekly),
+                      const SizedBox(width: 14),
+                      Expanded(child: next),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 14),
-              if (history.isEmpty)
-                const _EmptyHistory()
-              else
-                ...history.map((r) => _ProgressCard(progress: r)),
+              BadgeShelf(
+                earned: earned,
+                onViewAll: () => _showAllBadgesSheet(context, earned),
+                onBadgeTap: (def, isEarned) =>
+                    _showBadgeDetail(context, def, isEarned),
+              ),
+              const SizedBox(height: 14),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final stacked = constraints.maxWidth < 420;
+                  final wisdom = ProfileFeatureTile(
+                    icon: Icons.menu_book_rounded,
+                    color: AppColors.softGreenDeep,
+                    title: 'words_learned_title'.tr,
+                    subtitle: 'profile_words_subtitle'.tr,
+                    value: 'profile_words_count'.trParams({
+                      'count': '${words.length}',
+                    }),
+                    onTap: () => _showWordsSheet(context, words),
+                  );
+                  final readingHistory = ProfileFeatureTile(
+                    icon: Icons.history_edu_rounded,
+                    color: AppColors.violet,
+                    title: 'profile_history_title'.tr,
+                    subtitle: 'profile_history_subtitle'.tr,
+                    value: history.isEmpty
+                        ? 'profile_history_empty'.tr
+                        : history.first.storyTitle,
+                    onTap: () => _showHistorySheet(context, history),
+                  );
+                  if (stacked) {
+                    return Column(
+                      children: [
+                        wisdom,
+                        const SizedBox(height: 12),
+                        readingHistory,
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: wisdom),
+                      const SizedBox(width: 12),
+                      Expanded(child: readingHistory),
+                    ],
+                  );
+                },
+              ),
             ],
           ),
         ),
@@ -134,151 +270,163 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 }
 
-class _ProfileHeader extends StatelessWidget {
-  final String avatarId;
-  final String avatarPhotoPath;
-  final String name;
-  final String levelKey;
-  final int streak;
-  final ProgressService progress;
-  final bool showSwitchHint;
-  final VoidCallback onDismissSwitchHint;
+/// A deterministic ladder: the first unmet condition wins. Mirrors the
+/// journey milestones above but adds a chapter-quiz-specific step, since
+/// finishing a story already implies its end-of-story quiz was taken.
+class _NextGoal {
+  final String titleKey;
+  final int current;
+  final int target;
+  final String? hintKey;
 
-  const _ProfileHeader({
-    required this.avatarId,
-    required this.avatarPhotoPath,
-    required this.name,
-    required this.levelKey,
-    required this.streak,
-    required this.progress,
-    required this.showSwitchHint,
-    required this.onDismissSwitchHint,
+  const _NextGoal({
+    required this.titleKey,
+    required this.current,
+    required this.target,
+    this.hintKey,
+  });
+}
+
+_NextGoal _nextGoal({
+  required int storiesCompleted,
+  required bool chapterQuizTaken,
+  required int streak,
+  required int earnedCount,
+}) {
+  if (storiesCompleted < 1) {
+    return _NextGoal(
+      titleKey: 'goal_first_story',
+      current: storiesCompleted,
+      target: 1,
+      hintKey: 'goal_first_badge',
+    );
+  }
+  if (!chapterQuizTaken) {
+    return const _NextGoal(
+      titleKey: 'goal_first_quiz',
+      current: 0,
+      target: 1,
+    );
+  }
+  if (streak < 3) {
+    return _NextGoal(
+      titleKey: 'goal_streak_3',
+      current: streak,
+      target: 3,
+    );
+  }
+  if (earnedCount < 1) {
+    return const _NextGoal(
+      titleKey: 'goal_first_badge',
+      current: 0,
+      target: 1,
+    );
+  }
+  if (storiesCompleted < 5) {
+    return _NextGoal(
+      titleKey: 'goal_five_stories',
+      current: storiesCompleted,
+      target: 5,
+    );
+  }
+  if (earnedCount < allBadges.length) {
+    return _NextGoal(
+      titleKey: 'goal_all_badges',
+      current: earnedCount,
+      target: allBadges.length,
+    );
+  }
+  return const _NextGoal(titleKey: 'goal_all_done', current: 1, target: 1);
+}
+
+/// Compact top bar: the Balnadu wordmark centered, with settings as the
+/// primary action. Switch-profile and Parent Zone stay reachable (existing
+/// functionality — the double-tap/long-press avatar gestures are the
+/// discoverable path, this is the fallback for anyone who prefers a button)
+/// but are visually de-emphasised so they don't compete with Settings.
+class _ProfileTopBar extends StatelessWidget {
+  final VoidCallback onSettings;
+  final VoidCallback onSwitchProfile;
+  final VoidCallback onParentZone;
+
+  const _ProfileTopBar({
+    required this.onSettings,
+    required this.onSwitchProfile,
+    required this.onParentZone,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.saffron.withValues(alpha: 0.22), AppColors.cream],
+    return Row(
+      children: [
+        _HeaderIconButton(
+          icon: Icons.switch_account_rounded,
+          tooltip: 'profile_switch_title'.tr,
+          muted: true,
+          onTap: onSwitchProfile,
         ),
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Material(
-                color: AppColors.creamCard.withValues(alpha: 0.7),
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: 'profile_switch_title'.tr,
-                  icon: Icon(
-                    Icons.switch_account_rounded,
-                    color: AppColors.maroon,
-                  ),
-                  onPressed: () => showProfileSwitcherSheet(context),
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Parent Zone lives here rather than the bottom nav so it
-              // isn't somewhere a child taps by accident.
-              Material(
-                color: AppColors.creamCard.withValues(alpha: 0.55),
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: 'parent_zone'.tr,
-                  icon: Icon(
-                    Icons.shield_moon_outlined,
-                    color: AppColors.maroon.withValues(alpha: 0.55),
-                    size: 20,
-                  ),
-                  onPressed: () => Get.to(() => const ParentGateScreen()),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Material(
-                color: AppColors.creamCard.withValues(alpha: 0.7),
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: 'settings_title'.tr,
-                  icon: Icon(Icons.settings_rounded, color: AppColors.maroon),
-                  onPressed: () => Get.to(() => const SettingsScreen()),
-                ),
-              ),
-            ],
-          ),
-          if (showSwitchHint) ...[
-            const SizedBox(height: 7),
-            _SwitchProfileHint(onDismiss: onDismissSwitchHint),
-            const SizedBox(height: 5),
-          ],
-          GestureDetector(
-            onTap: () =>
-                _showAvatarPicker(context, progress, avatarId, avatarPhotoPath),
-            onDoubleTap: quickSwitchProfile,
-            onLongPress: () => showProfileSwitcherSheet(context),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                ProfileAvatar(
-                  avatarId: avatarId,
-                  photoPath: avatarPhotoPath,
-                  radius: 44,
-                ),
-                Positioned(
-                  bottom: -2,
-                  right: -2,
-                  child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: AppColors.maroonSurface,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.edit_rounded,
-                      size: 13,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => _showEditNameDialog(context, progress),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(name, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(width: 6),
-                Icon(Icons.edit_rounded, size: 16, color: AppColors.inkFaint),
-              ],
-            ),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: AppColors.maroon.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              levelKey.tr,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: AppColors.maroon,
-                fontWeight: FontWeight.w700,
+        Expanded(
+          child: Text(
+            'Balnadu',
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppFonts.display(
+              Get.locale,
+              base: TextStyle(
+                color: AppColors.maroonDeep,
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.3,
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          StreakPill(days: streak, iconSize: 20),
-        ],
+        ),
+        _HeaderIconButton(
+          icon: Icons.shield_moon_outlined,
+          tooltip: 'parent_zone'.tr,
+          muted: true,
+          onTap: onParentZone,
+        ),
+        _HeaderIconButton(
+          icon: Icons.settings_rounded,
+          tooltip: 'settings_title'.tr,
+          onTap: onSettings,
+        ),
+      ],
+    );
+  }
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool muted;
+
+  const _HeaderIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.muted = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tooltip,
+        icon: Icon(
+          icon,
+          color: muted
+              ? AppColors.maroon.withValues(alpha: 0.5)
+              : AppColors.maroon,
+          size: muted ? 19 : 22,
+        ),
+        onPressed: onTap,
+        visualDensity: VisualDensity.compact,
       ),
     );
   }
@@ -294,54 +442,46 @@ class _SwitchProfileHint extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       label: 'profile_switch_hint'.tr,
-      child: Material(
-        color: AppColors.creamCard.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.only(left: 12, right: 4, top: 5, bottom: 5),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.saffronDeep.withValues(alpha: 0.32),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadow.withValues(alpha: 0.12),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
+      child: Container(
+        padding: const EdgeInsets.only(left: 12, right: 4, top: 5, bottom: 5),
+        decoration: BoxDecoration(
+          color: AppColors.creamCard.withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.saffronDeep.withValues(alpha: 0.32),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.touch_app_rounded,
-                size: 15,
-                color: AppColors.saffronText,
-              ),
-              const SizedBox(width: 6),
-              Text(
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.touch_app_rounded,
+              size: 15,
+              color: AppColors.saffronText,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
                 'profile_switch_hint'.tr,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: AppColors.ink,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              IconButton(
-                tooltip: 'close'.tr,
-                onPressed: onDismiss,
-                icon: Icon(
-                  Icons.close_rounded,
-                  size: 15,
-                  color: AppColors.inkSoft,
-                ),
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-                padding: EdgeInsets.zero,
+            ),
+            IconButton(
+              tooltip: 'close'.tr,
+              onPressed: onDismiss,
+              icon: Icon(
+                Icons.close_rounded,
+                size: 15,
+                color: AppColors.inkSoft,
               ),
-            ],
-          ),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+              padding: EdgeInsets.zero,
+            ),
+          ],
         ),
       ),
     );
@@ -514,231 +654,10 @@ void _showEditNameDialog(BuildContext context, ProgressService progress) {
   );
 }
 
-class _StatsRow extends StatelessWidget {
-  final int storiesCompleted;
-  final int totalPoints;
-  final int streak;
-
-  const _StatsRow({
-    required this.storiesCompleted,
-    required this.totalPoints,
-    required this.streak,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _StatCard(
-            icon: Icons.auto_stories_rounded,
-            value: '$storiesCompleted',
-            labelKey: 'stat_stories_completed',
-            color: AppColors.softGreenDeep,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _StatCard(
-            icon: Icons.star_rounded,
-            value: '$totalPoints',
-            labelKey: 'stat_total_points',
-            color: AppColors.goldDeep,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _StatCard(
-            icon: Icons.local_fire_department_rounded,
-            value: '$streak',
-            labelKey: 'stat_current_streak',
-            color: AppColors.brightOrange,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final IconData icon;
-  final String value;
-  final String labelKey;
-  final Color color;
-
-  const _StatCard({
-    required this.icon,
-    required this.value,
-    required this.labelKey,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-      decoration: BoxDecoration(
-        color: AppColors.creamCard,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? 0.32 : 0.1,
-            ),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: color, size: 26),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            labelKey.tr,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.inkSoft,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The Profile's badge shelf. It shows only what the child has actually
-/// won — a wall of grey padlocks is a poor thing to greet a beginner with —
-/// and keeps the full collection one tap away behind "View All Badges".
-class _BadgesSection extends StatelessWidget {
-  final Set<String> earned;
-
-  const _BadgesSection({required this.earned});
-
-  @override
-  Widget build(BuildContext context) {
-    final unlocked = allBadges.where((d) => earned.contains(d.id)).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'badges_title'.tr,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppColors.gold.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: AppColors.goldDeep.withValues(alpha: 0.45),
-                ),
-              ),
-              child: Text(
-                'badges_earned_count'.trParams({
-                  'count': '${unlocked.length}',
-                  'total': '${allBadges.length}',
-                }),
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: AppColors.goldText,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        if (unlocked.isEmpty)
-          const _NoBadgesYet()
-        else
-          Wrap(
-            spacing: 12,
-            runSpacing: 16,
-            children: [
-              for (final def in unlocked)
-                SizedBox(width: 72, child: _BadgeTile(def: def, earned: true)),
-            ],
-          ),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: () => _showAllBadgesSheet(context, earned),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.maroon,
-              side: BorderSide(color: AppColors.saffron.withValues(alpha: 0.6)),
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-            ),
-            icon: const Icon(Icons.grid_view_rounded, size: 19),
-            label: Text(
-              'view_all_badges'.tr,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.maroon,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Shown before the first badge lands. Deliberately encouraging rather than
-/// an empty grid — it tells the child where badges come from.
-class _NoBadgesYet extends StatelessWidget {
-  const _NoBadgesYet();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 18),
-      decoration: BoxDecoration(
-        color: AppColors.creamCard,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.saffron.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.emoji_events_rounded,
-            size: 34,
-            color: AppColors.gold.withValues(alpha: 0.75),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'badges_empty'.tr,
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The complete collection, earned and unearned together, so a child can see
-/// what there is to aim for. Locked badges are greyed with a padlock.
+/// The complete badge collection, earned and unearned together, so a child
+/// can see what there is to aim for. Locked badges are greyed with a
+/// padlock. Unchanged from the previous Profile layout aside from being
+/// triggered from the new [BadgeShelf].
 void _showAllBadgesSheet(BuildContext context, Set<String> earned) {
   showModalBottomSheet<void>(
     context: context,
@@ -885,74 +804,100 @@ void _showBadgeDetail(BuildContext context, BadgeDef def, bool earned) {
   );
 }
 
-/// Vocabulary tracker: every glossary term the child has tapped. Tapping a
-/// chip reopens that definition.
-class _WordsLearned extends StatelessWidget {
-  final List<String> termIds;
+/// The full vocabulary list, opened from the compact "Words Learned" tile.
+/// Reuses [GlossaryService] and [showGlossaryPopup] exactly as the old
+/// inline chip list did — only the entry point moved.
+void _showWordsSheet(BuildContext context, List<String> termIds) {
+  final glossary = Get.find<GlossaryService>();
 
-  const _WordsLearned({required this.termIds});
-
-  @override
-  Widget build(BuildContext context) {
-    final glossary = Get.find<GlossaryService>();
-
-    if (termIds.isEmpty) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 18),
-        decoration: BoxDecoration(
-          color: AppColors.creamCard,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.saffron.withValues(alpha: 0.3)),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              Icons.menu_book_rounded,
-              size: 34,
-              color: AppColors.saffron.withValues(alpha: 0.6),
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.cream,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      minChildSize: 0.35,
+      maxChildSize: 0.9,
+      builder: (context, scrollController) => Column(
+        children: [
+          Container(
+            width: 44,
+            height: 4,
+            margin: const EdgeInsets.only(top: 12, bottom: 14),
+            decoration: BoxDecoration(
+              color: AppColors.ink.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(2),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'words_learned_empty'.tr,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'words_learned_count'.trParams({
-            'count': '${termIds.length}',
-            'total': '${glossary.allTerms.length}',
-          }),
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: AppColors.inkSoft,
-            fontWeight: FontWeight.w600,
           ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final id in termIds)
-              _WordChip(
-                label: glossary.byId(id)?.term ?? id,
-                onTap: () => showGlossaryPopup(id),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'words_learned_title'.tr,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                Text(
+                  'words_learned_count'.trParams({
+                    'count': '${termIds.length}',
+                    'total': '${glossary.allTerms.length}',
+                  }),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: AppColors.inkSoft,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Expanded(
+            child: termIds.isEmpty
+                ? ListView(
+                    controller: scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    children: [
+                      const SizedBox(height: 30),
+                      Icon(
+                        Icons.menu_book_rounded,
+                        size: 40,
+                        color: AppColors.saffron.withValues(alpha: 0.6),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'words_learned_empty'.tr,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: AppColors.inkSoft),
+                      ),
+                    ],
+                  )
+                : SingleChildScrollView(
+                    controller: scrollController,
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final id in termIds)
+                          _WordChip(
+                            label: glossary.byId(id)?.term ?? id,
+                            onTap: () => showGlossaryPopup(id),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _WordChip extends StatelessWidget {
@@ -1001,32 +946,77 @@ class _WordChip extends StatelessWidget {
   }
 }
 
-class _EmptyHistory extends StatelessWidget {
-  const _EmptyHistory();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Column(
+/// The full reading history, opened from the compact "Reading History" tile.
+/// Reuses the same [StoryProgress] data and star rating the old inline list
+/// showed — only the entry point moved.
+void _showHistorySheet(BuildContext context, List<StoryProgress> history) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.cream,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (context) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      minChildSize: 0.35,
+      maxChildSize: 0.9,
+      builder: (context, scrollController) => Column(
         children: [
-          Icon(
-            Icons.menu_book_rounded,
-            size: 48,
-            color: AppColors.saffron.withValues(alpha: 0.6),
+          Container(
+            width: 44,
+            height: 4,
+            margin: const EdgeInsets.only(top: 12, bottom: 14),
+            decoration: BoxDecoration(
+              color: AppColors.ink.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'profile_history_title'.tr,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
           ),
           const SizedBox(height: 10),
-          Text(
-            'profile_no_progress'.tr,
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyLarge?.copyWith(color: AppColors.inkSoft),
+          Expanded(
+            child: history.isEmpty
+                ? ListView(
+                    controller: scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    children: [
+                      const SizedBox(height: 30),
+                      Icon(
+                        Icons.menu_book_rounded,
+                        size: 44,
+                        color: AppColors.saffron.withValues(alpha: 0.6),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'profile_no_progress'.tr,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(color: AppColors.inkSoft),
+                      ),
+                    ],
+                  )
+                : ListView(
+                    controller: scrollController,
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                    children: [
+                      for (final r in history) _ProgressCard(progress: r),
+                    ],
+                  ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _ProgressCard extends StatelessWidget {

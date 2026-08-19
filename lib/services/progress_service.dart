@@ -58,6 +58,10 @@ class ProgressService extends GetxService {
   String get _keyBadgeEarnedAt =>
       _profiles.scopedKey('progress_badge_earned_at');
 
+  /// Added for the Profile tab's "This Week" card. Deliberately a new,
+  /// profile-scoped key of its own rather than a change to any existing one.
+  String get _keyReadingDates => _profiles.scopedKey('progress_reading_dates');
+
   late SharedPreferences _prefs;
   late ProfileService _profiles;
   Worker? _profileWorker;
@@ -130,6 +134,12 @@ class ProgressService extends GetxService {
   /// than backfilling one, since that would just be a guess.
   final RxMap<String, String> badgeEarnedAt = <String, String>{}.obs;
 
+  /// Calendar days (as 'yyyy-mm-dd') a reader was actually opened on, which
+  /// is a stricter signal than [openedDates] (merely launching the app). Only
+  /// the Profile tab's weekly card reads it. Trimmed to the same rolling
+  /// window as [openedDates] so it cannot grow without bound.
+  final RxSet<String> readingDates = <String>{}.obs;
+
   String? _dailyReadingDate;
 
   /// Set to true by [recordAppOpened] the moment a *new* streak day lands;
@@ -159,6 +169,43 @@ class ProgressService extends GetxService {
     if (storiesCompleted >= 1) return 'level_story_explorer';
     return 'level_beginner_seeker';
   }
+
+  /// Points-to-level mapping for the Profile tab. There is no separate XP
+  /// currency in the app: a level is simply [totalPoints] (the sum of quiz
+  /// scores) divided into [pointsPerLevel]-point bands, so "20 / 100 XP" is a
+  /// direct reading of points already earned rather than a parallel system.
+  static const int pointsPerLevel = 100;
+
+  int get level => totalPoints ~/ pointsPerLevel + 1;
+
+  /// Points earned inside the current level band, out of [pointsPerLevel].
+  int get pointsIntoLevel => totalPoints % pointsPerLevel;
+
+  /// True once any quiz — chapter quiz or end-of-story quiz — has been taken.
+  bool get hasTakenAnyQuiz =>
+      chapterQuizResults.isNotEmpty || storiesCompleted >= 1;
+
+  /// Reading days the Profile tab's weekly card aims for.
+  static const int weeklyReadingGoal = 3;
+
+  /// Monday-to-Sunday of the current week, each paired with whether a reader
+  /// was opened that day. Separate from [weeklyActivity], which is a rolling
+  /// 7 days of app opens for the Family Dashboard.
+  List<MapEntry<DateTime, bool>> weeklyReadingDays() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    return [
+      for (var i = 0; i < 7; i++)
+        MapEntry(
+          monday.add(Duration(days: i)),
+          readingDates.contains(_dateKey(monday.add(Duration(days: i)))),
+        ),
+    ];
+  }
+
+  int get readingDaysThisWeek =>
+      weeklyReadingDays().where((e) => e.value).length;
 
   String get displayName => childName.value.trim().isEmpty
       ? 'default_child_name'.tr
@@ -260,6 +307,23 @@ class ProgressService extends GetxService {
     }
   }
 
+  /// Marks today as a reading day. Called from [recordStoryOpened], so both
+  /// the Story Reader and the Comic Reader feed it without either screen
+  /// needing to know this exists.
+  void _recordReadingDay() {
+    final now = DateTime.now();
+    if (!readingDates.add(_dateKey(DateTime(now.year, now.month, now.day)))) {
+      return;
+    }
+    if (readingDates.length > 60) {
+      final sorted = readingDates.toList()..sort();
+      for (final old in sorted.take(sorted.length - 60)) {
+        readingDates.remove(old);
+      }
+    }
+    _prefs.setStringList(_keyReadingDates, readingDates.toList());
+  }
+
   /// True if the app was opened on [day] (time of day ignored).
   bool openedOnDate(DateTime day) => openedDates.contains(_dateKey(day));
 
@@ -281,6 +345,8 @@ class ProgressService extends GetxService {
   /// Call when the Story Reader opens: time-of-day badges, plus a tally of
   /// which language the child actually reads in.
   void recordStoryOpened() {
+    _recordReadingDay();
+
     final code = Get.locale?.languageCode;
     if (code != null) {
       languageReadCounts[code] = (languageReadCounts[code] ?? 0) + 1;
@@ -550,6 +616,7 @@ class ProgressService extends GetxService {
     readingSecondsByStory.clear();
     openedDates.clear();
     badgeEarnedAt.clear();
+    readingDates.clear();
 
     await Future.wait([
       _prefs.remove(_keyResults),
@@ -575,6 +642,7 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyReadingSecondsByStory),
       _prefs.remove(_keyOpenedDates),
       _prefs.remove(_keyBadgeEarnedAt),
+      _prefs.remove(_keyReadingDates),
     ]);
   }
 
@@ -605,6 +673,7 @@ class ProgressService extends GetxService {
     readingSecondsByStory.clear();
     openedDates.clear();
     badgeEarnedAt.clear();
+    readingDates.clear();
 
     final rawResults = _prefs.getString(_keyResults);
     if (rawResults != null) {
@@ -694,6 +763,7 @@ class ProgressService extends GetxService {
       );
     }
     openedDates.addAll(_prefs.getStringList(_keyOpenedDates) ?? []);
+    readingDates.addAll(_prefs.getStringList(_keyReadingDates) ?? []);
     final rawBadgeEarnedAt = _prefs.getString(_keyBadgeEarnedAt);
     if (rawBadgeEarnedAt != null) {
       badgeEarnedAt.addAll(
