@@ -1,63 +1,129 @@
-# Thirtu Jain Stories
+# Balnadu
 
-A Flutter mobile app that teaches Jainism to children (primarily ages 6–12, enjoyable for
-all ages) through interactive illustrated stories. Client prototype for Akarsh.
+Balnadu is a Flutter app that introduces children to Jain stories, values, and heritage
+through illustrated prose, comic pages, quizzes, and a tap-a-word glossary. The app is
+designed for children roughly 6–12 years old, while remaining useful for family reading.
 
-Each story pairs a hand-built page-flip reader with a scored quiz, a tap-a-word glossary of
-Jain terms, and translations across English, Hindi, and Kannada. A PIN-protected Parent Zone
-gives parents a reading dashboard and controls (daily time limit, language lock).
+The display name is **Balnadu**. The Dart package name remains `jain_stories_app`.
+
+## Stories
+
+The app currently contains two independent stories. Reading progress, comic progress,
+quiz results, badges, and resume positions are tracked separately for each story.
+
+| Story | Prose scenes | Chapters | Comic pages | Theme |
+| --- | ---: | ---: | ---: | --- |
+| **Bahubali — The Prince Who Conquered His Pride** | 13 | 5 | 14 | Rishabhadeva's renunciation, the two brothers, the peaceful contests, and Bahubali's change of heart |
+| **Shravanabelagola — The Story of the Great Statue** | 4 | 2 | 10 | Chavundaraya, Kalaladevi, the statue's creation, and the Gullakayajji milk miracle |
+
+The comic catalog contains 24 reader assets (`comic_page_0.jpeg` through
+`comic_page_23.jpeg`). The first story uses the first 14 reader pages; the second story
+uses the remaining 10, beginning with its title-card page.
+
+## Features
+
+- Illustrated Story Reader with animated page turns and chapter-complete checkpoints
+- Comic Reader with three-panel page support and a single-panel title-card layout
+- English, Hindi, and Kannada language switching throughout the reading experience
+- Ten-question final quiz for each story with scoring, stars, and badge unlocks
+- Three-question quiz after every chapter, with scores stored separately from final quizzes
+- Search by story, virtue, character, festival, or free text
+- Tap-a-word glossary with localized Jain terminology and definitions
+- Local child profiles with independent progress and settings
+- Double-tap Profile avatar or Profile navigation tab to switch quickly between profiles;
+  the dedicated switch icon and avatar long-press open the full profile switcher
+- Profile avatars, streaks, points, badges, reading history, and resume state
+- Light and dark themes, including theme-aware Comic Reader controls
+- Responsive layouts for phone, tablet, and desktop/web widths
+- Parent Zone protected by a device-level PIN, with family progress and reading controls
+- Optional narration controls and native shareable achievement cards
+- Graceful image/audio fallbacks when optional assets are unavailable
+
+All child data is stored locally with `SharedPreferences`. There is no cloud login,
+backend, or account synchronization.
 
 ## Tech stack
 
-- **Flutter** / Dart — UI and app logic
-- **GetX** (`get`) — state management, navigation, dependency injection, and localization
-- **SharedPreferences** — local persistence (progress, settings, parent PIN — no backend)
-- **google_fonts** — typography (Baloo 2, Nunito, Noto Sans Kannada, Baloo Tamma 2, Lora)
-- **audioplayers** — narration playback (degrades to silence if the platform plugin is
-  unavailable, so a missing codec never crashes the reader)
-- **share_plus** / **path_provider** — rendering and sharing the achievement card via the
-  OS share sheet
+- **Flutter / Dart** — UI and application logic
+- **GetX** — state management, navigation, dependency injection, and localization
+- **SharedPreferences** — local profiles, progress, settings, and Parent Zone data
+- **google_fonts** — localized typography for English, Hindi, and Kannada
+- **audioplayers** — optional story narration playback
+- **share_plus / path_provider** — achievement-card rendering and sharing
+- **image_picker** — custom local profile avatars
+- **url_launcher** — the Settings feedback link
 
-## Running it
+## Project structure
+
+```text
+lib/
+  data/       Story, comic, quiz, glossary, badge, and search data
+  models/     Story, comic, quiz, progress, and profile models
+  screens/    Home, Story Reader, Comic Reader, quiz, Profile, Search, and Parent Zone
+  services/   Progress, profiles, language, theme, settings, audio, glossary, and sharing
+  widgets/    Reusable cards, controls, page turns, overlays, and responsive layouts
+  theme/      Light/dark palettes and localized app theme configuration
+
+assets/
+  images/comics/bahubali/   Full comic-page artwork
+  images/stories/bahubali/  Optional prose-scene artwork
+  audio/stories/bahubali/   Optional narration files
+
+test/                       Flutter widget and service tests
+```
+
+## Requirements
+
+- Flutter SDK compatible with the Dart constraint in `pubspec.yaml` (`^3.12.2`)
+- Android Studio/Xcode for mobile builds, or a configured Flutter desktop/web target
+
+## Run locally
+
+Install dependencies and launch the default device:
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-Run the test suite with:
+Useful verification commands:
 
 ```bash
-flutter test
+flutter analyze --no-pub
+flutter test --no-pub
+flutter run -d chrome
 ```
 
-## Feature status
+For a release Android build:
 
-**Built and working:**
-- Home screen with daily moral quote and story card
-- Story Reader — hand-built Transform-based page-flip (not the `page_flip` package, which
-  doesn't re-render on a language toggle mid-story)
-- Quiz + Results with scoring, stars, and badge unlocks
-- Search tab — filter by virtue, character, or festival, plus text search
-- Profile tab — avatar, level, stats, 8-badge grid, story history, streak tracking
-- Settings — language (EN/HI/KN), text size, audio toggles
-- Tap-a-word glossary — 12 Jain terms with popup definitions, translated in all 3 languages
-- Shareable achievement card — renders to PNG and opens the native OS share sheet
-- Parent Zone — PIN set/verify/reset flow, Family Dashboard (reading time, quiz score
-  chart, story history, words learned, daily limit and language-lock controls)
-- Full English/Hindi/Kannada translation throughout the app
+```bash
+flutter build apk --release
+```
 
-**Placeholder, pending real assets:**
-- **Story illustrations** — no image files are bundled yet. Every scene falls back to a
-  gradient placeholder with a book icon (see `assets/images/stories/bahubali/README.md` for
-  the exact filenames/sizes the app already expects — drop them in and no code changes are
-  needed).
-- **Narration audio** — the audio pipeline is wired up (`AudioPlayerService`, per-page audio
-  paths, playback controls) but `assets/audio/` is currently empty. No audio files are
-  bundled.
-- Only one sample story is implemented: "Bahubali – The Story of Shravanabelagola" (5 scenes).
+## Adding assets
 
-**Not started** (per the product vision, deferred): puzzles beyond the quiz, offline
-story downloads, Marathi/Gujarati/Tamil/Telugu, AI-generated narration, personalized
-recommendations, family mode beyond the current Parent Zone, AR features, community
-contributions.
+Comic pages are loaded from `assets/images/comics/bahubali/` and use the exact
+`.jpeg` filenames referenced by `lib/data/sample_comic.dart`. The comic reader expects
+portrait pages with three stacked panels, except for the title-card page.
+
+Prose illustrations belong in `assets/images/stories/bahubali/` using the scene filenames
+documented in that folder's README. Narration files belong in
+`assets/audio/stories/bahubali/`; the app safely falls back when an optional file is
+missing.
+
+When adding a new asset folder, also register it in the `assets:` section of
+`pubspec.yaml`, then run `flutter pub get`.
+
+## Localization
+
+Translations are defined in `lib/services/language_service.dart`. Comic-specific English,
+Hindi, and Kannada text is kept in `lib/data/bahubali_comic_text.dart` and
+`lib/data/bahubali_comic_translations.dart`. Preserve the same keys in all three locales
+when adding or editing localized UI text.
+
+## Notes
+
+- `assets/images/comics/bahubali/` currently contains the supplied comic artwork.
+- Prose illustrations and narration are optional and use visual/audio fallbacks until
+  their files are supplied.
+- The app is private and is not configured for publishing to pub.dev.
