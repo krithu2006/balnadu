@@ -100,6 +100,31 @@ For a release Android build:
 flutter build apk --release
 ```
 
+## Deploy from GitHub to Zoho Catalyst
+
+This repository includes a Catalyst project configuration in `catalyst.json`. Catalyst
+expects a web client in the `client/` directory, with `client-package.json` at that
+directory's root.
+
+Generate the deployable Flutter web client with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tool\build_catalyst_client.ps1
+```
+
+The script runs `flutter build web --release`, copies the output into `client/`, and
+creates `client/client-package.json`. Commit the generated `client/` directory along with
+the source, then connect the GitHub repository in Zoho Catalyst's GitHub Integration and
+deploy the default branch. Catalyst requires `catalyst.json` and the standard `client/`
+project structure for repository deployments.
+
+After changing the app, run the script again, increment the version in
+`client/client-package.json`, and commit the regenerated `client/` directory. The generated
+Flutter build is intentionally kept separate from `build/`, which remains ignored by Git.
+
+If GitHub Integration is unavailable in your Catalyst account, use Catalyst Pipelines or
+upload the generated `client/` package through Web Client Hosting instead.
+
 ## Adding assets
 
 Comic pages are loaded from `assets/images/comics/bahubali/` and use the exact
