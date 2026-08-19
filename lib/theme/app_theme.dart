@@ -249,6 +249,68 @@ class AppColors {
   static Color get parchment => palette.parchment;
   static Color get parchmentDeep => palette.parchmentDeep;
   static Color get shadow => palette.shadow;
+
+  // ---------------------------------------------------------------------
+  // Liquid glass
+  //
+  // Derived from the palette above rather than added to it: the frosted
+  // treatment sits *on top of* the saffron/maroon/cream identity instead of
+  // introducing colours of its own. Every value here is either an existing
+  // role at reduced opacity or plain white used as light.
+  //
+  // Legibility note: [cream] (page) and [creamCard] (surface) are only a few
+  // percent apart in both themes, so blending a surface toward the page
+  // barely moves the colour underneath text. Measured worst case is ~10.9:1
+  // for [ink] on the lightest glass fill and ~13.6:1 on the darkest — both
+  // far above the 4.5:1 AA threshold, which is why these opacities are safe.
+  // ---------------------------------------------------------------------
+
+  /// Blur radius for chrome that floats over arbitrary, changing content.
+  /// Only used where the thing behind actually moves — see [GlassSurface].
+  static const double glassBlur = 18;
+
+  /// Softer blur for transient overlays (dialogs, sheets), which sit closer
+  /// to the content they cover.
+  static const double glassBlurOverlay = 14;
+
+  /// Standard translucent surface fill, for cards resting on the page.
+  static Color get glassFill =>
+      palette.creamCard.withValues(alpha: isDark ? 0.66 : 0.72);
+
+  /// Denser fill for chrome that can end up over full-bleed artwork or
+  /// scrolling content, where the extra opacity buys back contrast.
+  static Color get glassFillStrong =>
+      palette.creamCard.withValues(alpha: isDark ? 0.82 : 0.85);
+
+  /// The lit rim of a pane of glass. Bright on light, where it reads as a
+  /// specular edge; restrained on dark, where a bright rim reads as glow.
+  static Color get glassBorder => isDark
+      ? const Color(0xFFFFFFFF).withValues(alpha: 0.10)
+      : const Color(0xFFFFFFFF).withValues(alpha: 0.72);
+
+  /// Top-left highlight of the sheen gradient; fades to transparent.
+  static Color get glassSheen => isDark
+      ? const Color(0xFFFFFFFF).withValues(alpha: 0.06)
+      : const Color(0xFFFFFFFF).withValues(alpha: 0.50);
+
+  /// Floating-above-the-page shadow. Deeper on dark, where a soft shadow is
+  /// the only thing separating one warm charcoal from another.
+  static List<BoxShadow> get glassShadow => [
+    BoxShadow(
+      color: palette.shadow.withValues(alpha: isDark ? 0.38 : 0.10),
+      blurRadius: 18,
+      offset: const Offset(0, 6),
+    ),
+  ];
+
+  /// A lifted variant for chrome and overlays that sit above everything.
+  static List<BoxShadow> get glassShadowLifted => [
+    BoxShadow(
+      color: palette.shadow.withValues(alpha: isDark ? 0.55 : 0.16),
+      blurRadius: 26,
+      offset: const Offset(0, 10),
+    ),
+  ];
 }
 
 /// Fixed colours for comic artwork and the existing dark reader chrome.

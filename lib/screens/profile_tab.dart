@@ -18,6 +18,7 @@ import '../widgets/profile_sections.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/star_rating.dart';
+import 'home_screen.dart';
 import 'parent_gate_screen.dart';
 import 'settings_screen.dart';
 
@@ -147,7 +148,14 @@ class _ProfileTabState extends State<ProfileTab> {
         child: ResponsiveContent(
           maxWidth: 900,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            // Bottom pad clears the floating glass nav bar the body now
+            // extends behind.
+            padding: const EdgeInsets.fromLTRB(
+              16,
+              8,
+              16,
+              24 + kGlassNavBarInset,
+            ),
             children: [
               _ProfileTopBar(
                 onSettings: () => Get.to(() => const SettingsScreen()),
@@ -195,11 +203,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   );
                   if (stacked) {
                     return Column(
-                      children: [
-                        weekly,
-                        const SizedBox(height: 14),
-                        next,
-                      ],
+                      children: [weekly, const SizedBox(height: 14), next],
                     );
                   }
                   return Row(
@@ -302,25 +306,13 @@ _NextGoal _nextGoal({
     );
   }
   if (!chapterQuizTaken) {
-    return const _NextGoal(
-      titleKey: 'goal_first_quiz',
-      current: 0,
-      target: 1,
-    );
+    return const _NextGoal(titleKey: 'goal_first_quiz', current: 0, target: 1);
   }
   if (streak < 3) {
-    return _NextGoal(
-      titleKey: 'goal_streak_3',
-      current: streak,
-      target: 3,
-    );
+    return _NextGoal(titleKey: 'goal_streak_3', current: streak, target: 3);
   }
   if (earnedCount < 1) {
-    return const _NextGoal(
-      titleKey: 'goal_first_badge',
-      current: 0,
-      target: 1,
-    );
+    return const _NextGoal(titleKey: 'goal_first_badge', current: 0, target: 1);
   }
   if (storiesCompleted < 5) {
     return _NextGoal(
@@ -873,8 +865,9 @@ void _showWordsSheet(BuildContext context, List<String> termIds) {
                       Text(
                         'words_learned_empty'.tr,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(color: AppColors.inkSoft),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.inkSoft,
+                        ),
                       ),
                     ],
                   )
@@ -1000,8 +993,9 @@ void _showHistorySheet(BuildContext context, List<StoryProgress> history) {
                       Text(
                         'profile_no_progress'.tr,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyLarge
-                            ?.copyWith(color: AppColors.inkSoft),
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: AppColors.inkSoft,
+                        ),
                       ),
                     ],
                   )

@@ -10,6 +10,7 @@ import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/glass.dart';
 import '../widgets/chapter_complete_card.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glossary_text.dart';
@@ -235,7 +236,7 @@ class StoryReaderScreen extends StatelessWidget {
 
       return Scaffold(
         backgroundColor: AppColors.cream,
-        appBar: AppBar(
+        appBar: glassAppBar(
           title: Text(
             story.title,
             maxLines: 1,

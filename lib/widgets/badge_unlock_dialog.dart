@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../models/badge_def.dart';
 import '../theme/app_theme.dart';
 import 'decorations.dart';
+import 'glass.dart';
 
 /// Shows the celebratory "Badge Unlocked!" dialog and returns a future that
 /// resolves when it's dismissed — callers can await it to sequence multiple
@@ -22,21 +23,10 @@ class _BadgeUnlockedDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: Colors.transparent,
       child: ConfettiOverlay(
-        child: Container(
+        child: GlassSurface.overlay(
           padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
-          decoration: BoxDecoration(
-            color: AppColors.creamCard,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadow.withValues(
-                  alpha: AppColors.isDark ? 0.6 : 0.3,
-                ),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
+          fill: AppColors.glassFillStrong,
+          boxShadow: AppColors.glassShadowLifted,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

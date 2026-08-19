@@ -5,6 +5,7 @@ import '../services/glossary_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import 'decorations.dart';
+import 'glass.dart';
 
 /// Opens the child-friendly definition card for [termId] and records the
 /// word as learned.
@@ -70,24 +71,13 @@ class _GlossaryCardState extends State<_GlossaryCard>
           alignment: Alignment.bottomCenter,
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Container(
+            child: GlassSurface.overlay(
               padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
-              decoration: BoxDecoration(
-                color: AppColors.creamCard,
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: AppColors.saffron.withValues(alpha: 0.45),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.shadow.withValues(
-                      alpha: AppColors.isDark ? 0.6 : 0.28,
-                    ),
-                    blurRadius: 26,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
+              fill: AppColors.glassFillStrong,
+              boxShadow: AppColors.glassShadowLifted,
+              border: Border.all(
+                color: AppColors.saffron.withValues(alpha: 0.45),
+                width: 1.5,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

@@ -6,6 +6,8 @@ import '../data/search_taxonomy.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/glass.dart';
+import 'home_screen.dart';
 import '../widgets/story_card.dart';
 import '../widgets/responsive_layout.dart';
 import 'comic_reader_screen.dart';
@@ -132,7 +134,7 @@ class SearchTab extends StatelessWidget {
                                 20,
                                 10,
                                 20,
-                                24,
+                                24 + kGlassNavBarInset,
                               ),
                               itemCount: results.length,
                               separatorBuilder: (_, _) =>
@@ -174,19 +176,7 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.creamCard,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? 0.32 : 0.1,
-            ),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: glassDecoration(radius: 24),
       child: TextField(
         controller: controller,
         onChanged: onChanged,
@@ -347,7 +337,7 @@ class _BrowseByVirtueGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24 + kGlassNavBarInset),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -382,34 +372,39 @@ class _VirtueBrowseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.creamCard,
+    // GlassSurface + a transparent Material for the ink response, rather
+    // than Material's own colour/elevation — same reasoning as the story
+    // cards: this rests on the page, so no backdrop blur (see GlassSurface).
+    return GlassSurface(
       borderRadius: BorderRadius.circular(22),
-      elevation: 3,
-      shadowColor: AppColors.maroon.withValues(alpha: 0.18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.saffron.withValues(alpha: 0.18),
-                  shape: BoxShape.circle,
+      sheen: false,
+      padding: EdgeInsets.zero,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.saffron.withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(tag.icon, size: 30, color: AppColors.saffronDeep),
                 ),
-                child: Icon(tag.icon, size: 30, color: AppColors.saffronDeep),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                tag.labelKey.tr,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ],
+                const SizedBox(height: 12),
+                Text(
+                  tag.labelKey.tr,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ],
+            ),
           ),
         ),
       ),

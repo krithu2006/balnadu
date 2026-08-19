@@ -7,6 +7,7 @@ import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/decorations.dart';
+import '../widgets/glass.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
@@ -109,17 +110,24 @@ class HomeScreen extends StatelessWidget {
 
       return Scaffold(
         backgroundColor: AppColors.cream,
-        appBar: selectedTab == 0
-            ? _BalnaduHeader(streak: streak)
-            : AppBar(
-                title: Text('app_title'.tr),
-                actions: const [
-                  Padding(
-                    padding: EdgeInsets.only(right: 12),
-                    child: LanguageToggleButton(),
-                  ),
-                ],
+        // The nav bar is glass, so content is meant to pass behind it.
+        extendBody: true,
+        appBar: switch (selectedTab) {
+          0 => _BalnaduHeader(streak: streak),
+          // Profile draws its own Balnadu header inside the tab; a second
+          // app bar here would repeat the wordmark.
+          2 => null,
+          _ => glassAppBar(
+            title: Text('app_title'.tr),
+            centerTitle: true,
+            actions: const [
+              Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: LanguageToggleButton(),
               ),
+            ],
+          ),
+        },
         body: Row(
           children: [
             if (isDesktop)
@@ -158,13 +166,67 @@ class HomeScreen extends StatelessWidget {
         ),
         bottomNavigationBar: isDesktop
             ? null
-            : NavigationBar(
+            : _GlassNavBar(
                 selectedIndex: selectedTab,
                 onDestinationSelected: controller.changeTab,
                 destinations: destinations,
               ),
       );
     });
+  }
+}
+
+/// Vertical space the floating glass nav bar takes over the body. The
+/// Scaffold sets `extendBody: true` so content passes behind the glass, so
+/// each tab adds this to the bottom padding of its scroll view to keep the
+/// last item reachable. Does not include the system inset — the tabs' own
+/// `SafeArea` still handles that.
+const double kGlassNavBarInset = _GlassNavBar.height + _GlassNavBar.gap;
+
+/// The bottom navigation, as a floating frosted bar. [NavigationBar] keeps
+/// all of its own selection and semantics behaviour; only its background is
+/// taken away so the glass shows through.
+class _GlassNavBar extends StatelessWidget {
+  static const double height = 64;
+  static const double gap = 12;
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final List<NavigationDestination> destinations;
+
+  const _GlassNavBar({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.destinations,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, gap),
+        child: GlassSurface.chrome(
+          borderRadius: const BorderRadius.all(Radius.circular(26)),
+          fill: AppColors.glassFillStrong,
+          boxShadow: AppColors.glassShadowLifted,
+          child: SizedBox(
+            height: height,
+            child: NavigationBar(
+              selectedIndex: selectedIndex,
+              onDestinationSelected: onDestinationSelected,
+              destinations: destinations,
+              height: height,
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              elevation: 0,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -182,9 +244,12 @@ class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBar(
       toolbarHeight: 92,
-      backgroundColor: AppColors.cream,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
+      flexibleSpace: const GlassAppBarBackground(),
       titleSpacing: 18,
       title: Row(
         children: [
@@ -332,7 +397,14 @@ class _HomeTab extends StatelessWidget {
               builder: (context, constraints) {
                 final useGrid = constraints.maxWidth >= ResponsiveLayout.tablet;
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+                  // Bottom pad clears the floating glass nav bar the body
+                  // now extends behind.
+                  padding: const EdgeInsets.fromLTRB(
+                    20,
+                    18,
+                    20,
+                    28 + kGlassNavBarInset,
+                  ),
                   children: [
                     Text(
                       'stories_section'.tr,

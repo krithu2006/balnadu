@@ -5,6 +5,7 @@ import '../data/search_taxonomy.dart';
 import '../models/story.dart';
 import '../theme/app_theme.dart';
 import 'decorations.dart';
+import 'glass.dart';
 import 'story_image.dart';
 
 /// Palette the virtue chips cycle through, in order. A getter, not a `final`
@@ -63,13 +64,14 @@ class StoryCard extends StatelessWidget {
     // No whole-card onTap: the card now offers two distinct actions (Read,
     // Comic), each with its own button — a card-wide default would race the
     // buttons' own tap handlers in the gesture arena.
-    final card = Card(
-      elevation: homeHero ? 0 : null,
-      color: homeHero ? AppColors.creamCard : null,
-      shape: homeHero
-          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))
-          : null,
-      clipBehavior: Clip.antiAlias,
+    // A pane of glass rather than a Material Card: same geometry, but a
+    // translucent fill with a sheen and a lit rim. No backdrop blur — these
+    // scroll, and the floating nav bar already blurs them from above; see
+    // GlassSurface for why that stack is avoided.
+    final radius = homeHero ? 30.0 : 28.0;
+    final card = GlassSurface(
+      borderRadius: BorderRadius.circular(radius),
+      boxShadow: AppColors.glassShadow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -113,12 +115,17 @@ class StoryCard extends StatelessWidget {
               homeHero ? 20 : 18,
               homeHero ? 20 : 18,
             ),
+            // Translucent so the card's glass still reads through the hero's
+            // warm wash — an opaque gradient here would cover it.
             decoration: homeHero
                 ? BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [AppColors.creamCard, AppColors.creamWarm],
+                      colors: [
+                        AppColors.creamCard.withValues(alpha: 0.34),
+                        AppColors.creamWarm.withValues(alpha: 0.34),
+                      ],
                     ),
                   )
                 : null,

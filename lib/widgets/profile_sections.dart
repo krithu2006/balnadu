@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../data/badges.dart';
 import '../models/badge_def.dart';
 import '../theme/app_theme.dart';
+import 'glass.dart';
 import 'profile_avatar.dart';
 
 /// Building blocks for the Profile tab's "my Jain learning journey" layout.
@@ -12,26 +13,13 @@ import 'profile_avatar.dart';
 /// Profile screen has already read out of [ProgressService] inside its `Obx`,
 /// and holds no state of its own. Nothing in this file writes to storage.
 
-/// The one card treatment the whole Profile tab uses — a warm surface, a
-/// hairline border and a restrained shadow, so sections read as a family
-/// rather than as a stack of competing boxes.
+/// The one card treatment the whole Profile tab uses — a pane of frosted
+/// glass, so sections read as a family rather than as a stack of competing
+/// boxes. No backdrop blur: these rest on the page rather than over moving
+/// content, and the floating nav bar already blurs them from above. See
+/// [GlassSurface] for that trade-off.
 BoxDecoration profileCard({Color? border, double radius = 22}) =>
-    BoxDecoration(
-      color: AppColors.creamCard,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(
-        color: border ?? AppColors.ink.withValues(alpha: 0.07),
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.shadow.withValues(
-            alpha: AppColors.isDark ? 0.28 : 0.06,
-          ),
-          blurRadius: 14,
-          offset: const Offset(0, 5),
-        ),
-      ],
-    );
+    glassDecoration(radius: radius, borderColor: border);
 
 /// A rounded progress bar. Hand-rolled rather than a
 /// [LinearProgressIndicator] so the track, fill and radius all follow the
@@ -393,11 +381,7 @@ class JourneyTimeline extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.route_rounded,
-                size: 18,
-                color: AppColors.violet,
-              ),
+              Icon(Icons.route_rounded, size: 18, color: AppColors.violet),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -692,11 +676,7 @@ class NextGoalCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.flag_rounded,
-                size: 18,
-                color: AppColors.saffronDeep,
-              ),
+              Icon(Icons.flag_rounded, size: 18, color: AppColors.saffronDeep),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -916,13 +896,10 @@ class _ShelfSlot extends StatelessWidget {
                       colors: [AppColors.gold, AppColors.saffronDeep],
                     )
                   : null,
-              color: earned ? null : AppColors.creamWarm,
+              color: earned ? null : AppColors.glassFill,
               border: earned
                   ? null
-                  : Border.all(
-                      color: AppColors.ink.withValues(alpha: 0.10),
-                      width: 1.2,
-                    ),
+                  : Border.all(color: AppColors.glassBorder, width: 1.2),
             ),
             child: Icon(
               earned ? def.icon : Icons.lock_rounded,

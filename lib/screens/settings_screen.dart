@@ -12,6 +12,7 @@ import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/glass.dart';
 import '../widgets/responsive_layout.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -38,7 +39,7 @@ class SettingsScreen extends StatelessWidget {
       final streakWarningOn = settings.streakRiskWarningEnabled.value;
 
       return Scaffold(
-        appBar: AppBar(title: Text('settings_title'.tr)),
+        appBar: glassAppBar(title: Text('settings_title'.tr)),
         backgroundColor: AppColors.cream,
         body: SafeArea(
           child: ResponsiveContent(

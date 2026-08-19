@@ -58,7 +58,9 @@ class ChapterCompleteCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
                   decoration: BoxDecoration(
-                    color: AppColors.creamCard,
+                    // Frosted rather than solid, so the reader page shows
+                    // through the card that interrupts it.
+                    color: AppColors.glassFillStrong,
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
                       color: AppColors.saffron.withValues(alpha: 0.55),

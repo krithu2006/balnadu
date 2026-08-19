@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../data/avatars.dart';
 import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
+import 'glass.dart';
 import 'profile_avatar.dart';
 
 Future<void> showProfileSwitcherSheet(BuildContext context) =>
@@ -56,110 +57,107 @@ class _ProfileSwitcherSheet extends StatelessWidget {
     final profiles = Get.find<ProfileService>();
     return SafeArea(
       top: false,
-      child: Container(
+      child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.78,
         ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        decoration: BoxDecoration(
-          color: AppColors.creamCard,
+        child: GlassSurface.overlay(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadow.withValues(alpha: 0.32),
-              blurRadius: 22,
-              offset: const Offset(0, -5),
-            ),
-          ],
-        ),
-        child: Obx(() {
-          final list = profiles.profiles.toList();
-          final wide = MediaQuery.sizeOf(context).width >= 600;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 42,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.inkFaint.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(8),
+          fill: AppColors.glassFillStrong,
+          boxShadow: AppColors.glassShadowLifted,
+          border: Border(
+            top: BorderSide(color: AppColors.glassBorder, width: 1),
+          ),
+          child: Obx(() {
+            final list = profiles.profiles.toList();
+            final wide = MediaQuery.sizeOf(context).width >= 600;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.inkFaint.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Icon(Icons.switch_account_rounded, color: AppColors.maroon),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'profile_switch_title'.tr,
-                      style: Theme.of(context).textTheme.titleLarge,
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Icon(Icons.switch_account_rounded, color: AppColors.maroon),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'profile_switch_title'.tr,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${list.length}/${ProfileService.maxProfiles}',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: AppColors.inkSoft,
-                      fontWeight: FontWeight.w700,
+                    Text(
+                      '${list.length}/${ProfileService.maxProfiles}',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: AppColors.inkSoft,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: wide
-                      ? Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
-                          children: [
-                            for (final profile in list)
-                              SizedBox(
-                                width: 250,
-                                child: _ProfileChoice(profileId: profile.id),
-                              ),
-                          ],
-                        )
-                      : Column(
-                          children: [
-                            for (final profile in list) ...[
-                              _ProfileChoice(profileId: profile.id),
-                              if (profile != list.last)
-                                const SizedBox(height: 10),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: wide
+                        ? Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            children: [
+                              for (final profile in list)
+                                SizedBox(
+                                  width: 250,
+                                  child: _ProfileChoice(profileId: profile.id),
+                                ),
                             ],
-                          ],
-                        ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: profiles.canAddProfile
-                      ? () => _showCreateProfileDialog(context)
-                      : null,
-                  icon: const Icon(Icons.person_add_alt_1_rounded),
-                  label: Text(
-                    profiles.canAddProfile
-                        ? 'profile_add_new'.tr
-                        : 'profile_limit_reached'.tr,
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.maroon,
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    side: BorderSide(
-                      color: AppColors.saffron.withValues(alpha: 0.55),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+                          )
+                        : Column(
+                            children: [
+                              for (final profile in list) ...[
+                                _ProfileChoice(profileId: profile.id),
+                                if (profile != list.last)
+                                  const SizedBox(height: 10),
+                              ],
+                            ],
+                          ),
                   ),
                 ),
-              ),
-            ],
-          );
-        }),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: profiles.canAddProfile
+                        ? () => _showCreateProfileDialog(context)
+                        : null,
+                    icon: const Icon(Icons.person_add_alt_1_rounded),
+                    label: Text(
+                      profiles.canAddProfile
+                          ? 'profile_add_new'.tr
+                          : 'profile_limit_reached'.tr,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.maroon,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      side: BorderSide(
+                        color: AppColors.saffron.withValues(alpha: 0.55),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }),
+        ),
       ),
     );
   }

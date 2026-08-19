@@ -236,26 +236,32 @@ class ComicReaderScreen extends StatelessWidget {
               filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
               child: DecoratedBox(
                 decoration: BoxDecoration(
+                  // Same glass recipe as every other app bar, but keeping
+                  // the comic's own dark-stage tint: this bar sits over the
+                  // night stage, not the app's cream page.
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: isDark
                         ? const [
-                            Color(0xF25C1F2C),
-                            Color(0xEA321621),
-                            Color(0xE823171D),
+                            Color(0xD95C1F2C),
+                            Color(0xD1321621),
+                            Color(0xCF23171D),
                           ]
                         : [
-                            AppColors.creamCard.withValues(alpha: .96),
-                            AppColors.creamWarm.withValues(alpha: .94),
-                            AppColors.creamTint.withValues(alpha: .92),
+                            Color.alphaBlend(
+                              AppColors.glassSheen,
+                              AppColors.glassFillStrong,
+                            ),
+                            AppColors.glassFillStrong,
+                            AppColors.glassFillStrong,
                           ],
                   ),
                   border: Border(
                     bottom: BorderSide(
                       color: isDark
                           ? const Color(0x38F4A259)
-                          : AppColors.saffronDeep.withValues(alpha: .35),
+                          : AppColors.glassBorder,
                     ),
                   ),
                 ),
