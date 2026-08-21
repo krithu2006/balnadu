@@ -16,6 +16,7 @@ import '../theme/app_theme.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/responsive_layout.dart';
+import '../widgets/glass.dart';
 
 /// The two readable stories, in Home/Search order. Kept local to this screen
 /// rather than pulled from `allStories()` so the per-story cards have a
@@ -59,7 +60,7 @@ class FamilyDashboardScreen extends StatelessWidget {
 
       return Scaffold(
         backgroundColor: AppColors.cream,
-        appBar: AppBar(title: Text('family_dashboard'.tr)),
+        appBar: glassAppBar(title: Text('family_dashboard'.tr)),
         body: SafeArea(
           child: ResponsiveContent(
             maxWidth: 900,
@@ -640,28 +641,10 @@ class _Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
+    return GlassSurface(
+      borderRadius: BorderRadius.circular(18),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.creamCard,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.saffron.withValues(
-            alpha: AppColors.isDark ? 0.14 : 0.18,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? 0.35 : 0.08,
-            ),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: child,
+      child: SizedBox(width: double.infinity, child: child),
     );
   }
 }
@@ -681,26 +664,9 @@ class _MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GlassSurface(
+      borderRadius: BorderRadius.circular(16),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.creamCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.saffron.withValues(
-            alpha: AppColors.isDark ? 0.14 : 0.18,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? 0.32 : 0.07,
-            ),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

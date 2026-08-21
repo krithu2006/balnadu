@@ -90,7 +90,18 @@ class GlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Register the inherited theme as a dependency even though the palette
+    // itself is resolved through AppColors. This ensures an already-mounted
+    // tab (for example Profile behind Settings) repaints its glass surfaces
+    // immediately when Light/Dark mode changes.
+    final brightness = Theme.of(context).brightness;
+    // Flutter requires a rounded Border to use one colour on every side.
+    // Keep the rim uniform here; the brighter top-edge specular sheen is
+    // painted by the gradient immediately inside it.
     final rim = border ?? Border.all(color: AppColors.glassBorder, width: 1);
+    final defaultShadow = brightness == Brightness.dark
+        ? AppColors.glassShadow
+        : AppColors.glassShadow;
 
     Widget surface = DecoratedBox(
       decoration: BoxDecoration(
@@ -102,10 +113,14 @@ class GlassSurface extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: borderRadius,
                 gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.glassSheen, Colors.transparent],
-                  stops: const [0, 0.62],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.glassSpecular.withValues(alpha: .34),
+                    AppColors.glassSheen,
+                    Colors.transparent,
+                  ],
+                  stops: const [0, 0.16, 0.68],
                 ),
               ),
               child: _padded,
@@ -124,7 +139,7 @@ class GlassSurface extends StatelessWidget {
       // The shadow has to sit outside the clip, or it is cropped away.
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: boxShadow ?? AppColors.glassShadow,
+        boxShadow: boxShadow ?? defaultShadow,
       ),
       // A foreground decoration paints the rim *over* the clipped fill, so
       // it stays a crisp 1px instead of being half-eaten by the clip.
@@ -132,12 +147,47 @@ class GlassSurface extends StatelessWidget {
         borderRadius: borderRadius,
         border: rim,
       ),
-      child: ClipRRect(borderRadius: borderRadius, child: surface),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: CustomPaint(
+          foregroundPainter: _GlassTopEdgePainter(
+            borderRadius: borderRadius,
+            color: AppColors.glassSpecular,
+          ),
+          child: surface,
+        ),
+      ),
     );
   }
 
   Widget get _padded =>
       padding == null ? child : Padding(padding: padding!, child: child);
+}
+
+/// Draws the narrow, light-catching top edge that distinguishes the material
+/// from a flat translucent tint. It is a painter rather than a mixed-colour
+/// [Border] because Flutter rejects differently coloured sides on rounded
+/// borders. The painter is clipped by the surrounding [ClipRRect].
+class _GlassTopEdgePainter extends CustomPainter {
+  final BorderRadius borderRadius;
+  final Color color;
+
+  const _GlassTopEdgePainter({required this.borderRadius, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final resolved = borderRadius.resolve(TextDirection.ltr);
+    final inset = resolved.topLeft.x.clamp(0.0, size.width / 2);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    canvas.drawLine(Offset(inset, .6), Offset(size.width - inset, .6), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlassTopEdgePainter oldDelegate) =>
+      oldDelegate.borderRadius != borderRadius || oldDelegate.color != color;
 }
 
 /// A glass [BoxDecoration], for surfaces that need no backdrop blur (see
@@ -156,11 +206,16 @@ BoxDecoration glassDecoration({
   return BoxDecoration(
     borderRadius: BorderRadius.circular(radius),
     gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color.alphaBlend(AppColors.glassSheen, base), base],
-      stops: const [0, 0.62],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Color.alphaBlend(AppColors.glassSpecular.withValues(alpha: .34), base),
+        base,
+      ],
+      stops: const [0, 0.68],
     ),
+    // Rounded borders must be uniform; the gradient above supplies the
+    // brighter upper rim without triggering a Border.paint assertion.
     border: Border.all(color: borderColor ?? AppColors.glassBorder, width: 1),
     boxShadow: boxShadow ?? AppColors.glassShadow,
   );
@@ -207,3 +262,64 @@ AppBar glassAppBar({
   scrolledUnderElevation: 0,
   flexibleSpace: const GlassAppBarBackground(),
 );
+
+/// The single navigation-bar material shared by Home and Story Detail. The
+/// [floating] variant preserves Home's inset/floating geometry; the full-width
+/// variant preserves Story Detail's existing height while using the same glass
+/// surface, border, sheen and blur.
+class GlassNavigationBar extends StatelessWidget {
+  static const double floatingHeight = 64;
+  static const double floatingGap = 12;
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final List<NavigationDestination> destinations;
+  final bool floating;
+  final double height;
+
+  const GlassNavigationBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.destinations,
+    this.floating = true,
+    this.height = floatingHeight,
+  });
+
+  NavigationBar _bar() => NavigationBar(
+    selectedIndex: selectedIndex,
+    onDestinationSelected: onDestinationSelected,
+    destinations: destinations,
+    height: height,
+    backgroundColor: Colors.transparent,
+    surfaceTintColor: Colors.transparent,
+    shadowColor: Colors.transparent,
+    elevation: 0,
+    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (!floating) {
+      return GlassSurface.chrome(
+        borderRadius: BorderRadius.zero,
+        fill: AppColors.glassFillStrong,
+        boxShadow: const [],
+        child: _bar(),
+      );
+    }
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, floatingGap),
+        child: GlassSurface.chrome(
+          borderRadius: const BorderRadius.all(Radius.circular(26)),
+          fill: AppColors.glassFillStrong,
+          boxShadow: AppColors.glassShadowLifted,
+          child: SizedBox(height: height, child: _bar()),
+        ),
+      ),
+    );
+  }
+}

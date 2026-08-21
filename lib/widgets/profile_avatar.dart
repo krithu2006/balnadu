@@ -27,6 +27,10 @@ class ProfileAvatar extends StatelessWidget {
         backgroundColor: AppColors.saffron.withValues(alpha: 0.18),
         child: ClipOval(
           child: Image.file(
+            // The path is the cache key. Giving the image an explicit key
+            // guarantees a fresh ImageStream when a new gallery photo is
+            // selected while this widget remains mounted.
+            key: ValueKey(photoPath),
             File(photoPath),
             width: radius * 2,
             height: radius * 2,

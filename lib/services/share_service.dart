@@ -19,6 +19,7 @@ import '../widgets/share_card.dart';
 /// object, which is why Offstage/Opacity-0 can't be used here.
 class ShareService {
   static Future<void> shareAchievement({
+    required BuildContext context,
     required String childName,
     required String storyTitle,
     required int score,
@@ -28,6 +29,7 @@ class ShareService {
   }) async {
     try {
       final bytes = await _renderCard(
+        context,
         ShareCard(
           childName: childName,
           storyTitle: storyTitle,
@@ -37,16 +39,14 @@ class ShareService {
           badge: badge,
         ),
       );
-      if (bytes == null) {
-        _showFailure();
-        return;
-      }
-
       final dir = await getTemporaryDirectory();
       final file = File(
         '${dir.path}/thirtu_achievement_${DateTime.now().millisecondsSinceEpoch}.png',
       );
       await file.writeAsBytes(bytes, flush: true);
+      if (!await file.exists() || await file.length() != bytes.length) {
+        throw StateError('Share card file was not written completely');
+      }
 
       await SharePlus.instance.share(
         ShareParams(
@@ -59,9 +59,11 @@ class ShareService {
           subject: 'share_card_heading'.tr,
         ),
       );
-    } catch (_) {
+    } catch (error, stackTrace) {
       // Sharing is a nice-to-have; a failure here should never take down the
       // results screen the child just earned.
+      debugPrint('[ShareService] share failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
       _showFailure();
     }
   }
@@ -79,15 +81,17 @@ class ShareService {
     );
   }
 
-  static Future<Uint8List?> _renderCard(Widget card) async {
-    final navContext = Get.context;
-    if (navContext == null) return null;
-    // Not Overlay.of(Get.overlayContext): that context is already inside the
-    // overlay, and an ancestor lookup from a context that IS the overlay
-    // finds nothing above it — it throws "No Overlay widget found." Getting
-    // the OverlayState straight off the root Navigator sidesteps that.
-    final overlay = Navigator.of(navContext, rootNavigator: true).overlay;
-    if (overlay == null) return null;
+  static Future<Uint8List> _renderCard(
+    BuildContext context,
+    Widget card,
+  ) async {
+    // Use the Results screen's live context rather than Get.context: during a
+    // route transition Get.context may refer to a stale overlay (or be null),
+    // which made card generation fail before an OverlayEntry was inserted.
+    final overlay = Navigator.maybeOf(context, rootNavigator: true)?.overlay;
+    if (overlay == null) {
+      throw StateError('No root Navigator overlay available for share card');
+    }
 
     final boundaryKey = GlobalKey();
     final entry = OverlayEntry(
@@ -112,24 +116,39 @@ class ShareService {
 
     overlay.insert(entry);
     try {
-      // Let it lay out and paint before capturing.
-      await WidgetsBinding.instance.endOfFrame;
-      var boundary =
-          boundaryKey.currentContext?.findRenderObject()
-              as RenderRepaintBoundary?;
-      for (var i = 0; boundary == null || boundary.debugNeedsPaint; i++) {
-        if (i > 5) return null;
-        await Future.delayed(const Duration(milliseconds: 32));
+      // Let it lay out and paint before capturing. The first frame after an
+      // OverlayEntry insertion can still be in the layout phase, especially
+      // on a cold start while GoogleFonts resolves its fallback.
+      RenderRepaintBoundary? boundary;
+      for (var i = 0; i < 12; i++) {
         await WidgetsBinding.instance.endOfFrame;
         boundary =
             boundaryKey.currentContext?.findRenderObject()
                 as RenderRepaintBoundary?;
+        if (boundary != null &&
+            boundary.attached &&
+            boundary.hasSize &&
+            !boundary.debugNeedsLayout &&
+            !boundary.debugNeedsPaint) {
+          break;
+        }
+        await Future.delayed(const Duration(milliseconds: 32));
+      }
+      if (boundary == null ||
+          !boundary.attached ||
+          !boundary.hasSize ||
+          boundary.debugNeedsLayout ||
+          boundary.debugNeedsPaint) {
+        throw StateError('Share card was not laid out and painted in time');
       }
 
       final image = await boundary.toImage(pixelRatio: 1.0);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
-      return data?.buffer.asUint8List();
+      if (data == null || data.lengthInBytes == 0) {
+        throw StateError('Share card PNG encoding returned no bytes');
+      }
+      return data.buffer.asUint8List();
     } finally {
       entry.remove();
     }

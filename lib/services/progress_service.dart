@@ -228,11 +228,17 @@ class ProgressService extends GetxService {
   }
 
   /// Points the profile at a photo already copied into permanent storage.
-  void setAvatarPhoto(String path) {
+  Future<void> setAvatarPhoto(String path) async {
+    final photo = File(path);
+    if (path.isEmpty || !await photo.exists() || await photo.length() == 0) {
+      throw const FileSystemException('Avatar photo does not exist');
+    }
     final previous = avatarPhotoPath.value;
+    // Persist both stores before publishing the observable. This prevents a
+    // quick rebuild/restart from seeing a path that has not made it to disk.
+    await _prefs.setString(_keyAvatarPhotoPath, path);
+    await _profiles.updateActiveProfile(avatarPhotoPath: path);
     avatarPhotoPath.value = path;
-    _prefs.setString(_keyAvatarPhotoPath, path);
-    _profiles.updateActiveProfile(avatarPhotoPath: path);
     if (previous.isNotEmpty && previous != path) _deleteQuietly(previous);
   }
 

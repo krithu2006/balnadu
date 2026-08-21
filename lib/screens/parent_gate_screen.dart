@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../services/parent_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/glass.dart';
 import 'family_dashboard_screen.dart';
 
 /// PIN gate in front of the Family Dashboard. Sets the PIN on first entry,
@@ -99,7 +100,7 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.cream,
-      appBar: AppBar(title: Text('parent_zone'.tr)),
+      appBar: glassAppBar(title: Text('parent_zone'.tr)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),

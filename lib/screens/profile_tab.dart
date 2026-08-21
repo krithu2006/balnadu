@@ -14,6 +14,7 @@ import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glossary_popup.dart';
+import '../widgets/glass.dart';
 import '../widgets/profile_sections.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
@@ -349,43 +350,47 @@ class _ProfileTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _HeaderIconButton(
-          icon: Icons.switch_account_rounded,
-          tooltip: 'profile_switch_title'.tr,
-          muted: true,
-          onTap: onSwitchProfile,
-        ),
-        Expanded(
-          child: Text(
-            'Balnadu',
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppFonts.display(
-              Get.locale,
-              base: TextStyle(
-                color: AppColors.maroonDeep,
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.3,
+    return GlassSurface(
+      borderRadius: BorderRadius.circular(18),
+      sheen: false,
+      child: Row(
+        children: [
+          _HeaderIconButton(
+            icon: Icons.switch_account_rounded,
+            tooltip: 'profile_switch_title'.tr,
+            muted: true,
+            onTap: onSwitchProfile,
+          ),
+          Expanded(
+            child: Text(
+              'Balnadu',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppFonts.display(
+                Get.locale,
+                base: TextStyle(
+                  color: AppColors.maroonDeep,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.3,
+                ),
               ),
             ),
           ),
-        ),
-        _HeaderIconButton(
-          icon: Icons.shield_moon_outlined,
-          tooltip: 'parent_zone'.tr,
-          muted: true,
-          onTap: onParentZone,
-        ),
-        _HeaderIconButton(
-          icon: Icons.settings_rounded,
-          tooltip: 'settings_title'.tr,
-          onTap: onSettings,
-        ),
-      ],
+          _HeaderIconButton(
+            icon: Icons.shield_moon_outlined,
+            tooltip: 'parent_zone'.tr,
+            muted: true,
+            onTap: onParentZone,
+          ),
+          _HeaderIconButton(
+            icon: Icons.settings_rounded,
+            tooltip: 'settings_title'.tr,
+            onTap: onSettings,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -434,14 +439,11 @@ class _SwitchProfileHint extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       label: 'profile_switch_hint'.tr,
-      child: Container(
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(16),
         padding: const EdgeInsets.only(left: 12, right: 4, top: 5, bottom: 5),
-        decoration: BoxDecoration(
-          color: AppColors.creamCard.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.saffronDeep.withValues(alpha: 0.32),
-          ),
+        border: Border.all(
+          color: AppColors.saffronDeep.withValues(alpha: 0.32),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -599,7 +601,21 @@ Future<void> _uploadAvatarPhoto(
   final result = await AvatarPhotoService().pickFromGallery();
 
   if (result.path != null) {
-    progress.setAvatarPhoto(result.path!);
+    try {
+      await progress.setAvatarPhoto(result.path!);
+    } on Exception catch (error, stackTrace) {
+      debugPrint('[ProfileTab] avatar path was not accepted: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      Get.snackbar(
+        'avatar_upload_failed_title'.tr,
+        'avatar_upload_failed_message'.tr,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppColors.maroonSurface,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        borderRadius: 18,
+      );
+    }
     return;
   }
   if (result.isCancelled) return;

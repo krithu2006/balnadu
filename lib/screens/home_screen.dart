@@ -201,33 +201,11 @@ class _GlassNavBar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, gap),
-        child: GlassSurface.chrome(
-          borderRadius: const BorderRadius.all(Radius.circular(26)),
-          fill: AppColors.glassFillStrong,
-          boxShadow: AppColors.glassShadowLifted,
-          child: SizedBox(
-            height: height,
-            child: NavigationBar(
-              selectedIndex: selectedIndex,
-              onDestinationSelected: onDestinationSelected,
-              destinations: destinations,
-              height: height,
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              shadowColor: Colors.transparent,
-              elevation: 0,
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => GlassNavigationBar(
+    selectedIndex: selectedIndex,
+    onDestinationSelected: onDestinationSelected,
+    destinations: destinations,
+  );
 }
 
 /// The Home header follows the compact Balnadu wordmark reference. The
@@ -309,60 +287,49 @@ class _StreakCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 72,
-      height: 48,
-      padding: EdgeInsets.zero,
-      decoration: BoxDecoration(
-        color: AppColors.creamWarm,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.goldDeep.withValues(alpha: .22)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? 0.26 : 0.08,
-            ),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.local_fire_department_rounded,
-                  color: AppColors.saffronDeep,
-                  size: 14,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '$days',
-                  style: AppFonts.display(
-                    Get.locale,
-                    base: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
+    return GlassSurface(
+      borderRadius: BorderRadius.circular(18),
+      sheen: false,
+      child: SizedBox(
+        width: 72,
+        height: 48,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.local_fire_department_rounded,
+                    color: AppColors.saffronDeep,
+                    size: 14,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '$days',
+                    style: AppFonts.display(
+                      Get.locale,
+                      base: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            Text(
-              'streak_label'.tr,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.inkSoft,
-                fontWeight: FontWeight.w700,
+                ],
               ),
-            ),
-          ],
+              Text(
+                'streak_label'.tr,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.inkSoft,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -471,91 +438,78 @@ class _CompactStoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.creamWarm,
+    return GlassSurface(
       borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 122),
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: AppColors.goldDeep.withValues(alpha: .20),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadow.withValues(
-                  alpha: AppColors.isDark ? 0.26 : 0.08,
-                ),
-                blurRadius: 16,
-                offset: const Offset(0, 7),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Image.asset(
-                  story.coverImagePath,
-                  width: 92,
-                  height: 92,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      story.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFonts.display(
-                        Get.locale,
-                        base: TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      story.subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.inkSoft,
-                        height: 1.25,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 9),
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.creamCard,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.goldDeep.withValues(alpha: .24),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 122),
+            padding: const EdgeInsets.all(13),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Image.asset(
+                    story.coverImagePath,
+                    width: 92,
+                    height: 92,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
                   ),
                 ),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  color: AppColors.maroonDeep,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        story.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.display(
+                          Get.locale,
+                          base: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        story.subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.inkSoft,
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 9),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColors.creamCard,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.goldDeep.withValues(alpha: .24),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.arrow_forward_rounded,
+                    color: AppColors.maroonDeep,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

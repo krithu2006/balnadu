@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -58,8 +59,17 @@ class AvatarPhotoService {
     if (picked == null) return const AvatarPickResult.cancelled();
 
     try {
-      return AvatarPickResult.saved(await _persist(picked));
-    } on FileSystemException {
+      final savedPath = await _persist(picked);
+      debugPrint(
+        '[AvatarPhotoService] saved gallery photo to $savedPath '
+        '(${await File(savedPath).length()} bytes)',
+      );
+      return AvatarPickResult.saved(savedPath);
+    } on Exception catch (error, stackTrace) {
+      debugPrint(
+        '[AvatarPhotoService] could not persist gallery photo: $error',
+      );
+      debugPrintStack(stackTrace: stackTrace);
       return const AvatarPickResult.failed(AvatarPickFailure.unreadable);
     }
   }
@@ -68,13 +78,28 @@ class AvatarPhotoService {
   /// any time — into the app's documents directory, under a fresh name so a
   /// replacement never collides with the file it is replacing.
   Future<String> _persist(XFile picked) async {
+    debugPrint(
+      '[AvatarPhotoService] gallery pick path=${picked.path} name=${picked.name}',
+    );
     final dir = await getApplicationDocumentsDirectory();
     final avatarDir = Directory('${dir.path}/avatars');
-    if (!avatarDir.existsSync()) avatarDir.createSync(recursive: true);
+    await avatarDir.create(recursive: true);
 
     final stamp = DateTime.now().millisecondsSinceEpoch;
     final destination = '${avatarDir.path}/avatar_$stamp.jpg';
-    await File(picked.path).copy(destination);
+    // XFile paths can be regular cache files or provider/content-URI backed
+    // files depending on the Android picker. Reading through XFile works for
+    // both, whereas File.copy can fail or create a path that is not readable
+    // by the Flutter engine after the picker activity closes.
+    final bytes = await picked.readAsBytes();
+    if (bytes.isEmpty) {
+      throw const FileSystemException('The selected photo was empty');
+    }
+    final saved = File(destination);
+    await saved.writeAsBytes(bytes, flush: true);
+    if (!await saved.exists() || await saved.length() == 0) {
+      throw const FileSystemException('The avatar file was not written');
+    }
     return destination;
   }
 }

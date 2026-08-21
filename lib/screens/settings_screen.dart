@@ -466,28 +466,10 @@ class _Section extends StatelessWidget {
           ),
           const SizedBox(height: 10),
         ],
-        Container(
-          width: double.infinity,
+        GlassSurface(
+          borderRadius: BorderRadius.circular(20),
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.creamCard,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppColors.saffron.withValues(
-                alpha: AppColors.isDark ? 0.14 : 0.16,
-              ),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadow.withValues(
-                  alpha: AppColors.isDark ? 0.35 : 0.08,
-                ),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: child,
+          child: SizedBox(width: double.infinity, child: child),
         ),
       ],
     );

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../models/story_chapter.dart';
 import '../theme/app_theme.dart';
 import 'decorations.dart';
+import 'glass.dart';
 
 /// The pause between chapters, followed by that chapter's short quiz.
 ///
@@ -55,26 +56,13 @@ class ChapterCompleteCard extends StatelessWidget {
                 curve: Curves.elasticOut,
                 builder: (context, t, child) =>
                     Transform.scale(scale: t, child: child),
-                child: Container(
+                child: GlassSurface.overlay(
                   padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
-                  decoration: BoxDecoration(
-                    // Frosted rather than solid, so the reader page shows
-                    // through the card that interrupts it.
-                    color: AppColors.glassFillStrong,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(
-                      color: AppColors.saffron.withValues(alpha: 0.55),
-                      width: 2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.shadow.withValues(
-                          alpha: AppColors.isDark ? 0.6 : 0.35,
-                        ),
-                        blurRadius: 30,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
+                  fill: AppColors.glassFillStrong,
+                  boxShadow: AppColors.glassShadowLifted,
+                  border: Border.all(
+                    color: AppColors.saffron.withValues(alpha: 0.55),
+                    width: 2,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

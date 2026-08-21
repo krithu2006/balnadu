@@ -66,9 +66,7 @@ class _ProfileSwitcherSheet extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
           fill: AppColors.glassFillStrong,
           boxShadow: AppColors.glassShadowLifted,
-          border: Border(
-            top: BorderSide(color: AppColors.glassBorder, width: 1),
-          ),
+          border: Border.all(color: AppColors.glassBorder, width: 1),
           child: Obx(() {
             final list = profiles.profiles.toList();
             final wide = MediaQuery.sizeOf(context).width >= 600;

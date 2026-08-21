@@ -7,6 +7,7 @@ import '../models/quiz.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/glass.dart';
 import '../widgets/language_toggle_button.dart';
 
 /// A short, chapter-scoped quiz shown between the Chapter Complete card and
@@ -87,7 +88,7 @@ class _ChapterQuizScreenState extends State<ChapterQuizScreen> {
       );
 
       return Scaffold(
-        appBar: AppBar(
+        appBar: glassAppBar(
           title: Text(
             chapter.title,
             maxLines: 1,
@@ -164,13 +165,10 @@ class _ChapterQuestion extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 25),
-        Container(
+        GlassSurface(
+          borderRadius: BorderRadius.circular(22),
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: AppColors.creamCard,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.gold.withValues(alpha: .3)),
-          ),
+          border: Border.all(color: AppColors.gold.withValues(alpha: .3)),
           child: Text(
             question.question,
             textAlign: TextAlign.center,
@@ -296,42 +294,45 @@ class _ChapterQuizSummary extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              score == total
-                  ? Icons.auto_awesome_rounded
-                  : Icons.check_circle_outline_rounded,
-              size: 72,
-              color: AppColors.saffronDeep,
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'chapter_quiz_summary'.trParams({
-                'score': '$score',
-                'total': '$total',
-              }),
-              textAlign: TextAlign.center,
-              style: AppFonts.display(
-                Get.locale,
-                base: TextStyle(
-                  color: AppColors.maroon,
-                  fontSize: 27,
-                  fontWeight: FontWeight.w800,
+        child: GlassSurface.overlay(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                score == total
+                    ? Icons.auto_awesome_rounded
+                    : Icons.check_circle_outline_rounded,
+                size: 72,
+                color: AppColors.saffronDeep,
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'chapter_quiz_summary'.trParams({
+                  'score': '$score',
+                  'total': '$total',
+                }),
+                textAlign: TextAlign.center,
+                style: AppFonts.display(
+                  Get.locale,
+                  base: TextStyle(
+                    color: AppColors.maroon,
+                    fontSize: 27,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: onContinue,
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: Text('chapter_quiz_continue'.tr),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: onContinue,
+                  icon: const Icon(Icons.arrow_forward_rounded),
+                  label: Text('chapter_quiz_continue'.tr),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

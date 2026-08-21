@@ -267,20 +267,22 @@ class AppColors {
 
   /// Blur radius for chrome that floats over arbitrary, changing content.
   /// Only used where the thing behind actually moves — see [GlassSurface].
-  static const double glassBlur = 18;
+  static const double glassBlur = 22;
 
   /// Softer blur for transient overlays (dialogs, sheets), which sit closer
   /// to the content they cover.
-  static const double glassBlurOverlay = 14;
+  static const double glassBlurOverlay = 18;
 
-  /// Standard translucent surface fill, for cards resting on the page.
+  /// Standard translucent surface fill, for cards resting on the page. Keep
+  /// this in the same 40–55% range as the tuned Comic Reader glass; surfaces
+  /// over busy content can opt into [glassFillStrong].
   static Color get glassFill =>
-      palette.creamCard.withValues(alpha: isDark ? 0.66 : 0.72);
+      palette.creamCard.withValues(alpha: isDark ? 0.48 : 0.54);
 
   /// Denser fill for chrome that can end up over full-bleed artwork or
   /// scrolling content, where the extra opacity buys back contrast.
   static Color get glassFillStrong =>
-      palette.creamCard.withValues(alpha: isDark ? 0.82 : 0.85);
+      palette.creamCard.withValues(alpha: isDark ? 0.62 : 0.68);
 
   /// The lit rim of a pane of glass. Bright on light, where it reads as a
   /// specular edge; restrained on dark, where a bright rim reads as glow.
@@ -288,10 +290,17 @@ class AppColors {
       ? const Color(0xFFFFFFFF).withValues(alpha: 0.10)
       : const Color(0xFFFFFFFF).withValues(alpha: 0.72);
 
+  /// A brighter top rim that catches light like a curved glass edge. The
+  /// remaining sides keep the quieter [glassBorder] so cards do not look
+  /// outlined in a flat uniform stroke.
+  static Color get glassSpecular => isDark
+      ? const Color(0xFFFFFFFF).withValues(alpha: 0.24)
+      : const Color(0xFFFFFFFF).withValues(alpha: 0.90);
+
   /// Top-left highlight of the sheen gradient; fades to transparent.
   static Color get glassSheen => isDark
       ? const Color(0xFFFFFFFF).withValues(alpha: 0.06)
-      : const Color(0xFFFFFFFF).withValues(alpha: 0.50);
+      : const Color(0xFFFFFFFF).withValues(alpha: 0.16);
 
   /// Floating-above-the-page shadow. Deeper on dark, where a soft shadow is
   /// the only thing separating one warm charcoal from another.

@@ -9,6 +9,7 @@ import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/language_toggle_button.dart';
+import '../widgets/glass.dart';
 import '../widgets/responsive_layout.dart';
 import 'comic_reader_screen.dart';
 import 'story_reader_screen.dart';
@@ -102,13 +103,15 @@ class BahubaliDetailScreen extends StatelessWidget {
           : readerPos > 0 && story.pages.isNotEmpty
           ? _ResumeState.inProgress(
               detail: 'story_progress_detail'.trParams({
-                'n': '${story.pages[readerPos.clamp(0, story.pages.length - 1)].chapter}',
+                'n':
+                    '${story.pages[readerPos.clamp(0, story.pages.length - 1)].chapter}',
                 'percent':
                     '${(((readerPos.clamp(0, story.pages.length - 1) + 1) / story.pages.length) * 100).round().clamp(1, 99)}',
               }),
-              fraction: ((readerPos.clamp(0, story.pages.length - 1) + 1) /
-                      story.pages.length)
-                  .clamp(0.01, 0.99),
+              fraction:
+                  ((readerPos.clamp(0, story.pages.length - 1) + 1) /
+                          story.pages.length)
+                      .clamp(0.01, 0.99),
             )
           : const _ResumeState.notStarted();
 
@@ -120,14 +123,14 @@ class BahubaliDetailScreen extends StatelessWidget {
       final comicResume = comicPos > 0 && story.comicPageCount > 0
           ? _ResumeState.inProgress(
               detail: 'comic_progress_detail'.trParams({
-                'n':
-                    '${comicPos.clamp(0, story.comicPageCount - 1) + 1}',
+                'n': '${comicPos.clamp(0, story.comicPageCount - 1) + 1}',
                 'percent':
                     '${(((comicPos.clamp(0, story.comicPageCount - 1) + 1) / story.comicPageCount) * 100).round().clamp(1, 99)}',
               }),
-              fraction: ((comicPos.clamp(0, story.comicPageCount - 1) + 1) /
-                      story.comicPageCount)
-                  .clamp(0.01, 0.99),
+              fraction:
+                  ((comicPos.clamp(0, story.comicPageCount - 1) + 1) /
+                          story.comicPageCount)
+                      .clamp(0.01, 0.99),
             )
           : const _ResumeState.notStarted();
 
@@ -135,10 +138,13 @@ class BahubaliDetailScreen extends StatelessWidget {
         backgroundColor: AppColors.cream,
         appBar: AppBar(
           toolbarHeight: 64,
-          backgroundColor: AppColors.cream,
+          backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
+          shadowColor: Colors.transparent,
           elevation: 0,
+          scrolledUnderElevation: 0,
           centerTitle: true,
+          flexibleSpace: const GlassAppBarBackground(),
           title: Text(
             copy.title,
             maxLines: 1,
@@ -258,11 +264,11 @@ class BahubaliDetailScreen extends StatelessWidget {
             ),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: GlassNavigationBar(
+          floating: false,
+          height: 70,
           selectedIndex: 0,
           onDestinationSelected: _selectTab,
-          height: 70,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: [
             NavigationDestination(
               icon: const Icon(Icons.home_outlined),
@@ -490,37 +496,31 @@ class _StoryMetadata extends StatelessWidget {
       (Icons.auto_stories_rounded, '${story.comicPageCount}', 'comic_pages'.tr),
     ];
 
-    return Container(
-      width: double.infinity,
+    return GlassSurface(
+      blurSigma: 10,
+      borderRadius: BorderRadius.circular(19),
       padding: EdgeInsets.symmetric(horizontal: 5, vertical: compact ? 7 : 9),
-      decoration: BoxDecoration(
-        color: AppColors.creamWarm,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: AppColors.goldDeep.withValues(alpha: .22)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? .24 : .06,
-            ),
-            blurRadius: 9,
-            offset: const Offset(0, 4),
-          ),
-        ],
+      border: Border.all(
+        color: AppColors.goldDeep.withValues(alpha: .22),
+        width: 1,
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0)
-              Container(
-                width: 1,
-                height: compact ? 42 : 48,
-                color: AppColors.goldDeep.withValues(alpha: .24),
+      child: SizedBox(
+        width: double.infinity,
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0)
+                Container(
+                  width: 1,
+                  height: compact ? 42 : 48,
+                  color: AppColors.goldDeep.withValues(alpha: .24),
+                ),
+              Expanded(
+                child: _MetadataItem(item: items[i], compact: compact),
               ),
-            Expanded(
-              child: _MetadataItem(item: items[i], compact: compact),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -649,72 +649,61 @@ class _ReadingChoice extends StatelessWidget {
         ? (compact ? 28.0 : 32.0)
         : (compact ? 42.0 : 48.0);
 
-    return Material(
-      color: color,
+    return GlassSurface(
       borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        // Opening either reader already resumes automatically from the
-        // saved position (ReaderController/ComicController read it in
-        // onInit()) and a completed story restarts at scene 0 the same way
-        // it always has — so one onTap covers every state.
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Container(
-          height: double.infinity,
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 9 : 12,
-            vertical: resume.started ? (compact ? 8 : 10) : 0,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: AppColors.goldDeep.withValues(alpha: .30),
+      fill: color.withValues(alpha: .48),
+      border: Border.all(color: AppColors.goldDeep.withValues(alpha: .30)),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          // Opening either reader already resumes automatically from the
+          // saved position (ReaderController/ComicController read it in
+          // onInit()) and a completed story restarts at scene 0 the same way
+          // it always has — so one onTap covers every state.
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: Container(
+            height: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 9 : 12,
+              vertical: resume.started ? (compact ? 8 : 10) : 0,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadow.withValues(
-                  alpha: AppColors.isDark ? .26 : .07,
-                ),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: resume.started
-              ? _ResumeContent(
-                  title: title,
-                  icon: icon,
-                  iconSize: iconSize,
-                  accentColor: accentColor,
-                  compact: compact,
-                  resume: resume,
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _ChoiceIcon(
-                      icon: icon,
-                      size: iconSize,
-                      color: accentColor,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppFonts.display(
-                          Get.locale,
-                          base: TextStyle(
-                            color: AppColors.ink,
-                            fontSize: compact ? 15.5 : 17,
-                            fontWeight: FontWeight.w800,
+            child: resume.started
+                ? _ResumeContent(
+                    title: title,
+                    icon: icon,
+                    iconSize: iconSize,
+                    accentColor: accentColor,
+                    compact: compact,
+                    resume: resume,
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _ChoiceIcon(
+                        icon: icon,
+                        size: iconSize,
+                        color: accentColor,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppFonts.display(
+                            Get.locale,
+                            base: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: compact ? 15.5 : 17,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );

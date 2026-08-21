@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -36,119 +38,127 @@ class DailyQuoteCard extends StatelessWidget {
         ),
         child: ClipPath(
           clipper: _TornEdgeClipper(),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(22, 27, 22, 29),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: AppColors.isDark
-                    ? const [
-                        Color(0xFF2E2318),
-                        Color(0xFF261D14),
-                        Color(0xFF1F1710),
-                      ]
-                    : const [
-                        Color(0xFFFFF8E8),
-                        Color(0xFFF7E5BF),
-                        Color(0xFFF0D5A2),
-                      ],
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(22, 27, 22, 29),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: AppColors.isDark
+                      ? [
+                          const Color(0xFF2E2318).withValues(alpha: .54),
+                          const Color(0xFF261D14).withValues(alpha: .48),
+                          const Color(0xFF1F1710).withValues(alpha: .44),
+                        ]
+                      : [
+                          const Color(0xFFFFF8E8).withValues(alpha: .54),
+                          const Color(0xFFF7E5BF).withValues(alpha: .48),
+                          const Color(0xFFF0D5A2).withValues(alpha: .44),
+                        ],
+                ),
+                border: Border.all(color: AppColors.glassBorder, width: 1),
               ),
-            ),
-            child: CustomPaint(
-              painter: const _MoralParchmentPainter(),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: -10,
-                    bottom: -14,
-                    child: Opacity(
-                      opacity: 0.09,
-                      child: LotusIcon(size: 104, color: AppColors.maroon),
+              child: CustomPaint(
+                painter: const _MoralParchmentPainter(),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: -10,
+                      bottom: -14,
+                      child: Opacity(
+                        opacity: 0.09,
+                        child: LotusIcon(size: 104, color: AppColors.maroon),
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    right: 3,
-                    top: 2,
-                    child: Text(
-                      '“',
-                      style: AppFonts.quote(
-                        locale,
-                        base: TextStyle(
-                          fontSize: 54,
-                          height: .8,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.maroon.withValues(alpha: .12),
+                    Positioned(
+                      right: 3,
+                      top: 2,
+                      child: Text(
+                        '“',
+                        style: AppFonts.quote(
+                          locale,
+                          base: TextStyle(
+                            fontSize: 54,
+                            height: .8,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.maroon.withValues(alpha: .12),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Expanded(child: _MoralRule()),
-                          Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 10),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.creamCard.withValues(alpha: .72),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: AppColors.saffronDeep.withValues(
-                                  alpha: .28,
-                                ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(child: _MoralRule()),
+                            Container(
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 10,
                               ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                LotusIcon(
-                                  size: 18,
-                                  color: AppColors.saffronDeep,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.creamCard.withValues(
+                                  alpha: .72,
                                 ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'daily_moral'.tr,
-                                  style: AppFonts.display(
-                                    locale,
-                                    base: TextStyle(
-                                      color: AppColors.maroon,
-                                      fontSize: 13,
-                                      letterSpacing: .8,
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: AppColors.saffronDeep.withValues(
+                                    alpha: .28,
                                   ),
                                 ),
-                              ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  LotusIcon(
+                                    size: 18,
+                                    color: AppColors.saffronDeep,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'daily_moral'.tr,
+                                    style: AppFonts.display(
+                                      locale,
+                                      base: TextStyle(
+                                        color: AppColors.maroon,
+                                        fontSize: 13,
+                                        letterSpacing: .8,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const Expanded(child: _MoralRule(reverse: true)),
-                        ],
-                      ),
-                      const SizedBox(height: 15),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          'daily_quote'.tr,
-                          style: AppFonts.quote(
-                            locale,
-                            base: TextStyle(
-                              fontSize: 16.5,
-                              height: 1.58,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.ink.withValues(alpha: 0.91),
+                            const Expanded(child: _MoralRule(reverse: true)),
+                          ],
+                        ),
+                        const SizedBox(height: 15),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            'daily_quote'.tr,
+                            style: AppFonts.quote(
+                              locale,
+                              base: TextStyle(
+                                fontSize: 16.5,
+                                height: 1.58,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.ink.withValues(alpha: 0.91),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

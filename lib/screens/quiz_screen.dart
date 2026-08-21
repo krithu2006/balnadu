@@ -13,6 +13,7 @@ import '../services/progress_service.dart';
 import '../services/share_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/decorations.dart';
+import '../widgets/glass.dart';
 import '../widgets/language_toggle_button.dart';
 import 'home_screen.dart';
 
@@ -90,7 +91,7 @@ class QuizScreen extends StatelessWidget {
       final answered = controller.answered.value;
 
       return Scaffold(
-        appBar: AppBar(
+        appBar: glassAppBar(
           title: Text('quiz_title'.tr),
           actions: const [
             Padding(
@@ -549,9 +550,10 @@ class _ScoreView extends StatelessWidget {
     return null;
   }
 
-  Future<void> _share(int stars) async {
+  Future<void> _share(BuildContext context, int stars) async {
     final progress = Get.find<ProgressService>();
     await ShareService.shareAchievement(
+      context: context,
       childName: progress.displayName,
       storyTitle: storyTitle,
       score: score,
@@ -652,7 +654,7 @@ class _ScoreView extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             ElevatedButton.icon(
-              onPressed: () => _share(stars),
+              onPressed: () => _share(context, stars),
               icon: const Icon(Icons.ios_share_rounded),
               label: Text('share_button'.tr),
             ),
