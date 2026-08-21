@@ -1042,9 +1042,9 @@ class _PanelZone extends StatelessWidget {
   }
 }
 
-/// A classic rectangular narration box: parchment fill, ink border, drop
-/// shadow, readable serif type. Sized down from a full-bleed panel's caption —
-/// there is only a third of a page to play with here.
+/// A compact rectangular narration box with the Comic Reader's liquid-glass
+/// treatment. The widget's alignment, constraints, padding and text metrics
+/// are deliberately unchanged: only the surface treatment is translucent.
 class _CaptionBox extends StatelessWidget {
   final String text;
   final double scale;
@@ -1068,19 +1068,26 @@ class _CaptionBox extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(4),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+          filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
           child: Container(
             padding: EdgeInsets.symmetric(
               horizontal: 7 * scale,
               vertical: 4 * scale,
             ),
             decoration: BoxDecoration(
-              // Opacity only — the box's size and position are fixed. A
-              // slightly more opaque fill keeps the lettering legible over
-              // bright artwork without altering the layout.
-              color: ComicInk.captionFill.withValues(alpha: .88),
+              // Keep the tuned footprint exactly as-is. The two translucent
+              // stops add a soft glass sheen while allowing the artwork to
+              // remain visible through the box.
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  ComicInk.captionFill.withValues(alpha: .54),
+                  ComicInk.captionFill.withValues(alpha: .46),
+                ],
+              ),
               border: Border.all(
-                color: Colors.black.withValues(alpha: .36),
+                color: Colors.white.withValues(alpha: .72),
                 width: 1,
               ),
             ),
@@ -1095,7 +1102,12 @@ class _CaptionBox extends StatelessWidget {
                   color: ComicInk.lettering,
                   shadows: [
                     Shadow(
-                      color: Colors.white.withValues(alpha: .65),
+                      color: Colors.black.withValues(alpha: .28),
+                      offset: const Offset(0, .4),
+                      blurRadius: 1.2,
+                    ),
+                    Shadow(
+                      color: Colors.white.withValues(alpha: .48),
                       blurRadius: 1,
                     ),
                   ],
@@ -1131,7 +1143,7 @@ class _ComicBubble extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(13 * scale),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+        filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
         child: CustomPaint(
           painter: _BubbleShapePainter(
             tailOnRight: _tailOnRight,
@@ -1173,7 +1185,12 @@ class _ComicBubble extends StatelessWidget {
                           letterSpacing: .15,
                           shadows: [
                             Shadow(
-                              color: Colors.white.withValues(alpha: .65),
+                              color: Colors.black.withValues(alpha: .30),
+                              offset: const Offset(0, .4),
+                              blurRadius: 1.2,
+                            ),
+                            Shadow(
+                              color: Colors.white.withValues(alpha: .48),
                               blurRadius: 1,
                             ),
                           ],
@@ -1188,7 +1205,12 @@ class _ComicBubble extends StatelessWidget {
                             letterSpacing: .05,
                             shadows: [
                               Shadow(
-                                color: Colors.white.withValues(alpha: .65),
+                                color: Colors.black.withValues(alpha: .30),
+                                offset: const Offset(0, .4),
+                                blurRadius: 1.2,
+                              ),
+                              Shadow(
+                                color: Colors.white.withValues(alpha: .48),
                                 blurRadius: 1,
                               ),
                             ],
@@ -1252,16 +1274,29 @@ class _BubbleShapePainter extends CustomPainter {
     tail.close();
 
     final silhouette = Path.combine(PathOperation.union, body, tail);
+    // Paint the shadow first so the bubble feels lifted without changing its
+    // geometry or the tuned anchor position.
+    canvas.drawShadow(
+      silhouette,
+      Colors.black.withValues(alpha: .24),
+      2.5 * scale,
+      false,
+    );
     canvas.drawPath(
       silhouette,
-      // Same silhouette as before, just a touch more opaque so the lettering
-      // holds up over busy art. Geometry is untouched.
-      Paint()..color = ComicInk.bubbleFill.withValues(alpha: .88),
+      // A translucent two-stop gradient gives the bubble the same frosted
+      // glass treatment as captions while keeping the lettering readable.
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0x8CFFFFFF), Color(0x70FFFFFF)],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
     );
     canvas.drawPath(
       silhouette,
       Paint()
-        ..color = ComicInk.lettering.withValues(alpha: .48)
+        ..color = Colors.white.withValues(alpha: .74)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2 * scale,
     );
