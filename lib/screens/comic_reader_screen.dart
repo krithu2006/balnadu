@@ -1082,8 +1082,8 @@ class _CaptionBox extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  ComicInk.captionFill.withValues(alpha: .54),
-                  ComicInk.captionFill.withValues(alpha: .46),
+                  ComicInk.captionFill.withValues(alpha: .28),
+                  ComicInk.captionFill.withValues(alpha: .20),
                 ],
               ),
               border: Border.all(
@@ -1099,7 +1099,7 @@ class _CaptionBox extends StatelessWidget {
                   fontSize: 10 * scale,
                   height: 1.16,
                   fontWeight: FontWeight.w600,
-                  color: ComicInk.lettering,
+                  color: Colors.black,
                   shadows: [
                     Shadow(
                       color: Colors.black.withValues(alpha: .28),
@@ -1170,7 +1170,7 @@ class _ComicBubble extends StatelessWidget {
                       height: 1,
                       fontWeight: FontWeight.w800,
                       letterSpacing: .2,
-                      color: ComicInk.letteringName,
+                      color: Colors.black,
                     ),
                   ),
                 ),
@@ -1181,7 +1181,7 @@ class _ComicBubble extends StatelessWidget {
                       ? GoogleFonts.bangers(
                           fontSize: 11 * scale,
                           height: 1,
-                          color: ComicInk.lettering,
+                          color: Colors.black,
                           letterSpacing: .15,
                           shadows: [
                             Shadow(
@@ -1201,7 +1201,7 @@ class _ComicBubble extends StatelessWidget {
                             fontSize: 10 * scale,
                             height: 1.08,
                             fontWeight: FontWeight.w700,
-                            color: ComicInk.lettering,
+                            color: Colors.black,
                             letterSpacing: .05,
                             shadows: [
                               Shadow(
@@ -1290,7 +1290,7 @@ class _BubbleShapePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0x8CFFFFFF), Color(0x70FFFFFF)],
+          colors: [Color(0x4DFFFFFF), Color(0x33FFFFFF)],
         ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
     );
     canvas.drawPath(
