@@ -1,170 +1,122 @@
 # Balnadu
 
 Balnadu is a Flutter app that introduces children to Jain stories, values, and heritage
-through illustrated prose, comic pages, quizzes, and a tap-a-word glossary. The app is
-designed for children roughly 6–12 years old, while remaining useful for family reading.
+through illustrated story pages, comics, quizzes, and a localized glossary. It is designed
+for independent reading and family reading on mobile and web.
 
-The display name is **Balnadu**. The Dart package name remains `jain_stories_app`.
+The app display name is **Balnadu**. The Dart package and Android application ID remain
+`jain_stories_app`.
 
 ## Stories
 
-The app currently contains two independent stories. Reading progress, comic progress,
-quiz results, badges, and resume positions are tracked separately for each story.
+The two stories are independent. Each story has its own prose, comic pages, chapters,
+resume position, progress, quiz scores, badges, and reading time.
 
-| Story | Prose scenes | Chapters | Comic pages | Theme |
-| --- | ---: | ---: | ---: | --- |
-| **Bahubali — The Prince Who Conquered His Pride** | 13 | 5 | 14 | Rishabhadeva's renunciation, the two brothers, the peaceful contests, and Bahubali's change of heart |
-| **Shravanabelagola — The Story of the Great Statue** | 4 | 2 | 10 | Chavundaraya, Kalaladevi, the statue's creation, and the Gullakayajji milk miracle |
+| Story | Prose scenes | Chapters | Comic pages |
+| --- | ---: | ---: | ---: |
+| **Bahubali** — *The Prince Who Conquered His Pride* | 13 | 5 | 14 |
+| **Shravanabelagola** — *The Story of the Great Statue* | 4 | 2 | 10 |
 
-The comic catalog contains 24 reader assets (`comic_page_0.jpeg` through
-`comic_page_23.jpeg`). The first story uses the first 14 reader pages; the second story
-uses the remaining 10, beginning with its title-card page.
+Bahubali follows Rishabhadeva, the two brothers, their peaceful contests, and Bahubali's
+change of heart. Shravanabelagola follows Chavundaraya, Kalaladevi, the creation of the
+Gomateshwara statue, and the Gullakayajji milk miracle.
 
 ## Features
 
-- Illustrated Story Reader with animated page turns and chapter-complete checkpoints
-- Comic Reader with three-panel page support and a single-panel title-card layout
-- English, Hindi, and Kannada language switching throughout the reading experience
-- Ten-question final quiz for each story with scoring, stars, and badge unlocks
-- Three-question quiz after every chapter, with scores stored separately from final quizzes
-- Search by story, virtue, character, festival, or free text
-- Tap-a-word glossary with localized Jain terminology and definitions
+- Illustrated Story Reader with chapter checkpoints and animated page turns
+- Comic Reader with three-panel pages and a title-card layout
+- English, Hindi, and Kannada language switching
+- Three-question chapter quizzes and a ten-question final quiz for each story
+- Scores, stars, badges, streaks, points, glossary progress, and resume tracking
 - Local child profiles with independent progress and settings
-- Double-tap Profile avatar or Profile navigation tab to switch quickly between profiles;
-  the dedicated switch icon and avatar long-press open the full profile switcher
-- Profile avatars, streaks, points, badges, reading history, and resume state
-- Light and dark themes, including theme-aware Comic Reader controls
-- Responsive layouts for phone, tablet, and desktop/web widths
-- Parent Zone protected by a device-level PIN, with family progress and reading controls
-- Optional narration controls and native shareable achievement cards
-- Graceful image/audio fallbacks when optional assets are unavailable
+- Profile avatar selection, including gallery photos
+- Search across stories, virtues, characters, locations, and festivals
+- Light and dark themes with responsive phone, tablet, and desktop layouts
+- Parent Zone protected by one device-level PIN
+- Optional narration and native shareable quiz-result cards
 
-All child data is stored locally with `SharedPreferences`. There is no cloud login,
-backend, or account synchronization.
-
-## Tech stack
-
-- **Flutter / Dart** — UI and application logic
-- **GetX** — state management, navigation, dependency injection, and localization
-- **SharedPreferences** — local profiles, progress, settings, and Parent Zone data
-- **google_fonts** — localized typography for English, Hindi, and Kannada
-- **audioplayers** — optional story narration playback
-- **share_plus / path_provider** — achievement-card rendering and sharing
-- **image_picker** — custom local profile avatars
-- **url_launcher** — the Settings feedback link
-
-## Project structure
-
-```text
-lib/
-  data/       Story, comic, quiz, glossary, badge, and search data
-  models/     Story, comic, quiz, progress, and profile models
-  screens/    Home, Story Reader, Comic Reader, quiz, Profile, Search, and Parent Zone
-  services/   Progress, profiles, language, theme, settings, audio, glossary, and sharing
-  widgets/    Reusable cards, controls, page turns, overlays, and responsive layouts
-  theme/      Light/dark palettes and localized app theme configuration
-
-assets/
-  images/comics/bahubali/   Full comic-page artwork
-  images/stories/bahubali/  Optional prose-scene artwork
-  audio/stories/bahubali/   Optional narration files
-
-test/                       Flutter widget and service tests
-```
+All child/profile data is stored locally with `SharedPreferences`. The project does not
+include cloud login, backend synchronization, or user accounts.
 
 ## Requirements
 
-- Flutter SDK compatible with the Dart constraint in `pubspec.yaml` (`^3.12.2`)
-- Android Studio/Xcode for mobile builds, or a configured Flutter desktop/web target
+- Flutter SDK with Dart `^3.12.2` (see `pubspec.yaml`)
+- Android Studio and an Android device/emulator for Android builds
+- Xcode for iOS builds
+- A configured Flutter web target for browser deployment
 
 ## Run locally
-
-Install dependencies and launch the default device:
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-Useful verification commands:
+Useful checks and builds:
 
 ```bash
 flutter analyze --no-pub
 flutter test --no-pub
 flutter run -d chrome
-```
-
-For a release Android build:
-
-```bash
 flutter build apk --release
+flutter build web --release
 ```
 
-## Deploy from GitHub to Zoho Catalyst
+## Deploy the web build with GitHub and Zoho Catalyst
 
-This repository includes a Catalyst project configuration in `catalyst.json`. Catalyst
-expects a web client in the `client/` directory, with `client-package.json` at that
-directory's root.
+This repository includes `catalyst.json` and a helper script that prepares the Flutter web
+build in Catalyst's `client/` directory.
 
-Generate the deployable Flutter web client with:
+1. Build the deployable client:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\tool\build_catalyst_client.ps1
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\tool\build_catalyst_client.ps1
+   ```
+
+2. Commit the generated `client/` folder, then push the project to GitHub:
+
+   ```bash
+   git add .
+   git commit -m "Prepare Balnadu web build"
+   git branch -M main
+   git remote add origin YOUR_GITHUB_REPOSITORY_URL
+   git push -u origin main
+   ```
+
+3. In Zoho Catalyst, open **DevOps → GitHub Integration**, authorize GitHub, select the
+   repository and `main` branch, and deploy it as a web client.
+
+Run the build script again after app changes and commit the regenerated `client/` folder.
+Flutter's `build/` directory and local screenshots/caches are ignored by Git.
+
+## Project layout
+
+```text
+lib/
+  data/       Story, comic, quiz, glossary, badge, and search data
+  models/     Story, comic, quiz, profile, and progress models
+  screens/    Home, Story Reader, Comic Reader, quizzes, Profile, Search, Parent Zone
+  services/   Progress, profiles, language, theme, audio, glossary, and sharing
+  widgets/    Reusable cards, controls, overlays, and responsive layouts
+  theme/      Light/dark palettes and app theme configuration
+
+assets/
+  images/comics/bahubali/   Comic page artwork (`comic_page_0.jpeg`–`comic_page_23.jpeg`)
+  images/stories/bahubali/  Optional prose illustrations
+  audio/stories/bahubali/   Optional narration files
+
+tool/build_catalyst_client.ps1   Flutter web → Catalyst client build script
+catalyst.json                    Catalyst client source configuration
 ```
 
-The script runs `flutter build web --release`, copies the output into `client/`, and
-creates `client/client-package.json`. Commit the generated `client/` directory along with
-the source, then connect the GitHub repository in Zoho Catalyst's GitHub Integration and
-deploy the default branch. Catalyst requires `catalyst.json` and the standard `client/`
-project structure for repository deployments.
+## Adding content or assets
 
-After changing the app, run the script again, increment the version in
-`client/client-package.json`, and commit the regenerated `client/` directory. The generated
-Flutter build is intentionally kept separate from `build/`, which remains ignored by Git.
+Comic text and its English, Hindi, and Kannada translations live in:
 
-If GitHub Integration is unavailable in your Catalyst account, use Catalyst Pipelines or
-upload the generated `client/` package through Web Client Hosting instead.
+- `lib/data/bahubali_comic_text.dart`
+- `lib/data/bahubali_comic_translations.dart`
 
-Typical first-time GitHub setup:
-
-```bash
-git init
-git add .
-git commit -m "Prepare Balnadu for Catalyst"
-git branch -M main
-git remote add origin YOUR_GITHUB_REPOSITORY_URL
-git push -u origin main
-```
-
-In Catalyst, choose **DevOps → GitHub Integration**, authorize GitHub, select the
-repository's `main` branch, and deploy it. The repository must include `catalyst.json`
-and the generated `client/` directory; screenshots, build caches, and Catalyst CLI
-metadata are ignored.
-
-## Adding assets
-
-Comic pages are loaded from `assets/images/comics/bahubali/` and use the exact
-`.jpeg` filenames referenced by `lib/data/sample_comic.dart`. The comic reader expects
-portrait pages with three stacked panels, except for the title-card page.
-
-Prose illustrations belong in `assets/images/stories/bahubali/` using the scene filenames
-documented in that folder's README. Narration files belong in
-`assets/audio/stories/bahubali/`; the app safely falls back when an optional file is
-missing.
-
-When adding a new asset folder, also register it in the `assets:` section of
-`pubspec.yaml`, then run `flutter pub get`.
-
-## Localization
-
-Translations are defined in `lib/services/language_service.dart`. Comic-specific English,
-Hindi, and Kannada text is kept in `lib/data/bahubali_comic_text.dart` and
-`lib/data/bahubali_comic_translations.dart`. Preserve the same keys in all three locales
-when adding or editing localized UI text.
-
-## Notes
-
-- `assets/images/comics/bahubali/` currently contains the supplied comic artwork.
-- Prose illustrations and narration are optional and use visual/audio fallbacks until
-  their files are supplied.
-- The app is private and is not configured for publishing to pub.dev.
+Keep the same localization keys in all three languages. Comic page paths must match the
+filenames in `lib/data/sample_comic.dart`. When adding an asset directory, register that
+directory in the `assets:` section of `pubspec.yaml`; Flutter asset folders are not
+recursive by default.
