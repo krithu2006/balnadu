@@ -439,22 +439,52 @@ List<ComicPage> bahubaliComicPages() {
       15,
       6,
       panel(
+        'comic_p15_m',
+        // The latest art puts Bahubali's forest meditation first. Keep the
+        // narration in the upper-left foliage, clear of Bahubali, the deer,
+        // rabbits and birds.
+        caption: PanelAnchor.topLeft,
+        captionWidth: .30,
+        captionScale: .72,
+      ),
+      panel(
+        'comic_p15_b',
+        // Open sky to the right of the statue keeps this caption away from
+        // the halo, statue and worshippers.
+        caption: PanelAnchor.topRight,
+        captionWidth: .26,
+        captionScale: .72,
+        bubbles: [
+          // Chavundaraya stands at the left. The upper-left architecture/sky
+          // is the nearest clear pocket; the lower-right tail points back to
+          // him without covering his crown, folded hands or the statue.
+          bubble(
+            'comic_p15_b_b1',
+            PanelAnchor.topLeft,
+            BubbleTail.bottomRight,
+            width: .30,
+            scale: .72,
+          ),
+        ],
+      ),
+      panel(
         'comic_p15_t',
+        // Temple stonework above Kalaladevi is clear of both faces, the
+        // monk's raised hand and the central Jain image.
         caption: PanelAnchor.topLeft,
         captionWidth: .30,
         captionScale: .72,
         bubbles: [
-          bubble('comic_p15_t_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
-        ],
-      ),
-      panel('comic_p15_m', caption: PanelAnchor.topLeft, captionWidth: .34),
-      panel(
-        'comic_p15_b',
-        caption: PanelAnchor.topRight,
-        captionWidth: .28,
-        captionScale: .72,
-        bubbles: [
-          bubble('comic_p15_b_b1', PanelAnchor.bottomLeft, BubbleTail.topRight),
+          // The bottom-centre floor/platform is the only nearby pocket that
+          // avoids the monk's face, hand, torso, pinchi and kamandalu. A
+          // top-right tail keeps the bubble visually connected to him.
+          bubble(
+            'comic_p15_t_b1',
+            PanelAnchor.bottomCenter,
+            BubbleTail.topRight,
+            width: .34,
+            scale: .72,
+          ),
         ],
       ),
     ),

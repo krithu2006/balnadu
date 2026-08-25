@@ -1042,9 +1042,8 @@ class _PanelZone extends StatelessWidget {
   }
 }
 
-/// A compact rectangular narration box with the Comic Reader's liquid-glass
-/// treatment. The widget's alignment, constraints, padding and text metrics
-/// are deliberately unchanged: only the surface treatment is translucent.
+/// A compact, solid narration box in a classic printed-comic style.
+/// Alignment, constraints, padding and text metrics stay unchanged.
 class _CaptionBox extends StatelessWidget {
   final String text;
   final double scale;
@@ -1065,54 +1064,24 @@ class _CaptionBox extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-          child: Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: 7 * scale,
-              vertical: 4 * scale,
-            ),
-            decoration: BoxDecoration(
-              // Keep the tuned footprint exactly as-is. The two translucent
-              // stops add a soft glass sheen while allowing the artwork to
-              // remain visible through the box.
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  ComicInk.captionFill.withValues(alpha: .18),
-                  ComicInk.captionFill.withValues(alpha: .10),
-                ],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: .72),
-                width: 1,
-              ),
-            ),
-            child: Text(
-              text,
-              style: AppFonts.quote(
-                Get.locale,
-                base: TextStyle(
-                  fontSize: 10 * scale,
-                  height: 1.16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                  shadows: [
-                    Shadow(
-                      color: Colors.black.withValues(alpha: .28),
-                      offset: const Offset(0, .4),
-                      blurRadius: 1.2,
-                    ),
-                    Shadow(
-                      color: Colors.black.withValues(alpha: .48),
-                      blurRadius: 1,
-                    ),
-                  ],
-                ),
-              ),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: 7 * scale,
+          vertical: 4 * scale,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: Colors.black, width: 1),
+        ),
+        child: Text(
+          text,
+          style: AppFonts.quote(
+            Get.locale,
+            base: TextStyle(
+              fontSize: 10 * scale,
+              height: 1.16,
+              fontWeight: FontWeight.w600,
+              color: Colors.black,
             ),
           ),
         ),
@@ -1140,86 +1109,58 @@ class _ComicBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(13 * scale),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-        child: CustomPaint(
-          painter: _BubbleShapePainter(
-            tailOnRight: _tailOnRight,
-            tailOnBottom: _tailOnBottom,
-            scale: scale,
-          ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              8 * scale,
-              (_tailOnBottom ? 5 : 11) * scale,
-              8 * scale,
-              (_tailOnBottom ? 11 : 5) * scale,
+    return CustomPaint(
+      painter: _BubbleShapePainter(
+        tailOnRight: _tailOnRight,
+        tailOnBottom: _tailOnBottom,
+        scale: scale,
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          8 * scale,
+          (_tailOnBottom ? 5 : 11) * scale,
+          8 * scale,
+          (_tailOnBottom ? 11 : 5) * scale,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              bubble.character.toUpperCase(),
+              style: AppFonts.display(
+                Get.locale,
+                base: TextStyle(
+                  fontSize: 7 * scale,
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .2,
+                  color: Colors.black,
+                ),
+              ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  bubble.character.toUpperCase(),
-                  style: AppFonts.display(
-                    Get.locale,
-                    base: TextStyle(
-                      fontSize: 7 * scale,
+            const SizedBox(height: 1),
+            Text(
+              bubble.line,
+              style: Get.locale?.languageCode == 'en'
+                  ? GoogleFonts.bangers(
+                      fontSize: 11 * scale,
                       height: 1,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: .2,
                       color: Colors.black,
+                      letterSpacing: .15,
+                    )
+                  : AppFonts.display(
+                      Get.locale,
+                      base: TextStyle(
+                        fontSize: 10 * scale,
+                        height: 1.08,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                        letterSpacing: .05,
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  bubble.line,
-                  style: Get.locale?.languageCode == 'en'
-                      ? GoogleFonts.bangers(
-                          fontSize: 11 * scale,
-                          height: 1,
-                          color: Colors.white,
-                          letterSpacing: .15,
-                          shadows: [
-                            Shadow(
-                              color: Colors.black.withValues(alpha: .30),
-                              offset: const Offset(0, .4),
-                              blurRadius: 1.2,
-                            ),
-                            Shadow(
-                              color: Colors.black.withValues(alpha: .48),
-                              blurRadius: 1,
-                            ),
-                          ],
-                        )
-                      : AppFonts.display(
-                          Get.locale,
-                          base: TextStyle(
-                            fontSize: 10 * scale,
-                            height: 1.08,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: .05,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black.withValues(alpha: .30),
-                                offset: const Offset(0, .4),
-                                blurRadius: 1.2,
-                              ),
-                              Shadow(
-                                color: Colors.black.withValues(alpha: .48),
-                                blurRadius: 1,
-                              ),
-                            ],
-                          ),
-                        ),
-                ),
-              ],
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -1282,21 +1223,11 @@ class _BubbleShapePainter extends CustomPainter {
       2.5 * scale,
       false,
     );
-    canvas.drawPath(
-      silhouette,
-      // A translucent two-stop gradient gives the bubble the same frosted
-      // glass treatment as captions while keeping the lettering readable.
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0x2EFFFFFF), Color(0x1AFFFFFF)],
-        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
-    );
+    canvas.drawPath(silhouette, Paint()..color = Colors.white);
     canvas.drawPath(
       silhouette,
       Paint()
-        ..color = Colors.white.withValues(alpha: .74)
+        ..color = Colors.black
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2 * scale,
     );
