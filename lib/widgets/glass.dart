@@ -95,19 +95,27 @@ class GlassSurface extends StatelessWidget {
     // tab (for example Profile behind Settings) repaints its glass surfaces
     // immediately when Light/Dark mode changes.
     final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
+    final requestedFill = fill ?? AppColors.glassFill;
+    // Dark liquid glass should reveal the colour and light beneath it. The
+    // palette fill is intentionally denser for non-blurred fallbacks, so
+    // reduce only its alpha here where a real backdrop filter is available.
+    // Keep the caller's hue intact (important for tinted sheets and cards).
+    final surfaceFill = isDark
+        ? requestedFill.withValues(alpha: requestedFill.a * .46)
+        : requestedFill;
+    // Cards also need real optical separation in dark mode. A moderate blur
+    // gives them the soft, translucent depth of liquid glass without the
+    // chalky white wash caused by a heavy opaque fill.
+    final effectiveBlur = blurSigma > 0 ? blurSigma : (isDark ? 16.0 : 0.0);
     // Flutter requires a rounded Border to use one colour on every side.
     // Keep the rim uniform here; the brighter top-edge specular sheen is
     // painted by the gradient immediately inside it.
     final rim = border ?? Border.all(color: AppColors.glassBorder, width: 1);
-    final defaultShadow = brightness == Brightness.dark
-        ? AppColors.glassShadow
-        : AppColors.glassShadow;
+    final defaultShadow = AppColors.glassShadow;
 
     Widget surface = DecoratedBox(
-      decoration: BoxDecoration(
-        color: fill ?? AppColors.glassFill,
-        borderRadius: borderRadius,
-      ),
+      decoration: BoxDecoration(color: surfaceFill, borderRadius: borderRadius),
       child: sheen
           ? DecoratedBox(
               decoration: BoxDecoration(
@@ -116,11 +124,15 @@ class GlassSurface extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.glassSpecular.withValues(alpha: .34),
-                    AppColors.glassSheen,
+                    AppColors.glassSpecular.withValues(
+                      alpha: isDark ? .035 : .34,
+                    ),
+                    AppColors.glassSheen.withValues(
+                      alpha: isDark ? .025 : AppColors.glassSheen.a,
+                    ),
                     Colors.transparent,
                   ],
-                  stops: const [0, 0.16, 0.68],
+                  stops: const [0, 0.08, 0.32],
                 ),
               ),
               child: _padded,
@@ -128,9 +140,9 @@ class GlassSurface extends StatelessWidget {
           : _padded,
     );
 
-    if (blurSigma > 0) {
+    if (effectiveBlur > 0) {
       surface = BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+        filter: ImageFilter.blur(sigmaX: effectiveBlur, sigmaY: effectiveBlur),
         child: surface,
       );
     }
@@ -152,7 +164,9 @@ class GlassSurface extends StatelessWidget {
         child: CustomPaint(
           foregroundPainter: _GlassTopEdgePainter(
             borderRadius: borderRadius,
-            color: AppColors.glassSpecular,
+            color: isDark
+                ? AppColors.glassSpecular.withValues(alpha: .12)
+                : AppColors.glassSpecular,
           ),
           child: surface,
         ),
@@ -202,17 +216,25 @@ BoxDecoration glassDecoration({
   Color? borderColor,
   List<BoxShadow>? boxShadow,
 }) {
-  final base = fill ?? AppColors.glassFill;
+  final requestedFill = fill ?? AppColors.glassFill;
+  final base = AppColors.isDark
+      ? requestedFill.withValues(alpha: requestedFill.a * .46)
+      : requestedFill;
   return BoxDecoration(
     borderRadius: BorderRadius.circular(radius),
     gradient: LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
-        Color.alphaBlend(AppColors.glassSpecular.withValues(alpha: .34), base),
+        Color.alphaBlend(
+          AppColors.glassSpecular.withValues(
+            alpha: AppColors.isDark ? .05 : .34,
+          ),
+          base,
+        ),
         base,
       ],
-      stops: const [0, 0.68],
+      stops: const [0, 0.42],
     ),
     // Rounded borders must be uniform; the gradient above supplies the
     // brighter upper rim without triggering a Border.paint assertion.
