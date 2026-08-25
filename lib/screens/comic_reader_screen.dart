@@ -1170,7 +1170,7 @@ class _ComicBubble extends StatelessWidget {
                       height: 1,
                       fontWeight: FontWeight.w800,
                       letterSpacing: .2,
-                      color: Colors.white,
+                      color: Colors.black,
                     ),
                   ),
                 ),
