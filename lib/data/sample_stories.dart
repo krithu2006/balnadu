@@ -10,6 +10,7 @@ const String _bahubaliArt = 'assets/images/stories/bahubali';
 
 /// Folder narration lives in — scene_1_en.mp3 .. scene_17_kn.mp3 (51 files).
 const String _bahubaliAudio = 'assets/audio/stories/bahubali';
+const String _parshvanathArt = 'assets/images/comics/Parshvanath';
 
 /// Flip to true once the narration mp3s are actually in the bundle.
 ///
@@ -406,8 +407,90 @@ Story shravanabelagolaStory() {
   );
 }
 
-/// All stories in the library, for Home and Search.
-List<Story> allStories() => [bahubaliStory(), shravanabelagolaStory()];
+Story parshvanathStory() {
+  const chapters = [
+    StoryChapter(number: 1, title: ''),
+    StoryChapter(number: 2, title: ''),
+    StoryChapter(number: 3, title: ''),
+    StoryChapter(number: 4, title: ''),
+    StoryChapter(number: 5, title: ''),
+    StoryChapter(number: 6, title: ''),
+    StoryChapter(number: 7, title: ''),
+  ];
+  final localizedChapters = [
+    for (var i = 1; i <= chapters.length; i++)
+      StoryChapter(number: i, title: 'parsh_ch$i'.tr),
+  ];
+  const chapterByScene = [1, 1, 2, 2, 2, 2, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7];
+  const artByScene = [1, 1, 2, 2, 3, 4, 4, 5, 6, 7, 7, 7, 7, 7, 7, 7];
+  const moods = [
+    SceneMood.joyful,
+    SceneMood.joyful,
+    SceneMood.tense,
+    SceneMood.tense,
+    SceneMood.epiphany,
+    SceneMood.tense,
+    SceneMood.stillness,
+    SceneMood.tense,
+    SceneMood.tense,
+    SceneMood.epiphany,
+    SceneMood.epiphany,
+    SceneMood.stillness,
+    SceneMood.epiphany,
+    SceneMood.majestic,
+    SceneMood.stillness,
+    SceneMood.stillness,
+  ];
+  return Story(
+    id: 'parshvanath',
+    title: 'parshvanath_title'.tr,
+    subtitle: 'parshvanath_subtitle'.tr,
+    description: 'parshvanath_desc'.tr,
+    coverImagePath: '$_parshvanathArt/comic_page_7.jpeg',
+    chapters: localizedChapters,
+    readingTimeMinutes: 11,
+    comicPageCount: 7,
+    characters: const [
+      'ParshvaKumar',
+      'Ashvasen',
+      'Vamadevi',
+      'Prabhavati',
+      'Kamath',
+      'Meghamali',
+      'Dharanendra',
+    ],
+    virtues: const [
+      'Ahimsa',
+      'Compassion',
+      'Detachment',
+      'Equanimity',
+      'Forgiveness',
+      'Patience',
+    ],
+    location: 'Varanasi, River Ganga, and Sametshikhar, Bihar',
+    pages: [
+      for (var i = 0; i < 16; i++)
+        StoryPage(
+          imagePath: '$_parshvanathArt/comic_page_${artByScene[i]}.jpeg',
+          chapter: chapterByScene[i],
+          title: 'parsh_s${i + 1}_title'.tr,
+          text: 'parsh_s${i + 1}'.tr,
+          mood: moods[i],
+          sceneDescription: 'parsh_s${i + 1}'.tr,
+        ),
+    ],
+  );
+}
 
-Story storyForId(String id) =>
-    id == 'shravanabelagola' ? shravanabelagolaStory() : bahubaliStory();
+/// All stories in the library, for Home and Search.
+List<Story> allStories() => [
+  bahubaliStory(),
+  shravanabelagolaStory(),
+  parshvanathStory(),
+];
+
+Story storyForId(String id) => switch (id) {
+  'shravanabelagola' => shravanabelagolaStory(),
+  'parshvanath' => parshvanathStory(),
+  _ => bahubaliStory(),
+};

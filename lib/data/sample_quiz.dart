@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import '../models/quiz.dart';
+import 'parshvanath_quiz.dart';
 
 /// Builds the ten-question final quiz for Bahubali. The first eight entries
 /// retain the existing questions; the last two are chapter questions from
@@ -40,12 +41,18 @@ List<Quiz> shravanabelagolaQuiz() => _quizForKeys(
   answers: const [2, 3, 1, 1, 0, 0, 2, 1, 1, 3],
 );
 
-List<Quiz> quizForStory(String storyId) =>
-    storyId == 'shravanabelagola' ? shravanabelagolaQuiz() : bahubaliQuiz();
+List<Quiz> quizForStory(String storyId) => switch (storyId) {
+  'shravanabelagola' => shravanabelagolaQuiz(),
+  'parshvanath' => parshvanathFinalQuiz(),
+  _ => bahubaliQuiz(),
+};
 
 /// Three questions scoped to one chapter. Existing final-quiz keys are
 /// reused where the wording already tests that chapter.
 List<Quiz> chapterQuizForStory(String storyId, int chapterNumber) {
+  if (storyId == 'parshvanath') {
+    return parshvanathChapterQuiz(chapterNumber);
+  }
   final keys = switch ('$storyId:$chapterNumber') {
     'bahubali:1' => const ['quiz_q1', 'quiz_q2', 'cq_b1_q3'],
     'bahubali:2' => const ['quiz_q3', 'cq_b2_q2', 'cq_b2_q3'],

@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../data/sample_comic.dart';
+import '../data/parshvanath_comic.dart';
 import '../data/sample_stories.dart';
 import '../models/comic_page.dart';
 import '../models/story.dart';
@@ -158,9 +159,11 @@ class ComicReaderScreen extends StatelessWidget {
     return Obx(() {
       languageService.currentLocale.value;
       final story = storyForId(storyId);
-      final pages = storyId == 'shravanabelagola'
-          ? shravanabelagolaComicPages()
-          : bahubaliStoryComicPages();
+      final pages = switch (storyId) {
+        'shravanabelagola' => shravanabelagolaComicPages(),
+        'parshvanath' => parshvanathComicPages(),
+        _ => bahubaliStoryComicPages(),
+      };
       controller.pageChapters = pages
           .map((p) => p.chapter)
           .toList(growable: false);
@@ -765,7 +768,7 @@ class _ComicPageView extends StatelessWidget {
                   imagePath: page.imagePath,
                   decodeWidth: decodeWidth,
                 ),
-                if (page.layout == ComicPageLayout.threePanels)
+                if (page.layout != ComicPageLayout.titleCard)
                   Column(
                     children: [
                       for (final panel in page.panels)

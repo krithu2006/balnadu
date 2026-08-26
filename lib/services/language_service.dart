@@ -3,11 +3,13 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'profile_service.dart';
+import '../data/parshvanath_translations.dart';
 
 class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
     'en_US': {
+      ...parshvanathEnglish,
       'app_title': 'Balnadu',
       'profile_switch_title': 'Switch Profile',
       'profile_add_new': 'Add New Profile',
@@ -728,6 +730,7 @@ class AppTranslations extends Translations {
       'final_s2_q10_d': 'Arishtanemi',
     },
     'hi_IN': {
+      ...parshvanathHindi,
       'app_title': 'Balnadu',
       'profile_switch_title': 'प्रोफ़ाइल बदलें',
       'profile_add_new': 'नई प्रोफ़ाइल जोड़ें',
@@ -1299,6 +1302,7 @@ class AppTranslations extends Translations {
       'final_s2_q10_d': 'अरिष्टनेमि',
     },
     'kn_IN': {
+      ...parshvanathKannada,
       'app_title': 'Balnadu',
       'profile_switch_title': 'ಪ್ರೊಫೈಲ್ ಬದಲಿಸಿ',
       'profile_add_new': 'ಹೊಸ ಪ್ರೊಫೈಲ್ ಸೇರಿಸಿ',

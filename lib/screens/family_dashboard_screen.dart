@@ -21,7 +21,7 @@ import '../widgets/glass.dart';
 /// The two readable stories, in Home/Search order. Kept local to this screen
 /// rather than pulled from `allStories()` so the per-story cards have a
 /// fixed, predictable order regardless of how the library is sorted.
-const List<String> _storyIds = ['bahubali', 'shravanabelagola'];
+const List<String> _storyIds = ['bahubali', 'shravanabelagola', 'parshvanath'];
 
 /// Parent-facing dashboard. Deliberately denser and more information-heavy
 /// than the child screens — tighter spacing, tabular numbers, no confetti —

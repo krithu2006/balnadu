@@ -43,6 +43,26 @@ const List<SearchTag> virtueTags = [
     labelKey: 'virtue_egoconquest',
     icon: Icons.psychology_rounded,
   ),
+  SearchTag(
+    id: 'Compassion',
+    labelKey: 'virtue_compassion',
+    icon: Icons.favorite_rounded,
+  ),
+  SearchTag(
+    id: 'Detachment',
+    labelKey: 'virtue_detachment',
+    icon: Icons.air_rounded,
+  ),
+  SearchTag(
+    id: 'Equanimity',
+    labelKey: 'virtue_equanimity',
+    icon: Icons.balance_rounded,
+  ),
+  SearchTag(
+    id: 'Patience',
+    labelKey: 'virtue_patience',
+    icon: Icons.hourglass_bottom_rounded,
+  ),
 ];
 
 const List<SearchTag> characterTags = [
@@ -57,6 +77,13 @@ const List<SearchTag> characterTags = [
   SearchTag(id: 'Kalaladevi', labelKey: 'char_kalaladevi'),
   SearchTag(id: 'Gullakayajji', labelKey: 'char_gullakayajji'),
   SearchTag(id: 'Padmavati', labelKey: 'char_padmavati'),
+  SearchTag(id: 'ParshvaKumar', labelKey: 'char_parshva_kumar'),
+  SearchTag(id: 'Ashvasen', labelKey: 'char_ashvasen'),
+  SearchTag(id: 'Vamadevi', labelKey: 'char_vamadevi'),
+  SearchTag(id: 'Prabhavati', labelKey: 'char_prabhavati'),
+  SearchTag(id: 'Kamath', labelKey: 'char_kamath'),
+  SearchTag(id: 'Meghamali', labelKey: 'char_meghamali'),
+  SearchTag(id: 'Dharanendra', labelKey: 'char_dharanendra'),
 ];
 
 const List<SearchTag> festivalTags = [

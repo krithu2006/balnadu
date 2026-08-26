@@ -83,6 +83,7 @@ flutter:
     - assets/audio/
     - assets/images/stories/bahubali/
     - assets/images/comics/bahubali/
+    - assets/images/comics/Parshvanath/
     - assets/audio/stories/bahubali/
 
   # An image asset can refer to one or more resolution-specific "variants", see
