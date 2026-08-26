@@ -552,6 +552,9 @@ class AppTranslations extends Translations {
       'dash_lock_language': 'Lock language',
       'dash_lock_language_hint':
           'Stops the child changing the reading language.',
+      'dash_chapter_quizzes': 'Chapter Quizzes',
+      'dash_chapter_quizzes_hint':
+          'Add a quick question after each chapter to check understanding.',
       // Family dashboard — per-story breakdown
       'dash_by_story': 'By Story',
       'dash_reading_time': 'Reading time',
@@ -1131,6 +1134,9 @@ class AppTranslations extends Translations {
       'dash_limit_minutes': '@m मिनट',
       'dash_lock_language': 'भाषा लॉक करें',
       'dash_lock_language_hint': 'बच्चे को पढ़ने की भाषा बदलने से रोकता है।',
+      'dash_chapter_quizzes': 'अध्याय प्रश्नोत्तरी',
+      'dash_chapter_quizzes_hint':
+          'समझ जाँचने के लिए हर अध्याय के बाद एक छोटा सवाल जोड़ें।',
       // Family dashboard — per-story breakdown
       'dash_by_story': 'कहानी अनुसार',
       'dash_reading_time': 'पढ़ने का समय',
@@ -1712,6 +1718,9 @@ class AppTranslations extends Translations {
       'dash_limit_minutes': '@m ನಿಮಿಷ',
       'dash_lock_language': 'ಭಾಷೆ ಲಾಕ್ ಮಾಡಿ',
       'dash_lock_language_hint': 'ಮಗು ಓದುವ ಭಾಷೆಯನ್ನು ಬದಲಾಯಿಸದಂತೆ ತಡೆಯುತ್ತದೆ.',
+      'dash_chapter_quizzes': 'ಅಧ್ಯಾಯ ರಸಪ್ರಶ್ನೆಗಳು',
+      'dash_chapter_quizzes_hint':
+          'ತಿಳುವಳಿಕೆ ಪರೀಕ್ಷಿಸಲು ಪ್ರತಿ ಅಧ್ಯಾಯದ ನಂತರ ಒಂದು ಸಣ್ಣ ಪ್ರಶ್ನೆ ಸೇರಿಸಿ.',
       // Family dashboard — per-story breakdown
       'dash_by_story': 'ಕಥೆಯ ಪ್ರಕಾರ',
       'dash_reading_time': 'ಓದುವ ಸಮಯ',

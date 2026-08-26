@@ -6,7 +6,9 @@ import '../theme/app_theme.dart';
 import 'decorations.dart';
 import 'glass.dart';
 
-/// The pause between chapters, followed by that chapter's short quiz.
+/// The pause between chapters — followed by that chapter's short quiz only
+/// when a parent has turned that on in Parent Zone; it is off by default, in
+/// which case "Continue" moves straight to the next chapter.
 ///
 /// Shown over the book when the child finishes the last scene of a chapter.
 /// The point is to make stopping an easy, celebrated choice rather than
@@ -20,6 +22,11 @@ class ChapterCompleteCard extends StatelessWidget {
   /// chapter now routes through the same short quiz, including the last one.
   final bool isFinalChapter;
 
+  /// Whether a parent has switched chapter quizzes on. Only changes what the
+  /// "Continue" button says and shows — [onContinue] already knows on its
+  /// own whether to open the quiz or skip straight to the next chapter.
+  final bool quizEnabled;
+
   final VoidCallback onContinue;
   final VoidCallback onTakeABreak;
 
@@ -28,6 +35,7 @@ class ChapterCompleteCard extends StatelessWidget {
     required this.chapter,
     required this.chapterCount,
     required this.isFinalChapter,
+    required this.quizEnabled,
     required this.onContinue,
     required this.onTakeABreak,
   });
@@ -140,8 +148,17 @@ class ChapterCompleteCard extends StatelessWidget {
                         width: double.infinity,
                         child: ElevatedButton.icon(
                           onPressed: onContinue,
-                          icon: Icon(Icons.emoji_objects_rounded, size: 20),
-                          label: Text('chapter_quiz_start'.tr),
+                          icon: Icon(
+                            quizEnabled
+                                ? Icons.emoji_objects_rounded
+                                : Icons.arrow_forward_rounded,
+                            size: 20,
+                          ),
+                          label: Text(
+                            quizEnabled
+                                ? 'chapter_quiz_start'.tr
+                                : 'chapter_continue'.tr,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 10),

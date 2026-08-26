@@ -7,6 +7,7 @@ import '../models/story_chapter.dart';
 import '../models/story_page.dart';
 import '../services/audio_player_service.dart';
 import '../services/language_service.dart';
+import '../services/parent_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
@@ -57,6 +58,7 @@ class ReaderController extends GetxController {
   AudioPlayerService get _audio => Get.find<AudioPlayerService>();
   SettingsService get _settings => Get.find<SettingsService>();
   ProgressService get _progress => Get.find<ProgressService>();
+  ParentService get _parent => Get.find<ParentService>();
 
   String? get _currentAudioPath => currentPage.value < pageAudioPaths.length
       ? pageAudioPaths[currentPage.value]
@@ -82,11 +84,18 @@ class ReaderController extends GetxController {
     chapterJustCompleted.value = pageChapters[index];
   }
 
-  /// "Continue" opens the short quiz for this chapter. The chapter is only
-  /// acknowledged after that quiz's summary is dismissed.
+  /// "Continue" opens the short quiz for this chapter — but only if a parent
+  /// has turned that on in Parent Zone; it is off by default. The chapter is
+  /// only acknowledged after that quiz's summary is dismissed. With chapter
+  /// quizzes off, there is nothing to wait on, so the chapter is
+  /// acknowledged immediately.
   void continueAfterChapter() {
     final chapter = chapterJustCompleted.value;
     if (chapter == null) return;
+    if (!_parent.chapterQuizzesEnabled.value) {
+      _advanceAfterChapter(chapter);
+      return;
+    }
     Get.to(
       () => ChapterQuizScreen(
         storyId: storyId,
@@ -301,6 +310,9 @@ class StoryReaderScreen extends StatelessWidget {
                       ),
                       chapterCount: story.chapters.length,
                       isFinalChapter: chapter == story.chapters.length,
+                      quizEnabled: Get.find<ParentService>()
+                          .chapterQuizzesEnabled
+                          .value,
                       onContinue: controller.continueAfterChapter,
                       onTakeABreak: controller.takeABreak,
                     ),

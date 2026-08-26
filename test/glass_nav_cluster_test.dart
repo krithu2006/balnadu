@@ -1,0 +1,226 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:jain_stories_app/widgets/glass_nav_cluster.dart';
+
+/// Drives [GlassNavCluster] directly rather than through the whole app: it
+/// takes its labels as plain strings, so none of this needs LanguageService
+/// (whose `init()` trips a pre-existing, unrelated `'inTest'` assertion under
+/// the test binding — see take_a_break_fix_test.dart for the same detour).
+///
+/// Deliberately no golden files: the repo has no golden infrastructure, and
+/// glass here is blur plus translucency plus a font-dependent label, which
+/// makes byte-exact images differ across platforms for reasons that have
+/// nothing to do with this control. What actually needs guarding is where the
+/// thumb *is* — that is asserted directly below.
+Widget _harness({
+  required int selectedIndex,
+  required ValueChanged<int> onSelected,
+  required AppPalette palette,
+}) {
+  // The widgets read colours through AppColors, which is a static — it has to
+  // agree with the ThemeData or the glass would be painted for the wrong mode.
+  AppColors.palette = palette;
+  return MaterialApp(
+    theme: AppTheme.forLocale(const Locale('en', 'US'), palette),
+    home: Scaffold(
+      backgroundColor: palette.cream,
+      body: const SizedBox.expand(),
+      bottomNavigationBar: GlassNavCluster(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: onSelected,
+        homeLabel: 'Home',
+        searchLabel: 'Search',
+        profileLabel: 'Profile',
+      ),
+    ),
+  );
+}
+
+void main() {
+  tearDown(() => AppColors.palette = AppPalette.light);
+
+  testWidgets('taps route to the right tab from every zone', (tester) async {
+    final taps = <int>[];
+    var index = 0;
+
+    await tester.pumpWidget(
+      _harness(
+        selectedIndex: index,
+        onSelected: taps.add,
+        palette: AppPalette.light,
+      ),
+    );
+
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(taps, [2]);
+
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(taps, [2, 0]);
+
+    // Search is a separate button with no visible label, so it is found the
+    // way a screen reader would find it rather than by text.
+    await tester.tap(find.bySemanticsLabel('Search'));
+    await tester.pumpAndSettle();
+    expect(taps, [2, 0, 1]);
+
+    // Tapping the already-active half must still fire: Profile's
+    // double-tap-to-quick-switch depends on the second tap arriving.
+    index = 2;
+    await tester.pumpWidget(
+      _harness(
+        selectedIndex: index,
+        onSelected: taps.add,
+        palette: AppPalette.light,
+      ),
+    );
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(taps, [2, 0, 1, 2]);
+  });
+
+  testWidgets('the thumb slides across instead of jumping', (tester) async {
+    await tester.pumpWidget(
+      _harness(
+        selectedIndex: 0,
+        onSelected: (_) {},
+        palette: AppPalette.light,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final homeX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
+
+    // Rebuild as if the tap had switched the tab, then watch it travel.
+    await tester.pumpWidget(
+      _harness(
+        selectedIndex: 2,
+        onSelected: (_) {},
+        palette: AppPalette.light,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    final midX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
+
+    await tester.pumpAndSettle();
+    final profileX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
+
+    expect(profileX, greaterThan(homeX), reason: 'ends on the Profile half');
+    expect(
+      midX,
+      greaterThan(homeX),
+      reason: 'has already left Home mid-flight',
+    );
+    expect(
+      midX,
+      lessThan(profileX),
+      reason: 'is still in transit, not snapped to the end',
+    );
+
+    // And back again, so the slide is not one-way.
+    await tester.pumpWidget(
+      _harness(
+        selectedIndex: 0,
+        onSelected: (_) {},
+        palette: AppPalette.light,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    final backX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
+    expect(backX, lessThan(profileX));
+
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(navToggleThumbKey)).dx, homeX);
+  });
+
+  testWidgets('the thumb stays inside the pill through the overshoot', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _harness(
+        selectedIndex: 0,
+        onSelected: (_) {},
+        palette: AppPalette.light,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final pill = tester.getRect(find.byType(GlassNavCluster));
+
+    await tester.pumpWidget(
+      _harness(
+        selectedIndex: 2,
+        onSelected: (_) {},
+        palette: AppPalette.light,
+      ),
+    );
+    // Step through the whole slide, including the settle-back at the end
+    // where the eased curve carries the thumb past its stop.
+    for (var elapsed = 0; elapsed <= 360; elapsed += 20) {
+      await tester.pump(const Duration(milliseconds: 20));
+      final thumb = tester.getRect(find.byKey(navToggleThumbKey));
+      expect(
+        thumb.right,
+        lessThanOrEqualTo(pill.right),
+        reason: 'overshoot escaped the pill at ${elapsed}ms',
+      );
+    }
+  });
+
+  testWidgets('the thumb parks in place while Search is the active tab', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _harness(
+        selectedIndex: 2,
+        onSelected: (_) {},
+        palette: AppPalette.light,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final profileX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
+
+    // Search takes the selection: neither half is active, so the thumb fades
+    // out — but it must not slide back to Home, or returning to Profile would
+    // animate from the wrong end.
+    await tester.pumpWidget(
+      _harness(
+        selectedIndex: 1,
+        onSelected: (_) {},
+        palette: AppPalette.light,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(navToggleThumbKey)).dx, profileX);
+    expect(
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      0,
+    );
+  });
+
+  testWidgets('both themes render without overflow or exceptions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 200);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final palette in [AppPalette.light, AppPalette.dark]) {
+      for (final index in [0, 1, 2]) {
+        await tester.pumpWidget(
+          _harness(
+            selectedIndex: index,
+            onSelected: (_) {},
+            palette: palette,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+}

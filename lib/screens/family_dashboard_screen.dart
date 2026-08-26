@@ -47,6 +47,7 @@ class FamilyDashboardScreen extends StatelessWidget {
       final todayMinutes = (progress.todayReadingSeconds.value / 60).floor();
       final limit = parent.dailyLimitMinutes.value;
       final locked = parent.languageLocked.value;
+      final chapterQuizzesEnabled = parent.chapterQuizzesEnabled.value;
       final mostRead = progress.mostReadLanguage;
       final words = progress.wordsLearned.toList();
       // Touched so this whole Obx rebuilds on anything the new sections read.
@@ -402,6 +403,45 @@ class FamilyDashboardScreen extends StatelessWidget {
                             value: locked,
                             activeThumbColor: AppColors.saffronDeep,
                             onChanged: parent.setLanguageLocked,
+                          ),
+                        ],
+                      ),
+                      Divider(height: 28, color: _divider),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.quiz_outlined,
+                            color: AppColors.maroon,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'dash_chapter_quizzes'.tr,
+                                  style: TextStyle(
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'dash_chapter_quizzes_hint'.tr,
+                                  style: TextStyle(
+                                    color: AppColors.inkSoft,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: chapterQuizzesEnabled,
+                            activeThumbColor: AppColors.saffronDeep,
+                            onChanged: parent.setChapterQuizzesEnabled,
                           ),
                         ],
                       ),

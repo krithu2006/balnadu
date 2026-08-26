@@ -11,6 +11,7 @@ import '../models/comic_page.dart';
 import '../models/story.dart';
 import '../models/story_chapter.dart';
 import '../services/language_service.dart';
+import '../services/parent_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/chapter_complete_card.dart';
@@ -52,6 +53,7 @@ class ComicController extends GetxController {
   DateTime? _openedAt;
 
   ProgressService get _progress => Get.find<ProgressService>();
+  ParentService get _parent => Get.find<ParentService>();
 
   int get pageCount => pageChapters.length;
 
@@ -69,9 +71,16 @@ class ComicController extends GetxController {
     chapterJustCompleted.value = pageChapters[index];
   }
 
+  /// Opens the short quiz for this chapter — but only if a parent has turned
+  /// that on in Parent Zone; it is off by default. With chapter quizzes off,
+  /// there is nothing to wait on, so the chapter is acknowledged immediately.
   void continueAfterChapter() {
     final chapter = chapterJustCompleted.value;
     if (chapter == null) return;
+    if (!_parent.chapterQuizzesEnabled.value) {
+      _advanceAfterChapter(chapter);
+      return;
+    }
     Get.to(
       () => ChapterQuizScreen(
         storyId: storyId,
@@ -314,6 +323,9 @@ class ComicReaderScreen extends StatelessWidget {
                       ),
                       chapterCount: story.chapters.length,
                       isFinalChapter: chapter == story.chapters.length,
+                      quizEnabled: Get.find<ParentService>()
+                          .chapterQuizzesEnabled
+                          .value,
                       onContinue: controller.continueAfterChapter,
                       onTakeABreak: controller.takeABreak,
                     ),

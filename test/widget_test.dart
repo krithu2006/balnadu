@@ -39,8 +39,10 @@ void main() {
     expect(find.text('Thirtu Jain Stories'), findsOneWidget);
     expect(find.text('Read'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Search'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
+    // Search is a standalone icon button in the nav cluster, so it carries a
+    // semantics label rather than visible text.
+    expect(find.bySemanticsLabel('Search'), findsOneWidget);
   });
 
   testWidgets(

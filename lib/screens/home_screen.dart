@@ -8,6 +8,7 @@ import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glass.dart';
+import '../widgets/glass_nav_cluster.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
@@ -166,47 +167,28 @@ class HomeScreen extends StatelessWidget {
         ),
         bottomNavigationBar: isDesktop
             ? null
-            : _GlassNavBar(
+            : GlassNavCluster(
                 selectedIndex: selectedTab,
                 onDestinationSelected: controller.changeTab,
-                destinations: destinations,
+                homeLabel: 'home'.tr,
+                searchLabel: 'search'.tr,
+                profileLabel: 'profile'.tr,
               ),
       );
     });
   }
 }
 
-/// Vertical space the floating glass nav bar takes over the body. The
+/// Vertical space the floating glass nav cluster takes over the body. The
 /// Scaffold sets `extendBody: true` so content passes behind the glass, so
 /// each tab adds this to the bottom padding of its scroll view to keep the
 /// last item reachable. Does not include the system inset — the tabs' own
 /// `SafeArea` still handles that.
-const double kGlassNavBarInset = _GlassNavBar.height + _GlassNavBar.gap;
-
-/// The bottom navigation, as a floating frosted bar. [NavigationBar] keeps
-/// all of its own selection and semantics behaviour; only its background is
-/// taken away so the glass shows through.
-class _GlassNavBar extends StatelessWidget {
-  static const double height = 64;
-  static const double gap = 12;
-
-  final int selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
-  final List<NavigationDestination> destinations;
-
-  const _GlassNavBar({
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-    required this.destinations,
-  });
-
-  @override
-  Widget build(BuildContext context) => GlassNavigationBar(
-    selectedIndex: selectedIndex,
-    onDestinationSelected: onDestinationSelected,
-    destinations: destinations,
-  );
-}
+///
+/// Kept as an alias rather than replaced at every call site: the tabs only
+/// ever needed "how much bottom chrome is there", which has not changed just
+/// because the chrome is now a toggle plus a button.
+const double kGlassNavBarInset = kGlassNavClusterInset;
 
 /// The Home header follows the compact Balnadu wordmark reference. The
 /// language toggle remains available on the other app tabs and in readers.
