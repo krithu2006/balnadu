@@ -62,33 +62,6 @@ flutter build apk --release
 flutter build web --release
 ```
 
-## Deploy the web build with GitHub and Zoho Catalyst
-
-This repository includes `catalyst.json` and a helper script that prepares the Flutter web
-build in Catalyst's `client/` directory.
-
-1. Build the deployable client:
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\tool\build_catalyst_client.ps1
-   ```
-
-2. Commit the generated `client/` folder, then push the project to GitHub:
-
-   ```bash
-   git add .
-   git commit -m "Prepare Balnadu web build"
-   git branch -M main
-   git remote add origin YOUR_GITHUB_REPOSITORY_URL
-   git push -u origin main
-   ```
-
-3. In Zoho Catalyst, open **DevOps → GitHub Integration**, authorize GitHub, select the
-   repository and `main` branch, and deploy it as a web client.
-
-Run the build script again after app changes and commit the regenerated `client/` folder.
-Flutter's `build/` directory and local screenshots/caches are ignored by Git.
-
 ## Project layout
 
 ```text
@@ -104,9 +77,6 @@ assets/
   images/comics/bahubali/   Comic page artwork (`comic_page_0.jpeg`–`comic_page_23.jpeg`)
   images/stories/bahubali/  Optional prose illustrations
   audio/stories/bahubali/   Optional narration files
-
-tool/build_catalyst_client.ps1   Flutter web → Catalyst client build script
-catalyst.json                    Catalyst client source configuration
 ```
 
 ## Adding content or assets
