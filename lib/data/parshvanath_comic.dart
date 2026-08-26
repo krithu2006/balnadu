@@ -47,10 +47,11 @@ List<ComicPage> parshvanathComicPages() {
       panel('parsh_c2_t', PanelAnchor.topCenter, width: .44),
       panel(
         'parsh_c2_b',
-        // Shift the narration into the upper-left background pocket between
-        // the two main figures, keeping both faces unobstructed.
-        PanelAnchor.topCenterLeft,
-        width: .32,
+        // Place this narration low in the central fire/log area, below the
+        // faces and clear of Parshva, Kamath, and the workers.
+        PanelAnchor.bottomCenter,
+        width: .26,
+        scale: .72,
         bubbles: [
           SpeechBubble(
             character: t('parsh_c2_name'),
