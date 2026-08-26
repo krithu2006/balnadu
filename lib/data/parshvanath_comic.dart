@@ -47,8 +47,10 @@ List<ComicPage> parshvanathComicPages() {
       panel('parsh_c2_t', PanelAnchor.topCenter, width: .44),
       panel(
         'parsh_c2_b',
-        PanelAnchor.topCenter,
-        width: .44,
+        // Shift the narration into the upper-left background pocket between
+        // the two main figures, keeping both faces unobstructed.
+        PanelAnchor.topCenterLeft,
+        width: .32,
         bubbles: [
           SpeechBubble(
             character: t('parsh_c2_name'),
@@ -71,13 +73,17 @@ List<ComicPage> parshvanathComicPages() {
       4,
       3,
       panel('parsh_c4_t', PanelAnchor.topCenter, width: .42),
-      panel('parsh_c4_b', PanelAnchor.topRight, width: .40),
+      // The lower-left stone/ground area is clear of Parshvanath's walking
+      // figure and keeps the narration away from the family's faces.
+      panel('parsh_c4_b', PanelAnchor.bottomLeft, width: .34),
     ),
     page(
       5,
       4,
       panel('parsh_c5_t', PanelAnchor.bottomRight, width: .40),
-      panel('parsh_c5_b', PanelAnchor.topCenter, width: .46),
+      // Keep the second-panel narration on the left, in the dark cloud
+      // pocket, rather than across Parshvanath in the centre.
+      panel('parsh_c5_b', PanelAnchor.topLeft, width: .34),
     ),
     page(
       6,
