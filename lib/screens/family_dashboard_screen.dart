@@ -591,7 +591,7 @@ class FamilyDashboardScreen extends StatelessWidget {
     }
     return _ChapterQuizAggregate(
       correct: correct,
-      total: attempted * 3,
+      total: attempted,
       chaptersAttempted: attempted,
     );
   }
@@ -1053,11 +1053,7 @@ class _ChapterScoreChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = score == 3
-        ? AppColors.softGreenDeep
-        : score >= 2
-        ? AppColors.goldDeep
-        : AppColors.clay;
+    final color = score >= 1 ? AppColors.softGreenDeep : AppColors.clay;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -1066,7 +1062,7 @@ class _ChapterScoreChip extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Text(
-        '${'dash_chapter_short'.trParams({'n': '$chapter'})}: $score/3',
+        '${'dash_chapter_short'.trParams({'n': '$chapter'})}: $score/1',
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w700,

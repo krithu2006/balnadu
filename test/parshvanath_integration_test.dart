@@ -47,7 +47,7 @@ void main() {
     expect(parshvanathFinalQuiz(), hasLength(10));
     for (var chapter = 1; chapter <= 7; chapter++) {
       final quiz = parshvanathChapterQuiz(chapter);
-      expect(quiz, hasLength(3));
+      expect(quiz, hasLength(1));
       expect(quiz.every((q) => q.options.length == 4), isTrue);
     }
   });

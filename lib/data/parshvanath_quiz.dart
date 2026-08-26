@@ -281,15 +281,18 @@ List<_Question> _localized() => switch (Get.locale?.languageCode) {
 List<Quiz> parshvanathFinalQuiz() =>
     _build(_localized().take(10).toList(), 'parshvanath_final_');
 
+/// One question per chapter — the single best test of that chapter's
+/// content, chosen from the same 24-question bank the final quiz draws
+/// from (already translated in all three supported languages).
 List<Quiz> parshvanathChapterQuiz(int chapter) {
   const indices = {
-    1: [0, 1, 2],
-    2: [3, 4, 5],
-    3: [6, 14, 15],
-    4: [7, 16, 17],
-    5: [18, 19, 20],
-    6: [8, 21, 22],
-    7: [9, 23, 19],
+    1: [0],
+    2: [4],
+    3: [6],
+    4: [7],
+    5: [20],
+    6: [8],
+    7: [9],
   };
   final all = _localized();
   return _build([

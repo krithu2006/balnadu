@@ -403,6 +403,9 @@ class AppTranslations extends Translations {
       'badge_streak_7_desc': 'Open the app 7 days in a row.',
       'badge_quiz_master_title': 'Quiz Master',
       'badge_quiz_master_desc': 'Score full marks on 3 quizzes.',
+      'badge_chapter_champion_title': 'Chapter Champion',
+      'badge_chapter_champion_desc':
+          'Answer every chapter quiz correctly in one story.',
       'badge_polyglot_title': 'Polyglot',
       'badge_polyglot_desc': 'Complete a story in all 3 languages.',
       'badge_comic_explorer_title': 'Comic Explorer',
@@ -979,6 +982,9 @@ class AppTranslations extends Translations {
       'badge_streak_7_desc': 'लगातार 7 दिन ऐप खोलें।',
       'badge_quiz_master_title': 'प्रश्नोत्तरी विशेषज्ञ',
       'badge_quiz_master_desc': '3 प्रश्नोत्तरी में पूरे अंक पाएँ।',
+      'badge_chapter_champion_title': 'अध्याय चैंपियन',
+      'badge_chapter_champion_desc':
+          'एक ही कहानी के हर अध्याय के प्रश्न का सही उत्तर दें।',
       'badge_polyglot_title': 'बहुभाषी',
       'badge_polyglot_desc': 'तीनों भाषाओं में एक कहानी पूरी करें।',
       'badge_comic_explorer_title': 'चित्रकथा खोजी',
@@ -1555,6 +1561,9 @@ class AppTranslations extends Translations {
       'badge_streak_7_desc': 'ಸತತ 7 ದಿನಗಳ ಕಾಲ ಆ್ಯಪ್ ತೆರೆಯಿರಿ.',
       'badge_quiz_master_title': 'ರಸಪ್ರಶ್ನೆ ಪರಿಣತ',
       'badge_quiz_master_desc': '3 ರಸಪ್ರಶ್ನೆಗಳಲ್ಲಿ ಪೂರ್ಣ ಅಂಕ ಗಳಿಸಿ.',
+      'badge_chapter_champion_title': 'ಅಧ್ಯಾಯ ಚಾಂಪಿಯನ್',
+      'badge_chapter_champion_desc':
+          'ಒಂದೇ ಕಥೆಯ ಪ್ರತಿ ಅಧ್ಯಾಯದ ಪ್ರಶ್ನೆಗೆ ಸರಿಯಾಗಿ ಉತ್ತರಿಸಿ.',
       'badge_polyglot_title': 'ಬಹುಭಾಷಾ ಪರಿಣತ',
       'badge_polyglot_desc': 'ಎಲ್ಲಾ 3 ಭಾಷೆಗಳಲ್ಲಿ ಒಂದು ಕಥೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.',
       'badge_comic_explorer_title': 'ಚಿತ್ರಕಥಾ ಅನ್ವೇಷಕ',

@@ -63,6 +63,8 @@ class _ChapterQuizScreenState extends State<ChapterQuizScreen> {
           storyId: widget.storyId,
           chapterNumber: widget.chapterNumber,
           score: _score,
+          total: questions.length,
+          totalChaptersInStory: storyForId(widget.storyId).chapters.length,
         );
         setState(() => _finished = true);
       }
