@@ -75,7 +75,7 @@ List<ComicPage> parshvanathComicPages() {
       panel('parsh_c4_t', PanelAnchor.topCenter, width: .42),
       // The lower-left stone/ground area is clear of Parshvanath's walking
       // figure and keeps the narration away from the family's faces.
-      panel('parsh_c4_b', PanelAnchor.bottomLeft, width: .34),
+      panel('parsh_c4_b', PanelAnchor.bottomLeft, width: .28, scale: .72),
     ),
     page(
       5,
