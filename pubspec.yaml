@@ -83,6 +83,8 @@ flutter:
     - assets/audio/
     - assets/images/stories/bahubali/
     - assets/images/comics/bahubali/
+    - assets/images/comics/bahubali/BBproflie.jpg
+    - assets/images/comics/bahubali/Bahubaliproflie.jpg
     - assets/images/comics/Parshvanath/
     - assets/audio/stories/bahubali/
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -11,20 +12,19 @@ import '../models/comic_page.dart';
 import '../models/story.dart';
 import '../models/story_chapter.dart';
 import '../services/language_service.dart';
-import '../services/parent_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/chapter_complete_card.dart';
+import '../widgets/chapter_complete_toast.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/story_image.dart';
-import 'chapter_quiz_screen.dart';
 import 'quiz_intro_screen.dart';
 
-/// Drives the Comic Reader the same way [ReaderController] drives the Story
-/// Reader — chapter gate, resume position, page-turn bookkeeping — but reads
-/// and writes [ProgressService]'s comic-specific storage, so a child can be
-/// mid-way through both readers at once without either losing its place.
+/// Drives the Comic Reader the same way `ReaderController` drives the Story
+/// Reader — chapter announcements, resume position, page-turn bookkeeping —
+/// but reads and writes [ProgressService]'s comic-specific storage, so a
+/// child can be mid-way through both readers at once without either losing
+/// its place.
 ///
 /// A "page" here is one full comic page (three panels of art in one image),
 /// Each story receives its own page list and progress key, so the indicator
@@ -42,78 +42,47 @@ class ComicController extends GetxController {
   List<int> pageChapters = const [];
   int chapterCount = 0;
 
-  final RxnInt chapterJustCompleted = RxnInt();
-  final Set<int> _acknowledgedChapters = {};
+  /// Chapter number whose completion toast is currently showing, or null.
+  /// Purely an announcement — nothing in the reading flow waits on it.
+  final RxnInt chapterCompleteToast = RxnInt();
+
+  /// Chapters already announced this session, so flipping back and forth
+  /// across a boundary doesn't re-fire the same toast.
+  final Set<int> _announcedChapters = {};
+
+  Timer? _toastTimer;
 
   late final int initialPage;
 
-  /// Set by the screen: what "Continue" does at the end of the last chapter.
+  /// Set by the screen: where to go once the last page is read.
   VoidCallback? onComicFinished;
 
   DateTime? _openedAt;
 
   ProgressService get _progress => Get.find<ProgressService>();
-  ParentService get _parent => Get.find<ParentService>();
 
   int get pageCount => pageChapters.length;
 
-  bool isChapterEnd(int index) {
-    if (index < 0 || index >= pageChapters.length) return false;
-    if (index == pageChapters.length - 1) return true;
-    return pageChapters[index] != pageChapters[index + 1];
-  }
+  /// Announces the chapter left behind once a page turn has already crossed
+  /// into the next one, rather than gating the way in. Same rules as the
+  /// Story Reader's own copy.
+  void _maybeAnnounceChapterComplete(int from, int to) {
+    if (to <= from) return;
+    if (from < 0 || to >= pageChapters.length) return;
+    final completed = pageChapters[from];
+    if (completed == pageChapters[to]) return;
+    if (!_announcedChapters.add(completed)) return;
 
-  bool canFlipForwardFrom(int index) =>
-      !isChapterEnd(index) ||
-      _acknowledgedChapters.contains(pageChapters[index]);
-
-  void onForwardBlocked(int index) {
-    chapterJustCompleted.value = pageChapters[index];
-  }
-
-  /// Opens the short quiz for this chapter — but only if a parent has turned
-  /// that on in Parent Zone; it is off by default. With chapter quizzes off,
-  /// there is nothing to wait on, so the chapter is acknowledged immediately.
-  void continueAfterChapter() {
-    final chapter = chapterJustCompleted.value;
-    if (chapter == null) return;
-    if (!_parent.chapterQuizzesEnabled.value) {
-      _advanceAfterChapter(chapter);
-      return;
-    }
-    Get.to(
-      () => ChapterQuizScreen(
-        storyId: storyId,
-        chapterNumber: chapter,
-        onFinished: () => _advanceAfterChapter(chapter),
-      ),
-    );
-  }
-
-  void _advanceAfterChapter(int chapter) {
-    if (chapterJustCompleted.value != chapter) return;
-    _acknowledgedChapters.add(chapter);
-    chapterJustCompleted.value = null;
-    if (currentPage.value >= pageCount - 1) {
-      finishComic();
-    } else {
-      flipController.flipNext();
-    }
-  }
-
-  /// Saves the *current* page — the last page of the chapter just
-  /// finished — not the next chapter's first page. [_acknowledgedChapters]
-  /// only lives as long as this controller, so advancing past the boundary
-  /// here would let a resumed session sail into the next chapter without
-  /// ever taking this one's quiz. Landing back on the same blocked page
-  /// means [canFlipForwardFrom] re-blocks it and the quiz gate reappears.
-  void takeABreak() {
-    _progress.saveComicPosition(storyId, currentPage.value);
-    chapterJustCompleted.value = null;
-    Get.back();
+    chapterCompleteToast.value = completed;
+    _toastTimer?.cancel();
+    _toastTimer = Timer(ChapterCompleteToast.visibleDuration, () {
+      chapterCompleteToast.value = null;
+    });
   }
 
   void finishComic() {
+    _toastTimer?.cancel();
+    chapterCompleteToast.value = null;
     _progress.recordComicCompleted();
     _progress.clearComicPosition(storyId);
     onComicFinished?.call();
@@ -133,6 +102,7 @@ class ComicController extends GetxController {
 
   @override
   void onClose() {
+    _toastTimer?.cancel();
     final opened = _openedAt;
     if (opened != null) {
       Get.find<ProgressService>().addReadingTime(
@@ -144,9 +114,11 @@ class ComicController extends GetxController {
   }
 
   void onPageChanged(int index) {
+    final previous = currentPage.value;
     currentPage.value = index;
     _progress.saveComicPosition(storyId, index);
     _progress.recordComicPageTurned();
+    _maybeAnnounceChapterComplete(previous, index);
   }
 }
 
@@ -179,6 +151,20 @@ class ComicReaderScreen extends StatelessWidget {
       controller.chapterCount = story.chapters.length;
       controller.onComicFinished = _goToQuiz;
       final isDark = Theme.of(context).brightness == Brightness.dark;
+      final currentPage = controller.currentPage.value.clamp(
+        0,
+        pages.isEmpty ? 0 : pages.length - 1,
+      );
+      StoryChapter? currentChapter;
+      if (pages.isNotEmpty) {
+        final chapterNumber = pages[currentPage].chapter;
+        for (final chapter in story.chapters) {
+          if (chapter.number == chapterNumber) {
+            currentChapter = chapter;
+            break;
+          }
+        }
+      }
 
       return Scaffold(
         backgroundColor: isDark ? ComicInk.stage : AppColors.cream,
@@ -211,6 +197,7 @@ class ComicReaderScreen extends StatelessWidget {
               ),
             ),
           ),
+          toolbarHeight: 64,
           titleSpacing: 4,
           title: Row(
             children: [
@@ -223,16 +210,43 @@ class ComicReaderScreen extends StatelessWidget {
               ),
               const SizedBox(width: 9),
               Expanded(
-                child: Text(
-                  story.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.baloo2(
-                    color: isDark ? ComicInk.chrome : AppColors.ink,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .1,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      story.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.baloo2(
+                        color: isDark ? ComicInk.chrome : AppColors.ink,
+                        fontSize: 16,
+                        height: 1.05,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: .1,
+                      ),
+                    ),
+                    if (currentChapter != null &&
+                        currentChapter.title.isNotEmpty) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        currentChapter.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.baloo2(
+                          color:
+                              (isDark
+                                      ? ComicInk.chromeAccent
+                                      : AppColors.inkSoft)
+                                  .withValues(alpha: .86),
+                          fontSize: 11.5,
+                          height: 1.05,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: .15,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -305,32 +319,38 @@ class ComicReaderScreen extends StatelessWidget {
                     Obx(
                       () => _ComicPageIndicator(
                         pages: pages,
-                        chapters: story.chapters,
                         current: controller.currentPage.value,
                       ),
                     ),
                     const SizedBox(height: 10),
                   ],
                 ),
-                Obx(() {
-                  final chapter = controller.chapterJustCompleted.value;
-                  if (chapter == null) return const SizedBox.shrink();
-                  return Positioned.fill(
-                    child: ChapterCompleteCard(
-                      chapter: story.chapters.firstWhere(
-                        (c) => c.number == chapter,
-                        orElse: () => StoryChapter(number: chapter, title: ''),
-                      ),
-                      chapterCount: story.chapters.length,
-                      isFinalChapter: chapter == story.chapters.length,
-                      quizEnabled: Get.find<ParentService>()
-                          .chapterQuizzesEnabled
-                          .value,
-                      onContinue: controller.continueAfterChapter,
-                      onTakeABreak: controller.takeABreak,
-                    ),
-                  );
-                }),
+                // Non-blocking chapter announcement; the page has already
+                // turned into the next chapter by the time it shows.
+                Positioned(
+                  top: 8,
+                  left: 18,
+                  right: 18,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Obx(() {
+                      final chapter = controller.chapterCompleteToast.value;
+                      return ChapterCompleteToast(
+                        chapterTitle: chapter == null
+                            ? null
+                            : story.chapters
+                                  .firstWhere(
+                                    (c) => c.number == chapter,
+                                    orElse: () => StoryChapter(
+                                      number: chapter,
+                                      title: '',
+                                    ),
+                                  )
+                                  .title,
+                      );
+                    }),
+                  ),
+                ),
               ],
             ),
           ),
@@ -547,8 +567,6 @@ class _ComicBookStackState extends State<_ComicBookStack> {
             onPageChanged: controller.onPageChanged,
             onPastLastPage: controller.finishComic,
             initialPage: controller.initialPage,
-            canFlipForwardFrom: controller.canFlipForwardFrom,
-            onForwardBlocked: controller.onForwardBlocked,
             pages: pages
                 .map<Widget>(
                   (page) => _ComicPageView(page: page, decodeWidth: width),
@@ -1260,14 +1278,9 @@ class _BubbleShapePainter extends CustomPainter {
 /// same available space.
 class _ComicPageIndicator extends StatelessWidget {
   final List<ComicPage> pages;
-  final List<StoryChapter> chapters;
   final int current; // 0-based
 
-  const _ComicPageIndicator({
-    required this.pages,
-    required this.chapters,
-    required this.current,
-  });
+  const _ComicPageIndicator({required this.pages, required this.current});
 
   @override
   Widget build(BuildContext context) {
@@ -1287,9 +1300,6 @@ class _ComicPageIndicator extends StatelessWidget {
       'n': '${current + 1}',
       'total': '$total',
     });
-    final chapterLabel = chapterNumber == null
-        ? label
-        : '${'chapter_progress'.trParams({'n': '$chapterNumber', 'total': '${chapters.length}'})}  ·  $label';
 
     return Center(
       child: Container(
@@ -1391,7 +1401,7 @@ class _ComicPageIndicator extends StatelessWidget {
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
-                    chapterLabel,
+                    label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,

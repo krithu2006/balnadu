@@ -10,6 +10,7 @@ import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/glass.dart';
+import '../widgets/glass_nav_cluster.dart';
 import '../widgets/responsive_layout.dart';
 import 'comic_reader_screen.dart';
 import 'story_reader_screen.dart';
@@ -136,6 +137,7 @@ class BahubaliDetailScreen extends StatelessWidget {
 
       return Scaffold(
         backgroundColor: AppColors.cream,
+        extendBody: true,
         appBar: AppBar(
           toolbarHeight: 64,
           backgroundColor: Colors.transparent,
@@ -264,28 +266,12 @@ class BahubaliDetailScreen extends StatelessWidget {
             ),
           ),
         ),
-        bottomNavigationBar: GlassNavigationBar(
-          floating: false,
-          height: 70,
+        bottomNavigationBar: GlassNavCluster(
           selectedIndex: 0,
           onDestinationSelected: _selectTab,
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home_rounded),
-              label: 'home'.tr,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.search_outlined),
-              selectedIcon: const Icon(Icons.search_rounded),
-              label: 'search'.tr,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline_rounded),
-              selectedIcon: const Icon(Icons.person_rounded),
-              label: 'profile'.tr,
-            ),
-          ],
+          homeLabel: 'home'.tr,
+          searchLabel: 'search'.tr,
+          profileLabel: 'profile'.tr,
         ),
       );
     });

@@ -140,7 +140,6 @@ class _ProfileTabState extends State<ProfileTab> {
 
       final goal = _nextGoal(
         storiesCompleted: storiesCompleted,
-        chapterQuizTaken: progress.chapterQuizResults.isNotEmpty,
         streak: streak,
         earnedCount: earned.length,
       );
@@ -294,7 +293,6 @@ class _NextGoal {
 
 _NextGoal _nextGoal({
   required int storiesCompleted,
-  required bool chapterQuizTaken,
   required int streak,
   required int earnedCount,
 }) {
@@ -305,9 +303,6 @@ _NextGoal _nextGoal({
       target: 1,
       hintKey: 'goal_first_badge',
     );
-  }
-  if (!chapterQuizTaken) {
-    return const _NextGoal(titleKey: 'goal_first_quiz', current: 0, target: 1);
   }
   if (streak < 3) {
     return _NextGoal(titleKey: 'goal_streak_3', current: streak, target: 3);

@@ -50,12 +50,6 @@ class ProgressService extends GetxService {
       _profiles.scopedKey('progress_reader_positions');
   String get _keyComicPositions =>
       _profiles.scopedKey('progress_comic_positions');
-  String get _keyChapterQuizResults =>
-      _profiles.scopedKey('progress_chapter_quiz_results');
-  String get _keyChapterQuizStreak =>
-      _profiles.scopedKey('progress_chapter_quiz_streak');
-  String get _keyChapterQuizPerfectStories =>
-      _profiles.scopedKey('progress_chapter_quiz_perfect_stories');
   String get _keyReadingSecondsByStory =>
       _profiles.scopedKey('progress_reading_seconds_by_story');
   String get _keyOpenedDates => _profiles.scopedKey('progress_opened_dates');
@@ -116,24 +110,6 @@ class ProgressService extends GetxService {
   /// through the prose Story Reader and the Comic Reader at the same time,
   /// each remembering its own place.
   final RxMap<String, int> comicPositions = <String, int>{}.obs;
-
-  /// Latest score for each chapter quiz, kept separately from the final
-  /// story quiz results. Keys are `storyId:chapterNumber` and values are the
-  /// number of correct answers (each chapter quiz is a single question).
-  final RxMap<String, int> chapterQuizResults = <String, int>{}.obs;
-
-  /// For each story id, how many chapters *in a row, starting from chapter
-  /// 1* have had their quiz answered perfectly with no wrong answer in
-  /// between. Reset to 0 the moment any chapter quiz in that story is
-  /// answered incorrectly — this is what "Chapter Champion" is watching.
-  final RxMap<String, int> chapterQuizStreak = <String, int>{}.obs;
-
-  /// Story ids that have completed a clean run — every chapter quiz from
-  /// chapter 1 to the last answered correctly with the streak above never
-  /// broken along the way. Sticky once earned, same as [earnedBadgeIds]:
-  /// a later wrong answer (e.g. retaking an earlier chapter's quiz) does not
-  /// take it back.
-  final RxSet<String> chapterQuizPerfectStories = <String>{}.obs;
 
   /// Cumulative reading seconds per story id ('bahubali',
   /// 'shravanabelagola'), so the Family Dashboard can break "total reading"
@@ -198,9 +174,9 @@ class ProgressService extends GetxService {
   /// Points earned inside the current level band, out of [pointsPerLevel].
   int get pointsIntoLevel => totalPoints % pointsPerLevel;
 
-  /// True once any quiz — chapter quiz or end-of-story quiz — has been taken.
-  bool get hasTakenAnyQuiz =>
-      chapterQuizResults.isNotEmpty || storiesCompleted >= 1;
+  /// True once the end-of-story quiz has been taken. Finishing that quiz is
+  /// what records a completed story, so the two are the same event.
+  bool get hasTakenAnyQuiz => storiesCompleted >= 1;
 
   /// Reading days the Profile tab's weekly card aims for.
   static const int weeklyReadingGoal = 3;
@@ -500,61 +476,6 @@ class ProgressService extends GetxService {
   void _persistComicPositions() =>
       _prefs.setString(_keyComicPositions, jsonEncode(comicPositions));
 
-  int chapterQuizScore(String storyId, int chapterNumber) =>
-      chapterQuizResults['$storyId:$chapterNumber'] ?? 0;
-
-  /// Every chapter-quiz score recorded for [storyId], keyed by chapter
-  /// number (1-based). Only chapters the child has actually taken the quiz
-  /// for appear — this deliberately doesn't take a chapter count, so it
-  /// stays decoupled from the story data (the caller already has that).
-  Map<int, int> chapterQuizScoresFor(String storyId) {
-    final result = <int, int>{};
-    for (final entry in chapterQuizResults.entries) {
-      final parts = entry.key.split(':');
-      if (parts.length != 2 || parts[0] != storyId) continue;
-      final chapterNumber = int.tryParse(parts[1]);
-      if (chapterNumber != null) result[chapterNumber] = entry.value;
-    }
-    return result;
-  }
-
-  /// Records one chapter quiz's result. [total] is that quiz's question
-  /// count (each chapter quiz is a single question, but this stays general
-  /// rather than assuming that). [totalChaptersInStory] lets this update
-  /// [chapterQuizPerfectStories] the moment a clean run reaches the story's
-  /// last chapter, without ProgressService needing to know story structure
-  /// on its own — the caller already has the [Story] in hand.
-  void recordChapterQuizResult({
-    required String storyId,
-    required int chapterNumber,
-    required int score,
-    required int total,
-    required int totalChaptersInStory,
-  }) {
-    final key = '$storyId:$chapterNumber';
-    chapterQuizResults[key] = score.clamp(0, total).toInt();
-    _prefs.setString(_keyChapterQuizResults, jsonEncode(chapterQuizResults));
-
-    final isPerfect = total > 0 && score == total;
-    final streakSoFar = chapterQuizStreak[storyId] ?? 0;
-    if (isPerfect && chapterNumber == streakSoFar + 1) {
-      final newStreak = streakSoFar + 1;
-      chapterQuizStreak[storyId] = newStreak;
-      if (newStreak >= totalChaptersInStory) {
-        chapterQuizPerfectStories.add(storyId);
-        _prefs.setStringList(
-          _keyChapterQuizPerfectStories,
-          chapterQuizPerfectStories.toList(),
-        );
-      }
-    } else if (!isPerfect) {
-      chapterQuizStreak[storyId] = 0;
-    }
-    _prefs.setString(_keyChapterQuizStreak, jsonEncode(chapterQuizStreak));
-
-    _evaluateBadges();
-  }
-
   /// The child tapped a glossary term. Ids are kept unique and in tap order.
   void recordWordLearned(String termId) {
     if (wordsLearned.contains(termId)) return;
@@ -581,8 +502,6 @@ class ProgressService extends GetxService {
     'storiesCompleted': storiesCompleted,
     'totalPoints': totalPoints,
     'quizResults': _results.values.map((r) => r.toJson()).toList(),
-    'chapterQuizResults': chapterQuizResults,
-    'chapterQuizPerfectStories': chapterQuizPerfectStories.toList(),
     'earnedBadges': [
       for (final id in earnedBadgeIds)
         {'id': id, 'earnedAt': badgeEarnedAt[id]},
@@ -663,9 +582,6 @@ class ProgressService extends GetxService {
     wordsLearned.clear();
     readerPositions.clear();
     comicPositions.clear();
-    chapterQuizResults.clear();
-    chapterQuizStreak.clear();
-    chapterQuizPerfectStories.clear();
     readingSecondsByStory.clear();
     openedDates.clear();
     badgeEarnedAt.clear();
@@ -691,9 +607,6 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyWordsLearned),
       _prefs.remove(_keyReaderPositions),
       _prefs.remove(_keyComicPositions),
-      _prefs.remove(_keyChapterQuizResults),
-      _prefs.remove(_keyChapterQuizStreak),
-      _prefs.remove(_keyChapterQuizPerfectStories),
       _prefs.remove(_keyReadingSecondsByStory),
       _prefs.remove(_keyOpenedDates),
       _prefs.remove(_keyBadgeEarnedAt),
@@ -724,9 +637,6 @@ class ProgressService extends GetxService {
     wordsLearned.clear();
     readerPositions.clear();
     comicPositions.clear();
-    chapterQuizResults.clear();
-    chapterQuizStreak.clear();
-    chapterQuizPerfectStories.clear();
     readingSecondsByStory.clear();
     openedDates.clear();
     badgeEarnedAt.clear();
@@ -803,25 +713,6 @@ class ProgressService extends GetxService {
         ),
       );
     }
-    final rawChapterQuizResults = _prefs.getString(_keyChapterQuizResults);
-    if (rawChapterQuizResults != null) {
-      chapterQuizResults.addAll(
-        (jsonDecode(rawChapterQuizResults) as Map<String, dynamic>).map(
-          (k, v) => MapEntry(k, v as int),
-        ),
-      );
-    }
-    final rawChapterQuizStreak = _prefs.getString(_keyChapterQuizStreak);
-    if (rawChapterQuizStreak != null) {
-      chapterQuizStreak.addAll(
-        (jsonDecode(rawChapterQuizStreak) as Map<String, dynamic>).map(
-          (k, v) => MapEntry(k, v as int),
-        ),
-      );
-    }
-    chapterQuizPerfectStories.addAll(
-      _prefs.getStringList(_keyChapterQuizPerfectStories) ?? [],
-    );
     final rawReadingByStory = _prefs.getString(_keyReadingSecondsByStory);
     if (rawReadingByStory != null) {
       readingSecondsByStory.addAll(
@@ -852,7 +743,6 @@ class ProgressService extends GetxService {
     'streak_3' => longestStreak.value >= 3,
     'streak_7' => longestStreak.value >= 7,
     'quiz_master' => perfectScoreCount.value >= 3,
-    'chapter_champion' => chapterQuizPerfectStories.isNotEmpty,
     'polyglot' => languagesCompleted.length >= 3,
     'first_comic' => comicsCompleted.value >= 1,
     'page_turner' => comicPagesTurned.value >= 25,

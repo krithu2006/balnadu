@@ -21,6 +21,10 @@ class GlassNavCluster extends StatelessWidget {
   static const double height = 64;
   static const double gap = 12;
 
+  /// Keeps the switch readable on tablets and desktops. Without this cap the
+  /// Home/Profile thumb stretches into a long desktop rail.
+  static const double maxWidth = 680;
+
   /// Space between the toggle pill and the standalone Search button.
   static const double _spacing = 12;
 
@@ -43,27 +47,34 @@ class GlassNavCluster extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, gap),
-        child: SizedBox(
-          height: height,
-          child: Row(
-            children: [
-              Expanded(
-                child: _HomeProfileToggle(
-                  selectedIndex: selectedIndex,
-                  onDestinationSelected: onDestinationSelected,
-                  homeLabel: homeLabel,
-                  profileLabel: profileLabel,
-                ),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: maxWidth),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, gap),
+            child: SizedBox(
+              height: height,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _HomeProfileToggle(
+                      selectedIndex: selectedIndex,
+                      onDestinationSelected: onDestinationSelected,
+                      homeLabel: homeLabel,
+                      profileLabel: profileLabel,
+                    ),
+                  ),
+                  const SizedBox(width: _spacing),
+                  _SearchButton(
+                    selected: selectedIndex == 1,
+                    label: searchLabel,
+                    onTap: () => onDestinationSelected(1),
+                  ),
+                ],
               ),
-              const SizedBox(width: _spacing),
-              _SearchButton(
-                selected: selectedIndex == 1,
-                label: searchLabel,
-                onTap: () => onDestinationSelected(1),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -76,7 +87,8 @@ class GlassNavCluster extends StatelessWidget {
 /// adds this to the bottom padding of its scroll view to keep the last item
 /// reachable. Does not include the system inset — the tabs' own [SafeArea]
 /// still handles that.
-const double kGlassNavClusterInset = GlassNavCluster.height + GlassNavCluster.gap;
+const double kGlassNavClusterInset =
+    GlassNavCluster.height + GlassNavCluster.gap;
 
 /// Identifies the sliding thumb so a test can assert where it actually is
 /// mid-slide, which is the one part of this control that cannot be checked

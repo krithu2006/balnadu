@@ -28,13 +28,6 @@ class PageFlipView extends StatefulWidget {
   /// Called when the user drags/flings forward past the very last page.
   final VoidCallback? onPastLastPage;
 
-  /// Optional gate on forward turns. When it returns false for the current
-  /// page, the turn is refused and [onForwardBlocked] fires instead — used
-  /// to interrupt at a chapter boundary. Applies to the buttons and to
-  /// drags alike, so there's no way to swipe past the interruption.
-  final bool Function(int currentIndex)? canFlipForwardFrom;
-  final ValueChanged<int>? onForwardBlocked;
-
   const PageFlipView({
     super.key,
     required this.pages,
@@ -42,8 +35,6 @@ class PageFlipView extends StatefulWidget {
     this.onPageChanged,
     this.onPastLastPage,
     this.initialPage = 0,
-    this.canFlipForwardFrom,
-    this.onForwardBlocked,
   });
 
   @override
@@ -92,24 +83,10 @@ class PageFlipViewState extends State<PageFlipView>
   bool get _isLast => _currentIndex == widget.pages.length - 1;
   bool get _isFirst => _currentIndex == 0;
 
-  bool get _canFlipForward =>
-      widget.canFlipForwardFrom?.call(_currentIndex) ?? true;
-
-  /// Runs whatever should happen instead of a forward turn. The gate is
-  /// checked before the end-of-book case so the last chapter still gets its
-  /// interruption before the quiz.
-  void _refuseForward() {
-    if (!_canFlipForward) {
-      widget.onForwardBlocked?.call(_currentIndex);
-    } else if (_isLast) {
-      widget.onPastLastPage?.call();
-    }
-  }
-
   void _flipNext() {
     if (_controller.isAnimating) return;
-    if (!_canFlipForward || _isLast) {
-      _refuseForward();
+    if (_isLast) {
+      widget.onPastLastPage?.call();
       return;
     }
     setState(() {
@@ -152,7 +129,7 @@ class PageFlipViewState extends State<PageFlipView>
 
     if (_direction == 0 && _dragExtent.abs() > 4) {
       if (_dragExtent < 0) {
-        if (!_canFlipForward || _isLast) {
+        if (_isLast) {
           _isRefusedForwardDrag = true;
           return;
         }
@@ -174,7 +151,9 @@ class PageFlipViewState extends State<PageFlipView>
       final passedThreshold = _dragExtent.abs() > 60;
       _isRefusedForwardDrag = false;
       _dragExtent = 0;
-      if (passedThreshold) _refuseForward();
+      // Only set when the drag started on the last page, so a committed
+      // one means the reader dragged past the end of the book.
+      if (passedThreshold) widget.onPastLastPage?.call();
       return;
     }
     if (_direction == 0) {

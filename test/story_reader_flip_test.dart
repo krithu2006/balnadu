@@ -14,7 +14,7 @@ import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
-import 'package:jain_stories_app/widgets/chapter_complete_card.dart';
+import 'package:jain_stories_app/widgets/chapter_complete_toast.dart';
 
 /// Dismisses any badge-unlock dialog(s) currently on screen. Badges can pop
 /// up at moments this test doesn't otherwise care about — a perfect
@@ -54,15 +54,34 @@ Future<void> _openReader(WidgetTester tester, {Finder? button}) async {
   await tester.pumpAndSettle();
 }
 
-/// Taps forward once, clearing a Chapter Complete card if that's what the tap
-/// produced. Returns true if a chapter card was passed through.
+/// Taps forward once. Nothing has to be dismissed any more — the turn always
+/// goes through. Returns true when that turn crossed a chapter boundary, i.e.
+/// when the completion toast is showing on the other side.
+///
+/// Pumps a fixed 400ms rather than settling: the toast holds itself on screen
+/// for two seconds, so `pumpAndSettle` would either time out or skip past the
+/// window this needs to observe.
 Future<bool> _tapForward(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.chevron_right_rounded).hitTestable());
-  await tester.pumpAndSettle();
-  if (find.byType(ChapterCompleteCard).evaluate().isEmpty) return false;
-  await tester.tap(find.text('chapter_continue'.tr));
-  await tester.pumpAndSettle();
-  return true;
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  return _toastIsShowing();
+}
+
+/// The toast widget is always mounted; it announces a chapter only while it
+/// has a title to show.
+bool _toastIsShowing() {
+  final toasts = find.byType(ChapterCompleteToast).evaluate();
+  if (toasts.isEmpty) return false;
+  return toasts.any(
+    (e) => (e.widget as ChapterCompleteToast).chapterTitle != null,
+  );
+}
+
+/// Waits out the toast's own two-second lifetime plus its fade.
+Future<void> _letToastExpire(WidgetTester tester) async {
+  await tester.pump(ChapterCompleteToast.visibleDuration);
+  await tester.pump(const Duration(milliseconds: 400));
 }
 
 void main() {
@@ -120,7 +139,7 @@ void main() {
     expect(find.textContaining('Page 2 / 17'), findsOneWidget);
   });
 
-  testWidgets('a Chapter Complete card interrupts at the end of chapter 1', (
+  testWidgets('a chapter boundary auto-advances and toasts, chapter 1 -> 2', (
     tester,
   ) async {
     useTallPhone(tester);
@@ -128,34 +147,30 @@ void main() {
     await tester.pumpAndSettle();
 
     await _openReader(tester);
-    // Scene 1 -> 3 without a card, then the card on the way out of scene 3.
+    // Scenes 1 -> 3 sit inside chapter 1, so no announcement yet.
     for (var i = 0; i < 2; i++) {
       expect(await _tapForward(tester), isFalse);
     }
     expect(find.textContaining('Page 3 / 17'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.chevron_right_rounded).hitTestable());
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ChapterCompleteCard), findsOneWidget);
+    // The turn out of scene 3 crosses into chapter 2. The page advances on
+    // its own — nothing to tap — and the toast names the chapter just
+    // finished while the new one is already on screen.
+    expect(await _tapForward(tester), isTrue);
     expect(find.text('Chapter Complete!'), findsOneWidget);
     expect(find.text('The Kingdom Divided'), findsOneWidget);
-    expect(find.text('Chapter 1 of 6'), findsOneWidget);
-    expect(find.text('Continue'), findsOneWidget);
-    expect(find.text('Take a Break'), findsOneWidget);
-    // Still on scene 3 — the card blocks the turn until it's answered.
-    expect(find.textContaining('Page 3 / 17'), findsOneWidget);
-
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ChapterCompleteCard), findsNothing);
     expect(find.textContaining('Page 4 / 17'), findsOneWidget);
     expect(find.textContaining('Chapter 2 of 6'), findsOneWidget);
     expect(find.text('The Message to the Brothers'), findsOneWidget);
+
+    // And it clears itself without any interaction.
+    await _letToastExpire(tester);
+    expect(_toastIsShowing(), isFalse);
+    expect(find.textContaining('Page 4 / 17'), findsOneWidget);
   });
 
   testWidgets(
-    'Take a Break returns Home, and the card resumes at the next chapter',
+    'backing out mid-transition keeps progress, and resumes where it left off',
     (tester) async {
       useTallPhone(tester);
       await tester.pumpWidget(const MyApp());
@@ -165,12 +180,16 @@ void main() {
       for (var i = 0; i < 2; i++) {
         await _tapForward(tester);
       }
-      await tester.tap(find.byIcon(Icons.chevron_right_rounded).hitTestable());
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Take a Break'));
+      // Cross into chapter 2, then leave via the back button while the
+      // toast is still up — the exit path has to work during a transition,
+      // not only once everything has settled.
+      expect(await _tapForward(tester), isTrue);
+      expect(find.textContaining('Page 4 / 17'), findsOneWidget);
+
+      await tester.pageBack();
       await tester.pumpAndSettle();
 
-      // Back on Home, in the Continue Reading state.
+      // Back on Home, in the Continue Reading state, at the scene reached.
       expect(find.text('Continue Reading'), findsWidgets);
       expect(find.text('Scene 4 of 17'), findsOneWidget);
 
@@ -191,21 +210,21 @@ void main() {
 
       await _openReader(tester);
 
-      // Walk scenes 1 -> 17, clearing the 5 intermediate chapter cards.
-      var chapterCards = 0;
+      // Walk scenes 1 -> 17. Every turn goes straight through; five of them
+      // cross a chapter boundary and raise the announcement toast.
+      var chapterToasts = 0;
       for (var page = 2; page <= 17; page++) {
-        if (await _tapForward(tester)) chapterCards++;
+        if (await _tapForward(tester)) chapterToasts++;
         expect(find.textContaining('Page $page / 17'), findsOneWidget);
       }
-      expect(chapterCards, 5, reason: 'chapters 1-5 each end mid-story');
+      expect(chapterToasts, 5, reason: 'chapters 1-5 each end mid-story');
       expect(find.text("The Grandmother's Little Pot"), findsOneWidget);
 
-      // The final chapter's card leads to the quiz rather than another scene.
+      // The last scene of the last chapter goes straight to the final quiz
+      // — no toast, no auto-continue into anything.
       await tester.tap(find.byIcon(Icons.auto_awesome_rounded).hitTestable());
       await tester.pumpAndSettle();
-      expect(find.text('Chapter 6 of 6'), findsOneWidget);
-      await tester.tap(find.text('Take the Quiz'));
-      await tester.pumpAndSettle();
+      expect(_toastIsShowing(), isFalse);
 
       expect(find.byType(QuizIntroScreen), findsOneWidget);
       await tester.tap(find.byType(QuizIntroScreen));
@@ -292,7 +311,7 @@ void main() {
     expect(find.textContaining('ಪುಟ 1 / 17'), findsOneWidget);
   });
 
-  testWidgets('the Chapter Complete card is translated too', (tester) async {
+  testWidgets('the Chapter Complete toast is translated too', (tester) async {
     useTallPhone(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
@@ -304,13 +323,9 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await _tapForward(tester);
     }
-    await tester.tap(find.byIcon(Icons.chevron_right_rounded).hitTestable());
-    await tester.pumpAndSettle();
+    expect(await _tapForward(tester), isTrue);
 
     expect(find.text('अध्याय पूरा हुआ!'), findsOneWidget);
     expect(find.text('बँटा हुआ राज्य'), findsOneWidget);
-    expect(find.text('6 में से अध्याय 1'), findsOneWidget);
-    expect(find.text('आगे पढ़ें'), findsOneWidget);
-    expect(find.text('थोड़ा विश्राम'), findsOneWidget);
   });
 }

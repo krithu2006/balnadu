@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -7,18 +9,16 @@ import '../models/story_chapter.dart';
 import '../models/story_page.dart';
 import '../services/audio_player_service.dart';
 import '../services/language_service.dart';
-import '../services/parent_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
-import '../widgets/chapter_complete_card.dart';
+import '../widgets/chapter_complete_toast.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glossary_text.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/story_image.dart';
-import 'chapter_quiz_screen.dart';
 import 'quiz_intro_screen.dart';
 
 class ReaderController extends GetxController {
@@ -39,17 +39,20 @@ class ReaderController extends GetxController {
   List<int> pageChapters = const [];
   int chapterCount = 0;
 
-  /// Chapter whose "Chapter Complete" card is currently up, or null.
-  final RxnInt chapterJustCompleted = RxnInt();
+  /// Chapter number whose completion toast is currently showing, or null.
+  /// Purely an announcement — nothing in the reading flow waits on it.
+  final RxnInt chapterCompleteToast = RxnInt();
 
-  /// Chapters the child has already been offered a break at, so flipping
-  /// back to re-read a scene doesn't pop the same card up again.
-  final Set<int> _acknowledgedChapters = {};
+  /// Chapters already announced this session, so flipping back and forth
+  /// across a boundary doesn't re-fire the same toast.
+  final Set<int> _announcedChapters = {};
+
+  Timer? _toastTimer;
 
   /// Scene the reader opens on — the furthest one previously reached.
   late final int initialPage;
 
-  /// Set by the screen: what "Continue" does at the end of the last chapter.
+  /// Set by the screen: where to go once the last scene is read.
   VoidCallback? onStoryFinished;
 
   DateTime? _openedAt;
@@ -58,7 +61,6 @@ class ReaderController extends GetxController {
   AudioPlayerService get _audio => Get.find<AudioPlayerService>();
   SettingsService get _settings => Get.find<SettingsService>();
   ProgressService get _progress => Get.find<ProgressService>();
-  ParentService get _parent => Get.find<ParentService>();
 
   String? get _currentAudioPath => currentPage.value < pageAudioPaths.length
       ? pageAudioPaths[currentPage.value]
@@ -66,72 +68,34 @@ class ReaderController extends GetxController {
 
   int get pageCount => pageChapters.length;
 
-  /// True when [index] is the last scene of its chapter — where the reader
-  /// offers a break. The final scene of the story counts too, so the last
-  /// chapter gets its moment before the quiz.
-  bool isChapterEnd(int index) {
-    if (index < 0 || index >= pageChapters.length) return false;
-    if (index == pageChapters.length - 1) return true;
-    return pageChapters[index] != pageChapters[index + 1];
-  }
+  /// Announces the chapter left behind when a page turn crosses a chapter
+  /// boundary. Called after the turn, so the toast rides in over the first
+  /// scene of the *next* chapter rather than gating the way into it.
+  ///
+  /// Deliberately compares the chapter either side of the move rather than
+  /// assuming a single-page step, and stays quiet when the reader is going
+  /// backwards to re-read.
+  void _maybeAnnounceChapterComplete(int from, int to) {
+    if (to <= from) return;
+    if (from < 0 || to >= pageChapters.length) return;
+    final completed = pageChapters[from];
+    if (completed == pageChapters[to]) return;
+    if (!_announcedChapters.add(completed)) return;
 
-  bool canFlipForwardFrom(int index) =>
-      !isChapterEnd(index) ||
-      _acknowledgedChapters.contains(pageChapters[index]);
-
-  void onForwardBlocked(int index) {
-    _audio.stop();
-    chapterJustCompleted.value = pageChapters[index];
-  }
-
-  /// "Continue" opens the short quiz for this chapter — but only if a parent
-  /// has turned that on in Parent Zone; it is off by default. The chapter is
-  /// only acknowledged after that quiz's summary is dismissed. With chapter
-  /// quizzes off, there is nothing to wait on, so the chapter is
-  /// acknowledged immediately.
-  void continueAfterChapter() {
-    final chapter = chapterJustCompleted.value;
-    if (chapter == null) return;
-    if (!_parent.chapterQuizzesEnabled.value) {
-      _advanceAfterChapter(chapter);
-      return;
-    }
-    Get.to(
-      () => ChapterQuizScreen(
-        storyId: storyId,
-        chapterNumber: chapter,
-        onFinished: () => _advanceAfterChapter(chapter),
-      ),
-    );
-  }
-
-  void _advanceAfterChapter(int chapter) {
-    if (chapterJustCompleted.value != chapter) return;
-    _acknowledgedChapters.add(chapter);
-    chapterJustCompleted.value = null;
-    if (currentPage.value >= pageCount - 1) {
-      finishStory();
-    } else {
-      flipController.flipNext();
-    }
-  }
-
-  /// "Take a Break": saves the *current* page — the last scene of the
-  /// chapter just finished — not the next chapter's first scene.
-  /// [_acknowledgedChapters] only lives as long as this controller, so
-  /// advancing past the boundary here would let a resumed session sail
-  /// into the next chapter without ever taking this one's quiz. Landing
-  /// back on the same blocked scene means [canFlipForwardFrom] re-blocks
-  /// it and the quiz gate reappears.
-  void takeABreak() {
-    _progress.saveReaderPosition(storyId, currentPage.value);
-    chapterJustCompleted.value = null;
-    Get.back();
+    chapterCompleteToast.value = completed;
+    _toastTimer?.cancel();
+    _toastTimer = Timer(ChapterCompleteToast.visibleDuration, () {
+      chapterCompleteToast.value = null;
+    });
   }
 
   /// The story has been read through — drop the resume point so the Home
-  /// card offers a fresh read again, then move on to the quiz.
+  /// card offers a fresh read again, then move on to the final quiz. The
+  /// last chapter deliberately gets no completion toast: the quiz is the
+  /// transition, and a toast would flash past on the way out.
   void finishStory() {
+    _toastTimer?.cancel();
+    chapterCompleteToast.value = null;
     _progress.clearReaderPosition(storyId);
     onStoryFinished?.call();
   }
@@ -160,6 +124,7 @@ class ReaderController extends GetxController {
 
   @override
   void onClose() {
+    _toastTimer?.cancel();
     _narrationWorker?.dispose();
     _audio.stop();
     final opened = _openedAt;
@@ -173,10 +138,12 @@ class ReaderController extends GetxController {
   }
 
   void onPageChanged(int index) {
+    final previous = currentPage.value;
     currentPage.value = index;
     _progress.saveReaderPosition(storyId, index);
     _audio.stop();
     _maybeAutoplay();
+    _maybeAnnounceChapterComplete(previous, index);
   }
 
   void _maybeAutoplay() {
@@ -297,27 +264,33 @@ class StoryReaderScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                   ],
                 ),
-                // Sits above the book so a chapter break is a real pause the
-                // child has to answer, not something they can flip past.
-                Obx(() {
-                  final chapter = controller.chapterJustCompleted.value;
-                  if (chapter == null) return const SizedBox.shrink();
-                  return Positioned.fill(
-                    child: ChapterCompleteCard(
-                      chapter: story.chapters.firstWhere(
-                        (c) => c.number == chapter,
-                        orElse: () => StoryChapter(number: chapter, title: ''),
-                      ),
-                      chapterCount: story.chapters.length,
-                      isFinalChapter: chapter == story.chapters.length,
-                      quizEnabled: Get.find<ParentService>()
-                          .chapterQuizzesEnabled
-                          .value,
-                      onContinue: controller.continueAfterChapter,
-                      onTakeABreak: controller.takeABreak,
-                    ),
-                  );
-                }),
+                // Rides above the book without blocking it: the page has
+                // already turned into the next chapter by the time this
+                // shows, and it dismisses itself.
+                Positioned(
+                  top: 8,
+                  left: 18,
+                  right: 18,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Obx(() {
+                      final chapter = controller.chapterCompleteToast.value;
+                      return ChapterCompleteToast(
+                        chapterTitle: chapter == null
+                            ? null
+                            : story.chapters
+                                  .firstWhere(
+                                    (c) => c.number == chapter,
+                                    orElse: () => StoryChapter(
+                                      number: chapter,
+                                      title: '',
+                                    ),
+                                  )
+                                  .title,
+                      );
+                    }),
+                  ),
+                ),
               ],
             ),
           ),
@@ -419,8 +392,6 @@ class _BookStackState extends State<_BookStack> {
             onPageChanged: controller.onPageChanged,
             onPastLastPage: controller.finishStory,
             initialPage: controller.initialPage,
-            canFlipForwardFrom: controller.canFlipForwardFrom,
-            onForwardBlocked: controller.onForwardBlocked,
             pages: story.pages
                 .map<Widget>(
                   (StoryPage p) => _BookPageContent(
@@ -469,9 +440,8 @@ class _BookStackState extends State<_BookStack> {
           child: Obx(() {
             final isLast = controller.currentPage.value == pageCount - 1;
             return ReaderArrowButton(
-              // Always goes through flipNext so the chapter gate gets its
-              // say — including on the final scene, where the last chapter's
-              // card comes before the quiz.
+              // Always goes through flipNext, including on the final scene,
+              // where it falls through to onPastLastPage and the quiz.
               icon: isLast
                   ? Icons.auto_awesome_rounded
                   : Icons.chevron_right_rounded,
@@ -702,9 +672,6 @@ class _PageIndicator extends StatelessWidget {
     ];
 
     final label = '${'page_label'.tr} ${current + 1} / $total';
-    final chapterLabel = chapter == null
-        ? label
-        : '${'chapter_progress'.trParams({'n': '${chapter.number}', 'total': '${story.chapters.length}'})}  ·  $label';
 
     return Column(
       children: [
@@ -729,7 +696,7 @@ class _PageIndicator extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          chapterLabel,
+          label,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
             color: AppColors.inkSoft,

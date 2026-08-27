@@ -44,7 +44,6 @@ class ProfileService extends GetxService {
     'progress_words_learned',
     'progress_reader_positions',
     'progress_comic_positions',
-    'progress_chapter_quiz_results',
     'progress_reading_seconds_by_story',
     'progress_opened_dates',
     'progress_badge_earned_at',

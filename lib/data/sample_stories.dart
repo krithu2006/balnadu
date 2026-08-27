@@ -344,7 +344,7 @@ Story bahubaliStory() {
     title: 'bahubali_short_title'.tr,
     subtitle: 'bahubali_subtitle'.tr,
     description: 'bahubali_story_desc'.tr,
-    coverImagePath: 'assets/images/comics/bahubali/comic_page_7.jpeg',
+    coverImagePath: 'assets/images/comics/bahubali/BBproflie.jpg',
     pages: all.pages.take(13).toList(growable: false),
     language: all.language,
     chapters: all.chapters.take(5).toList(growable: false),
@@ -386,7 +386,7 @@ Story shravanabelagolaStory() {
     title: 'shravanabelagola_title'.tr,
     subtitle: 'shravanabelagola_subtitle'.tr,
     description: 'shravanabelagola_desc'.tr,
-    coverImagePath: 'assets/images/comics/bahubali/comic_page_22.jpeg',
+    coverImagePath: 'assets/images/comics/bahubali/Bahubaliproflie.jpg',
     pages: rechaptered,
     language: all.language,
     chapters: [

@@ -43,12 +43,11 @@ void main() {
     }
   });
 
-  test('final and chapter quizzes have the requested sizes', () {
-    expect(parshvanathFinalQuiz(), hasLength(10));
-    for (var chapter = 1; chapter <= 7; chapter++) {
-      final quiz = parshvanathChapterQuiz(chapter);
-      expect(quiz, hasLength(1));
-      expect(quiz.every((q) => q.options.length == 4), isTrue);
-    }
+  test('the final quiz is ten four-option questions', () {
+    final quiz = parshvanathFinalQuiz();
+    expect(quiz, hasLength(10));
+    expect(quiz.every((q) => q.options.length == 4), isTrue);
+    expect(quiz.every((q) => q.correctOptionIndex >= 0), isTrue);
+    expect(quiz.every((q) => q.correctOptionIndex < 4), isTrue);
   });
 }

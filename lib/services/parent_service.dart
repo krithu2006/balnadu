@@ -13,7 +13,6 @@ class ParentService extends GetxService {
   static const _keyPin = 'parent_pin';
   static const _keyDailyLimitMinutes = 'parent_daily_limit_minutes';
   static const _keyLanguageLocked = 'parent_language_locked';
-  static const _keyChapterQuizzesEnabled = 'parent_chapter_quizzes_enabled';
 
   late SharedPreferences _prefs;
   late ProfileService _profiles;
@@ -24,12 +23,6 @@ class ParentService extends GetxService {
   /// 0 means no limit.
   final RxInt dailyLimitMinutes = 0.obs;
   final RxBool languageLocked = false.obs;
-
-  /// Off by default: the per-chapter quiz that used to gate every "Continue"
-  /// is now something a parent opts into, rather than something a child
-  /// always has to clear. One flag for the whole app, not per story — a
-  /// parent turning this on means all three stories get it.
-  final RxBool chapterQuizzesEnabled = false.obs;
 
   Future<ParentService> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -48,8 +41,6 @@ class ParentService extends GetxService {
   void _loadActiveProfileControls() {
     dailyLimitMinutes.value = _prefs.getInt(_key(_keyDailyLimitMinutes)) ?? 0;
     languageLocked.value = _prefs.getBool(_key(_keyLanguageLocked)) ?? false;
-    chapterQuizzesEnabled.value =
-        _prefs.getBool(_key(_keyChapterQuizzesEnabled)) ?? false;
   }
 
   bool get isPinSet => _pin.value.length == 4;
@@ -76,11 +67,6 @@ class ParentService extends GetxService {
   Future<void> setLanguageLocked(bool locked) async {
     languageLocked.value = locked;
     await _prefs.setBool(_key(_keyLanguageLocked), locked);
-  }
-
-  Future<void> setChapterQuizzesEnabled(bool enabled) async {
-    chapterQuizzesEnabled.value = enabled;
-    await _prefs.setBool(_key(_keyChapterQuizzesEnabled), enabled);
   }
 
   @override

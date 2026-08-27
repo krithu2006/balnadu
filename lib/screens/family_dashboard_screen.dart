@@ -47,13 +47,11 @@ class FamilyDashboardScreen extends StatelessWidget {
       final todayMinutes = (progress.todayReadingSeconds.value / 60).floor();
       final limit = parent.dailyLimitMinutes.value;
       final locked = parent.languageLocked.value;
-      final chapterQuizzesEnabled = parent.chapterQuizzesEnabled.value;
       final mostRead = progress.mostReadLanguage;
       final words = progress.wordsLearned.toList();
       // Touched so this whole Obx rebuilds on anything the new sections read.
       progress.readingSecondsByStory.length;
       progress.openedDates.length;
-      progress.chapterQuizResults.length;
       progress.earnedBadgeIds.length;
       profiles.activeProfileId.value;
       final allProfiles = profiles.profiles.toList();
@@ -209,10 +207,6 @@ class FamilyDashboardScreen extends StatelessWidget {
                           results: history.reversed.toList(), // oldest first
                         ),
                 ),
-
-                const SizedBox(height: 22),
-                _SectionLabel('dash_chapter_quiz_perf_title'.tr),
-                _Panel(child: _ChapterQuizPerfSummary(progress: progress)),
 
                 const SizedBox(height: 22),
                 _SectionLabel('dash_badges_title'.tr),
@@ -406,45 +400,6 @@ class FamilyDashboardScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      Divider(height: 28, color: _divider),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.quiz_outlined,
-                            color: AppColors.maroon,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'dash_chapter_quizzes'.tr,
-                                  style: TextStyle(
-                                    color: AppColors.ink,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'dash_chapter_quizzes_hint'.tr,
-                                  style: TextStyle(
-                                    color: AppColors.inkSoft,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            value: chapterQuizzesEnabled,
-                            activeThumbColor: AppColors.saffronDeep,
-                            onChanged: parent.setChapterQuizzesEnabled,
-                          ),
-                        ],
-                      ),
                     ],
                   ),
                 ),
@@ -543,11 +498,6 @@ class FamilyDashboardScreen extends StatelessWidget {
       buffer.writeln(
         '  ${'dash_status_label'.tr}: ${_statusLine(progress, storyId)}',
       );
-      final chapterScores = progress.chapterQuizScoresFor(storyId);
-      buffer.writeln(
-        '  ${'dash_chapter_quizzes_label'.tr}: '
-        '${chapterScores.length}/${story.chapters.length}',
-      );
     }
     buffer.writeln();
 
@@ -555,21 +505,6 @@ class FamilyDashboardScreen extends StatelessWidget {
     final openedCount = weekly.where((e) => e.value).length;
     buffer.writeln('dash_weekly_activity_title'.tr.toUpperCase());
     buffer.writeln('$openedCount/7');
-    buffer.writeln();
-
-    buffer.writeln('dash_chapter_quiz_perf_title'.tr.toUpperCase());
-    final agg = _aggregateChapterQuiz(progress);
-    if (agg.chaptersAttempted == 0) {
-      buffer.writeln('dash_chapter_quiz_none'.tr);
-    } else {
-      buffer.writeln(
-        'dash_chapter_quiz_perf_summary'.trParams({
-          'correct': '${agg.correct}',
-          'total': '${agg.total}',
-          'chapters': '${agg.chaptersAttempted}',
-        }),
-      );
-    }
     buffer.writeln();
 
     buffer.writeln(
@@ -618,34 +553,7 @@ class FamilyDashboardScreen extends StatelessWidget {
   static bool _storyStarted(ProgressService progress, String storyId) =>
       progress.hasResumePoint(storyId) ||
       progress.hasComicResumePoint(storyId) ||
-      progress.readingSecondsFor(storyId) > 0 ||
-      progress.chapterQuizScoresFor(storyId).isNotEmpty;
-
-  static _ChapterQuizAggregate _aggregateChapterQuiz(ProgressService progress) {
-    var correct = 0;
-    var attempted = 0;
-    for (final storyId in _storyIds) {
-      final scores = progress.chapterQuizScoresFor(storyId);
-      attempted += scores.length;
-      correct += scores.values.fold(0, (sum, s) => sum + s);
-    }
-    return _ChapterQuizAggregate(
-      correct: correct,
-      total: attempted,
-      chaptersAttempted: attempted,
-    );
-  }
-}
-
-class _ChapterQuizAggregate {
-  final int correct;
-  final int total;
-  final int chaptersAttempted;
-  const _ChapterQuizAggregate({
-    required this.correct,
-    required this.total,
-    required this.chaptersAttempted,
-  });
+      progress.readingSecondsFor(storyId) > 0;
 }
 
 /// Section header, styled with the app's own display font rather than a
@@ -809,7 +717,6 @@ class _StoryBreakdownCard extends StatelessWidget {
     final result = FamilyDashboardScreen._resultFor(progress.all, storyId);
     final started = FamilyDashboardScreen._storyStarted(progress, storyId);
     final minutes = (progress.readingSecondsFor(storyId) / 60).floor();
-    final chapterScores = progress.chapterQuizScoresFor(storyId);
 
     final Color statusColor;
     final String statusText;
@@ -879,12 +786,6 @@ class _StoryBreakdownCard extends StatelessWidget {
             trailing: result != null
                 ? StarRating(stars: result.stars, size: 13)
                 : null,
-          ),
-          const SizedBox(height: 8),
-          _StoryStatRow(
-            icon: Icons.fact_check_rounded,
-            label: 'dash_chapter_quizzes_label'.tr,
-            value: '${chapterScores.length}/${story.chapters.length}',
           ),
         ],
       ),
@@ -1013,109 +914,6 @@ class _DayDot extends StatelessWidget {
 
 /// Aggregate view across both stories' chapter quizzes (3 questions each) —
 /// distinct from the final 10-question story quiz shown above.
-class _ChapterQuizPerfSummary extends StatelessWidget {
-  final ProgressService progress;
-  const _ChapterQuizPerfSummary({required this.progress});
-
-  @override
-  Widget build(BuildContext context) {
-    final agg = FamilyDashboardScreen._aggregateChapterQuiz(progress);
-    if (agg.chaptersAttempted == 0) {
-      return _EmptyHint('dash_chapter_quiz_none'.tr);
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'dash_chapter_quiz_perf_summary'.trParams({
-            'correct': '${agg.correct}',
-            'total': '${agg.total}',
-            'chapters': '${agg.chaptersAttempted}',
-          }),
-          style: TextStyle(
-            color: AppColors.ink,
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
-          ),
-        ),
-        const SizedBox(height: 12),
-        for (final storyId in _storyIds) ...[
-          _ChapterQuizStoryRow(storyId: storyId, progress: progress),
-          if (storyId != _storyIds.last) const SizedBox(height: 10),
-        ],
-      ],
-    );
-  }
-}
-
-class _ChapterQuizStoryRow extends StatelessWidget {
-  final String storyId;
-  final ProgressService progress;
-  const _ChapterQuizStoryRow({required this.storyId, required this.progress});
-
-  @override
-  Widget build(BuildContext context) {
-    final story = storyForId(storyId);
-    final scores = progress.chapterQuizScoresFor(storyId);
-    if (scores.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          story.title,
-          style: TextStyle(
-            color: AppColors.inkSoft,
-            fontWeight: FontWeight.w700,
-            fontSize: 12,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var ch = 1; ch <= story.chapters.length; ch++)
-              if (scores.containsKey(ch))
-                _ChapterScoreChip(chapter: ch, score: scores[ch]!),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _ChapterScoreChip extends StatelessWidget {
-  final int chapter;
-  final int score;
-  const _ChapterScoreChip({required this.chapter, required this.score});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = score >= 1 ? AppColors.softGreenDeep : AppColors.clay;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        '${'dash_chapter_short'.trParams({'n': '$chapter'})}: $score/1',
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
-      ),
-    );
-  }
-}
-
-/// Compact badge list with earned dates — the same catalog shown on the
-/// child's own Profile tab, but list-style rather than a shelf of icons, and
-/// without needing to leave the dashboard to see it.
 class _EarnedBadgesList extends StatelessWidget {
   final ProgressService progress;
   const _EarnedBadgesList({required this.progress});

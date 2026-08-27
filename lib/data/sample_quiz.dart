@@ -47,42 +47,6 @@ List<Quiz> quizForStory(String storyId) => switch (storyId) {
   _ => bahubaliQuiz(),
 };
 
-/// One question scoped to one chapter — the single best test of that
-/// chapter's content, chosen from the story's existing question bank.
-/// Every key here is already translated in all three supported languages,
-/// since it's reused from the final-quiz / prior chapter-quiz wording.
-List<Quiz> chapterQuizForStory(String storyId, int chapterNumber) {
-  if (storyId == 'parshvanath') {
-    return parshvanathChapterQuiz(chapterNumber);
-  }
-  final keys = switch ('$storyId:$chapterNumber') {
-    'bahubali:1' => const ['quiz_q1'],
-    'bahubali:2' => const ['cq_b2_q2'],
-    'bahubali:3' => const ['quiz_q4'],
-    'bahubali:4' => const ['cq_b4_q3'],
-    'bahubali:5' => const ['quiz_q8'],
-    'shravanabelagola:1' => const ['cq_s2c1_q1'],
-    'shravanabelagola:2' => const ['quiz_q10'],
-    _ => const <String>[],
-  };
-  final answers = switch ('$storyId:$chapterNumber') {
-    'bahubali:1' => const [1],
-    'bahubali:2' => const [1],
-    'bahubali:3' => const [0],
-    'bahubali:4' => const [1],
-    'bahubali:5' => const [2],
-    'shravanabelagola:1' => const [3],
-    'shravanabelagola:2' => const [1],
-    _ => const <int>[],
-  };
-  return _quizForKeys(
-    storyId: storyId,
-    keys: keys,
-    answers: answers,
-    idPrefix: 'chapter_${chapterNumber}_',
-  );
-}
-
 List<Quiz> _quizForKeys({
   required String storyId,
   required List<String> keys,

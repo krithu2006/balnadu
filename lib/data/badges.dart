@@ -36,12 +36,6 @@ const List<BadgeDef> allBadges = [
     descriptionKey: 'badge_quiz_master_desc',
   ),
   BadgeDef(
-    id: 'chapter_champion',
-    icon: Icons.grade_rounded,
-    titleKey: 'badge_chapter_champion_title',
-    descriptionKey: 'badge_chapter_champion_desc',
-  ),
-  BadgeDef(
     id: 'polyglot',
     icon: Icons.translate_rounded,
     titleKey: 'badge_polyglot_title',
