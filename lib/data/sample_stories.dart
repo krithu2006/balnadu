@@ -449,7 +449,7 @@ Story parshvanathStory() {
     coverImagePath: '$_parshvanathArt/comic_page_7.jpeg',
     chapters: localizedChapters,
     readingTimeMinutes: 11,
-    comicPageCount: 7,
+    comicPageCount: 10,
     characters: const [
       'ParshvaKumar',
       'Ashvasen',

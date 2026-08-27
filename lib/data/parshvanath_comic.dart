@@ -5,9 +5,7 @@ import 'parshvanath_translations.dart';
 
 const String _parshvanathComicArt = 'assets/images/comics/Parshvanath';
 
-/// The comic is intentionally driven by delivered content. Pages 8–11 can
-/// be appended here when their artwork arrives; no model or UI change is
-/// required because [ComicPage.twoPanels] already describes the page format.
+/// The comic is intentionally driven by the delivered ten-page story.
 List<ComicPage> parshvanathComicPages() {
   final strings = parshvanathTextFor(Get.locale?.languageCode ?? 'en');
   String t(String key) => strings[key]!;
@@ -26,13 +24,19 @@ List<ComicPage> parshvanathComicPages() {
     speechBubbles: bubbles,
   );
 
-  ComicPage page(int number, int chapter, ComicPanel top, ComicPanel bottom) =>
-      ComicPage.twoPanels(
-        imagePath: '$_parshvanathComicArt/comic_page_$number.jpeg',
-        chapter: chapter,
-        top: top,
-        bottom: bottom,
-      );
+  ComicPage page(
+    int number,
+    int chapter,
+    ComicPanel top,
+    ComicPanel bottom, {
+    double aspectRatio = comicPageAspectRatio,
+  }) => ComicPage.twoPanels(
+    imagePath: '$_parshvanathComicArt/comic_page_$number.jpeg',
+    chapter: chapter,
+    top: top,
+    bottom: bottom,
+    aspectRatio: aspectRatio,
+  );
 
   return [
     page(
@@ -97,6 +101,35 @@ List<ComicPage> parshvanathComicPages() {
       5,
       panel('parsh_c7_t', PanelAnchor.topLeft, width: .42),
       panel('parsh_c7_b', PanelAnchor.topRight, width: .44),
+    ),
+    page(
+      8,
+      5,
+      // Dark storm sky at upper left is clear of Padmavati, Dharanendra,
+      // Parshvanath, and Meghamali.
+      panel('parsh_c8_t', PanelAnchor.topLeft, width: .31, scale: .72),
+      // Open water at lower right keeps the equanimity caption off all faces.
+      panel('parsh_c8_b', PanelAnchor.bottomRight, width: .34, scale: .74),
+    ),
+    page(
+      9,
+      6,
+      // The river/rock pocket at lower right is the only quiet area around
+      // the large central figure and serpent hood.
+      panel('parsh_c9_t', PanelAnchor.bottomRight, width: .34, scale: .74),
+      // Upper-right foliage and sky sit above the listeners' faces.
+      panel('parsh_c9_b', PanelAnchor.topRight, width: .34, scale: .72),
+      aspectRatio: 1086 / 1448,
+    ),
+    page(
+      10,
+      7,
+      // Mountain sky above the kneeling family is clear of every face.
+      panel('parsh_c10_t', PanelAnchor.topCenterLeft, width: .34, scale: .72),
+      // Sunset sky between the halo and temple is the cleanest narration
+      // pocket in the Nirvana panel.
+      panel('parsh_c10_b', PanelAnchor.topCenter, width: .34, scale: .72),
+      aspectRatio: 1085 / 1450,
     ),
   ];
 }

@@ -11,11 +11,11 @@ void main() {
     expect(story.id, 'parshvanath');
     expect(story.pages, hasLength(16));
     expect(story.chapters, hasLength(7));
-    expect(story.comicPageCount, 7);
+    expect(story.comicPageCount, 10);
     expect(allStories().map((s) => s.id), contains('parshvanath'));
 
     final comics = parshvanathComicPages();
-    expect(comics, hasLength(7));
+    expect(comics, hasLength(10));
     expect(comics.every((p) => p.layout == ComicPageLayout.twoPanels), isTrue);
     expect(comics.every((p) => p.panels.length == 2), isTrue);
   });
@@ -31,7 +31,7 @@ void main() {
         expect(map['parsh_s$scene'], isNotEmpty);
       }
     }
-    for (var page = 1; page <= 7; page++) {
+    for (var page = 1; page <= 10; page++) {
       for (final map in [
         parshvanathEnglish,
         parshvanathHindi,

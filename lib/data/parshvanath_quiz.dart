@@ -4,6 +4,183 @@ import '../models/quiz.dart';
 
 typedef _Question = ({String q, List<String> o, int a});
 
+// The final quiz is a deliberately balanced ten-question journey through the
+// complete comic, including the new protection, equanimity, omniscience, and
+// Nirvana pages. Chapter quizzes continue to use the larger bank below.
+List<_Question> _finalEnglish() => [
+  (
+    q: 'Where did King Ashvasen and Queen Vamadevi live?',
+    o: ['Ayodhya', 'Varanasi', 'Mithila', 'Pavapuri'],
+    a: 1,
+  ),
+  (
+    q: 'What ritual was Kamath performing?',
+    o: ['Panchagni', 'Samayik', 'Pratikraman', 'Varsitapa'],
+    a: 0,
+  ),
+  (
+    q: 'What did Parshva find inside the burning log?',
+    o: ['A bird', 'A snake', 'A jewel', 'A rabbit'],
+    a: 1,
+  ),
+  (
+    q: 'Who was the injured snake reborn as?',
+    o: ['Meghamali', 'Kamath', 'Dharanendra', 'Ashvasen'],
+    a: 2,
+  ),
+  (
+    q: 'At what age did Parshva renounce worldly life?',
+    o: ['Twenty', 'Thirty', 'Forty', 'Fifty'],
+    a: 1,
+  ),
+  (
+    q: 'What did Meghamali create after the animals failed?',
+    o: ['A palace', 'A heavy rainstorm', 'A feast', 'A bridge'],
+    a: 1,
+  ),
+  (
+    q: 'Who sheltered Parshvanath during the storm?',
+    o: [
+      'Dharanendra and Padmavati',
+      'Kamath and Meghamali',
+      'His parents',
+      'His soldiers',
+    ],
+    a: 0,
+  ),
+  (
+    q: 'How did Parshvanath regard his helper and his enemy?',
+    o: ['With fear', 'With perfect equanimity', 'With anger', 'With pride'],
+    a: 1,
+  ),
+  (
+    q: 'What perfect knowledge did the 23rd Tirthankar attain?',
+    o: ['Kevala Jnana', 'Panchagni', 'A royal title', 'A magic weapon'],
+    a: 0,
+  ),
+  (
+    q: 'Where did Parshvanath attain Nirvana at age one hundred?',
+    o: ['Mount Girnar', 'Sametshikhar', 'Mount Abu', 'Varanasi'],
+    a: 1,
+  ),
+];
+
+List<_Question> _finalHindi() => [
+  (
+    q: 'राजा अश्वसेन और रानी वामादेवी कहाँ रहते थे?',
+    o: ['अयोध्या', 'वाराणसी', 'मिथिला', 'पावापुरी'],
+    a: 1,
+  ),
+  (
+    q: 'कमठ कौन-सा अनुष्ठान कर रहा था?',
+    o: ['पंचाग्नि', 'सामायिक', 'प्रतिक्रमण', 'वर्षीतप'],
+    a: 0,
+  ),
+  (
+    q: 'जलती लकड़ी के भीतर पार्श्व ने क्या पाया?',
+    o: ['एक पक्षी', 'एक सर्प', 'एक रत्न', 'एक खरगोश'],
+    a: 1,
+  ),
+  (
+    q: 'घायल सर्प किस रूप में पुनर्जन्मा?',
+    o: ['मेघमाली', 'कमठ', 'धरणेन्द्र', 'अश्वसेन'],
+    a: 2,
+  ),
+  (
+    q: 'पार्श्व ने किस आयु में संसार त्यागा?',
+    o: ['बीस', 'तीस', 'चालीस', 'पचास'],
+    a: 1,
+  ),
+  (
+    q: 'पशु असफल होने पर मेघमाली ने क्या बनाया?',
+    o: ['एक महल', 'भयंकर वर्षा का तूफ़ान', 'एक भोज', 'एक पुल'],
+    a: 1,
+  ),
+  (
+    q: 'तूफ़ान में पार्श्वनाथ की रक्षा किसने की?',
+    o: [
+      'धरणेन्द्र और पद्मावती',
+      'कमठ और मेघमाली',
+      'उनके माता-पिता',
+      'उनके सैनिक',
+    ],
+    a: 0,
+  ),
+  (
+    q: 'पार्श्वनाथ ने सहायक और शत्रु को कैसे देखा?',
+    o: ['भय से', 'पूर्ण समता से', 'क्रोध से', 'अभिमान से'],
+    a: 1,
+  ),
+  (
+    q: 'तेईसवें तीर्थंकर ने कौन-सा पूर्ण ज्ञान पाया?',
+    o: ['केवलज्ञान', 'पंचाग्नि', 'राजकीय उपाधि', 'जादुई अस्त्र'],
+    a: 0,
+  ),
+  (
+    q: 'सौ वर्ष की आयु में पार्श्वनाथ ने निर्वाण कहाँ पाया?',
+    o: ['गिरनार पर्वत', 'सम्मेदशिखर', 'माउंट आबू', 'वाराणसी'],
+    a: 1,
+  ),
+];
+
+List<_Question> _finalKannada() => [
+  (
+    q: 'ರಾಜ ಅಶ್ವಸೇನ ಮತ್ತು ರಾಣಿ ವಾಮಾದೇವಿ ಎಲ್ಲಿ ವಾಸಿಸುತ್ತಿದ್ದರು?',
+    o: ['ಅಯೋಧ್ಯೆ', 'ವಾರಾಣಸಿ', 'ಮಿಥಿಲೆ', 'ಪಾವಾಪುರಿ'],
+    a: 1,
+  ),
+  (
+    q: 'ಕಮಠನು ಯಾವ ಆಚರಣೆ ಮಾಡುತ್ತಿದ್ದನು?',
+    o: ['ಪಂಚಾಗ್ನಿ', 'ಸಾಮಾಯಿಕ', 'ಪ್ರತಿಕ್ರಮಣ', 'ವರ್ಷಿತಪ'],
+    a: 0,
+  ),
+  (
+    q: 'ಉರಿಯುವ ಮರದೊಳಗೆ ಪಾರ್ಶ್ವನು ಏನು ಕಂಡನು?',
+    o: ['ಒಂದು ಹಕ್ಕಿ', 'ಒಂದು ಸರ್ಪ', 'ಒಂದು ರತ್ನ', 'ಒಂದು ಮೊಲ'],
+    a: 1,
+  ),
+  (
+    q: 'ಗಾಯಗೊಂಡ ಸರ್ಪವು ಯಾರಾಗಿ ಮರುಜನ್ಮ ಪಡೆಯಿತು?',
+    o: ['ಮೇಘಮಾಲಿ', 'ಕಮಠ', 'ಧರಣೇಂದ್ರ', 'ಅಶ್ವಸೇನ'],
+    a: 2,
+  ),
+  (
+    q: 'ಪಾರ್ಶ್ವನು ಯಾವ ವಯಸ್ಸಿನಲ್ಲಿ ಲೋಕಜೀವನ ತ್ಯಜಿಸಿದನು?',
+    o: ['ಇಪ್ಪತ್ತು', 'ಮೂವತ್ತು', 'ನಲವತ್ತು', 'ಐವತ್ತು'],
+    a: 1,
+  ),
+  (
+    q: 'ಪ್ರಾಣಿಗಳು ವಿಫಲವಾದಾಗ ಮೇಘಮಾಲಿ ಏನು ಸೃಷ್ಟಿಸಿದನು?',
+    o: ['ಅರಮನೆ', 'ಭಾರಿ ಮಳೆಗಾಳಿ', 'ಔತಣ', 'ಸೇತುವೆ'],
+    a: 1,
+  ),
+  (
+    q: 'ಬಿರುಗಾಳಿಯಲ್ಲಿ ಪಾರ್ಶ್ವನಾಥರನ್ನು ಯಾರು ರಕ್ಷಿಸಿದರು?',
+    o: [
+      'ಧರಣೇಂದ್ರ ಮತ್ತು ಪದ್ಮಾವತಿದೇವಿ',
+      'ಕಮಠ ಮತ್ತು ಮೇಘಮಾಲಿ',
+      'ಅವರ ತಂದೆ-ತಾಯಿ',
+      'ಅವರ ಸೈನಿಕರು',
+    ],
+    a: 0,
+  ),
+  (
+    q: 'ಪಾರ್ಶ್ವನಾಥರು ಸಹಾಯಕ ಮತ್ತು ಶತ್ರುವನ್ನು ಹೇಗೆ ಕಂಡರು?',
+    o: ['ಭಯದಿಂದ', 'ಪರಿಪೂರ್ಣ ಸಮಭಾವದಿಂದ', 'ಕೋಪದಿಂದ', 'ಅಹಂಕಾರದಿಂದ'],
+    a: 1,
+  ),
+  (
+    q: '23ನೇ ತೀರ್ಥಂಕರರು ಯಾವ ಪರಿಪೂರ್ಣ ಜ್ಞಾನ ಪಡೆದರು?',
+    o: ['ಕೇವಲಜ್ಞಾನ', 'ಪಂಚಾಗ್ನಿ', 'ರಾಜಬಿರುದು', 'ಮಾಯಾ ಆಯುಧ'],
+    a: 0,
+  ),
+  (
+    q: 'ನೂರು ವರ್ಷ ವಯಸ್ಸಿನಲ್ಲಿ ಪಾರ್ಶ್ವನಾಥರು ಎಲ್ಲಿ ನಿರ್ವಾಣ ಪಡೆದರು?',
+    o: ['ಗಿರ್ನಾರ್ ಪರ್ವತ', 'ಸಮ್ಮೇದಶಿಖರ', 'ಮೌಂಟ್ ಅಬು', 'ವಾರಾಣಸಿ'],
+    a: 1,
+  ),
+];
+
 List<_Question> _english() => [
   (
     q: 'Who were Parshva-kumar’s parents?',
@@ -278,8 +455,14 @@ List<_Question> _localized() => switch (Get.locale?.languageCode) {
   _ => _english(),
 };
 
-List<Quiz> parshvanathFinalQuiz() =>
-    _build(_localized().take(10).toList(), 'parshvanath_final_');
+List<Quiz> parshvanathFinalQuiz() {
+  final questions = switch (Get.locale?.languageCode) {
+    'hi' => _finalHindi(),
+    'kn' => _finalKannada(),
+    _ => _finalEnglish(),
+  };
+  return _build(questions, 'parshvanath_final_');
+}
 
 /// One question per chapter — the single best test of that chapter's
 /// content, chosen from the same 24-question bank the final quiz draws

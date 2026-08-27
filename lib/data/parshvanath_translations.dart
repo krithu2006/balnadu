@@ -98,6 +98,16 @@ const Map<String, String> parshvanathEnglish = {
       'Dharanendra came to protect Parshvanath and raised him above the flood.',
   'parsh_c7_b':
       'Dharanendra spread his serpent hoods above Parshvanath to shield him from the pouring rain.',
+  'parsh_c8_t':
+      'Dharanendra and Padmavati sheltered Parshvanath as Meghamali repented.',
+  'parsh_c8_b':
+      'Parshvanath remained equally peaceful toward his helper and his enemy.',
+  'parsh_c9_t': 'Parshvanath attained Kevala Jnana through pure meditation.',
+  'parsh_c9_b': 'As the 23rd Tirthankar, Parshvanath shared the path of truth.',
+  'parsh_c10_t':
+      'His parents and Prabhavati renounced worldly life and became his disciples.',
+  'parsh_c10_b':
+      'At age one hundred, Parshvanath attained Nirvana at Sametshikhar.',
 };
 
 const Map<String, String> parshvanathHindi = {
@@ -195,6 +205,16 @@ const Map<String, String> parshvanathHindi = {
   'parsh_c7_t': 'धरणेन्द्र ने पार्श्वनाथ को बाढ़ से ऊपर उठाकर उनकी रक्षा की।',
   'parsh_c7_b':
       'धरणेन्द्र ने वर्षा से बचाने के लिए पार्श्वनाथ के ऊपर नागफण फैलाए।',
+  'parsh_c8_t':
+      'धरणेन्द्र और पद्मावती ने पार्श्वनाथ की रक्षा की और मेघमाली ने पश्चात्ताप किया।',
+  'parsh_c8_b':
+      'पार्श्वनाथ सहायक और शत्रु—दोनों के प्रति समान रूप से शांत रहे।',
+  'parsh_c9_t': 'शुद्ध ध्यान से पार्श्वनाथ ने केवलज्ञान प्राप्त किया।',
+  'parsh_c9_b': 'तेईसवें तीर्थंकर बनकर पार्श्वनाथ ने सत्य का मार्ग बताया।',
+  'parsh_c10_t':
+      'उनके माता-पिता और प्रभावती ने संसार त्यागकर उनकी शिष्यता स्वीकार की।',
+  'parsh_c10_b':
+      'सौ वर्ष की आयु में पार्श्वनाथ ने सम्मेदशिखर पर निर्वाण प्राप्त किया।',
 };
 
 const Map<String, String> parshvanathKannada = {
@@ -289,6 +309,15 @@ const Map<String, String> parshvanathKannada = {
   'parsh_c6_b': 'ನೆರೆ ಪಾರ್ಶ್ವನಾಥರ ಕುತ್ತಿಗೆಯವರೆಗೆ ಬಂದರೂ ಧ್ಯಾನ ಮುರಿಯಲಿಲ್ಲ.',
   'parsh_c7_t': 'ಧರಣೇಂದ್ರನು ಪಾರ್ಶ್ವನಾಥರನ್ನು ನೆರೆಯಿಂದ ಮೇಲಕ್ಕೆತ್ತಿ ರಕ್ಷಿಸಿದನು.',
   'parsh_c7_b': 'ಧರಣೇಂದ್ರನು ಸುರಿಯುವ ಮಳೆಯಿಂದ ರಕ್ಷಿಸಲು ನಾಗಹೆಡೆಗಳನ್ನು ಹರಡಿದನು.',
+  'parsh_c8_t':
+      'ಧರಣೇಂದ್ರ ಮತ್ತು ಪದ್ಮಾವತಿದೇವಿ ಪಾರ್ಶ್ವನಾಥರನ್ನು ರಕ್ಷಿಸಿದಾಗ ಮೇಘಮಾಲಿ ಪಶ್ಚಾತ್ತಾಪಪಟ್ಟನು.',
+  'parsh_c8_b':
+      'ಪಾರ್ಶ್ವನಾಥರು ಸಹಾಯಕ ಮತ್ತು ಶತ್ರು ಇಬ್ಬರ ಮೇಲೂ ಸಮಭಾವದಿಂದ ಶಾಂತರಾಗಿದ್ದರು.',
+  'parsh_c9_t': 'ಶುದ್ಧ ಧ್ಯಾನದಿಂದ ಪಾರ್ಶ್ವನಾಥರು ಕೇವಲಜ್ಞಾನ ಪಡೆದರು.',
+  'parsh_c9_b': '23ನೇ ತೀರ್ಥಂಕರರಾಗಿ ಪಾರ್ಶ್ವನಾಥರು ಸತ್ಯದ ಮಾರ್ಗವನ್ನು ಬೋಧಿಸಿದರು.',
+  'parsh_c10_t': 'ಅವರ ತಂದೆ-ತಾಯಿ ಮತ್ತು ಪ್ರಭಾವತಿ ಲೋಕಜೀವನ ತ್ಯಜಿಸಿ ಶಿಷ್ಯರಾದರು.',
+  'parsh_c10_b':
+      'ನೂರು ವರ್ಷ ವಯಸ್ಸಿನಲ್ಲಿ ಪಾರ್ಶ್ವನಾಥರು ಸಮ್ಮೇದಶಿಖರದಲ್ಲಿ ನಿರ್ವಾಣ ಪಡೆದರು.',
 };
 
 Map<String, String> parshvanathTextFor(String code) => switch (code) {
