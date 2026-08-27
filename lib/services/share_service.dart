@@ -1,11 +1,9 @@
-import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:get/get.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../models/badge_def.dart';
@@ -28,6 +26,15 @@ class ShareService {
     BadgeDef? badge,
   }) async {
     try {
+      // The Web Share API requires a live tap gesture. Waiting for Flutter to
+      // render a PNG first can consume that gesture on mobile browsers, so the
+      // deployed web app shares the result text immediately. Native apps keep
+      // the richer image-card experience below.
+      if (kIsWeb) {
+        await _shareWebResult(childName: childName, score: score, total: total);
+        return;
+      }
+
       final bytes = await _renderCard(
         context,
         ShareCard(
@@ -39,24 +46,31 @@ class ShareService {
           badge: badge,
         ),
       );
-      final dir = await getTemporaryDirectory();
-      final file = File(
-        '${dir.path}/thirtu_achievement_${DateTime.now().millisecondsSinceEpoch}.png',
-      );
-      await file.writeAsBytes(bytes, flush: true);
-      if (!await file.exists() || await file.length() != bytes.length) {
-        throw StateError('Share card file was not written completely');
-      }
-
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(file.path, mimeType: 'image/png')],
+          // XFile.fromData works on every supported platform. In particular,
+          // browsers cannot create a dart:io File or access a temporary app
+          // directory; share_plus turns these bytes into a Web Share file (or
+          // downloads it when the browser does not support sharing files).
+          files: [
+            XFile.fromData(
+              bytes,
+              mimeType: 'image/png',
+              name: 'balnadu_achievement.png',
+            ),
+          ],
+          fileNameOverrides: const ['balnadu_achievement.png'],
           text: 'share_card_message'.trParams({
             'name': childName,
             'score': '$score',
             'total': '$total',
           }),
           subject: 'share_card_heading'.tr,
+          title: 'share_card_heading'.tr,
+          // Browsers without Web Share support should still give the child a
+          // useful result: download the image, or open a pre-filled email.
+          downloadFallbackEnabled: true,
+          mailToFallbackEnabled: true,
         ),
       );
     } catch (error, stackTrace) {
@@ -66,6 +80,27 @@ class ShareService {
       debugPrintStack(stackTrace: stackTrace);
       _showFailure();
     }
+  }
+
+  static Future<void> _shareWebResult({
+    required String childName,
+    required int score,
+    required int total,
+  }) {
+    return SharePlus.instance.share(
+      ShareParams(
+        text: 'share_card_message'.trParams({
+          'name': childName,
+          'score': '$score',
+          'total': '$total',
+        }),
+        subject: 'share_card_heading'.tr,
+        title: 'share_card_heading'.tr,
+        // On a browser without the Web Share API, share_plus opens a
+        // pre-filled email instead of reporting a failed share.
+        mailToFallbackEnabled: true,
+      ),
+    );
   }
 
   static void _showFailure() {
