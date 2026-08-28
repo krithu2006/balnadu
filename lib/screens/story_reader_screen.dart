@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
 import '../models/story.dart';
 import '../models/story_chapter.dart';
 import '../models/story_page.dart';
-import '../services/audio_player_service.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
@@ -29,12 +29,13 @@ class ReaderController extends GetxController {
   final PageFlipViewController flipController = PageFlipViewController();
   final RxInt currentPage = 0.obs;
 
-  /// Audio path for each page, indexed like [Story.pages]. Populated by the
-  /// screen so the controller doesn't need to hold the whole Story.
-  List<String?> pageAudioPaths = const [];
+  /// Localized prose for each page, indexed like [Story.pages]. The screen
+  /// refreshes this whenever the language changes so TTS always reads the
+  /// words currently visible to the reader.
+  List<String> pageTexts = const [];
 
   /// Chapter number of each page, indexed like [Story.pages], and how many
-  /// chapters there are. Same idea as [pageAudioPaths] — chapter *numbers*
+  /// chapters there are. Chapter *numbers*
   /// are locale-independent, so this survives a language toggle unchanged.
   List<int> pageChapters = const [];
   int chapterCount = 0;
@@ -57,14 +58,30 @@ class ReaderController extends GetxController {
 
   DateTime? _openedAt;
   Worker? _narrationWorker;
+  Worker? _languageWorker;
 
-  AudioPlayerService get _audio => Get.find<AudioPlayerService>();
+  final FlutterTts _tts = FlutterTts();
+  final RxBool isNarrating = false.obs;
+  int _narrationRequest = 0;
+  int? _activeTtsRequest;
+  String? _activeTtsText;
+  String? _activeTtsLocale;
+  bool _utteranceStarted = false;
+  bool _preferredVoiceActive = false;
+  bool _fallbackAttempted = false;
+  final Map<String, Map<String, String>?> _voiceCache = {};
+
   SettingsService get _settings => Get.find<SettingsService>();
   ProgressService get _progress => Get.find<ProgressService>();
 
-  String? get _currentAudioPath => currentPage.value < pageAudioPaths.length
-      ? pageAudioPaths[currentPage.value]
-      : null;
+  String get _currentPageText =>
+      currentPage.value < pageTexts.length ? pageTexts[currentPage.value] : '';
+
+  static String ttsLocaleFor(Locale locale) => switch (locale.languageCode) {
+    'hi' => 'hi-IN',
+    'kn' => 'kn-IN',
+    _ => 'en-US',
+  };
 
   int get pageCount => pageChapters.length;
 
@@ -110,8 +127,20 @@ class ReaderController extends GetxController {
     // Turning narration off mid-read should silence playback immediately,
     // not just hide the button.
     _narrationWorker = ever<bool>(_settings.audioNarrationEnabled, (enabled) {
-      if (!enabled) _audio.stop();
+      if (!enabled) unawaited(stopNarration());
     });
+    _languageWorker = ever<Locale>(
+      Get.find<LanguageService>().currentLocale,
+      (_) => unawaited(stopNarration()),
+    );
+
+    _tts.setStartHandler(() {
+      _utteranceStarted = true;
+      isNarrating.value = true;
+    });
+    _tts.setCompletionHandler(_clearActiveUtterance);
+    _tts.setCancelHandler(_clearActiveUtterance);
+    _tts.setErrorHandler((_) => _handleTtsError());
 
     // Deferred to post-frame: onInit runs mid-build (as part of Get.put
     // inside StoryReaderScreen's constructor), and a badge unlock here would
@@ -126,7 +155,8 @@ class ReaderController extends GetxController {
   void onClose() {
     _toastTimer?.cancel();
     _narrationWorker?.dispose();
-    _audio.stop();
+    _languageWorker?.dispose();
+    unawaited(stopNarration());
     final opened = _openedAt;
     if (opened != null) {
       Get.find<ProgressService>().addReadingTime(
@@ -141,44 +171,262 @@ class ReaderController extends GetxController {
     final previous = currentPage.value;
     currentPage.value = index;
     _progress.saveReaderPosition(storyId, index);
-    _audio.stop();
-    _maybeAutoplay();
+    unawaited(_restartNarrationForPage());
     _maybeAnnounceChapterComplete(previous, index);
   }
 
-  void _maybeAutoplay() {
-    final path = _currentAudioPath;
-    if (path == null) return;
-    if (!_settings.audioNarrationEnabled.value) return;
-    if (!_settings.autoplayNarration.value) return;
-    _audio.playAsset(path);
+  Future<void> _restartNarrationForPage() async {
+    await stopNarration();
+    _maybeAutoplay();
   }
 
-  /// Play/pause narration for the current page. Narration assets don't ship
-  /// yet, so a page with no audio says so plainly rather than offering a
-  /// play button that silently does nothing.
+  void _maybeAutoplay() {
+    if (!_settings.audioNarrationEnabled.value) return;
+    if (!_settings.autoplayNarration.value) return;
+    unawaited(_speakCurrentPage());
+  }
+
+  /// Reads the visible page from the beginning, or stops immediately when
+  /// the button is tapped a second time. Completion deliberately leaves the
+  /// reader on the same page; children remain in control of page turns.
   Future<void> toggleNarration() async {
-    final path = _currentAudioPath;
-    if (path == null) {
-      Get.snackbar(
-        'narration_unavailable_title'.tr,
-        'narration_unavailable_message'.tr,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.maroonSurface,
-        colorText: Colors.white,
-        margin: const EdgeInsets.all(14),
-        borderRadius: 18,
-        duration: const Duration(seconds: 2),
-      );
+    if (isNarrating.value) {
+      await stopNarration();
       return;
     }
-    if (_audio.currentAssetPath.value != path) {
-      await _audio.playAsset(path);
-    } else if (_audio.isPlaying.value) {
-      await _audio.pause();
-    } else {
-      await _audio.resume();
+    await _speakCurrentPage();
+  }
+
+  Future<void> stopNarration() async {
+    _narrationRequest++;
+    _clearActiveUtterance();
+    try {
+      await _tts.stop();
+    } catch (_) {
+      // A missing platform TTS implementation must never close the reader.
+    } finally {
+      isNarrating.value = false;
     }
+  }
+
+  Future<void> _speakCurrentPage() async {
+    final text = _currentPageText.trim();
+    if (text.isEmpty) return;
+    final request = ++_narrationRequest;
+
+    final locale = ttsLocaleFor(
+      Get.find<LanguageService>().currentLocale.value,
+    );
+    try {
+      await _tts.stop();
+      if (request != _narrationRequest) return;
+      isNarrating.value = true;
+      // Some engines report `isLanguageAvailable == false` or return a
+      // non-success value from setLanguage while still speaking through a
+      // valid fallback voice. Configure optimistically and treat only a real
+      // speak failure/error callback as unavailable.
+      try {
+        await _tts.setLanguage(locale);
+      } catch (_) {
+        // The engine may still accept a voice or use its default below.
+      }
+
+      final preferredVoice = await _preferredVoice(locale);
+      if (request != _narrationRequest) return;
+      var selectedPreferredVoice = false;
+      if (preferredVoice != null) {
+        try {
+          selectedPreferredVoice = await _tts.setVoice(preferredVoice) == 1;
+        } catch (_) {
+          // Continue with the engine-selected fallback voice.
+        }
+      }
+
+      try {
+        await _tts.setSpeechRate(.50);
+        await _tts.setPitch(1.05);
+        await _tts.setVolume(1.0);
+      } catch (_) {
+        // Non-critical tuning must not prevent the engine from speaking.
+      }
+      if (request != _narrationRequest) return;
+
+      _activeTtsRequest = request;
+      _activeTtsText = text;
+      _activeTtsLocale = locale;
+      _utteranceStarted = false;
+      _preferredVoiceActive = selectedPreferredVoice;
+      _fallbackAttempted = false;
+      final result = await _tts.speak(text);
+      if (result != 1 && request == _narrationRequest) {
+        await _confirmSpeechDidNotStart(request);
+      }
+    } catch (_) {
+      if (request == _narrationRequest) {
+        _clearActiveUtterance();
+        _showVoiceUnavailable();
+      }
+    }
+  }
+
+  Future<Map<String, String>?> _preferredVoice(String locale) async {
+    if (_voiceCache.containsKey(locale)) return _voiceCache[locale];
+    Map<String, String>? selected;
+    try {
+      final rawVoices = await _tts.getVoices.timeout(
+        const Duration(milliseconds: 900),
+      );
+      if (rawVoices is Iterable) {
+        selected = preferredVoiceFor(rawVoices, locale);
+      }
+    } catch (_) {
+      // Voice enumeration is optional; the engine default remains usable.
+    }
+    if (selected != null) _voiceCache[locale] = selected;
+    return selected;
+  }
+
+  /// Picks the best locale match exposed by the platform. Android supplies
+  /// quality/network metadata, while Apple platforms may also supply gender
+  /// and enhanced/premium quality. Female is only a tie-breaker when that
+  /// metadata exists; Android does not expose reliable voice gender.
+  static Map<String, String>? preferredVoiceFor(
+    Iterable<dynamic> rawVoices,
+    String locale,
+  ) {
+    final target = _normalizeTtsLocale(locale);
+    final targetLanguage = target.split('-').first;
+    Map<String, String>? best;
+    var bestScore = -100000;
+
+    for (final raw in rawVoices) {
+      if (raw is! Map) continue;
+      final name = raw['name']?.toString();
+      final voiceLocale = raw['locale']?.toString();
+      if (name == null || voiceLocale == null) continue;
+      final normalizedLocale = _normalizeTtsLocale(voiceLocale);
+      if (normalizedLocale.split('-').first != targetLanguage) continue;
+
+      final values = <String, String>{
+        for (final entry in raw.entries)
+          if (entry.key != null && entry.value != null)
+            entry.key.toString(): entry.value.toString(),
+      };
+      final searchable =
+          '${values['name']} ${values['quality']} '
+                  '${values['features']}'
+              .toLowerCase();
+      var score = normalizedLocale == target ? 35 : 12;
+      score += switch (values['quality']?.toLowerCase()) {
+        'very high' || 'premium' => 70,
+        'high' || 'enhanced' => 50,
+        'normal' || 'default' => 20,
+        'low' => -10,
+        'very low' => -25,
+        _ => 0,
+      };
+      if (values['network_required'] == '1') score += 45;
+      if (searchable.contains('premium')) score += 65;
+      if (searchable.contains('enhanced')) score += 55;
+      if (searchable.contains('neural') || searchable.contains('wavenet')) {
+        score += 60;
+      }
+      if (searchable.contains('network')) score += 40;
+      if (searchable.contains('natural')) score += 35;
+      if (values['gender']?.toLowerCase() == 'female') score += 8;
+      if (searchable.contains('compact') || searchable.contains('very low')) {
+        score -= 25;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        best = {'name': name, 'locale': voiceLocale};
+      }
+    }
+    return best;
+  }
+
+  static String _normalizeTtsLocale(String locale) =>
+      locale.replaceAll('_', '-').toLowerCase();
+
+  void _handleTtsError() {
+    final request = _activeTtsRequest;
+    if (request == null || request != _narrationRequest) return;
+
+    if (!_utteranceStarted && _preferredVoiceActive && !_fallbackAttempted) {
+      _fallbackAttempted = true;
+      unawaited(_retryWithDefaultVoice(request));
+      return;
+    }
+
+    final neverProducedAudio = !_utteranceStarted;
+    _clearActiveUtterance();
+    if (neverProducedAudio) _showVoiceUnavailable();
+  }
+
+  Future<void> _retryWithDefaultVoice(int request) async {
+    final text = _activeTtsText;
+    final locale = _activeTtsLocale;
+    if (text == null || locale == null || request != _narrationRequest) return;
+    try {
+      try {
+        await _tts.clearVoice();
+        await _tts.setLanguage(locale);
+      } catch (_) {
+        // Still attempt speech: some engines reject configuration calls but
+        // can synthesize successfully with their own default voice.
+      }
+      if (request != _narrationRequest) return;
+      _preferredVoiceActive = false;
+      _utteranceStarted = false;
+      final result = await _tts.speak(text);
+      if (result != 1 && request == _narrationRequest) {
+        await _confirmSpeechDidNotStart(request);
+      }
+    } catch (_) {
+      if (request == _narrationRequest) {
+        _clearActiveUtterance();
+        _showVoiceUnavailable();
+      }
+    }
+  }
+
+  void _clearActiveUtterance() {
+    isNarrating.value = false;
+    _activeTtsRequest = null;
+    _activeTtsText = null;
+    _activeTtsLocale = null;
+    _utteranceStarted = false;
+    _preferredVoiceActive = false;
+    _fallbackAttempted = false;
+  }
+
+  Future<void> _confirmSpeechDidNotStart(int request) async {
+    // A few engines return a non-success value while asynchronously queuing
+    // an utterance that starts moments later. Give the start callback a fair
+    // window before concluding that no audio can be produced.
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    if (request != _narrationRequest ||
+        _activeTtsRequest != request ||
+        _utteranceStarted) {
+      return;
+    }
+    _clearActiveUtterance();
+    _showVoiceUnavailable();
+  }
+
+  void _showVoiceUnavailable() {
+    isNarrating.value = false;
+    Get.snackbar(
+      'narration_unavailable_title'.tr,
+      'narration_unavailable_message'.tr,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.maroonSurface,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(14),
+      borderRadius: 18,
+      duration: const Duration(seconds: 2),
+    );
   }
 }
 
@@ -201,8 +449,8 @@ class StoryReaderScreen extends StatelessWidget {
       languageService.currentLocale.value;
       final story = storyForId(storyId);
       final pageCount = story.pages.length;
-      controller.pageAudioPaths = story.pages
-          .map((p) => p.audioPath)
+      controller.pageTexts = story.pages
+          .map((p) => p.text)
           .toList(growable: false);
       controller.pageChapters = story.pages
           .map((p) => p.chapter)
@@ -321,9 +569,11 @@ class _BookStack extends StatefulWidget {
 class _BookStackState extends State<_BookStack> {
   /// How many scenes either side of the current one to keep decoded.
   static const _precacheRadius = 2;
+  static const _narrationBubbleSize = 54.0;
 
   final Set<int> _precached = {};
   Worker? _pageWorker;
+  Offset? _narrationBubblePosition;
 
   @override
   void initState() {
@@ -370,91 +620,128 @@ class _BookStackState extends State<_BookStack> {
     final story = widget.story;
     final controller = widget.controller;
     final pageCount = widget.pageCount;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          top: 12,
-          left: 12,
-          right: -6,
-          bottom: -6,
-          child: _pageEdgeLayer(0.45),
-        ),
-        Positioned(
-          top: 6,
-          left: 6,
-          right: -3,
-          bottom: -3,
-          child: _pageEdgeLayer(0.7),
-        ),
-        Positioned.fill(
-          child: PageFlipView(
-            controller: controller.flipController,
-            onPageChanged: controller.onPageChanged,
-            onPastLastPage: controller.finishStory,
-            initialPage: controller.initialPage,
-            pages: story.pages
-                .map<Widget>(
-                  (StoryPage p) => _BookPageContent(
-                    page: p,
-                    audioButton: Obx(() {
-                      final settings = Get.find<SettingsService>();
-                      if (!settings.audioNarrationEnabled.value) {
-                        return const SizedBox.shrink();
-                      }
-                      final audio = Get.find<AudioPlayerService>();
-                      return _AudioButton(
-                        isPlaying:
-                            audio.isPlaying.value &&
-                            audio.currentAssetPath.value == p.audioPath,
-                        hasAudio: p.audioPath != null,
-                        onTap: controller.toggleNarration,
-                      );
-                    }),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              top: 12,
+              left: 12,
+              right: -6,
+              bottom: -6,
+              child: _pageEdgeLayer(0.45),
+            ),
+            Positioned(
+              top: 6,
+              left: 6,
+              right: -3,
+              bottom: -3,
+              child: _pageEdgeLayer(0.7),
+            ),
+            Positioned.fill(
+              child: PageFlipView(
+                controller: controller.flipController,
+                onPageChanged: controller.onPageChanged,
+                onPastLastPage: controller.finishStory,
+                initialPage: controller.initialPage,
+                pages: story.pages
+                    .map<Widget>((StoryPage p) => _BookPageContent(page: p))
+                    .toList(),
+              ),
+            ),
+            Positioned(
+              left: -6,
+              bottom: 14,
+              child: Obx(
+                () => AnimatedOpacity(
+                  opacity: controller.currentPage.value > 0 ? 1 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: IgnorePointer(
+                    ignoring: controller.currentPage.value == 0,
+                    child: ReaderArrowButton(
+                      icon: Icons.chevron_left_rounded,
+                      onTap: controller.flipController.flipPrevious,
+                      isPrimary: false,
+                      semanticLabel: 'previous'.tr,
+                    ),
                   ),
-                )
-                .toList(),
-          ),
-        ),
-        Positioned(
-          left: -6,
-          bottom: 14,
-          child: Obx(
-            () => AnimatedOpacity(
-              opacity: controller.currentPage.value > 0 ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: controller.currentPage.value == 0,
-                child: ReaderArrowButton(
-                  icon: Icons.chevron_left_rounded,
-                  onTap: controller.flipController.flipPrevious,
-                  isPrimary: false,
-                  semanticLabel: 'previous'.tr,
                 ),
               ),
             ),
-          ),
-        ),
-        Positioned(
-          right: -6,
-          bottom: 14,
-          child: Obx(() {
-            final isLast = controller.currentPage.value == pageCount - 1;
-            return ReaderArrowButton(
-              // Always goes through flipNext, including on the final scene,
-              // where it falls through to onPastLastPage and the quiz.
-              icon: isLast
-                  ? Icons.auto_awesome_rounded
-                  : Icons.chevron_right_rounded,
-              onTap: controller.flipController.flipNext,
-              isPrimary: true,
-              semanticLabel: isLast ? 'take_quiz'.tr : 'next'.tr,
-            );
-          }),
-        ),
-      ],
+            Positioned(
+              right: -6,
+              bottom: 14,
+              child: Obx(() {
+                final isLast = controller.currentPage.value == pageCount - 1;
+                return ReaderArrowButton(
+                  // Always goes through flipNext, including on the final scene,
+                  // where it falls through to onPastLastPage and the quiz.
+                  icon: isLast
+                      ? Icons.auto_awesome_rounded
+                      : Icons.chevron_right_rounded,
+                  onTap: controller.flipController.flipNext,
+                  isPrimary: true,
+                  semanticLabel: isLast ? 'take_quiz'.tr : 'next'.tr,
+                );
+              }),
+            ),
+            Obx(() {
+              final settings = Get.find<SettingsService>();
+              if (!settings.audioNarrationEnabled.value) {
+                return const SizedBox.shrink();
+              }
+              final page = story.pages[controller.currentPage.value];
+              final position = _clampNarrationBubble(
+                _narrationBubblePosition ?? _defaultNarrationBubble(page, size),
+                size,
+              );
+              return Positioned(
+                left: position.dx,
+                top: position.dy,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onPanUpdate: (details) {
+                    setState(() {
+                      _narrationBubblePosition = _clampNarrationBubble(
+                        position + details.delta,
+                        size,
+                      );
+                    });
+                  },
+                  child: _NarrationButton(
+                    isReading: controller.isNarrating.value,
+                    onTap: controller.toggleNarration,
+                  ),
+                ),
+              );
+            }),
+          ],
+        );
+      },
     );
   }
+
+  Offset _defaultNarrationBubble(StoryPage page, Size size) {
+    final x = size.width - _narrationBubbleSize - 12;
+    return switch (page.layoutType) {
+      StoryPageLayout.textOnly => Offset(x, 12),
+      StoryPageLayout.illustrated => Offset(
+        x - 10,
+        (size.height * 4 / 11) - _narrationBubbleSize - 14,
+      ),
+      StoryPageLayout.legacy => Offset(
+        x,
+        (size.height * 11 / 20) - _narrationBubbleSize - 10,
+      ),
+    };
+  }
+
+  Offset _clampNarrationBubble(Offset position, Size size) => Offset(
+    position.dx.clamp(8.0, size.width - _narrationBubbleSize - 8.0),
+    position.dy.clamp(8.0, size.height - _narrationBubbleSize - 8.0),
+  );
 
   Widget _pageEdgeLayer(double opacity) => DecoratedBox(
     decoration: BoxDecoration(
@@ -477,9 +764,8 @@ class _BookStackState extends State<_BookStack> {
 /// text on a parchment-textured lower half, inside a decorative frame.
 class _BookPageContent extends StatelessWidget {
   final StoryPage page;
-  final Widget audioButton;
 
-  const _BookPageContent({required this.page, required this.audioButton});
+  const _BookPageContent({required this.page});
 
   @override
   Widget build(BuildContext context) {
@@ -514,14 +800,8 @@ class _BookPageContent extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
             child: switch (page.layoutType) {
-              StoryPageLayout.illustrated => _IllustratedBookPage(
-                page: page,
-                audioButton: audioButton,
-              ),
-              StoryPageLayout.textOnly => _TextOnlyBookPage(
-                page: page,
-                audioButton: audioButton,
-              ),
+              StoryPageLayout.illustrated => _IllustratedBookPage(page: page),
+              StoryPageLayout.textOnly => _TextOnlyBookPage(page: page),
               StoryPageLayout.legacy => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -529,10 +809,7 @@ class _BookPageContent extends StatelessWidget {
                     flex: 11,
                     child: Stack(
                       fit: StackFit.expand,
-                      children: [
-                        StoryImage(imagePath: page.imagePath),
-                        Positioned(bottom: 10, right: 10, child: audioButton),
-                      ],
+                      children: [StoryImage(imagePath: page.imagePath)],
                     ),
                   ),
                   _ChapterDivider(),
@@ -625,9 +902,8 @@ class _BookPageContent extends StatelessWidget {
 /// prose so neither the image nor the type becomes cramped.
 class _IllustratedBookPage extends StatelessWidget {
   final StoryPage page;
-  final Widget audioButton;
 
-  const _IllustratedBookPage({required this.page, required this.audioButton});
+  const _IllustratedBookPage({required this.page});
 
   @override
   Widget build(BuildContext context) {
@@ -640,10 +916,7 @@ class _IllustratedBookPage extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 4,
-                  child: _InsetIllustration(
-                    imagePath: page.imagePath,
-                    audioButton: audioButton,
-                  ),
+                  child: _InsetIllustration(imagePath: page.imagePath),
                 ),
                 Container(
                   width: 1,
@@ -660,10 +933,7 @@ class _IllustratedBookPage extends StatelessWidget {
             children: [
               Expanded(
                 flex: 4,
-                child: _InsetIllustration(
-                  imagePath: page.imagePath,
-                  audioButton: audioButton,
-                ),
+                child: _InsetIllustration(imagePath: page.imagePath),
               ),
               _ChapterDivider(),
               Expanded(flex: 7, child: _ProseText(page: page)),
@@ -679,28 +949,21 @@ class _IllustratedBookPage extends StatelessWidget {
 /// motif and the text receives the complete reading surface.
 class _TextOnlyBookPage extends StatelessWidget {
   final StoryPage page;
-  final Widget audioButton;
 
-  const _TextOnlyBookPage({required this.page, required this.audioButton});
+  const _TextOnlyBookPage({required this.page});
 
   @override
   Widget build(BuildContext context) {
     return _ParchmentPageBackground(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 22),
-            child: Column(
-              children: [
-                _ChapterDivider(),
-                const SizedBox(height: 8),
-                Expanded(child: _ProseText(page: page)),
-              ],
-            ),
-          ),
-          Positioned(top: 12, right: 12, child: audioButton),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.only(top: 22),
+        child: Column(
+          children: [
+            _ChapterDivider(),
+            const SizedBox(height: 8),
+            Expanded(child: _ProseText(page: page)),
+          ],
+        ),
       ),
     );
   }
@@ -708,12 +971,8 @@ class _TextOnlyBookPage extends StatelessWidget {
 
 class _InsetIllustration extends StatelessWidget {
   final String imagePath;
-  final Widget audioButton;
 
-  const _InsetIllustration({
-    required this.imagePath,
-    required this.audioButton,
-  });
+  const _InsetIllustration({required this.imagePath});
 
   @override
   Widget build(BuildContext context) {
@@ -739,10 +998,7 @@ class _InsetIllustration extends StatelessWidget {
           borderRadius: BorderRadius.circular(15),
           child: Stack(
             fit: StackFit.expand,
-            children: [
-              StoryImage(imagePath: imagePath),
-              Positioned(bottom: 8, right: 8, child: audioButton),
-            ],
+            children: [StoryImage(imagePath: imagePath)],
           ),
         ),
       ),
@@ -922,66 +1178,112 @@ class _PageIndicator extends StatelessWidget {
   }
 }
 
-class _AudioButton extends StatelessWidget {
-  final bool isPlaying;
-
-  /// False when this page has no narration asset. The button stays visible
-  /// (so the Settings toggle has a visible effect) but reads as unavailable
-  /// and explains itself on tap.
-  final bool hasAudio;
+class _NarrationButton extends StatefulWidget {
+  final bool isReading;
   final VoidCallback onTap;
 
-  const _AudioButton({
-    required this.isPlaying,
-    required this.hasAudio,
-    required this.onTap,
-  });
+  const _NarrationButton({required this.isReading, required this.onTap});
+
+  @override
+  State<_NarrationButton> createState() => _NarrationButtonState();
+}
+
+class _NarrationButtonState extends State<_NarrationButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1050),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isReading) _pulse.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _NarrationButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isReading == oldWidget.isReading) return;
+    if (widget.isReading) {
+      _pulse.repeat(reverse: true);
+    } else {
+      _pulse
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final tint = hasAudio
-        ? AppColors.saffronDeep
-        : AppColors.ink.withValues(alpha: 0.35);
-
-    return Semantics(
-      button: true,
-      label: hasAudio
-          ? 'settings_audio_narration'.tr
-          : 'narration_unavailable_title'.tr,
-      child: Material(
-        shape: const CircleBorder(),
-        elevation: 4,
-        child: Ink(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.creamCard.withValues(
-              alpha: hasAudio ? 0.94 : 0.75,
-            ),
-            border: Border.all(
-              color: hasAudio
-                  ? AppColors.saffron.withValues(alpha: 0.6)
-                  : AppColors.ink.withValues(alpha: 0.18),
-              width: 2,
-            ),
-          ),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox.square(
-              dimension: 48,
-              child: Icon(
-                !hasAudio
-                    ? Icons.volume_off_rounded
-                    : (isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded),
-                color: tint,
-                size: 28,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = AppColors.saffronDeep;
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, child) {
+        final glow = widget.isReading ? .18 + (_pulse.value * .22) : .08;
+        return Transform.scale(
+          scale: widget.isReading ? 1 + (_pulse.value * .055) : 1,
+          child: Semantics(
+            key: const ValueKey('story_narration_button'),
+            button: true,
+            toggled: widget.isReading,
+            label: widget.isReading
+                ? 'narration_stop'.tr
+                : 'narration_start'.tr,
+            child: Tooltip(
+              message: widget.isReading
+                  ? 'narration_stop'.tr
+                  : 'narration_start'.tr,
+              child: GlassSurface.overlay(
+                borderRadius: BorderRadius.circular(27),
+                fill: AppColors.glassFill,
+                border: Border.all(
+                  color: widget.isReading
+                      ? accent.withValues(alpha: .62)
+                      : AppColors.glassBorder,
+                  width: widget.isReading ? 1.4 : 1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: accent.withValues(alpha: glow),
+                    blurRadius: widget.isReading ? 20 : 10,
+                    spreadRadius: widget.isReading ? 2 : 0,
+                  ),
+                ],
+                child: SizedBox.square(
+                  dimension: _BookStackState._narrationBubbleSize,
+                  child: Material(
+                    color: Colors.transparent,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: widget.onTap,
+                      child: Icon(
+                        widget.isReading
+                            ? Icons.graphic_eq_rounded
+                            : Icons.volume_up_rounded,
+                        color: widget.isReading
+                            ? accent
+                            : (isDark
+                                  ? AppColors.creamCard
+                                  : AppColors.maroonDeep),
+                        size: 27,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

@@ -41,6 +41,9 @@ dependencies:
   # Audio playback for story narration
   audioplayers: ^6.1.0
 
+  # On-device read-aloud for Story Reader prose
+  flutter_tts: ^4.2.5
+
   # Friendly, rounded typography
   google_fonts: ^6.2.1
   shared_preferences: ^2.5.5

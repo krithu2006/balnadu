@@ -495,9 +495,11 @@ class AppTranslations extends Translations {
           'Tap any underlined word while reading to learn what it means!',
       'words_learned_count': 'You have learned @count of @total words',
       // Narration
-      'narration_unavailable_title': 'Narration coming soon',
+      'narration_start': 'Read this page aloud',
+      'narration_stop': 'Stop reading aloud',
+      'narration_unavailable_title': 'Narration unavailable',
       'narration_unavailable_message':
-          'This story does not have a recorded voice yet.',
+          'Narration voice unavailable for this language on your device.',
       // Share
       'share_button': 'Share My Result',
       'share_card_heading': 'Story Complete',
@@ -1037,9 +1039,11 @@ class AppTranslations extends Translations {
           'पढ़ते समय किसी भी रेखांकित शब्द पर टैप करें और उसका अर्थ जानें!',
       'words_learned_count': 'आपने @total में से @count शब्द सीखे हैं',
       // Narration
-      'narration_unavailable_title': 'वाचन जल्द आ रहा है',
+      'narration_start': 'यह पृष्ठ ज़ोर से पढ़ें',
+      'narration_stop': 'पढ़ना बंद करें',
+      'narration_unavailable_title': 'वाचन उपलब्ध नहीं है',
       'narration_unavailable_message':
-          'इस कहानी की आवाज़ अभी रिकॉर्ड नहीं हुई है।',
+          'आपके डिवाइस पर इस भाषा की वाचन आवाज़ उपलब्ध नहीं है।',
       // Share
       'share_button': 'मेरा नतीजा साझा करें',
       'share_card_heading': 'कहानी पूरी हुई',
@@ -1583,8 +1587,11 @@ class AppTranslations extends Translations {
           'ಓದುವಾಗ ಯಾವುದೇ ಅಡಿಗೆರೆ ಇರುವ ಪದವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ ಅದರ ಅರ್ಥ ತಿಳಿಯಿರಿ!',
       'words_learned_count': 'ನೀವು @total ರಲ್ಲಿ @count ಪದಗಳನ್ನು ಕಲಿತಿದ್ದೀರಿ',
       // Narration
-      'narration_unavailable_title': 'ನಿರೂಪಣೆ ಶೀಘ್ರದಲ್ಲಿ',
-      'narration_unavailable_message': 'ಈ ಕಥೆಗೆ ಇನ್ನೂ ಧ್ವನಿ ಮುದ್ರಣ ಆಗಿಲ್ಲ.',
+      'narration_start': 'ಈ ಪುಟವನ್ನು ಜೋರಾಗಿ ಓದಿ',
+      'narration_stop': 'ಓದುವುದನ್ನು ನಿಲ್ಲಿಸಿ',
+      'narration_unavailable_title': 'ನಿರೂಪಣೆ ಲಭ್ಯವಿಲ್ಲ',
+      'narration_unavailable_message':
+          'ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಈ ಭಾಷೆಯ ನಿರೂಪಣೆಯ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ.',
       // Share
       'share_button': 'ನನ್ನ ಫಲಿತಾಂಶ ಹಂಚಿಕೊಳ್ಳಿ',
       'share_card_heading': 'ಕಥೆ ಪೂರ್ಣಗೊಂಡಿದೆ',
