@@ -521,27 +521,52 @@ class _NarrationSettingsControlsState
     );
     try {
       await _previewTts.stop();
+      dynamic languageResult;
       try {
-        await _previewTts.setLanguage(locale);
+        languageResult = await _previewTts.setLanguage(locale);
       } catch (_) {
-        // The engine default may still be able to speak the sample.
+        // A locale-matching voice selected below may still be usable.
       }
+      var selectedVoice = false;
       try {
-        final rawVoices = await _previewTts.getVoices.timeout(
-          const Duration(milliseconds: 900),
-        );
-        if (rawVoices is Iterable) {
-          final voice = ReaderController.preferredVoiceFor(
-            rawVoices,
-            locale,
-            genderPreference: widget.gender,
+        Map<String, String>? voice;
+        for (var attempt = 1; attempt <= 3 && voice == null; attempt++) {
+          final rawVoices = await _previewTts.getVoices.timeout(
+            const Duration(milliseconds: 900),
           );
-          if (voice != null) await _previewTts.setVoice(voice);
+          if (rawVoices is Iterable) {
+            voice = ReaderController.preferredVoiceFor(
+              rawVoices,
+              locale,
+              genderPreference: widget.gender,
+            );
+          }
+          if (voice == null && attempt < 3) {
+            await Future<void>.delayed(const Duration(milliseconds: 250));
+          }
+        }
+        if (voice != null) {
+          final result = await _previewTts.setVoice(voice);
+          selectedVoice = kIsWeb
+              ? result == null || result == 1
+              : result == 1 || result == true;
         }
       } catch (_) {
-        // Voice metadata is optional; continue with the platform default.
+        // A successful native setLanguage can still choose its local default.
       }
-      await _previewTts.setSpeechRate(widget.speechRate);
+      final languageConfigured =
+          !kIsWeb && (languageResult == 1 || languageResult == true);
+      if (!languageConfigured && !selectedVoice) {
+        _previewFinished();
+        _showPreviewError();
+        return;
+      }
+      await _previewTts.setSpeechRate(
+        ReaderController.speechRateForPlatform(
+          widget.speechRate,
+          isWeb: kIsWeb,
+        ),
+      );
       await _previewTts.setPitch(widget.pitch);
       await _previewTts.setVolume(1.0);
       final result = await _previewTts.speak(sample);

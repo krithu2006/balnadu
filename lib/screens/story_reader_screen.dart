@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -29,11 +30,6 @@ class ReaderController extends GetxController {
 
   final PageFlipViewController flipController = PageFlipViewController();
   final RxInt currentPage = 0.obs;
-
-  /// Localized prose for each page, indexed like [Story.pages]. The screen
-  /// refreshes this whenever the language changes so TTS always reads the
-  /// words currently visible to the reader.
-  List<String> pageTexts = const [];
 
   /// Chapter number of each page, indexed like [Story.pages], and how many
   /// chapters there are. Chapter *numbers*
@@ -76,7 +72,17 @@ class ReaderController extends GetxController {
   ProgressService get _progress => Get.find<ProgressService>();
 
   String get _currentPageText =>
-      currentPage.value < pageTexts.length ? pageTexts[currentPage.value] : '';
+      localizedNarrationTextFor(storyId, currentPage.value);
+
+  /// Resolves prose from the active locale at the moment speech starts.
+  /// Keeping this independent of the last widget build prevents a rapid
+  /// language switch followed by a tap from pairing stale text with the new
+  /// locale's voice.
+  static String localizedNarrationTextFor(String storyId, int pageIndex) {
+    final pages = storyForId(storyId).pages;
+    if (pageIndex < 0 || pageIndex >= pages.length) return '';
+    return pages[pageIndex].text;
+  }
 
   static String ttsLocaleFor(Locale locale) => switch (locale.languageCode) {
     'hi' => 'hi-IN',
@@ -221,38 +227,54 @@ class ReaderController extends GetxController {
   }
 
   Future<void> _speakCurrentPage() async {
+    final appLocale = Get.find<LanguageService>().currentLocale.value;
     final displayedText = _currentPageText.trim();
     if (displayedText.isEmpty) return;
     final text = sanitizeNarrationText(displayedText);
     if (text.isEmpty) return;
     final request = ++_narrationRequest;
 
-    final locale = ttsLocaleFor(
-      Get.find<LanguageService>().currentLocale.value,
-    );
+    final locale = ttsLocaleFor(appLocale);
+    final genderPreference = _settings.narrationVoiceGender.value;
+    final savedRate = _settings.narrationSpeechRate.value;
+    final appliedRate = speechRateForPlatform(savedRate, isWeb: kIsWeb);
+    final pitch = _settings.narrationPitch.value;
     _ttsLog(
-      'speak requested; request=$request locale=$locale chars=${text.length}',
+      'speak requested; request=$request story=$storyId page=${currentPage.value + 1} '
+      'appLocale=${appLocale.toLanguageTag()} ttsLocale=$locale '
+      'gender=${genderPreference.name} savedRate=$savedRate '
+      'appliedRate=$appliedRate pitch=$pitch',
     );
+    _ttsLog('text before=${jsonEncode(displayedText)}');
+    _ttsLog('text after=${jsonEncode(text)}');
     try {
       await _tts.stop();
       if (request != _narrationRequest) return;
       isNarrating.value = true;
-      // Some engines report `isLanguageAvailable == false` or return a
-      // non-success value from setLanguage while still speaking through a
-      // valid fallback voice. Configure optimistically and treat only a real
-      // speak failure/error callback as unavailable.
-      try {
-        await _tts.setLanguage(locale);
-        _ttsLog('language configured: $locale');
-      } catch (error) {
-        _ttsLog('setLanguage failed, continuing with fallback: $error');
-        // The engine may still accept a voice or use its default below.
-      }
-
-      final genderPreference = _settings.narrationVoiceGender.value;
+      // Resolve a locale-matching voice before speaking. This prevents an
+      // engine from silently retaining the previous language when a locale
+      // switch or language configuration fails.
       final preferredVoice = await _preferredVoice(locale, genderPreference);
       _ttsLog('voice lookup result for $locale: $preferredVoice');
       if (request != _narrationRequest) return;
+
+      dynamic languageResult;
+      var languageConfigured = false;
+      try {
+        languageResult = await _tts.setLanguage(locale);
+        // flutter_tts_web always returns 1 even when it found no matching
+        // browser voice. On web, only a successfully selected matching voice
+        // proves that the requested language is actually configured.
+        languageConfigured =
+            !kIsWeb && (languageResult == 1 || languageResult == true);
+        _ttsLog(
+          'setLanguage locale=$locale returned=$languageResult '
+          'accepted=$languageConfigured',
+        );
+      } catch (error) {
+        _ttsLog('setLanguage locale=$locale threw: $error');
+      }
+
       var selectedPreferredVoice = false;
       if (preferredVoice != null) {
         try {
@@ -260,7 +282,7 @@ class ReaderController extends GetxController {
           // flutter_tts_web applies the voice but returns void/null.
           selectedPreferredVoice = kIsWeb
               ? voiceResult == null || voiceResult == 1
-              : voiceResult == 1;
+              : voiceResult == 1 || voiceResult == true;
           _ttsLog(
             'setVoice returned $voiceResult (${voiceResult.runtimeType}); '
             'selected=$selectedPreferredVoice',
@@ -271,10 +293,26 @@ class ReaderController extends GetxController {
         }
       }
 
+      // Never let a rejected locale silently reuse the previous utterance's
+      // voice. A successfully selected locale-matching voice is sufficient;
+      // otherwise this device genuinely cannot narrate the active language.
+      if (!languageConfigured && !selectedPreferredVoice) {
+        _ttsLog(
+          'no valid locale configuration or matching voice for $locale; '
+          'aborting before speak',
+        );
+        _clearActiveUtterance();
+        _showVoiceUnavailable();
+        return;
+      }
+
       try {
-        await _tts.setSpeechRate(_settings.narrationSpeechRate.value);
-        await _tts.setPitch(_settings.narrationPitch.value);
+        await _tts.setSpeechRate(appliedRate);
+        await _tts.setPitch(pitch);
         await _tts.setVolume(1.0);
+        _ttsLog(
+          'speak-time tuning appliedRate=$appliedRate pitch=$pitch volume=1.0',
+        );
       } catch (error) {
         _ttsLog('rate/pitch/volume configuration failed: $error');
         // Non-critical tuning must not prevent the engine from speaking.
@@ -313,15 +351,27 @@ class ReaderController extends GetxController {
     if (_voiceCache.containsKey(cacheKey)) return _voiceCache[cacheKey];
     Map<String, String>? selected;
     try {
-      final rawVoices = await _tts.getVoices.timeout(
-        const Duration(milliseconds: 900),
-      );
-      if (rawVoices is Iterable) {
-        selected = preferredVoiceFor(
-          rawVoices,
-          locale,
-          genderPreference: genderPreference,
+      // Browser voice lists commonly arrive shortly after page load. Retry a
+      // genuinely empty inventory instead of retaining the previous locale's
+      // voice or declaring the language unavailable on the first tap.
+      for (var attempt = 1; attempt <= 3 && selected == null; attempt++) {
+        final rawVoices = await _tts.getVoices.timeout(
+          const Duration(milliseconds: 900),
         );
+        if (rawVoices is Iterable) {
+          selected = preferredVoiceFor(
+            rawVoices,
+            locale,
+            genderPreference: genderPreference,
+          );
+          _ttsLog(
+            'voice inventory attempt=$attempt total=${rawVoices.length} '
+            'locale=$locale selected=$selected',
+          );
+        }
+        if (selected == null && attempt < 3) {
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        }
       }
     } catch (error) {
       _ttsLog('getVoices failed/timed out for $locale: $error');
@@ -362,7 +412,7 @@ class ReaderController extends GetxController {
           '${values['name']} ${values['quality']} '
                   '${values['features']}'
               .toLowerCase();
-      var score = normalizedLocale == target ? 35 : 12;
+      var score = normalizedLocale == target ? 160 : 12;
       score += switch (values['quality']?.toLowerCase()) {
         'very high' || 'premium' => 70,
         'high' || 'enhanced' => 50,
@@ -371,13 +421,28 @@ class ReaderController extends GetxController {
         'very low' => -25,
         _ => 0,
       };
-      if (values['network_required'] == '1') score += 45;
+      // A network-required voice can disappear or stall after selection. A
+      // locally installed voice is the reliable default for read-aloud; a
+      // network voice remains eligible only when no stronger local match is
+      // available.
+      final networkRequired =
+          values['network_required'] == '1' ||
+          values['network_required']?.toLowerCase() == 'true';
+      score += networkRequired ? -100 : 150;
+      score += switch (values['latency']?.toLowerCase()) {
+        'very low' => 30,
+        'low' => 20,
+        'normal' => 5,
+        'high' => -20,
+        'very high' => -35,
+        _ => 0,
+      };
       if (searchable.contains('premium')) score += 65;
       if (searchable.contains('enhanced')) score += 55;
       if (searchable.contains('neural') || searchable.contains('wavenet')) {
         score += 60;
       }
-      if (searchable.contains('network')) score += 40;
+      if (searchable.contains('network')) score -= 35;
       if (searchable.contains('natural')) score += 35;
       final genderHint = _voiceGenderHint(values, searchable);
       if (genderPreference != NarrationVoiceGender.systemDefault &&
@@ -398,6 +463,14 @@ class ReaderController extends GetxController {
 
   static String _normalizeTtsLocale(String locale) =>
       locale.replaceAll('_', '-').toLowerCase();
+
+  /// flutter_tts forwards rate directly to Web Speech, whose normal speed is
+  /// 1.0. Native flutter_tts engines use the package's established 0–1 scale,
+  /// where 0.5 is the normal baseline exposed by Settings.
+  static double speechRateForPlatform(
+    double savedRate, {
+    required bool isWeb,
+  }) => isWeb ? (savedRate * 2).clamp(.7, 1.4) : savedRate;
 
   static NarrationVoiceGender? _voiceGenderHint(
     Map<String, String> values,
@@ -513,18 +586,24 @@ class ReaderController extends GetxController {
     final locale = _activeTtsLocale;
     if (text == null || locale == null || request != _narrationRequest) return;
     try {
+      var languageConfigured = false;
       try {
-        await _tts.clearVoice();
+        final result = await _tts.setLanguage(locale);
+        languageConfigured = result == 1 || result == true;
+        _ttsLog(
+          'fallback setLanguage locale=$locale returned=$result '
+          'accepted=$languageConfigured',
+        );
       } catch (error) {
-        // clearVoice is not implemented by flutter_tts_web.
-        _ttsLog('clearVoice unavailable, continuing: $error');
+        _ttsLog('fallback language configuration failed: $error');
       }
-      try {
-        await _tts.setLanguage(locale);
-      } catch (error) {
-        _ttsLog('default language configuration failed: $error');
-        // Still attempt speech: some engines reject configuration calls but
-        // can synthesize successfully with their own default voice.
+      if (!languageConfigured) {
+        _ttsLog('fallback aborted; refusing a mismatched default voice');
+        if (request == _narrationRequest) {
+          _clearActiveUtterance();
+          _showVoiceUnavailable();
+        }
+        return;
       }
       if (request != _narrationRequest) return;
       _preferredVoiceActive = false;
@@ -611,9 +690,6 @@ class StoryReaderScreen extends StatelessWidget {
       languageService.currentLocale.value;
       final story = storyForId(storyId);
       final pageCount = story.pages.length;
-      controller.pageTexts = story.pages
-          .map((p) => p.text)
-          .toList(growable: false);
       controller.pageChapters = story.pages
           .map((p) => p.chapter)
           .toList(growable: false);

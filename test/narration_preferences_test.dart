@@ -25,6 +25,23 @@ void main() {
     expect(settings.narrationPitch.value, 1.05);
   });
 
+  test('invalid persisted tuning is clamped before speak-time use', () async {
+    final profileId = Get.find<ProfileService>().activeProfileId.value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(
+      ProfileService.scopedKeyFor(profileId, 'settings_narration_speech_rate'),
+      5,
+    );
+    await prefs.setDouble(
+      ProfileService.scopedKeyFor(profileId, 'settings_narration_pitch'),
+      -2,
+    );
+
+    final settings = await SettingsService().init();
+    expect(settings.narrationSpeechRate.value, .70);
+    expect(settings.narrationPitch.value, .90);
+  });
+
   test(
     'narration preferences persist independently for each profile',
     () async {

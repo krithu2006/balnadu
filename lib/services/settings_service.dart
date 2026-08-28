@@ -110,10 +110,14 @@ class SettingsService extends GetxService {
       orElse: () => NarrationVoiceGender.systemDefault,
     );
     narrationSpeechRate.value =
-        _prefs.getDouble(_key(_keyNarrationSpeechRate)) ??
-        defaultNarrationSpeechRate;
+        (_prefs.getDouble(_key(_keyNarrationSpeechRate)) ??
+                defaultNarrationSpeechRate)
+            .clamp(.35, .70)
+            .toDouble();
     narrationPitch.value =
-        _prefs.getDouble(_key(_keyNarrationPitch)) ?? defaultNarrationPitch;
+        (_prefs.getDouble(_key(_keyNarrationPitch)) ?? defaultNarrationPitch)
+            .clamp(.90, 1.20)
+            .toDouble();
 
     final storedSpacing = _prefs.getString(_key(_keyLineSpacing));
     lineSpacing.value = LineSpacing.values.firstWhere(

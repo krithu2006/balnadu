@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
+import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 
 void main() {
@@ -28,32 +30,81 @@ void main() {
   });
 
   test(
-    'voice ranking prefers enhanced network voice for the active locale',
+    'speak-time text stays synchronized for all 3 languages x 3 stories',
     () {
-      final selected = ReaderController.preferredVoiceFor(const [
-        {
-          'name': 'en-us-basic-local',
-          'locale': 'en-US',
-          'quality': 'normal',
-          'network_required': '0',
-        },
-        {
-          'name': 'en-us-neural-network',
-          'locale': 'en-US',
-          'quality': 'very high',
-          'network_required': '1',
-        },
-        {
-          'name': 'hi-in-neural-network',
-          'locale': 'hi-IN',
-          'quality': 'very high',
-          'network_required': '1',
-        },
-      ], 'en-US');
-
-      expect(selected, {'name': 'en-us-neural-network', 'locale': 'en-US'});
+      Get.addTranslations(AppTranslations().keys);
+      const storyIds = ['bahubali', 'shravanabelagola', 'parshvanath'];
+      for (final locale in LanguageService.supported) {
+        Get.updateLocale(locale);
+        for (final storyId in storyIds) {
+          final source = ReaderController.localizedNarrationTextFor(storyId, 0);
+          final sanitized = ReaderController.sanitizeNarrationText(source);
+          expect(source, storyForId(storyId).pages.first.text);
+          expect(sanitized, isNotEmpty);
+          switch (locale.languageCode) {
+            case 'hi':
+              expect(source, matches(RegExp(r'[\u0900-\u097F]')));
+            case 'kn':
+              expect(source, matches(RegExp(r'[\u0C80-\u0CFF]')));
+            default:
+              expect(source, matches(RegExp('[A-Za-z]')));
+          }
+        }
+      }
+      Get.updateLocale(LanguageService.english);
     },
   );
+
+  test('voice ranking prefers a reliable local voice over a network voice', () {
+    final selected = ReaderController.preferredVoiceFor(const [
+      {
+        'name': 'en-us-basic-local',
+        'locale': 'en-US',
+        'quality': 'normal',
+        'network_required': '0',
+      },
+      {
+        'name': 'en-us-neural-network',
+        'locale': 'en-US',
+        'quality': 'very high',
+        'network_required': '1',
+      },
+      {
+        'name': 'hi-in-neural-network',
+        'locale': 'hi-IN',
+        'quality': 'very high',
+        'network_required': '1',
+      },
+    ], 'en-US');
+
+    expect(selected, {'name': 'en-us-basic-local', 'locale': 'en-US'});
+  });
+
+  test('network voice remains usable when it is the only locale match', () {
+    final selected = ReaderController.preferredVoiceFor(const [
+      {
+        'name': 'kn-in-neural-network',
+        'locale': 'kn-IN',
+        'quality': 'very high',
+        'network_required': '1',
+      },
+      {
+        'name': 'en-us-local',
+        'locale': 'en-US',
+        'quality': 'normal',
+        'network_required': '0',
+      },
+    ], 'kn-IN');
+
+    expect(selected, {'name': 'kn-in-neural-network', 'locale': 'kn-IN'});
+  });
+
+  test('web rate maps the saved normal value to Web Speech normal speed', () {
+    expect(ReaderController.speechRateForPlatform(.50, isWeb: true), 1.0);
+    expect(ReaderController.speechRateForPlatform(.50, isWeb: false), .50);
+    expect(ReaderController.speechRateForPlatform(.35, isWeb: true), .70);
+    expect(ReaderController.speechRateForPlatform(.70, isWeb: true), 1.40);
+  });
 
   test('voice ranking accepts underscore locale variants', () {
     final selected = ReaderController.preferredVoiceFor(const [
@@ -141,5 +192,21 @@ void main() {
       ReaderController.sanitizeNarrationText('ಅವರು ಹೇಳಿದರು, “ಶಾಂತವಾಗಿರಿ...”'),
       'ಅವರು ಹೇಳಿದರು, ಶಾಂತವಾಗಿರಿ.',
     );
+  });
+
+  test('real Parshvanath Hindi prose keeps every Devanagari word', () {
+    const source =
+        'पार्श्वनाथ शीघ्रता से कमठ के पास पहुँचे और विनम्रता से उसे रोका। उन्होंने कहा, “कृपया उस लट्ठे को मत काटिए। उसके भीतर दो जीवित सर्प हैं।”';
+    const expected =
+        'पार्श्वनाथ शीघ्रता से कमठ के पास पहुँचे और विनम्रता से उसे रोका। उन्होंने कहा, कृपया उस लट्ठे को मत काटिए। उसके भीतर दो जीवित सर्प हैं।';
+    expect(ReaderController.sanitizeNarrationText(source), expected);
+  });
+
+  test('real Parshvanath Kannada prose keeps every Kannada word', () {
+    const source =
+        'ಪಾರ್ಶ್ವನಾಥರು ಬೇಗನೆ ಕಮಠನ ಬಳಿಗೆ ಹೋಗಿ ಅವನನ್ನು ಮೃದುವಾಗಿ ತಡೆದರು. “ದಯವಿಟ್ಟು ಆ ದಿಮ್ಮಿಯನ್ನು ಕಡಿಯಬೇಡಿ,” ಎಂದರು. “ಅದರೊಳಗೆ ಎರಡು ಜೀವಂತ ಸರ್ಪಗಳಿವೆ.”';
+    const expected =
+        'ಪಾರ್ಶ್ವನಾಥರು ಬೇಗನೆ ಕಮಠನ ಬಳಿಗೆ ಹೋಗಿ ಅವನನ್ನು ಮೃದುವಾಗಿ ತಡೆದರು. ದಯವಿಟ್ಟು ಆ ದಿಮ್ಮಿಯನ್ನು ಕಡಿಯಬೇಡಿ, ಎಂದರು. ಅದರೊಳಗೆ ಎರಡು ಜೀವಂತ ಸರ್ಪಗಳಿವೆ.';
+    expect(ReaderController.sanitizeNarrationText(source), expected);
   });
 }
