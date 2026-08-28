@@ -426,7 +426,6 @@ List<ComicPage> bahubaliComicPages() {
           bubble('comic_p13_b_b1', PanelAnchor.bottomRight, BubbleTail.topLeft),
         ],
       ),
-      aspectRatio: 3 / 4,
     ),
 
     // 6. Shravanabelagola
