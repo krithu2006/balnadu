@@ -4,7 +4,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/sample_comic.dart';
 import '../data/parshvanath_comic.dart';
@@ -328,29 +327,20 @@ class _ComicReaderZoomStage extends StatefulWidget {
 }
 
 class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
-  static const _zoomPreferenceKey = 'comic_reader_preferred_zoom_v1';
   static const _bubbleSize = 54.0;
-  static const _minimumZoom = 1.25;
   static const _maximumZoom = 4.0;
-  static const _zoomStep = .25;
 
   final TransformationController _transformation = TransformationController();
   Worker? _pageWorker;
   Offset? _bubblePosition;
-  Size _viewportSize = Size.zero;
-  Size _bookViewportSize = Size.zero;
-  Rect _pageRectWithinBook = Rect.zero;
   bool _zoomEnabled = false;
-  double _preferredZoom = 2.0;
 
   @override
   void initState() {
     super.initState();
-    _loadPreferredZoom();
     _pageWorker = ever<int>(widget.controller.currentPage, (_) {
       if (!mounted) return;
-      // A new page always starts in the familiar navigation mode. The saved
-      // preferred scale is still waiting for the next magnifier tap.
+      // A new page always starts in the familiar navigation mode.
       _exitZoom();
     });
   }
@@ -362,27 +352,12 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
     super.dispose();
   }
 
-  Future<void> _loadPreferredZoom() async {
-    final preferences = await SharedPreferences.getInstance();
-    final saved = preferences.getDouble(_zoomPreferenceKey);
-    if (!mounted || saved == null) return;
-    setState(() {
-      _preferredZoom = saved.clamp(_minimumZoom, _maximumZoom);
-    });
-  }
-
-  Future<void> _savePreferredZoom() async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setDouble(_zoomPreferenceKey, _preferredZoom);
-  }
-
   void _toggleZoom() {
     if (_zoomEnabled) {
       _exitZoom();
       return;
     }
     setState(() => _zoomEnabled = true);
-    _applyScale(_preferredZoom);
   }
 
   void _exitZoom() {
@@ -390,64 +365,8 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
     if (_zoomEnabled) setState(() => _zoomEnabled = false);
   }
 
-  void _changeZoom(double delta) {
-    final next = (_preferredZoom + delta).clamp(_minimumZoom, _maximumZoom);
-    if (next == _preferredZoom) return;
-    setState(() => _preferredZoom = next);
-    _applyScale(next);
-    _savePreferredZoom();
-  }
-
-  void _applyScale(double scale) {
-    final size = _bookViewportSize == Size.zero
-        ? _viewportSize
-        : _bookViewportSize;
-    final centre = Offset(size.width / 2, size.height / 2);
-    _transformation.value = Matrix4.identity()
-      ..translateByDouble(centre.dx, centre.dy, 0, 1)
-      ..scaleByDouble(scale, scale, 1, 1)
-      ..translateByDouble(-centre.dx, -centre.dy, 0, 1);
-  }
-
   Offset _defaultBubblePosition(Size size) =>
       Offset(size.width - _bubbleSize - 12, 12);
-
-  /// Keeps the zoom pill in genuine stage space rather than laying it over
-  /// the artwork. Portrait phone layouts normally have room above the page;
-  /// wider layouts place it in the open margin to the page's right.
-  Offset _zoomControlsPosition(Size stageSize) {
-    const controlsSize = Size(195, 46);
-    const gap = 8.0;
-    final bookWidth = (stageSize.width - 28).clamp(0.0, 720.0);
-    final pageRect = _pageRectWithinBook.shift(
-      Offset((stageSize.width - bookWidth) / 2, 10),
-    );
-
-    if (pageRect != Rect.zero && pageRect.top >= controlsSize.height + gap) {
-      return Offset(
-        ((stageSize.width - controlsSize.width) / 2).clamp(
-          gap,
-          stageSize.width - controlsSize.width - gap,
-        ),
-        gap,
-      );
-    }
-
-    if (pageRect != Rect.zero &&
-        stageSize.width - pageRect.right >= controlsSize.width + gap) {
-      return Offset(pageRect.right + gap, pageRect.top);
-    }
-
-    // Extremely short/narrow viewports have no side margin. Keep the pill
-    // immediately below the app bar; the compact footprint is intentional.
-    return Offset(
-      ((stageSize.width - controlsSize.width) / 2).clamp(
-        gap,
-        stageSize.width - controlsSize.width - gap,
-      ),
-      gap,
-    );
-  }
 
   Offset _clampBubble(Offset position, Size size) => Offset(
     position.dx.clamp(8.0, size.width - _bubbleSize - 8.0),
@@ -460,12 +379,10 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest;
-          _viewportSize = size;
           final bubble = _clampBubble(
             _bubblePosition ?? _defaultBubblePosition(size),
             size,
           );
-          final zoomControls = _zoomControlsPosition(size);
 
           return Stack(
             children: [
@@ -483,12 +400,6 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
                             controller: widget.controller,
                             zoomEnabled: _zoomEnabled,
                             transformationController: _transformation,
-                            onViewportChanged: (size) {
-                              _bookViewportSize = size;
-                            },
-                            onPageRectChanged: (rect) {
-                              _pageRectWithinBook = rect;
-                            },
                           ),
                         ),
                       ),
@@ -528,17 +439,6 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
                   }),
                 ),
               ),
-              if (_zoomEnabled)
-                Positioned(
-                  left: zoomControls.dx,
-                  top: zoomControls.dy,
-                  child: _ComicZoomControls(
-                    zoom: _preferredZoom,
-                    onZoomOut: () => _changeZoom(-_zoomStep),
-                    onZoomIn: () => _changeZoom(_zoomStep),
-                    onClose: _exitZoom,
-                  ),
-                ),
               Positioned(
                 left: bubble.dx,
                 top: bubble.dy,
@@ -613,106 +513,6 @@ class _ComicMagnifierButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ComicZoomControls extends StatelessWidget {
-  final double zoom;
-  final VoidCallback onZoomOut;
-  final VoidCallback onZoomIn;
-  final VoidCallback onClose;
-
-  const _ComicZoomControls({
-    required this.zoom,
-    required this.onZoomOut,
-    required this.onZoomIn,
-    required this.onClose,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = isDark ? Colors.white : Colors.black;
-
-    return GlassSurface.overlay(
-      key: const ValueKey('comic_zoom_controls'),
-      borderRadius: BorderRadius.circular(28),
-      // The shared glass surface supplies the same backdrop blur, 40–55%
-      // translucent fill, lit rim, and specular highlight as the reader's
-      // established liquid-glass chrome. Artwork stays readable beneath it.
-      fill: AppColors.glassFill,
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _ZoomControlButton(
-            key: const ValueKey('comic_zoom_out'),
-            tooltip: 'comic_zoom_out'.tr,
-            icon: Icons.remove_rounded,
-            onTap: onZoomOut,
-            color: foreground,
-          ),
-          SizedBox(
-            width: 58,
-            child: Text(
-              '${(zoom * 100).round()}%',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.baloo2(
-                color: foreground,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          _ZoomControlButton(
-            key: const ValueKey('comic_zoom_in'),
-            tooltip: 'comic_zoom_in'.tr,
-            icon: Icons.add_rounded,
-            onTap: onZoomIn,
-            color: foreground,
-          ),
-          Container(
-            height: 24,
-            width: 1,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            color: foreground.withValues(alpha: .20),
-          ),
-          _ZoomControlButton(
-            key: const ValueKey('comic_zoom_close'),
-            tooltip: 'comic_zoom_close'.tr,
-            icon: Icons.close_rounded,
-            onTap: onClose,
-            color: foreground,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ZoomControlButton extends StatelessWidget {
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onTap;
-  final Color color;
-
-  const _ZoomControlButton({
-    super.key,
-    required this.tooltip,
-    required this.icon,
-    required this.onTap,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: tooltip,
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints.tightFor(width: 40, height: 40),
-      onPressed: onTap,
-      icon: Icon(icon, color: color, size: 22),
     );
   }
 }
@@ -838,16 +638,12 @@ class _ComicBookStack extends StatefulWidget {
   final ComicController controller;
   final bool zoomEnabled;
   final TransformationController transformationController;
-  final ValueChanged<Size> onViewportChanged;
-  final ValueChanged<Rect> onPageRectChanged;
 
   const _ComicBookStack({
     required this.pages,
     required this.controller,
     required this.zoomEnabled,
     required this.transformationController,
-    required this.onViewportChanged,
-    required this.onPageRectChanged,
   });
 
   @override
@@ -932,26 +728,10 @@ class _ComicBookStackState extends State<_ComicBookStack> {
         Positioned.fill(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              widget.onViewportChanged(constraints.biggest);
-              final pageAspect =
-                  pages[controller.currentPage.value].aspectRatio;
-              final pageWidth = constraints.maxWidth.clamp(
-                0.0,
-                constraints.maxHeight * pageAspect,
-              );
-              final pageSize = Size(pageWidth, pageWidth / pageAspect);
-              widget.onPageRectChanged(
-                Alignment.center.inscribe(
-                  pageSize,
-                  Offset.zero & constraints.biggest,
-                ),
-              );
               return InteractiveViewer(
                 transformationController: widget.transformationController,
                 panEnabled: widget.zoomEnabled,
-                // Deliberately controlled by the accessible +/- buttons so
-                // the shown percentage and persisted preference stay exact.
-                scaleEnabled: false,
+                scaleEnabled: widget.zoomEnabled,
                 minScale: 1,
                 maxScale: _ComicReaderZoomStageState._maximumZoom,
                 // Keep the page reachable while panning; users can move to
