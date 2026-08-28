@@ -9,6 +9,7 @@ import '../data/sample_stories.dart';
 import '../models/badge_def.dart';
 import '../models/story_progress.dart';
 import '../services/language_service.dart';
+import '../services/profile_service.dart';
 import '../services/progress_service.dart';
 import '../services/share_service.dart';
 import '../theme/app_theme.dart';
@@ -552,9 +553,14 @@ class _ScoreView extends StatelessWidget {
 
   Future<void> _share(BuildContext context, int stars) async {
     final progress = Get.find<ProgressService>();
+    // The profile registry is the source of truth for the child currently
+    // using the app. ProgressService mirrors this name per profile, but read
+    // the active profile here so a just-switched profile can never share an
+    // old child's name.
+    final activeName = Get.find<ProfileService>().activeProfile.name.trim();
     await ShareService.shareAchievement(
       context: context,
-      childName: progress.displayName,
+      childName: activeName.isEmpty ? progress.displayName : activeName,
       storyTitle: storyTitle,
       score: score,
       total: total,

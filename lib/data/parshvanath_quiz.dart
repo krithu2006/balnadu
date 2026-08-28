@@ -19,13 +19,18 @@ List<_Question> _finalEnglish() => [
   ),
   (
     q: 'What did Parshva find inside the burning log?',
-    o: ['A bird', 'A snake', 'A jewel', 'A rabbit'],
+    o: ['A bird', 'Two snakes', 'A jewel', 'A rabbit'],
     a: 1,
   ),
   (
-    q: 'Who was the injured snake reborn as?',
-    o: ['Meghamali', 'Kamath', 'Dharanendra', 'Ashvasen'],
-    a: 2,
+    q: 'Who were the two injured snakes reborn as?',
+    o: [
+      'Meghamali and Kamath',
+      'Dharanendra and Padmavati',
+      'Ashvasen and Vamadevi',
+      'Two lions',
+    ],
+    a: 1,
   ),
   (
     q: 'At what age did Parshva renounce worldly life?',
@@ -77,13 +82,18 @@ List<_Question> _finalHindi() => [
   ),
   (
     q: 'जलती लकड़ी के भीतर पार्श्व ने क्या पाया?',
-    o: ['एक पक्षी', 'एक सर्प', 'एक रत्न', 'एक खरगोश'],
+    o: ['एक पक्षी', 'दो सर्प', 'एक रत्न', 'एक खरगोश'],
     a: 1,
   ),
   (
-    q: 'घायल सर्प किस रूप में पुनर्जन्मा?',
-    o: ['मेघमाली', 'कमठ', 'धरणेन्द्र', 'अश्वसेन'],
-    a: 2,
+    q: 'दो घायल सर्पों का पुनर्जन्म किस रूप में हुआ?',
+    o: [
+      'मेघमाली और कमठ',
+      'धरणेन्द्र और पद्मावती',
+      'अश्वसेन और वामादेवी',
+      'दो सिंह',
+    ],
+    a: 1,
   ),
   (
     q: 'पार्श्व ने किस आयु में संसार त्यागा?',
@@ -135,13 +145,18 @@ List<_Question> _finalKannada() => [
   ),
   (
     q: 'ಉರಿಯುವ ಮರದೊಳಗೆ ಪಾರ್ಶ್ವನು ಏನು ಕಂಡನು?',
-    o: ['ಒಂದು ಹಕ್ಕಿ', 'ಒಂದು ಸರ್ಪ', 'ಒಂದು ರತ್ನ', 'ಒಂದು ಮೊಲ'],
+    o: ['ಒಂದು ಹಕ್ಕಿ', 'ಎರಡು ಸರ್ಪಗಳು', 'ಒಂದು ರತ್ನ', 'ಒಂದು ಮೊಲ'],
     a: 1,
   ),
   (
-    q: 'ಗಾಯಗೊಂಡ ಸರ್ಪವು ಯಾರಾಗಿ ಮರುಜನ್ಮ ಪಡೆಯಿತು?',
-    o: ['ಮೇಘಮಾಲಿ', 'ಕಮಠ', 'ಧರಣೇಂದ್ರ', 'ಅಶ್ವಸೇನ'],
-    a: 2,
+    q: 'ಗಾಯಗೊಂಡ ಎರಡು ಸರ್ಪಗಳು ಯಾರಾಗಿ ಮರುಜನ್ಮ ಪಡೆದವು?',
+    o: [
+      'ಮೇಘಮಾಲಿ ಮತ್ತು ಕಮಠ',
+      'ಧರಣೇಂದ್ರ ಮತ್ತು ಪದ್ಮಾವತಿ',
+      'ಅಶ್ವಸೇನ ಮತ್ತು ವಾಮಾದೇವಿ',
+      'ಎರಡು ಸಿಂಹಗಳು',
+    ],
+    a: 1,
   ),
   (
     q: 'ಪಾರ್ಶ್ವನು ಯಾವ ವಯಸ್ಸಿನಲ್ಲಿ ಲೋಕಜೀವನ ತ್ಯಜಿಸಿದನು?',
@@ -180,8 +195,13 @@ List<_Question> _finalKannada() => [
   ),
 ];
 
-List<Quiz> parshvanathFinalQuiz() {
-  final questions = switch (Get.locale?.languageCode) {
+List<Quiz> parshvanathFinalQuiz() =>
+    parshvanathFinalQuizForLanguage(Get.locale?.languageCode ?? 'en');
+
+/// Kept separate from GetX so the three localized question sets can be
+/// checked directly without changing the active app language in a test.
+List<Quiz> parshvanathFinalQuizForLanguage(String languageCode) {
+  final questions = switch (languageCode) {
     'hi' => _finalHindi(),
     'kn' => _finalKannada(),
     _ => _finalEnglish(),

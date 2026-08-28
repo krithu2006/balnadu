@@ -1,6 +1,6 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:get/get.dart';
@@ -26,15 +26,6 @@ class ShareService {
     BadgeDef? badge,
   }) async {
     try {
-      // The Web Share API requires a live tap gesture. Waiting for Flutter to
-      // render a PNG first can consume that gesture on mobile browsers, so the
-      // deployed web app shares the result text immediately. Native apps keep
-      // the richer image-card experience below.
-      if (kIsWeb) {
-        await _shareWebResult(childName: childName, score: score, total: total);
-        return;
-      }
-
       final bytes = await _renderCard(
         context,
         ShareCard(
@@ -74,15 +65,26 @@ class ShareService {
         ),
       );
     } catch (error, stackTrace) {
-      // Sharing is a nice-to-have; a failure here should never take down the
-      // results screen the child just earned.
+      // If a browser or device cannot rasterise the card, keep sharing useful
+      // with the exact same active-profile name and score. This is deliberately
+      // a fallback only: the image card above remains the normal share path.
       debugPrint('[ShareService] share failed: $error');
       debugPrintStack(stackTrace: stackTrace);
-      _showFailure();
+      try {
+        await _shareTextFallback(
+          childName: childName,
+          score: score,
+          total: total,
+        );
+      } catch (fallbackError, fallbackStackTrace) {
+        debugPrint('[ShareService] share fallback failed: $fallbackError');
+        debugPrintStack(stackTrace: fallbackStackTrace);
+        _showFailure();
+      }
     }
   }
 
-  static Future<void> _shareWebResult({
+  static Future<void> _shareTextFallback({
     required String childName,
     required int score,
     required int total,
@@ -96,8 +98,6 @@ class ShareService {
         }),
         subject: 'share_card_heading'.tr,
         title: 'share_card_heading'.tr,
-        // On a browser without the Web Share API, share_plus opens a
-        // pre-filled email instead of reporting a failed share.
         mailToFallbackEnabled: true,
       ),
     );

@@ -11,7 +11,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/data/badges.dart';
-import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/widgets/share_card.dart';
 
 /// Renders the real [ShareCard] to a PNG as a layout regression guard: the
@@ -32,11 +31,11 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
     Get.reset();
-    await Get.putAsync(() => LanguageService().init());
   });
 
-  testWidgets('share card renders to a PNG without overflowing',
-      (tester) async {
+  testWidgets('share card renders to a PNG without overflowing', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(ShareCard.width, ShareCard.height);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -49,35 +48,38 @@ void main() {
     // bundled, no network), and the failure is an uncaught async error that
     // tester.takeException() cannot reach — left to the test's own zone it
     // surfaces after teardown and fails the run.
-    await runZonedGuarded(() async {
-      await tester.pumpWidget(
-        MaterialApp(
-          debugShowCheckedModeBanner: false,
-          home: RepaintBoundary(
-            key: boundaryKey,
-            child: Material(
-              color: Colors.transparent,
-              child: ShareCard(
-                childName: 'Akarsh',
-                storyTitle: 'Bahubali — The Prince Who Conquered His Pride',
-                // The full 10-question quiz: three digits either side of the
-                // slash is the widest the score medallion ever has to be.
-                score: 100,
-                total: 100,
-                stars: 3,
-                badge: allBadges.firstWhere((b) => b.id == 'perfect_score'),
+    await runZonedGuarded(
+      () async {
+        await tester.pumpWidget(
+          MaterialApp(
+            debugShowCheckedModeBanner: false,
+            home: RepaintBoundary(
+              key: boundaryKey,
+              child: Material(
+                color: Colors.transparent,
+                child: ShareCard(
+                  childName: 'Test Learner',
+                  storyTitle: 'Bahubali — The Prince Who Conquered His Pride',
+                  // The full 10-question quiz: three digits either side of the
+                  // slash is the widest the score medallion ever has to be.
+                  score: 100,
+                  total: 100,
+                  stars: 3,
+                  badge: allBadges.firstWhere((b) => b.id == 'perfect_score'),
+                ),
               ),
             ),
           ),
-        ),
-      );
-    }, (error, stack) {
-      // Expected: "font not found in the application assets".
-    });
+        );
+      },
+      (error, stack) {
+        // Expected: "font not found in the application assets".
+      },
+    );
     await tester.pump();
 
-    final boundary = boundaryKey.currentContext!.findRenderObject()
-        as RenderRepaintBoundary;
+    final boundary =
+        boundaryKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
 
     // toImage/toByteData and the file write all complete on the engine's real
     // event loop. testWidgets runs inside a fake-async zone that never advances

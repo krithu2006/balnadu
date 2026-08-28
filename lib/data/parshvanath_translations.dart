@@ -2,7 +2,7 @@ const Map<String, String> parshvanathEnglish = {
   'parshvanath_title': 'Parshvanath',
   'parshvanath_subtitle': 'The Prince Who Conquered Fear and Anger',
   'parshvanath_desc':
-      'A compassionate prince, a rescued snake, and perfect peace through every storm.',
+      'A compassionate prince, two rescued snakes, and perfect peace through every storm.',
   'virtue_compassion': 'Compassion',
   'virtue_detachment': 'Detachment',
   'virtue_equanimity': 'Equanimity',
@@ -15,7 +15,7 @@ const Map<String, String> parshvanathEnglish = {
   'char_meghamali': 'Meghamali',
   'char_dharanendra': 'Dharanendra',
   'parsh_ch1': 'A Prince of Compassion',
-  'parsh_ch2': 'The Fire and the Snake',
+  'parsh_ch2': 'The Fire and the Snakes',
   'parsh_ch3': 'The Path of Renunciation',
   'parsh_ch4': 'Meghamali’s Attack',
   'parsh_ch5': 'Protection and Equanimity',
@@ -32,13 +32,13 @@ const Map<String, String> parshvanathEnglish = {
       'A mendicant named Kamath came to Varanasi. He performed a difficult ritual called Panchagni, using five fires. Many people admired him and gathered to worship him. But Parshva realized that the fires could hurt living creatures.',
   'parsh_s4_title': 'Something Is Inside the Log',
   'parsh_s4':
-      'Parshva asked Kamath not to continue the harmful fire ritual. Kamath insisted that no creature was being hurt. But Parshva sensed that a living snake was trapped inside one of the burning logs. He quickly ordered his men to open the log carefully.',
-  'parsh_s5_title': 'Compassion for the Dying Snake',
+      'Parshva asked Kamath not to continue the harmful fire ritual. Kamath insisted that no creature was being hurt. But Parshva sensed that two living snakes were trapped inside one of the burning logs. He quickly ordered his men to open the log carefully.',
+  'parsh_s5_title': 'Compassion for the Dying Snakes',
   'parsh_s5':
-      'A badly burned snake came out of the log. Sadly, its injuries were too severe for it to survive. Parshva compassionately recited the Namokkar-mantra for the dying creature. After its death, the snake was reborn as the heavenly serpent king Dharanendra.',
+      'Two badly burned snakes came out of the log. Sadly, their injuries were too severe for them to survive. Parshva compassionately recited the Namokkar-mantra for the dying pair. After their deaths, they were reborn as Dharanendra and Padmavati.',
   'parsh_s6_title': 'Kamath’s Anger',
   'parsh_s6':
-      'Kamath did not feel sorry for the injured snake. Instead, he became angry with Parshva for interfering with his ritual. He promised himself that one day he would take revenge. After his death, Kamath was reborn as Meghamali, the god of rain.',
+      'Kamath did not feel sorry for the injured snakes. Instead, he became angry with Parshva for interfering with his ritual. He promised himself that one day he would take revenge. After his death, Kamath was reborn as Meghamali, the god of rain.',
   'parsh_s7_title': 'Parshva Chooses a New Life',
   'parsh_s7':
       'As Parshva saw the suffering of living beings, he became less interested in possessions and worldly relationships. At the age of thirty, he left his family and wealth behind and became a monk. He became known as Parshvanath and spent much of his time peacefully meditating in search of truth.',
@@ -50,7 +50,7 @@ const Map<String, String> parshvanathEnglish = {
       'When the animals could not frighten Parshvanath, Meghamali created a terrible storm. Rain poured down and water rose around the monk. It reached his knees, then his waist, and finally his neck. Still, Parshvanath did not leave his meditation.',
   'parsh_s10_title': 'Dharanendra Comes to Help',
   'parsh_s10':
-      'From heaven, Dharanendra saw Parshvanath in danger. He remembered the kindness Parshva had shown him when he was the dying snake. Dharanendra rushed down and supported Parshvanath above the water on a lotus form. He spread his serpent hoods above him to protect him from the rain.',
+      'From heaven, Dharanendra and Padmavati saw Parshvanath in danger. They remembered the kindness Parshva had shown them when they were the dying snakes. Dharanendra rushed down and supported Parshvanath above the water on a lotus form. He spread his serpent hoods above him while Padmavati held a silver umbrella over them to protect them from the rain.',
   'parsh_s11_title': 'Meghamali Is Sorry',
   'parsh_s11':
       'Dharanendra told Meghamali to stop his cruel attack. Meghamali finally understood that nothing could disturb Parshvanath’s peaceful mind. Feeling ashamed, he stopped the storm and withdrew his powers. He fell at Parshvanath’s feet and begged forgiveness.',
@@ -76,12 +76,12 @@ const Map<String, String> parshvanathEnglish = {
   'parsh_c2_t':
       'Kamath performed the Panchagni fire ritual as people gathered to admire his penance.',
   'parsh_c2_b':
-      'Parshva sensed a living snake trapped inside one of the burning logs.',
+      'Parshva sensed two living snakes trapped inside one of the burning logs.',
   'parsh_c2_name': 'Parshva',
   'parsh_c2_line': 'Open that log carefully.',
-  'parsh_c3_t': 'A badly burned snake emerged from the opened log.',
+  'parsh_c3_t': 'Two badly burned snakes emerged from the opened log.',
   'parsh_c3_b':
-      'Parshva recited the Namokkar mantra, and the snake was reborn as Dharanendra.',
+      'Parshva recited the Namokkar mantra, and the pair were reborn as Dharanendra and Padmavati.',
   'parsh_c4_t':
       'Still angry, Kamath was later reborn as Meghamali, the god of rain.',
   'parsh_c4_b':
@@ -114,7 +114,7 @@ const Map<String, String> parshvanathHindi = {
   'parshvanath_title': 'पार्श्वनाथ',
   'parshvanath_subtitle': 'भय और क्रोध को जीतने वाले राजकुमार',
   'parshvanath_desc':
-      'एक करुणामय राजकुमार, बचाया गया सर्प और हर तूफ़ान में अडिग शांति।',
+      'एक करुणामय राजकुमार, बचाए गए दो सर्प और हर तूफ़ान में अडिग शांति।',
   'virtue_compassion': 'करुणा',
   'virtue_detachment': 'वैराग्य',
   'virtue_equanimity': 'समता',
@@ -127,7 +127,7 @@ const Map<String, String> parshvanathHindi = {
   'char_meghamali': 'मेघमाली',
   'char_dharanendra': 'धरणेन्द्र',
   'parsh_ch1': 'करुणामय राजकुमार',
-  'parsh_ch2': 'अग्नि और सर्प',
+  'parsh_ch2': 'अग्नि और दो सर्प',
   'parsh_ch3': 'त्याग का मार्ग',
   'parsh_ch4': 'मेघमाली का आक्रमण',
   'parsh_ch5': 'रक्षा और समता',
@@ -144,13 +144,13 @@ const Map<String, String> parshvanathHindi = {
       'कमठ नाम का एक साधु वाराणसी आया। वह पाँच अग्नियों वाला कठिन पंचाग्नि अनुष्ठान करता था। अनेक लोग उसकी तपस्या देखकर पूजा करने जुटे, पर पार्श्व ने समझा कि अग्नि जीवों को हानि पहुँचा सकती है।',
   'parsh_s4_title': 'लकड़ी के भीतर कोई जीव',
   'parsh_s4':
-      'पार्श्व ने कमठ से हिंसक अग्नि अनुष्ठान रोकने को कहा। कमठ ने कहा कि किसी जीव को हानि नहीं हो रही। पर पार्श्व ने जलती लकड़ी में जीवित सर्प को महसूस किया और अपने सेवकों से उसे सावधानी से खोलने को कहा।',
-  'parsh_s5_title': 'मरणासन्न सर्प पर करुणा',
+      'पार्श्व ने कमठ से हिंसक अग्नि अनुष्ठान रोकने को कहा। कमठ ने कहा कि किसी जीव को हानि नहीं हो रही। पर पार्श्व ने जलती लकड़ी में दो जीवित सर्पों को महसूस किया और अपने सेवकों से उसे सावधानी से खोलने को कहा।',
+  'parsh_s5_title': 'मरणासन्न सर्पों पर करुणा',
   'parsh_s5':
-      'लकड़ी से बुरी तरह जला सर्प निकला। उसकी चोटें इतनी गंभीर थीं कि वह बच नहीं सकता था। पार्श्व ने करुणा से उसके लिए नमोकार मंत्र पढ़ा। मृत्यु के बाद वह स्वर्गीय नागराज धरणेन्द्र के रूप में जन्मा।',
+      'लकड़ी से दो बुरी तरह जले सर्प निकले। उनकी चोटें इतनी गंभीर थीं कि वे बच नहीं सकते थे। पार्श्व ने करुणा से उस जोड़ी के लिए नमोकार मंत्र पढ़ा। मृत्यु के बाद उनका पुनर्जन्म धरणेन्द्र और पद्मावती के रूप में हुआ।',
   'parsh_s6_title': 'कमठ का क्रोध',
   'parsh_s6':
-      'कमठ को घायल सर्प पर दया नहीं आई। वह अनुष्ठान में बाधा डालने के कारण पार्श्व से क्रोधित हुआ और बदला लेने की ठानी। मृत्यु के बाद वह वर्षा के देव मेघमाली के रूप में जन्मा।',
+      'कमठ को घायल सर्पों पर दया नहीं आई। वह अनुष्ठान में बाधा डालने के कारण पार्श्व से क्रोधित हुआ और बदला लेने की ठानी। मृत्यु के बाद वह वर्षा के देव मेघमाली के रूप में जन्मा।',
   'parsh_s7_title': 'पार्श्व ने नया जीवन चुना',
   'parsh_s7':
       'जीवों का दुःख देखकर पार्श्व का धन और सांसारिक संबंधों से मोह घट गया। तीस वर्ष की आयु में उन्होंने परिवार और वैभव छोड़कर मुनि दीक्षा ली। वे पार्श्वनाथ कहलाए और सत्य की खोज में शांत ध्यान करने लगे।',
@@ -162,7 +162,7 @@ const Map<String, String> parshvanathHindi = {
       'जब पशु उन्हें डरा न सके, मेघमाली ने भयंकर तूफ़ान खड़ा किया। पानी घुटनों, कमर और अंत में गर्दन तक चढ़ गया, फिर भी पार्श्वनाथ ध्यान में अचल रहे।',
   'parsh_s10_title': 'धरणेन्द्र सहायता को आए',
   'parsh_s10':
-      'स्वर्ग से धरणेन्द्र ने पार्श्वनाथ को संकट में देखा और मरते सर्प के प्रति उनकी दया याद की। वे तुरंत आए, कमल के सहारे उन्हें जल से ऊपर उठाया और अपने नागफणों से वर्षा से रक्षा की।',
+      'स्वर्ग से धरणेन्द्र और पद्मावती ने पार्श्वनाथ को संकट में देखा और मरते सर्पों के प्रति उनकी दया याद की। धरणेन्द्र तुरंत आए, कमल के सहारे उन्हें जल से ऊपर उठाया और अपने नागफणों से रक्षा की, जबकि पद्मावती ने उनके ऊपर चाँदी का छत्र थाम लिया।',
   'parsh_s11_title': 'मेघमाली का पश्चात्ताप',
   'parsh_s11':
       'धरणेन्द्र ने मेघमाली से क्रूर आक्रमण रोकने को कहा। मेघमाली समझ गया कि पार्श्वनाथ की शांत चेतना को कोई डिगा नहीं सकता। लज्जित होकर उसने तूफ़ान रोका, चरणों में गिरा और क्षमा माँगी।',
@@ -186,12 +186,12 @@ const Map<String, String> parshvanathHindi = {
   'parsh_c1_b':
       'पार्श्व दयालु और वीर राजकुमार बने और बाद में राजकुमारी प्रभावती से विवाह किया।',
   'parsh_c2_t': 'कमठ ने पंचाग्नि अनुष्ठान किया और लोग उसकी तपस्या देखने जुटे।',
-  'parsh_c2_b': 'पार्श्व ने एक जलती लकड़ी में जीवित सर्प को महसूस किया।',
+  'parsh_c2_b': 'पार्श्व ने एक जलती लकड़ी में दो जीवित सर्पों को महसूस किया।',
   'parsh_c2_name': 'पार्श्व',
   'parsh_c2_line': 'उस लकड़ी को सावधानी से खोलो।',
-  'parsh_c3_t': 'खोली गई लकड़ी से बुरी तरह जला सर्प निकला।',
+  'parsh_c3_t': 'खोली गई लकड़ी से दो बुरी तरह जले सर्प निकले।',
   'parsh_c3_b':
-      'पार्श्व ने नमोकार मंत्र पढ़ा और सर्प धरणेन्द्र के रूप में जन्मा।',
+      'पार्श्व ने नमोकार मंत्र पढ़ा और उस जोड़ी का पुनर्जन्म धरणेन्द्र और पद्मावती के रूप में हुआ।',
   'parsh_c4_t': 'क्रोधित कमठ बाद में वर्षा के देव मेघमाली के रूप में जन्मा।',
   'parsh_c4_b':
       'तीस वर्ष की आयु में पार्श्व ने परिवार और संपत्ति छोड़कर मुनि दीक्षा ली।',
@@ -221,7 +221,7 @@ const Map<String, String> parshvanathKannada = {
   'parshvanath_title': 'ಪಾರ್ಶ್ವನಾಥ',
   'parshvanath_subtitle': 'ಭಯ ಮತ್ತು ಕೋಪವನ್ನು ಗೆದ್ದ ರಾಜಕುಮಾರ',
   'parshvanath_desc':
-      'ಕರುಣೆಯ ರಾಜಕುಮಾರ, ರಕ್ಷಿಸಲ್ಪಟ್ಟ ಸರ್ಪ ಮತ್ತು ಪ್ರತಿಯೊಂದು ಬಿರುಗಾಳಿಯಲ್ಲೂ ಅಚಲ ಶಾಂತಿ.',
+      'ಕರುಣೆಯ ರಾಜಕುಮಾರ, ರಕ್ಷಿಸಲ್ಪಟ್ಟ ಎರಡು ಸರ್ಪಗಳು ಮತ್ತು ಪ್ರತಿಯೊಂದು ಬಿರುಗಾಳಿಯಲ್ಲೂ ಅಚಲ ಶಾಂತಿ.',
   'virtue_compassion': 'ಕರುಣೆ',
   'virtue_detachment': 'ವೈರಾಗ್ಯ',
   'virtue_equanimity': 'ಸಮಭಾವ',
@@ -234,7 +234,7 @@ const Map<String, String> parshvanathKannada = {
   'char_meghamali': 'ಮೇಘಮಾಲಿ',
   'char_dharanendra': 'ಧರಣೇಂದ್ರ',
   'parsh_ch1': 'ಕರುಣೆಯ ರಾಜಕುಮಾರ',
-  'parsh_ch2': 'ಬೆಂಕಿ ಮತ್ತು ಸರ್ಪ',
+  'parsh_ch2': 'ಬೆಂಕಿ ಮತ್ತು ಎರಡು ಸರ್ಪಗಳು',
   'parsh_ch3': 'ತ್ಯಾಗದ ಮಾರ್ಗ',
   'parsh_ch4': 'ಮೇಘಮಾಲಿಯ ದಾಳಿ',
   'parsh_ch5': 'ರಕ್ಷಣೆ ಮತ್ತು ಸಮಭಾವ',
@@ -251,13 +251,13 @@ const Map<String, String> parshvanathKannada = {
       'ಕಮಠ ಎಂಬ ತಪಸ್ವಿ ವಾರಾಣಸಿಗೆ ಬಂದು ಐದು ಬೆಂಕಿಗಳ ಪಂಚಾಗ್ನಿ ತಪಸ್ಸು ಮಾಡಿದನು. ಜನರು ಅವನನ್ನು ಆರಾಧಿಸಲು ಸೇರಿದರು. ಆದರೆ ಬೆಂಕಿಯಿಂದ ಜೀವಿಗಳಿಗೆ ಹಾನಿಯಾಗಬಹುದು ಎಂದು ಪಾರ್ಶ್ವನು ಅರಿತನು.',
   'parsh_s4_title': 'ಮರದೊಳಗೆ ಒಂದು ಜೀವ',
   'parsh_s4':
-      'ಹಿಂಸೆಯ ಅಗ್ನಿ ಆಚರಣೆಯನ್ನು ನಿಲ್ಲಿಸಬೇಕೆಂದು ಪಾರ್ಶ್ವನು ಕಮಠನಿಗೆ ಹೇಳಿದನು. ಯಾವ ಜೀವಿಗೂ ಹಾನಿಯಿಲ್ಲವೆಂದು ಕಮಠ ಹೇಳಿದ. ಆದರೆ ಉರಿಯುವ ಮರದೊಳಗೆ ಜೀವಂತ ಸರ್ಪವಿದೆ ಎಂದು ಪಾರ್ಶ್ವನು ಅರಿತು, ಅದನ್ನು ಎಚ್ಚರಿಕೆಯಿಂದ ತೆರೆಯಲು ಸೇವಕರಿಗೆ ಆದೇಶಿಸಿದನು.',
-  'parsh_s5_title': 'ಸಾಯುತ್ತಿರುವ ಸರ್ಪದ ಮೇಲೆ ಕರುಣೆ',
+      'ಹಿಂಸೆಯ ಅಗ್ನಿ ಆಚರಣೆಯನ್ನು ನಿಲ್ಲಿಸಬೇಕೆಂದು ಪಾರ್ಶ್ವನು ಕಮಠನಿಗೆ ಹೇಳಿದನು. ಯಾವ ಜೀವಿಗೂ ಹಾನಿಯಿಲ್ಲವೆಂದು ಕಮಠ ಹೇಳಿದ. ಆದರೆ ಉರಿಯುವ ಮರದೊಳಗೆ ಎರಡು ಜೀವಂತ ಸರ್ಪಗಳಿವೆ ಎಂದು ಪಾರ್ಶ್ವನು ಅರಿತು, ಅದನ್ನು ಎಚ್ಚರಿಕೆಯಿಂದ ತೆರೆಯಲು ಸೇವಕರಿಗೆ ಆದೇಶಿಸಿದನು.',
+  'parsh_s5_title': 'ಸಾಯುತ್ತಿರುವ ಸರ್ಪಗಳ ಮೇಲೆ ಕರುಣೆ',
   'parsh_s5':
-      'ಮರದಿಂದ ತೀವ್ರವಾಗಿ ಸುಟ್ಟ ಸರ್ಪ ಹೊರಬಂತು. ಅದು ಬದುಕುವ ಸ್ಥಿತಿಯಲ್ಲಿರಲಿಲ್ಲ. ಪಾರ್ಶ್ವನು ಕರುಣೆಯಿಂದ ನಮೋಕಾರ ಮಂತ್ರ ಪಠಿಸಿದನು. ಮರಣದ ನಂತರ ಸರ್ಪವು ಸ್ವರ್ಗೀಯ ನಾಗರಾಜ ಧರಣೇಂದ್ರನಾಗಿ ಜನಿಸಿತು.',
+      'ಮರದಿಂದ ತೀವ್ರವಾಗಿ ಸುಟ್ಟ ಎರಡು ಸರ್ಪಗಳು ಹೊರಬಂದವು. ಅವು ಬದುಕುವ ಸ್ಥಿತಿಯಲ್ಲಿರಲಿಲ್ಲ. ಪಾರ್ಶ್ವನು ಕರುಣೆಯಿಂದ ಆ ಜೋಡಿಗಾಗಿ ನಮೋಕಾರ ಮಂತ್ರ ಪಠಿಸಿದನು. ಮರಣದ ನಂತರ ಅವು ಧರಣೇಂದ್ರ ಮತ್ತು ಪದ್ಮಾವತಿಯಾಗಿ ಮರುಜನ್ಮ ಪಡೆದವು.',
   'parsh_s6_title': 'ಕಮಠನ ಕೋಪ',
   'parsh_s6':
-      'ಗಾಯಗೊಂಡ ಸರ್ಪದ ಬಗ್ಗೆ ಕಮಠನಿಗೆ ಕರುಣೆ ಬರಲಿಲ್ಲ. ತನ್ನ ಆಚರಣೆಗೆ ಅಡ್ಡಿಯಾದ ಪಾರ್ಶ್ವನ ಮೇಲೆ ಕೋಪಗೊಂಡು ಸೇಡು ತೀರಿಸಲು ನಿರ್ಧರಿಸಿದನು. ಮರಣದ ನಂತರ ಮಳೆಯ ದೇವ ಮೇಘಮಾಲಿಯಾಗಿ ಜನಿಸಿದನು.',
+      'ಗಾಯಗೊಂಡ ಸರ್ಪಗಳ ಬಗ್ಗೆ ಕಮಠನಿಗೆ ಕರುಣೆ ಬರಲಿಲ್ಲ. ತನ್ನ ಆಚರಣೆಗೆ ಅಡ್ಡಿಯಾದ ಪಾರ್ಶ್ವನ ಮೇಲೆ ಕೋಪಗೊಂಡು ಸೇಡು ತೀರಿಸಲು ನಿರ್ಧರಿಸಿದನು. ಮರಣದ ನಂತರ ಮಳೆಯ ದೇವ ಮೇಘಮಾಲಿಯಾಗಿ ಜನಿಸಿದನು.',
   'parsh_s7_title': 'ಪಾರ್ಶ್ವನ ಹೊಸ ಜೀವನ',
   'parsh_s7':
       'ಜೀವಿಗಳ ದುಃಖವನ್ನು ಕಂಡ ಪಾರ್ಶ್ವನಿಗೆ ಸಂಪತ್ತು ಮತ್ತು ಸಂಬಂಧಗಳ ಮೇಲಿನ ಮೋಹ ಕಡಿಮೆಯಾಯಿತು. ಮೂವತ್ತನೇ ವಯಸ್ಸಿನಲ್ಲಿ ಕುಟುಂಬ ಮತ್ತು ಸಂಪತ್ತನ್ನು ತ್ಯಜಿಸಿ ಮುನಿಯಾದನು. ಪಾರ್ಶ್ವನಾಥನೆಂದು ಪ್ರಸಿದ್ಧನಾಗಿ ಸತ್ಯದ ಹುಡುಕಾಟದಲ್ಲಿ ಶಾಂತವಾಗಿ ಧ್ಯಾನಿಸಿದನು.',
@@ -269,7 +269,7 @@ const Map<String, String> parshvanathKannada = {
       'ಪ್ರಾಣಿಗಳು ಹೆದರಿಸಲಾರದೆ ಹೋದಾಗ ಮೇಘಮಾಲಿ ಭೀಕರ ಬಿರುಗಾಳಿ ಸೃಷ್ಟಿಸಿದನು. ನೀರು ಮೊಣಕಾಲು, ಸೊಂಟ ಮತ್ತು ಕೊನೆಗೆ ಕುತ್ತಿಗೆಯವರೆಗೆ ಏರಿತು. ಆದರೂ ಪಾರ್ಶ್ವನಾಥರು ಧ್ಯಾನದಿಂದ ಕದಲಲಿಲ್ಲ.',
   'parsh_s10_title': 'ಧರಣೇಂದ್ರನ ಸಹಾಯ',
   'parsh_s10':
-      'ಸ್ವರ್ಗದಿಂದ ಪಾರ್ಶ್ವನಾಥರ ಅಪಾಯ ಕಂಡ ಧರಣೇಂದ್ರನು ಸಾಯುತ್ತಿದ್ದ ಸರ್ಪವಾಗಿದ್ದಾಗ ದೊರೆತ ಕರುಣೆಯನ್ನು ನೆನೆದನು. ತಕ್ಷಣ ಬಂದು ಕಮಲದ ಮೇಲೆ ಅವರನ್ನು ನೀರಿಗಿಂತ ಮೇಲಕ್ಕೆತ್ತಿ ತನ್ನ ನಾಗಹೆಡೆಗಳಿಂದ ಮಳೆಯಿಂದ ರಕ್ಷಿಸಿದನು.',
+      'ಸ್ವರ್ಗದಿಂದ ಪಾರ್ಶ್ವನಾಥರ ಅಪಾಯ ಕಂಡ ಧರಣೇಂದ್ರ ಮತ್ತು ಪದ್ಮಾವತಿ, ಸಾಯುತ್ತಿದ್ದ ಸರ್ಪಗಳಾಗಿದ್ದಾಗ ದೊರೆತ ಕರುಣೆಯನ್ನು ನೆನೆದರು. ಧರಣೇಂದ್ರ ತಕ್ಷಣ ಬಂದು ಕಮಲದ ಮೇಲೆ ಅವರನ್ನು ನೀರಿಗಿಂತ ಮೇಲಕ್ಕೆತ್ತಿ ತನ್ನ ನಾಗಹೆಡೆಗಳಿಂದ ರಕ್ಷಿಸಿದನು; ಪದ್ಮಾವತಿ ಅವರ ಮೇಲೆ ಬೆಳ್ಳಿಯ ಕೊಡೆಯನ್ನು ಹಿಡಿದಳು.',
   'parsh_s11_title': 'ಮೇಘಮಾಲಿಯ ಪಶ್ಚಾತ್ತಾಪ',
   'parsh_s11':
       'ಕ್ರೂರ ದಾಳಿ ನಿಲ್ಲಿಸಲು ಧರಣೇಂದ್ರನು ಮೇಘಮಾಲಿಗೆ ಹೇಳಿದನು. ಪಾರ್ಶ್ವನಾಥರ ಶಾಂತ ಮನಸ್ಸನ್ನು ಯಾವುದೂ ಕದಡಲಾರದು ಎಂದು ಮೇಘಮಾಲಿ ಅರಿತು ಲಜ್ಜೆಯಿಂದ ಬಿರುಗಾಳಿಯನ್ನು ನಿಲ್ಲಿಸಿ ಅವರ ಪಾದಗಳಿಗೆ ಬಿದ್ದು ಕ್ಷಮೆ ಕೇಳಿದನು.',
@@ -293,11 +293,12 @@ const Map<String, String> parshvanathKannada = {
   'parsh_c1_b':
       'ಪಾರ್ಶ್ವನು ದಯಾಳು ಧೀರ ರಾಜಕುಮಾರನಾಗಿ ಬೆಳೆದು ರಾಜಕುಮಾರಿ ಪ್ರಭಾವತಿಯನ್ನು ವಿವಾಹವಾದನು.',
   'parsh_c2_t': 'ಕಮಠನು ಪಂಚಾಗ್ನಿ ತಪಸ್ಸು ಮಾಡಿದಾಗ ಜನರು ಅದನ್ನು ನೋಡಲು ಸೇರಿದರು.',
-  'parsh_c2_b': 'ಉರಿಯುವ ಮರದೊಳಗೆ ಜೀವಂತ ಸರ್ಪವಿದೆ ಎಂದು ಪಾರ್ಶ್ವನು ಅರಿತನು.',
+  'parsh_c2_b': 'ಉರಿಯುವ ಮರದೊಳಗೆ ಎರಡು ಜೀವಂತ ಸರ್ಪಗಳಿವೆ ಎಂದು ಪಾರ್ಶ್ವನು ಅರಿತನು.',
   'parsh_c2_name': 'ಪಾರ್ಶ್ವ',
   'parsh_c2_line': 'ಆ ಮರವನ್ನು ಎಚ್ಚರಿಕೆಯಿಂದ ತೆರೆಯಿರಿ.',
-  'parsh_c3_t': 'ತೆರೆದ ಮರದಿಂದ ತೀವ್ರವಾಗಿ ಸುಟ್ಟ ಸರ್ಪ ಹೊರಬಂತು.',
-  'parsh_c3_b': 'ಪಾರ್ಶ್ವನು ನಮೋಕಾರ ಮಂತ್ರ ಪಠಿಸಿದನು; ಸರ್ಪವು ಧರಣೇಂದ್ರನಾಗಿ ಜನಿಸಿತು.',
+  'parsh_c3_t': 'ತೆರೆದ ಮರದಿಂದ ತೀವ್ರವಾಗಿ ಸುಟ್ಟ ಎರಡು ಸರ್ಪಗಳು ಹೊರಬಂದವು.',
+  'parsh_c3_b':
+      'ಪಾರ್ಶ್ವನು ನಮೋಕಾರ ಮಂತ್ರ ಪಠಿಸಿದನು; ಆ ಜೋಡಿ ಧರಣೇಂದ್ರ ಮತ್ತು ಪದ್ಮಾವತಿಯಾಗಿ ಜನಿಸಿತು.',
   'parsh_c4_t': 'ಕೋಪಗೊಂಡ ಕಮಠನು ನಂತರ ಮಳೆಯ ದೇವ ಮೇಘಮಾಲಿಯಾಗಿ ಜನಿಸಿದನು.',
   'parsh_c4_b':
       'ಮೂವತ್ತನೇ ವಯಸ್ಸಿನಲ್ಲಿ ಪಾರ್ಶ್ವನು ಕುಟುಂಬ ಮತ್ತು ಸಂಪತ್ತನ್ನು ತ್ಯಜಿಸಿ ಮುನಿಯಾದನು.',

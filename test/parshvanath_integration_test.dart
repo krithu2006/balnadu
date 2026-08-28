@@ -50,4 +50,51 @@ void main() {
     expect(quiz.every((q) => q.correctOptionIndex >= 0), isTrue);
     expect(quiz.every((q) => q.correctOptionIndex < 4), isTrue);
   });
+
+  test('the two-snake rescue is accurate in every quiz language', () {
+    for (final language in ['en', 'hi', 'kn']) {
+      final quiz = parshvanathFinalQuizForLanguage(language);
+      expect(quiz[2].correctOptionIndex, 1);
+      expect(quiz[3].correctOptionIndex, 1);
+
+      final rescuedPair = quiz[2].options[quiz[2].correctOptionIndex];
+      final rebornPair = quiz[3].options[quiz[3].correctOptionIndex];
+      switch (language) {
+        case 'hi':
+          expect(rescuedPair, 'दो सर्प');
+          expect(rebornPair, 'धरणेन्द्र और पद्मावती');
+        case 'kn':
+          expect(rescuedPair, 'ಎರಡು ಸರ್ಪಗಳು');
+          expect(rebornPair, 'ಧರಣೇಂದ್ರ ಮತ್ತು ಪದ್ಮಾವತಿ');
+        default:
+          expect(rescuedPair, 'Two snakes');
+          expect(rebornPair, 'Dharanendra and Padmavati');
+      }
+    }
+  });
+
+  test('the prose and comic captions also describe the rescued pair', () {
+    for (final map in [
+      parshvanathEnglish,
+      parshvanathHindi,
+      parshvanathKannada,
+    ]) {
+      expect(
+        map['parsh_s4'],
+        anyOf(contains('two'), contains('दो'), contains('ಎರಡು')),
+      );
+      expect(
+        map['parsh_s5'],
+        anyOf(contains('Padm'), contains('पद्म'), contains('ಪದ್ಮ')),
+      );
+      expect(
+        map['parsh_c2_b'],
+        anyOf(contains('two'), contains('दो'), contains('ಎರಡು')),
+      );
+      expect(
+        map['parsh_c3_b'],
+        anyOf(contains('Padm'), contains('पद्म'), contains('ಪದ್ಮ')),
+      );
+    }
+  });
 }
