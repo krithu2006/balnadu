@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:jain_stories_app/data/parshvanath_comic.dart';
 import 'package:jain_stories_app/data/parshvanath_quiz.dart';
 import 'package:jain_stories_app/data/parshvanath_translations.dart';
@@ -109,5 +111,38 @@ void main() {
         anyOf(contains('Padm'), contains('पद्म'), contains('ಪದ್ಮ')),
       );
     }
+  });
+
+  test('all fifteen prose pages are complete in every supported language', () {
+    final expectedLayouts = parshvanathStory().pages
+        .map((page) => page.layoutType)
+        .toList(growable: false);
+    final expectedImages = parshvanathStory().pages
+        .map((page) => page.imagePath)
+        .toList(growable: false);
+
+    for (final language in ['en', 'hi', 'kn']) {
+      Get.updateLocale(Locale(language));
+      final story = parshvanathStory();
+      expect(story.pages, hasLength(15));
+      expect(story.pages.map((page) => page.layoutType), expectedLayouts);
+      expect(story.pages.map((page) => page.imagePath), expectedImages);
+      expect(story.title, isNot(startsWith('parsh_')));
+      expect(story.subtitle, isNot(startsWith('parsh_')));
+
+      for (var page = 1; page <= 15; page++) {
+        final data = story.pages[page - 1];
+        expect(data.title, isNotEmpty, reason: '$language page $page title');
+        expect(data.text, isNotEmpty, reason: '$language page $page text');
+        expect(data.title, isNot(startsWith('parsh_')));
+        expect(
+          data.text.split('\n\n'),
+          hasLength(2),
+          reason: '$language page $page paragraph structure',
+        );
+      }
+    }
+
+    Get.updateLocale(const Locale('en'));
   });
 }

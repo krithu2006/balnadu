@@ -28,6 +28,8 @@ extension ReaderTextSizeMetrics on ReaderTextSize {
 /// finds the default line spacing cramped may still want the medium font.
 enum LineSpacing { compact, normal, relaxed }
 
+enum NarrationVoiceGender { systemDefault, male, female }
+
 extension LineSpacingMetrics on LineSpacing {
   double get heightMultiplier => switch (this) {
     LineSpacing.compact => 1.35,
@@ -47,6 +49,12 @@ class SettingsService extends GetxService {
   static const _keyDyslexiaFont = 'settings_dyslexia_font';
   static const _keyDailyReminder = 'settings_daily_reminder';
   static const _keyStreakRiskWarning = 'settings_streak_risk_warning';
+  static const _keyNarrationVoiceGender = 'settings_narration_voice_gender';
+  static const _keyNarrationSpeechRate = 'settings_narration_speech_rate';
+  static const _keyNarrationPitch = 'settings_narration_pitch';
+
+  static const defaultNarrationSpeechRate = .50;
+  static const defaultNarrationPitch = 1.05;
 
   late SharedPreferences _prefs;
   late ProfileService _profiles;
@@ -56,6 +64,10 @@ class SettingsService extends GetxService {
   final RxBool audioNarrationEnabled = true.obs;
   final RxBool autoplayNarration = false.obs;
   final RxBool backgroundMusicEnabled = false.obs;
+  final Rx<NarrationVoiceGender> narrationVoiceGender =
+      NarrationVoiceGender.systemDefault.obs;
+  final RxDouble narrationSpeechRate = defaultNarrationSpeechRate.obs;
+  final RxDouble narrationPitch = defaultNarrationPitch.obs;
 
   /// Reading-preference axes beyond text size.
   final Rx<LineSpacing> lineSpacing = LineSpacing.normal.obs;
@@ -92,6 +104,16 @@ class SettingsService extends GetxService {
     autoplayNarration.value = _prefs.getBool(_key(_keyAutoplay)) ?? false;
     backgroundMusicEnabled.value =
         _prefs.getBool(_key(_keyBackgroundMusic)) ?? false;
+    final storedGender = _prefs.getString(_key(_keyNarrationVoiceGender));
+    narrationVoiceGender.value = NarrationVoiceGender.values.firstWhere(
+      (gender) => gender.name == storedGender,
+      orElse: () => NarrationVoiceGender.systemDefault,
+    );
+    narrationSpeechRate.value =
+        _prefs.getDouble(_key(_keyNarrationSpeechRate)) ??
+        defaultNarrationSpeechRate;
+    narrationPitch.value =
+        _prefs.getDouble(_key(_keyNarrationPitch)) ?? defaultNarrationPitch;
 
     final storedSpacing = _prefs.getString(_key(_keyLineSpacing));
     lineSpacing.value = LineSpacing.values.firstWhere(
@@ -128,6 +150,23 @@ class SettingsService extends GetxService {
   void setBackgroundMusicEnabled(bool value) {
     backgroundMusicEnabled.value = value;
     _prefs.setBool(_key(_keyBackgroundMusic), value);
+  }
+
+  void setNarrationVoiceGender(NarrationVoiceGender value) {
+    narrationVoiceGender.value = value;
+    _prefs.setString(_key(_keyNarrationVoiceGender), value.name);
+  }
+
+  void setNarrationSpeechRate(double value) {
+    final normalized = value.clamp(.35, .70).toDouble();
+    narrationSpeechRate.value = normalized;
+    _prefs.setDouble(_key(_keyNarrationSpeechRate), normalized);
+  }
+
+  void setNarrationPitch(double value) {
+    final normalized = value.clamp(.90, 1.20).toDouble();
+    narrationPitch.value = normalized;
+    _prefs.setDouble(_key(_keyNarrationPitch), normalized);
   }
 
   void setLineSpacing(LineSpacing value) {

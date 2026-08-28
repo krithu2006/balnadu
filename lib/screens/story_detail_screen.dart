@@ -222,8 +222,8 @@ class BahubaliDetailScreen extends StatelessWidget {
                           child: _DetailHero(assetPath: story.coverImagePath),
                         ),
                         SizedBox(height: gap),
-                        SizedBox(
-                          height: titleHeight,
+                        ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: titleHeight),
                           child: _TitleSection(copy: copy, compact: compact),
                         ),
                         SizedBox(height: gap),
@@ -399,17 +399,21 @@ class _TitleSection extends StatelessWidget {
           children: [
             Icon(Icons.eco_rounded, color: AppColors.goldDeep, size: 18),
             const SizedBox(width: 8),
-            Text(
-              copy.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppFonts.display(
-                Get.locale,
-                base: TextStyle(
-                  color: AppColors.ink,
-                  fontSize: compact ? 29 : 33,
-                  height: .98,
-                  fontWeight: FontWeight.w800,
+            Expanded(
+              child: Text(
+                copy.title,
+                maxLines: 2,
+                softWrap: true,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppFonts.display(
+                  Get.locale,
+                  base: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: compact ? 29 : 33,
+                    height: 1.08,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),

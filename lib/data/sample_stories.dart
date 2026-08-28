@@ -4,6 +4,7 @@ import '../models/story.dart';
 import '../models/story_chapter.dart';
 import '../models/story_page.dart';
 import 'parshvanath_story.dart';
+import 'parshvanath_translations.dart';
 
 /// Folder illustrations live in — drop scene_1.jpg .. scene_17.jpg here.
 /// See assets/images/stories/bahubali/README.md for exact specs.
@@ -409,11 +410,12 @@ Story shravanabelagolaStory() {
 }
 
 Story parshvanathStory() {
+  final strings = parshvanathTextFor(Get.locale?.languageCode ?? 'en');
   return Story(
     id: 'parshvanath',
-    title: 'The Story of Bhagawan Parshvanath',
-    subtitle: 'Kamatha’s Hatred and the Power of Ahimsa',
-    description: 'Kamatha’s Hatred and the Power of Ahimsa',
+    title: strings['parsh_prose_story_title']!,
+    subtitle: strings['parsh_prose_story_subtitle']!,
+    description: strings['parsh_prose_story_subtitle']!,
     coverImagePath: '$_parshvanathArt/comic_page_7.jpeg',
     readingTimeMinutes: 11,
     comicPageCount: 10,

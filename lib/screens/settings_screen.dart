@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,6 +17,7 @@ import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/responsive_layout.dart';
+import 'story_reader_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -35,6 +39,9 @@ class SettingsScreen extends StatelessWidget {
       final audioOn = settings.audioNarrationEnabled.value;
       final autoplayOn = settings.autoplayNarration.value;
       final musicOn = settings.backgroundMusicEnabled.value;
+      final narrationGender = settings.narrationVoiceGender.value;
+      final narrationRate = settings.narrationSpeechRate.value;
+      final narrationPitch = settings.narrationPitch.value;
       final dailyReminderOn = settings.dailyReminderEnabled.value;
       final streakWarningOn = settings.streakRiskWarningEnabled.value;
 
@@ -204,6 +211,17 @@ class SettingsScreen extends StatelessWidget {
                         onChanged: settings.setBackgroundMusicEnabled,
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _Section(
+                  titleKey: 'settings_narration_settings',
+                  child: _NarrationSettingsControls(
+                    locale: locale,
+                    gender: narrationGender,
+                    speechRate: narrationRate,
+                    pitch: narrationPitch,
+                    settings: settings,
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -438,6 +456,259 @@ void _confirmReset(BuildContext context, ProgressService progress) {
       ],
     ),
   );
+}
+
+class _NarrationSettingsControls extends StatefulWidget {
+  final Locale locale;
+  final NarrationVoiceGender gender;
+  final double speechRate;
+  final double pitch;
+  final SettingsService settings;
+
+  const _NarrationSettingsControls({
+    required this.locale,
+    required this.gender,
+    required this.speechRate,
+    required this.pitch,
+    required this.settings,
+  });
+
+  @override
+  State<_NarrationSettingsControls> createState() =>
+      _NarrationSettingsControlsState();
+}
+
+class _NarrationSettingsControlsState
+    extends State<_NarrationSettingsControls> {
+  final FlutterTts _previewTts = FlutterTts();
+  bool _previewing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _previewTts.setStartHandler(() {
+      if (mounted) setState(() => _previewing = true);
+    });
+    _previewTts.setCompletionHandler(_previewFinished);
+    _previewTts.setCancelHandler(_previewFinished);
+    _previewTts.setErrorHandler((_) {
+      _previewFinished();
+      _showPreviewError();
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_previewTts.stop());
+    super.dispose();
+  }
+
+  void _previewFinished() {
+    if (mounted) setState(() => _previewing = false);
+  }
+
+  Future<void> _togglePreview() async {
+    if (_previewing) {
+      await _previewTts.stop();
+      _previewFinished();
+      return;
+    }
+
+    setState(() => _previewing = true);
+    final locale = ReaderController.ttsLocaleFor(widget.locale);
+    final sample = ReaderController.sanitizeNarrationText(
+      'settings_narration_test_phrase'.tr,
+    );
+    try {
+      await _previewTts.stop();
+      try {
+        await _previewTts.setLanguage(locale);
+      } catch (_) {
+        // The engine default may still be able to speak the sample.
+      }
+      try {
+        final rawVoices = await _previewTts.getVoices.timeout(
+          const Duration(milliseconds: 900),
+        );
+        if (rawVoices is Iterable) {
+          final voice = ReaderController.preferredVoiceFor(
+            rawVoices,
+            locale,
+            genderPreference: widget.gender,
+          );
+          if (voice != null) await _previewTts.setVoice(voice);
+        }
+      } catch (_) {
+        // Voice metadata is optional; continue with the platform default.
+      }
+      await _previewTts.setSpeechRate(widget.speechRate);
+      await _previewTts.setPitch(widget.pitch);
+      await _previewTts.setVolume(1.0);
+      final result = await _previewTts.speak(sample);
+      if (!ReaderController.speakResultWasAccepted(result, isWeb: kIsWeb)) {
+        _previewFinished();
+        _showPreviewError();
+      }
+    } catch (_) {
+      _previewFinished();
+      _showPreviewError();
+    }
+  }
+
+  void _showPreviewError() {
+    if (!mounted) return;
+    Get.snackbar(
+      'settings_test_voice_failed'.tr,
+      'settings_test_voice_failed_hint'.tr,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.maroonSurface,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(14),
+      borderRadius: 18,
+      duration: const Duration(seconds: 2),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'settings_voice_preference'.tr,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: AppColors.inkSoft,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (final gender in NarrationVoiceGender.values)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _ChoiceButton(
+                    label: _genderLabel(gender),
+                    selected: gender == widget.gender,
+                    onTap: () =>
+                        widget.settings.setNarrationVoiceGender(gender),
+                    fullWidth: true,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        _NarrationSlider(
+          label: 'settings_speech_rate'.tr,
+          leadingLabel: 'settings_speech_slow'.tr,
+          trailingLabel: 'settings_speech_fast'.tr,
+          value: widget.speechRate,
+          min: .35,
+          max: .70,
+          divisions: 14,
+          onChanged: widget.settings.setNarrationSpeechRate,
+        ),
+        const SizedBox(height: 14),
+        _NarrationSlider(
+          label: 'settings_pitch'.tr,
+          leadingLabel: 'settings_pitch_low'.tr,
+          trailingLabel: 'settings_pitch_high'.tr,
+          value: widget.pitch,
+          min: .90,
+          max: 1.20,
+          divisions: 12,
+          onChanged: widget.settings.setNarrationPitch,
+        ),
+        const SizedBox(height: 16),
+        _ActionButton(
+          icon: _previewing
+              ? Icons.stop_circle_outlined
+              : Icons.play_circle_outline_rounded,
+          label: _previewing
+              ? 'settings_stop_voice_test'.tr
+              : 'settings_test_voice'.tr,
+          hint: 'settings_test_voice_hint'.tr,
+          onPressed: _togglePreview,
+        ),
+      ],
+    );
+  }
+
+  String _genderLabel(NarrationVoiceGender gender) => switch (gender) {
+    NarrationVoiceGender.systemDefault => 'settings_voice_default'.tr,
+    NarrationVoiceGender.male => 'settings_voice_male'.tr,
+    NarrationVoiceGender.female => 'settings_voice_female'.tr,
+  };
+}
+
+class _NarrationSlider extends StatelessWidget {
+  final String label;
+  final String leadingLabel;
+  final String trailingLabel;
+  final double value;
+  final double min;
+  final double max;
+  final int divisions;
+  final ValueChanged<double> onChanged;
+
+  const _NarrationSlider({
+    required this.label,
+    required this.leadingLabel,
+    required this.trailingLabel,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppColors.inkSoft,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Text(
+              value.toStringAsFixed(2),
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: AppColors.maroon,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Text(leadingLabel, style: Theme.of(context).textTheme.bodySmall),
+            Expanded(
+              child: Slider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                divisions: divisions,
+                activeColor: AppColors.saffronDeep,
+                label: value.toStringAsFixed(2),
+                onChanged: onChanged,
+              ),
+            ),
+            Text(trailingLabel, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _Section extends StatelessWidget {

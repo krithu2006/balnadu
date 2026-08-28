@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:get/get.dart';
@@ -134,13 +135,21 @@ class ReaderController extends GetxController {
       (_) => unawaited(stopNarration()),
     );
 
+    _ttsLog('handlers initialized; platform=${kIsWeb ? 'web' : 'native'}');
     _tts.setStartHandler(() {
+      _ttsLog('start callback; request=$_activeTtsRequest');
       _utteranceStarted = true;
       isNarrating.value = true;
     });
-    _tts.setCompletionHandler(_clearActiveUtterance);
-    _tts.setCancelHandler(_clearActiveUtterance);
-    _tts.setErrorHandler((_) => _handleTtsError());
+    _tts.setCompletionHandler(() {
+      _ttsLog('completion callback; request=$_activeTtsRequest');
+      _clearActiveUtterance();
+    });
+    _tts.setCancelHandler(() {
+      _ttsLog('cancel callback; request=$_activeTtsRequest');
+      _clearActiveUtterance();
+    });
+    _tts.setErrorHandler((error) => _handleTtsError(error));
 
     // Deferred to post-frame: onInit runs mid-build (as part of Get.put
     // inside StoryReaderScreen's constructor), and a badge unlock here would
@@ -199,10 +208,12 @@ class ReaderController extends GetxController {
 
   Future<void> stopNarration() async {
     _narrationRequest++;
+    _ttsLog('stop requested; generation=$_narrationRequest');
     _clearActiveUtterance();
     try {
       await _tts.stop();
-    } catch (_) {
+    } catch (error) {
+      _ttsLog('stop failed: $error');
       // A missing platform TTS implementation must never close the reader.
     } finally {
       isNarrating.value = false;
@@ -210,12 +221,17 @@ class ReaderController extends GetxController {
   }
 
   Future<void> _speakCurrentPage() async {
-    final text = _currentPageText.trim();
+    final displayedText = _currentPageText.trim();
+    if (displayedText.isEmpty) return;
+    final text = sanitizeNarrationText(displayedText);
     if (text.isEmpty) return;
     final request = ++_narrationRequest;
 
     final locale = ttsLocaleFor(
       Get.find<LanguageService>().currentLocale.value,
+    );
+    _ttsLog(
+      'speak requested; request=$request locale=$locale chars=${text.length}',
     );
     try {
       await _tts.stop();
@@ -227,26 +243,40 @@ class ReaderController extends GetxController {
       // speak failure/error callback as unavailable.
       try {
         await _tts.setLanguage(locale);
-      } catch (_) {
+        _ttsLog('language configured: $locale');
+      } catch (error) {
+        _ttsLog('setLanguage failed, continuing with fallback: $error');
         // The engine may still accept a voice or use its default below.
       }
 
-      final preferredVoice = await _preferredVoice(locale);
+      final genderPreference = _settings.narrationVoiceGender.value;
+      final preferredVoice = await _preferredVoice(locale, genderPreference);
+      _ttsLog('voice lookup result for $locale: $preferredVoice');
       if (request != _narrationRequest) return;
       var selectedPreferredVoice = false;
       if (preferredVoice != null) {
         try {
-          selectedPreferredVoice = await _tts.setVoice(preferredVoice) == 1;
-        } catch (_) {
+          final voiceResult = await _tts.setVoice(preferredVoice);
+          // flutter_tts_web applies the voice but returns void/null.
+          selectedPreferredVoice = kIsWeb
+              ? voiceResult == null || voiceResult == 1
+              : voiceResult == 1;
+          _ttsLog(
+            'setVoice returned $voiceResult (${voiceResult.runtimeType}); '
+            'selected=$selectedPreferredVoice',
+          );
+        } catch (error) {
+          _ttsLog('setVoice failed, using engine default: $error');
           // Continue with the engine-selected fallback voice.
         }
       }
 
       try {
-        await _tts.setSpeechRate(.50);
-        await _tts.setPitch(1.05);
+        await _tts.setSpeechRate(_settings.narrationSpeechRate.value);
+        await _tts.setPitch(_settings.narrationPitch.value);
         await _tts.setVolume(1.0);
-      } catch (_) {
+      } catch (error) {
+        _ttsLog('rate/pitch/volume configuration failed: $error');
         // Non-critical tuning must not prevent the engine from speaking.
       }
       if (request != _narrationRequest) return;
@@ -258,10 +288,16 @@ class ReaderController extends GetxController {
       _preferredVoiceActive = selectedPreferredVoice;
       _fallbackAttempted = false;
       final result = await _tts.speak(text);
-      if (result != 1 && request == _narrationRequest) {
+      _ttsLog(
+        'speak returned $result (${result.runtimeType}); '
+        'accepted=${speakResultWasAccepted(result, isWeb: kIsWeb)}',
+      );
+      if (!speakResultWasAccepted(result, isWeb: kIsWeb) &&
+          request == _narrationRequest) {
         await _confirmSpeechDidNotStart(request);
       }
-    } catch (_) {
+    } catch (error) {
+      _ttsLog('speak setup/invocation threw: $error');
       if (request == _narrationRequest) {
         _clearActiveUtterance();
         _showVoiceUnavailable();
@@ -269,20 +305,29 @@ class ReaderController extends GetxController {
     }
   }
 
-  Future<Map<String, String>?> _preferredVoice(String locale) async {
-    if (_voiceCache.containsKey(locale)) return _voiceCache[locale];
+  Future<Map<String, String>?> _preferredVoice(
+    String locale,
+    NarrationVoiceGender genderPreference,
+  ) async {
+    final cacheKey = '$locale:${genderPreference.name}';
+    if (_voiceCache.containsKey(cacheKey)) return _voiceCache[cacheKey];
     Map<String, String>? selected;
     try {
       final rawVoices = await _tts.getVoices.timeout(
         const Duration(milliseconds: 900),
       );
       if (rawVoices is Iterable) {
-        selected = preferredVoiceFor(rawVoices, locale);
+        selected = preferredVoiceFor(
+          rawVoices,
+          locale,
+          genderPreference: genderPreference,
+        );
       }
-    } catch (_) {
+    } catch (error) {
+      _ttsLog('getVoices failed/timed out for $locale: $error');
       // Voice enumeration is optional; the engine default remains usable.
     }
-    if (selected != null) _voiceCache[locale] = selected;
+    if (selected != null) _voiceCache[cacheKey] = selected;
     return selected;
   }
 
@@ -292,8 +337,9 @@ class ReaderController extends GetxController {
   /// metadata exists; Android does not expose reliable voice gender.
   static Map<String, String>? preferredVoiceFor(
     Iterable<dynamic> rawVoices,
-    String locale,
-  ) {
+    String locale, {
+    NarrationVoiceGender genderPreference = NarrationVoiceGender.systemDefault,
+  }) {
     final target = _normalizeTtsLocale(locale);
     final targetLanguage = target.split('-').first;
     Map<String, String>? best;
@@ -333,7 +379,11 @@ class ReaderController extends GetxController {
       }
       if (searchable.contains('network')) score += 40;
       if (searchable.contains('natural')) score += 35;
-      if (values['gender']?.toLowerCase() == 'female') score += 8;
+      final genderHint = _voiceGenderHint(values, searchable);
+      if (genderPreference != NarrationVoiceGender.systemDefault &&
+          genderHint != null) {
+        score += genderHint == genderPreference ? 110 : -90;
+      }
       if (searchable.contains('compact') || searchable.contains('very low')) {
         score -= 25;
       }
@@ -349,12 +399,106 @@ class ReaderController extends GetxController {
   static String _normalizeTtsLocale(String locale) =>
       locale.replaceAll('_', '-').toLowerCase();
 
-  void _handleTtsError() {
+  static NarrationVoiceGender? _voiceGenderHint(
+    Map<String, String> values,
+    String searchable,
+  ) {
+    final metadata = values['gender']?.toLowerCase();
+    if (metadata == 'female') return NarrationVoiceGender.female;
+    if (metadata == 'male') return NarrationVoiceGender.male;
+    if (searchable.contains('female') ||
+        searchable.contains('woman') ||
+        searchable.contains('feminine')) {
+      return NarrationVoiceGender.female;
+    }
+    if (RegExp(r'(^|[-_ .])male($|[-_ .])').hasMatch(searchable) ||
+        searchable.contains('man voice') ||
+        searchable.contains('masculine')) {
+      return NarrationVoiceGender.male;
+    }
+    return null;
+  }
+
+  /// Cleans only the temporary copy sent to the speech engine. Displayed
+  /// prose and story data remain untouched.
+  ///
+  /// Quote marks around dialogue are removed, while apostrophes inside words
+  /// (including English, Hindi, and Kannada words) are preserved. Repeated
+  /// punctuation is reduced to one natural pause without changing ordinary
+  /// sentence punctuation.
+  static String sanitizeNarrationText(String source) {
+    const quotationMarks = <String>{
+      '"',
+      '“',
+      '”',
+      '„',
+      '‟',
+      '«',
+      '»',
+      '‹',
+      '›',
+      "'",
+      '‘',
+      '’',
+      '‚',
+      '‛',
+    };
+    final wordCharacter = RegExp(r'[A-Za-z0-9\u0900-\u097F\u0C80-\u0CFF]');
+    final characters = source.characters.toList(growable: false);
+    final cleaned = StringBuffer();
+
+    for (var i = 0; i < characters.length; i++) {
+      final character = characters[i];
+      if (!quotationMarks.contains(character)) {
+        cleaned.write(character);
+        continue;
+      }
+
+      final isSingleQuote =
+          character == "'" ||
+          character == '‘' ||
+          character == '’' ||
+          character == '‚' ||
+          character == '‛';
+      final previous = i > 0 ? characters[i - 1] : '';
+      final next = i + 1 < characters.length ? characters[i + 1] : '';
+      final isApostropheInsideWord =
+          isSingleQuote &&
+          wordCharacter.hasMatch(previous) &&
+          wordCharacter.hasMatch(next);
+      if (isApostropheInsideWord) cleaned.write(character);
+    }
+
+    return cleaned
+        .toString()
+        .replaceAll(RegExp(r'\.{2,}|…+'), '.')
+        .replaceAll(RegExp(r',{2,}'), ',')
+        .replaceAll(RegExp(r'\?{2,}'), '?')
+        .replaceAll(RegExp(r'!{2,}'), '!')
+        .replaceAll(RegExp(r'\.\s*\.+'), '.')
+        .replaceAll(RegExp(r'\s+([,.!?])'), r'$1')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  /// Web's plugin queues speech successfully but returns null; native
+  /// implementations use 1 for success. Keep this rule explicit and tested
+  /// so a valid web utterance never enters the failure timer again.
+  static bool speakResultWasAccepted(dynamic result, {required bool isWeb}) =>
+      isWeb ? result == null || result == 1 : result == 1;
+
+  void _handleTtsError(dynamic error) {
     final request = _activeTtsRequest;
+    _ttsLog(
+      'error callback; request=$request current=$_narrationRequest '
+      'started=$_utteranceStarted preferred=$_preferredVoiceActive '
+      'fallback=$_fallbackAttempted error=$error',
+    );
     if (request == null || request != _narrationRequest) return;
 
     if (!_utteranceStarted && _preferredVoiceActive && !_fallbackAttempted) {
       _fallbackAttempted = true;
+      _ttsLog('preferred voice failed before start; retrying engine default');
       unawaited(_retryWithDefaultVoice(request));
       return;
     }
@@ -371,8 +515,14 @@ class ReaderController extends GetxController {
     try {
       try {
         await _tts.clearVoice();
+      } catch (error) {
+        // clearVoice is not implemented by flutter_tts_web.
+        _ttsLog('clearVoice unavailable, continuing: $error');
+      }
+      try {
         await _tts.setLanguage(locale);
-      } catch (_) {
+      } catch (error) {
+        _ttsLog('default language configuration failed: $error');
         // Still attempt speech: some engines reject configuration calls but
         // can synthesize successfully with their own default voice.
       }
@@ -380,10 +530,16 @@ class ReaderController extends GetxController {
       _preferredVoiceActive = false;
       _utteranceStarted = false;
       final result = await _tts.speak(text);
-      if (result != 1 && request == _narrationRequest) {
+      _ttsLog(
+        'default-voice speak returned $result (${result.runtimeType}); '
+        'accepted=${speakResultWasAccepted(result, isWeb: kIsWeb)}',
+      );
+      if (!speakResultWasAccepted(result, isWeb: kIsWeb) &&
+          request == _narrationRequest) {
         await _confirmSpeechDidNotStart(request);
       }
-    } catch (_) {
+    } catch (error) {
+      _ttsLog('default-voice speak threw: $error');
       if (request == _narrationRequest) {
         _clearActiveUtterance();
         _showVoiceUnavailable();
@@ -411,11 +567,13 @@ class ReaderController extends GetxController {
         _utteranceStarted) {
       return;
     }
+    _ttsLog('no start callback after rejected native speak result');
     _clearActiveUtterance();
     _showVoiceUnavailable();
   }
 
   void _showVoiceUnavailable() {
+    _ttsLog('showing narration unavailable');
     isNarrating.value = false;
     Get.snackbar(
       'narration_unavailable_title'.tr,
@@ -427,6 +585,10 @@ class ReaderController extends GetxController {
       borderRadius: 18,
       duration: const Duration(seconds: 2),
     );
+  }
+
+  void _ttsLog(String message) {
+    if (kDebugMode) debugPrint('StoryTTS: $message');
   }
 }
 
