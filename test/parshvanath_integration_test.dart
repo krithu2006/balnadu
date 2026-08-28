@@ -4,15 +4,31 @@ import 'package:jain_stories_app/data/parshvanath_quiz.dart';
 import 'package:jain_stories_app/data/parshvanath_translations.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/models/comic_page.dart';
+import 'package:jain_stories_app/models/story_page.dart';
 
 void main() {
-  test('Parshvanath story exposes all prose and delivered comic content', () {
+  test('Parshvanath story exposes the new prose and delivered comic content', () {
     final story = parshvanathStory();
     expect(story.id, 'parshvanath');
-    expect(story.pages, hasLength(16));
-    expect(story.chapters, hasLength(7));
+    expect(story.pages, hasLength(15));
+    expect(story.chapters, isEmpty);
     expect(story.comicPageCount, 10);
     expect(allStories().map((s) => s.id), contains('parshvanath'));
+
+    const illustrated = [2, 3, 4, 6, 7, 8, 9, 10, 12];
+    for (var page = 1; page <= story.pages.length; page++) {
+      final data = story.pages[page - 1];
+      if (illustrated.contains(page)) {
+        expect(data.layoutType, StoryPageLayout.illustrated);
+        expect(
+          data.imagePath,
+          'assets/images/parshvanath/page_${page.toString().padLeft(2, '0')}.png',
+        );
+      } else {
+        expect(data.layoutType, StoryPageLayout.textOnly);
+        expect(data.imagePath, isEmpty);
+      }
+    }
 
     final comics = parshvanathComicPages();
     expect(comics, hasLength(10));
@@ -20,16 +36,14 @@ void main() {
     expect(comics.every((p) => p.panels.length == 2), isTrue);
   });
 
-  test('all Parshvanath prose and comic keys exist in three languages', () {
-    for (var scene = 1; scene <= 16; scene++) {
-      for (final map in [
-        parshvanathEnglish,
-        parshvanathHindi,
-        parshvanathKannada,
-      ]) {
-        expect(map['parsh_s${scene}_title'], isNotEmpty);
-        expect(map['parsh_s$scene'], isNotEmpty);
-      }
+  test('retired prose keys are gone and comic keys remain localized', () {
+    for (final map in [
+      parshvanathEnglish,
+      parshvanathHindi,
+      parshvanathKannada,
+    ]) {
+      expect(map.keys.where((key) => key.startsWith('parsh_s')), isEmpty);
+      expect(map.keys.where((key) => key.startsWith('parsh_ch')), isEmpty);
     }
     for (var page = 1; page <= 10; page++) {
       for (final map in [
@@ -73,20 +87,19 @@ void main() {
     }
   });
 
-  test('the prose and comic captions also describe the rescued pair', () {
+  test('the new prose and comic captions describe the rescued pair', () {
+    final prose = parshvanathStory().pages;
+    expect(prose[0].text, contains('two snakes'));
+    expect(prose[1].text, contains('two living snakes'));
+    expect(prose[2].text, contains('two snakes'));
+    expect(prose[3].text, contains('two snakes'));
+    expect(prose[7].text, contains('their previous birth as the two snakes'));
+
     for (final map in [
       parshvanathEnglish,
       parshvanathHindi,
       parshvanathKannada,
     ]) {
-      expect(
-        map['parsh_s4'],
-        anyOf(contains('two'), contains('दो'), contains('ಎರಡು')),
-      );
-      expect(
-        map['parsh_s5'],
-        anyOf(contains('Padm'), contains('पद्म'), contains('ಪದ್ಮ')),
-      );
       expect(
         map['parsh_c2_b'],
         anyOf(contains('two'), contains('दो'), contains('ಎರಡು')),

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../models/story.dart';
 import '../models/story_chapter.dart';
 import '../models/story_page.dart';
+import 'parshvanath_story.dart';
 
 /// Folder illustrations live in — drop scene_1.jpg .. scene_17.jpg here.
 /// See assets/images/stories/bahubali/README.md for exact specs.
@@ -408,46 +409,12 @@ Story shravanabelagolaStory() {
 }
 
 Story parshvanathStory() {
-  const chapters = [
-    StoryChapter(number: 1, title: ''),
-    StoryChapter(number: 2, title: ''),
-    StoryChapter(number: 3, title: ''),
-    StoryChapter(number: 4, title: ''),
-    StoryChapter(number: 5, title: ''),
-    StoryChapter(number: 6, title: ''),
-    StoryChapter(number: 7, title: ''),
-  ];
-  final localizedChapters = [
-    for (var i = 1; i <= chapters.length; i++)
-      StoryChapter(number: i, title: 'parsh_ch$i'.tr),
-  ];
-  const chapterByScene = [1, 1, 2, 2, 2, 2, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7];
-  const artByScene = [1, 1, 2, 2, 3, 4, 4, 5, 6, 7, 7, 7, 7, 7, 7, 7];
-  const moods = [
-    SceneMood.joyful,
-    SceneMood.joyful,
-    SceneMood.tense,
-    SceneMood.tense,
-    SceneMood.epiphany,
-    SceneMood.tense,
-    SceneMood.stillness,
-    SceneMood.tense,
-    SceneMood.tense,
-    SceneMood.epiphany,
-    SceneMood.epiphany,
-    SceneMood.stillness,
-    SceneMood.epiphany,
-    SceneMood.majestic,
-    SceneMood.stillness,
-    SceneMood.stillness,
-  ];
   return Story(
     id: 'parshvanath',
-    title: 'parshvanath_title'.tr,
-    subtitle: 'parshvanath_subtitle'.tr,
-    description: 'parshvanath_desc'.tr,
+    title: 'The Story of Bhagawan Parshvanath',
+    subtitle: 'Kamatha’s Hatred and the Power of Ahimsa',
+    description: 'Kamatha’s Hatred and the Power of Ahimsa',
     coverImagePath: '$_parshvanathArt/comic_page_7.jpeg',
-    chapters: localizedChapters,
     readingTimeMinutes: 11,
     comicPageCount: 10,
     characters: const [
@@ -468,17 +435,7 @@ Story parshvanathStory() {
       'Patience',
     ],
     location: 'Varanasi, River Ganga, and Sametshikhar, Bihar',
-    pages: [
-      for (var i = 0; i < 16; i++)
-        StoryPage(
-          imagePath: '$_parshvanathArt/comic_page_${artByScene[i]}.jpeg',
-          chapter: chapterByScene[i],
-          title: 'parsh_s${i + 1}_title'.tr,
-          text: 'parsh_s${i + 1}'.tr,
-          mood: moods[i],
-          sceneDescription: 'parsh_s${i + 1}'.tr,
-        ),
-    ],
+    pages: parshvanathProsePages(),
   );
 }
 

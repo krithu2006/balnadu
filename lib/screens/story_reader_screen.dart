@@ -356,6 +356,7 @@ class _BookStackState extends State<_BookStack> {
     final to = (current + _precacheRadius).clamp(0, pages.length - 1);
     for (var i = from; i <= to; i++) {
       if (!_precached.add(i)) continue;
+      if (pages[i].layoutType == StoryPageLayout.textOnly) continue;
       precacheImage(
         StoryImage.providerFor(pages[i].imagePath),
         context,
@@ -512,99 +513,311 @@ class _BookPageContent extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  flex: 11,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      StoryImage(imagePath: page.imagePath),
-                      Positioned(bottom: 10, right: 10, child: audioButton),
-                    ],
+            child: switch (page.layoutType) {
+              StoryPageLayout.illustrated => _IllustratedBookPage(
+                page: page,
+                audioButton: audioButton,
+              ),
+              StoryPageLayout.textOnly => _TextOnlyBookPage(
+                page: page,
+                audioButton: audioButton,
+              ),
+              StoryPageLayout.legacy => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 11,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        StoryImage(imagePath: page.imagePath),
+                        Positioned(bottom: 10, right: 10, child: audioButton),
+                      ],
+                    ),
                   ),
-                ),
-                _ChapterDivider(),
-                // 11:9 rather than a strict 60/40 — at bedtime-story text size
-                // the longest scene needs the extra room to fit without
-                // scrolling.
-                Expanded(
-                  flex: 9,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Positioned.fill(
-                        child: ColoredBox(color: AppColors.parchment),
-                      ),
-                      const Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(painter: ParchmentPainter()),
+                  _ChapterDivider(),
+                  // 11:9 rather than a strict 60/40 — at bedtime-story text size
+                  // the longest scene needs the extra room to fit without
+                  // scrolling.
+                  Expanded(
+                    flex: 9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Positioned.fill(
+                          child: ColoredBox(color: AppColors.parchment),
                         ),
-                      ),
-                      Padding(
-                        // Generous bottom inset so the body text never runs
-                        // underneath the corner page arrows.
-                        padding: const EdgeInsets.fromLTRB(22, 12, 22, 46),
-                        // Obx, so changing Reader Text Size in Settings
-                        // restyles the open page live. Reading textSize.value
-                        // from a plain build() registers no subscription and
-                        // the page never rebuilds.
-                        child: Obx(() {
-                          final settings = Get.find<SettingsService>();
-                          final size = settings.textSize.value;
-                          // Kannada glyphs are taller and its translations run
-                          // longer, so ease both down a step to keep a scene
-                          // on one screen.
-                          final k = AppFonts.isKannada(locale) ? 0.86 : 1.0;
-                          return SingleChildScrollView(
-                            child: Column(
-                              children: [
-                                Text(
-                                  page.title,
-                                  textAlign: TextAlign.center,
-                                  style: AppFonts.display(
-                                    locale,
-                                    base: TextStyle(
-                                      fontSize: size.titleSize * k,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.maroon,
-                                      height: 1.2,
+                        const Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(painter: ParchmentPainter()),
+                          ),
+                        ),
+                        Padding(
+                          // Generous bottom inset so the body text never runs
+                          // underneath the corner page arrows.
+                          padding: const EdgeInsets.fromLTRB(22, 12, 22, 46),
+                          // Obx, so changing Reader Text Size in Settings
+                          // restyles the open page live. Reading textSize.value
+                          // from a plain build() registers no subscription and
+                          // the page never rebuilds.
+                          child: Obx(() {
+                            final settings = Get.find<SettingsService>();
+                            final size = settings.textSize.value;
+                            // Kannada glyphs are taller and its translations run
+                            // longer, so ease both down a step to keep a scene
+                            // on one screen.
+                            final k = AppFonts.isKannada(locale) ? 0.86 : 1.0;
+                            return SingleChildScrollView(
+                              child: Column(
+                                children: [
+                                  Text(
+                                    page.title,
+                                    textAlign: TextAlign.center,
+                                    style: AppFonts.display(
+                                      locale,
+                                      base: TextStyle(
+                                        fontSize: size.titleSize * k,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.maroon,
+                                        height: 1.2,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                GlossaryText(
-                                  text: page.text,
-                                  textAlign: TextAlign.center,
-                                  style: AppFonts.body(
-                                    locale,
-                                    dyslexic:
-                                        settings.dyslexiaFriendlyFont.value,
-                                    base: TextStyle(
-                                      fontSize: size.bodySize * k,
-                                      height: settings
-                                          .lineSpacing
-                                          .value
-                                          .heightMultiplier,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.ink,
+                                  const SizedBox(height: 10),
+                                  GlossaryText(
+                                    text: page.text,
+                                    textAlign: TextAlign.center,
+                                    style: AppFonts.body(
+                                      locale,
+                                      dyslexic:
+                                          settings.dyslexiaFriendlyFont.value,
+                                      base: TextStyle(
+                                        fontSize: size.bodySize * k,
+                                        height: settings
+                                            .lineSpacing
+                                            .value
+                                            .heightMultiplier,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.ink,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                      ),
-                    ],
+                                ],
+                              ),
+                            );
+                          }),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            },
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Text-forward page with a deliberately smaller illustration. Wide readers
+/// place the inset art beside the prose; narrow readers stack it above the
+/// prose so neither the image nor the type becomes cramped.
+class _IllustratedBookPage extends StatelessWidget {
+  final StoryPage page;
+  final Widget audioButton;
+
+  const _IllustratedBookPage({required this.page, required this.audioButton});
+
+  @override
+  Widget build(BuildContext context) {
+    return _ParchmentPageBackground(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= 520) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: _InsetIllustration(
+                    imagePath: page.imagePath,
+                    audioButton: audioButton,
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  margin: const EdgeInsets.symmetric(vertical: 28),
+                  color: AppColors.saffronDeep.withValues(alpha: .28),
+                ),
+                Expanded(flex: 6, child: _ProseText(page: page)),
+              ],
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: 4,
+                child: _InsetIllustration(
+                  imagePath: page.imagePath,
+                  audioButton: audioButton,
+                ),
+              ),
+              _ChapterDivider(),
+              Expanded(flex: 7, child: _ProseText(page: page)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Image-free prose page. The existing lotus divider becomes the opening
+/// motif and the text receives the complete reading surface.
+class _TextOnlyBookPage extends StatelessWidget {
+  final StoryPage page;
+  final Widget audioButton;
+
+  const _TextOnlyBookPage({required this.page, required this.audioButton});
+
+  @override
+  Widget build(BuildContext context) {
+    return _ParchmentPageBackground(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 22),
+            child: Column(
+              children: [
+                _ChapterDivider(),
+                const SizedBox(height: 8),
+                Expanded(child: _ProseText(page: page)),
+              ],
+            ),
+          ),
+          Positioned(top: 12, right: 12, child: audioButton),
+        ],
+      ),
+    );
+  }
+}
+
+class _InsetIllustration extends StatelessWidget {
+  final String imagePath;
+  final Widget audioButton;
+
+  const _InsetIllustration({
+    required this.imagePath,
+    required this.audioButton,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.saffronDeep.withValues(alpha: .34),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadow.withValues(
+                alpha: AppColors.isDark ? .34 : .12,
+              ),
+              blurRadius: 14,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              StoryImage(imagePath: imagePath),
+              Positioned(bottom: 8, right: 8, child: audioButton),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ParchmentPageBackground extends StatelessWidget {
+  final Widget child;
+
+  const _ParchmentPageBackground({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(color: AppColors.parchment),
+        const IgnorePointer(child: CustomPaint(painter: ParchmentPainter())),
+        child,
+      ],
+    );
+  }
+}
+
+class _ProseText extends StatelessWidget {
+  final StoryPage page;
+
+  const _ProseText({required this.page});
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Get.locale;
+    return Padding(
+      // The bottom inset keeps prose clear of the page-turn arrows.
+      padding: const EdgeInsets.fromLTRB(22, 14, 22, 48),
+      child: Obx(() {
+        final settings = Get.find<SettingsService>();
+        final size = settings.textSize.value;
+        final k = AppFonts.isKannada(locale) ? .86 : 1.0;
+        return SingleChildScrollView(
+          child: Column(
+            children: [
+              Text(
+                page.title,
+                textAlign: TextAlign.center,
+                style: AppFonts.display(
+                  locale,
+                  base: TextStyle(
+                    fontSize: size.titleSize * k,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.maroon,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              GlossaryText(
+                text: page.text,
+                textAlign: TextAlign.start,
+                style: AppFonts.body(
+                  locale,
+                  dyslexic: settings.dyslexiaFriendlyFont.value,
+                  base: TextStyle(
+                    fontSize: size.bodySize * k,
+                    height: settings.lineSpacing.value.heightMultiplier,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
     );
   }
 }

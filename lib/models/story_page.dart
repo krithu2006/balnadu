@@ -1,13 +1,13 @@
 /// Emotional mood of a scene, used to drive the Story Reader's per-page
 /// background treatment and entry animation.
-enum SceneMood {
-  majestic,
-  tense,
-  playful,
-  epiphany,
-  stillness,
-  joyful,
-}
+enum SceneMood { majestic, tense, playful, epiphany, stillness, joyful }
+
+/// Controls how a prose page is composed in the Story Reader.
+///
+/// [legacy] preserves the established full-width illustration layout for
+/// stories that predate per-page art direction. Newer stories can opt into a
+/// smaller, text-forward illustration or a completely image-free page.
+enum StoryPageLayout { legacy, illustrated, textOnly }
 
 class StoryPage {
   final String imagePath;
@@ -21,6 +21,7 @@ class StoryPage {
   final String sceneDescription;
   final SceneMood mood;
   final String? audioPath;
+  final StoryPageLayout layoutType;
 
   /// 1-based chapter this scene belongs to, matching [StoryChapter.number].
   /// Defaults to 1 so a story that doesn't use chapters still reads as one.
@@ -34,6 +35,7 @@ class StoryPage {
     this.mood = SceneMood.majestic,
     this.audioPath,
     this.chapter = 1,
+    this.layoutType = StoryPageLayout.legacy,
   });
 
   factory StoryPage.fromJson(Map<String, dynamic> json) {
@@ -48,6 +50,10 @@ class StoryPage {
       ),
       audioPath: json['audioPath'] as String?,
       chapter: json['chapter'] as int? ?? 1,
+      layoutType: StoryPageLayout.values.firstWhere(
+        (layout) => layout.name == json['layoutType'],
+        orElse: () => StoryPageLayout.legacy,
+      ),
     );
   }
 
@@ -60,6 +66,7 @@ class StoryPage {
       'mood': mood.name,
       'audioPath': audioPath,
       'chapter': chapter,
+      'layoutType': layoutType.name,
     };
   }
 }
