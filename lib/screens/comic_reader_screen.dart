@@ -16,6 +16,7 @@ import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/chapter_complete_toast.dart';
+import '../widgets/glass.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/story_image.dart';
@@ -338,6 +339,7 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
   Offset? _bubblePosition;
   Size _viewportSize = Size.zero;
   Size _bookViewportSize = Size.zero;
+  Rect _pageRectWithinBook = Rect.zero;
   bool _zoomEnabled = false;
   double _preferredZoom = 2.0;
 
@@ -408,7 +410,58 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
   }
 
   Offset _defaultBubblePosition(Size size) =>
-      Offset(size.width - _bubbleSize - 12, size.height - _bubbleSize - 12);
+      Offset(size.width - _bubbleSize - 12, 12);
+
+  bool _zoomControlsNeedOwnStrip(Size stageSize) {
+    const controlsSize = Size(195, 46);
+    const gap = 8.0;
+    if (_pageRectWithinBook == Rect.zero) return true;
+    final bookWidth = (stageSize.width - 28).clamp(0.0, 720.0);
+    final pageRect = _pageRectWithinBook.shift(
+      Offset((stageSize.width - bookWidth) / 2, 10),
+    );
+    final hasRoomAbove = pageRect.top >= controlsSize.height + gap;
+    final hasRoomOnRight =
+        stageSize.width - pageRect.right >= controlsSize.width + gap;
+    return !hasRoomAbove && !hasRoomOnRight;
+  }
+
+  /// Keeps the zoom pill in genuine stage space rather than laying it over
+  /// the artwork. Portrait phone layouts normally have room above the page;
+  /// wider layouts place it in the open margin to the page's right.
+  Offset _zoomControlsPosition(Size stageSize) {
+    const controlsSize = Size(195, 46);
+    const gap = 8.0;
+    final bookWidth = (stageSize.width - 28).clamp(0.0, 720.0);
+    final pageRect = _pageRectWithinBook.shift(
+      Offset((stageSize.width - bookWidth) / 2, 10),
+    );
+
+    if (pageRect != Rect.zero && pageRect.top >= controlsSize.height + gap) {
+      return Offset(
+        ((stageSize.width - controlsSize.width) / 2).clamp(
+          gap,
+          stageSize.width - controlsSize.width - gap,
+        ),
+        gap,
+      );
+    }
+
+    if (pageRect != Rect.zero &&
+        stageSize.width - pageRect.right >= controlsSize.width + gap) {
+      return Offset(pageRect.right + gap, pageRect.top);
+    }
+
+    // Extremely short/narrow viewports have no side margin. Keep the pill
+    // immediately below the app bar; the compact footprint is intentional.
+    return Offset(
+      ((stageSize.width - controlsSize.width) / 2).clamp(
+        gap,
+        stageSize.width - controlsSize.width - gap,
+      ),
+      gap,
+    );
+  }
 
   Offset _clampBubble(Offset position, Size size) => Offset(
     position.dx.clamp(8.0, size.width - _bubbleSize - 8.0),
@@ -426,11 +479,15 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
             _bubblePosition ?? _defaultBubblePosition(size),
             size,
           );
+          final zoomControls = _zoomControlsPosition(size);
+          final reserveZoomStrip =
+              _zoomEnabled && _zoomControlsNeedOwnStrip(size);
 
           return Stack(
             children: [
               Column(
                 children: [
+                  if (reserveZoomStrip) const SizedBox(height: 54),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
@@ -446,6 +503,9 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
                             onViewportChanged: (size) {
                               _bookViewportSize = size;
                             },
+                            onPageRectChanged: (rect) {
+                              _pageRectWithinBook = rect;
+                            },
                           ),
                         ),
                       ),
@@ -460,6 +520,28 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
                   const SizedBox(height: 10),
                 ],
               ),
+              if (reserveZoomStrip)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 54,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF35141D)
+                            : AppColors.creamWarm,
+                        border: Border(
+                          bottom: BorderSide(
+                            color: AppColors.glassBorder,
+                            width: .7,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               // Non-blocking chapter announcement; the page has already
               // turned into the next chapter by the time it shows.
               Positioned(
@@ -487,16 +569,13 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
               ),
               if (_zoomEnabled)
                 Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 72,
-                  child: Center(
-                    child: _ComicZoomControls(
-                      zoom: _preferredZoom,
-                      onZoomOut: () => _changeZoom(-_zoomStep),
-                      onZoomIn: () => _changeZoom(_zoomStep),
-                      onClose: _exitZoom,
-                    ),
+                  left: zoomControls.dx,
+                  top: zoomControls.dy,
+                  child: _ComicZoomControls(
+                    zoom: _preferredZoom,
+                    onZoomOut: () => _changeZoom(-_zoomStep),
+                    onZoomIn: () => _changeZoom(_zoomStep),
+                    onClose: _exitZoom,
                   ),
                 ),
               Positioned(
@@ -544,60 +623,29 @@ class _ComicMagnifierButton extends StatelessWidget {
       label: active ? 'comic_zoom_close'.tr : 'comic_zoom_open'.tr,
       child: Tooltip(
         message: active ? 'comic_zoom_close'.tr : 'comic_zoom_open'.tr,
-        child: ClipOval(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: _ComicReaderZoomStageState._bubbleSize,
-              height: _ComicReaderZoomStageState._bubbleSize,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [const Color(0xCC5C2735), const Color(0xB5281A21)]
-                      : [
-                          Colors.white.withValues(alpha: .68),
-                          AppColors.creamCard.withValues(alpha: .48),
-                        ],
-                ),
-                border: Border.all(
+        child: GlassSurface.overlay(
+          borderRadius: BorderRadius.circular(27),
+          fill: AppColors.glassFill,
+          border: Border.all(
+            color: active
+                ? accent.withValues(alpha: .55)
+                : AppColors.glassBorder,
+            width: active ? 1.4 : 1,
+          ),
+          child: SizedBox.square(
+            dimension: _ComicReaderZoomStageState._bubbleSize,
+            child: Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: Icon(
+                  active ? Icons.zoom_out_map_rounded : Icons.zoom_in_rounded,
                   color: active
-                      ? accent.withValues(alpha: .92)
-                      : (isDark ? ComicInk.chrome : Colors.white).withValues(
-                          alpha: .48,
-                        ),
-                  width: active ? 1.8 : 1.2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? .38 : .18),
-                    blurRadius: 18,
-                    offset: const Offset(0, 7),
-                  ),
-                  if (active)
-                    BoxShadow(
-                      color: accent.withValues(alpha: .24),
-                      blurRadius: 24,
-                      spreadRadius: 2,
-                    ),
-                ],
-              ),
-              child: Material(
-                color: Colors.transparent,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onTap,
-                  child: Icon(
-                    active ? Icons.zoom_out_map_rounded : Icons.zoom_in_rounded,
-                    color: active
-                        ? accent
-                        : (isDark ? ComicInk.chrome : AppColors.maroonDeep),
-                    size: 27,
-                  ),
+                      ? accent
+                      : (isDark ? ComicInk.chrome : AppColors.maroonDeep),
+                  size: 27,
                 ),
               ),
             ),
@@ -624,78 +672,59 @@ class _ComicZoomControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = isDark ? ComicInk.chrome : AppColors.maroonDeep;
+    final foreground = isDark ? Colors.white : Colors.black;
 
-    return ClipRRect(
+    return Container(
       key: const ValueKey('comic_zoom_controls'),
-      borderRadius: BorderRadius.circular(28),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            color: isDark
-                ? const Color(0xC52B1B22)
-                : Colors.white.withValues(alpha: .72),
-            border: Border.all(
-              color: isDark
-                  ? ComicInk.chromeAccent.withValues(alpha: .42)
-                  : AppColors.saffronDeep.withValues(alpha: .36),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: foreground.withValues(alpha: .42)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ZoomControlButton(
+            key: const ValueKey('comic_zoom_out'),
+            tooltip: 'comic_zoom_out'.tr,
+            icon: Icons.remove_rounded,
+            onTap: onZoomOut,
+            color: foreground,
+          ),
+          SizedBox(
+            width: 58,
+            child: Text(
+              '${(zoom * 100).round()}%',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.baloo2(
+                color: foreground,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? .38 : .16),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _ZoomControlButton(
-                key: const ValueKey('comic_zoom_out'),
-                tooltip: 'comic_zoom_out'.tr,
-                icon: Icons.remove_rounded,
-                onTap: onZoomOut,
-                color: foreground,
-              ),
-              SizedBox(
-                width: 58,
-                child: Text(
-                  '${(zoom * 100).round()}%',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.baloo2(
-                    color: foreground,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              _ZoomControlButton(
-                key: const ValueKey('comic_zoom_in'),
-                tooltip: 'comic_zoom_in'.tr,
-                icon: Icons.add_rounded,
-                onTap: onZoomIn,
-                color: foreground,
-              ),
-              Container(
-                height: 24,
-                width: 1,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                color: foreground.withValues(alpha: .20),
-              ),
-              _ZoomControlButton(
-                key: const ValueKey('comic_zoom_close'),
-                tooltip: 'comic_zoom_close'.tr,
-                icon: Icons.close_rounded,
-                onTap: onClose,
-                color: foreground,
-              ),
-            ],
+          _ZoomControlButton(
+            key: const ValueKey('comic_zoom_in'),
+            tooltip: 'comic_zoom_in'.tr,
+            icon: Icons.add_rounded,
+            onTap: onZoomIn,
+            color: foreground,
           ),
-        ),
+          Container(
+            height: 24,
+            width: 1,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            color: foreground.withValues(alpha: .20),
+          ),
+          _ZoomControlButton(
+            key: const ValueKey('comic_zoom_close'),
+            tooltip: 'comic_zoom_close'.tr,
+            icon: Icons.close_rounded,
+            onTap: onClose,
+            color: foreground,
+          ),
+        ],
       ),
     );
   }
@@ -849,6 +878,7 @@ class _ComicBookStack extends StatefulWidget {
   final bool zoomEnabled;
   final TransformationController transformationController;
   final ValueChanged<Size> onViewportChanged;
+  final ValueChanged<Rect> onPageRectChanged;
 
   const _ComicBookStack({
     required this.pages,
@@ -856,6 +886,7 @@ class _ComicBookStack extends StatefulWidget {
     required this.zoomEnabled,
     required this.transformationController,
     required this.onViewportChanged,
+    required this.onPageRectChanged,
   });
 
   @override
@@ -941,6 +972,19 @@ class _ComicBookStackState extends State<_ComicBookStack> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               widget.onViewportChanged(constraints.biggest);
+              final pageAspect =
+                  pages[controller.currentPage.value].aspectRatio;
+              final pageWidth = constraints.maxWidth.clamp(
+                0.0,
+                constraints.maxHeight * pageAspect,
+              );
+              final pageSize = Size(pageWidth, pageWidth / pageAspect);
+              widget.onPageRectChanged(
+                Alignment.center.inscribe(
+                  pageSize,
+                  Offset.zero & constraints.biggest,
+                ),
+              );
               return InteractiveViewer(
                 transformationController: widget.transformationController,
                 panEnabled: widget.zoomEnabled,
@@ -1681,6 +1725,7 @@ class _ComicPageIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = isDark ? Colors.white : Colors.black;
     final total = pages.length;
     final chapterNumber = current >= 0 && current < total
         ? pages[current].chapter
@@ -1705,7 +1750,7 @@ class _ComicPageIndicator extends StatelessWidget {
         decoration: BoxDecoration(
           color: isDark
               ? ComicInk.chrome.withValues(alpha: .075)
-              : AppColors.creamCard.withValues(alpha: .94),
+              : AppColors.creamCard.withValues(alpha: .18),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: (isDark ? ComicInk.chromeAccent : AppColors.saffronDeep)
@@ -1787,13 +1832,7 @@ class _ComicPageIndicator extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Icon(
-                  Icons.menu_book_rounded,
-                  size: 12,
-                  color:
-                      (isDark ? ComicInk.chromeAccent : AppColors.saffronText)
-                          .withValues(alpha: .88),
-                ),
+                Icon(Icons.menu_book_rounded, size: 12, color: foreground),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
@@ -1802,8 +1841,7 @@ class _ComicPageIndicator extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: GoogleFonts.baloo2(
-                      color: (isDark ? ComicInk.chrome : AppColors.inkSoft)
-                          .withValues(alpha: .84),
+                      color: foreground,
                       fontSize: 11,
                       height: 1,
                       fontWeight: FontWeight.w600,
