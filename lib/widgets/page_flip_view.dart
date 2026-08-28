@@ -19,6 +19,7 @@ class PageFlipView extends StatefulWidget {
   final List<Widget> pages;
   final PageFlipViewController? controller;
   final ValueChanged<int>? onPageChanged;
+  final bool gesturesEnabled;
 
   /// Page to open on. Only read once, when the view is first created — later
   /// changes are ignored so a rebuild (e.g. a language toggle) doesn't yank
@@ -35,6 +36,7 @@ class PageFlipView extends StatefulWidget {
     this.onPageChanged,
     this.onPastLastPage,
     this.initialPage = 0,
+    this.gesturesEnabled = true,
   });
 
   @override
@@ -161,7 +163,8 @@ class PageFlipViewState extends State<PageFlipView>
       return;
     }
     final fling = details.velocity.pixelsPerSecond.dx;
-    final shouldCommit = _controller.value > 0.4 ||
+    final shouldCommit =
+        _controller.value > 0.4 ||
         (_direction == 1 && fling < -600) ||
         (_direction == -1 && fling > 600);
 
@@ -171,11 +174,14 @@ class PageFlipViewState extends State<PageFlipView>
           .whenComplete(_commit);
     } else {
       _controller
-          .animateBack(0,
-              duration: const Duration(milliseconds: 260), curve: _turnCurve)
+          .animateBack(
+            0,
+            duration: const Duration(milliseconds: 260),
+            curve: _turnCurve,
+          )
           .whenComplete(() {
-        if (mounted) setState(() => _direction = 0);
-      });
+            if (mounted) setState(() => _direction = 0);
+          });
     }
     _dragExtent = 0;
   }
@@ -187,9 +193,11 @@ class PageFlipViewState extends State<PageFlipView>
         final width = constraints.maxWidth;
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onHorizontalDragStart: _onDragStart,
-          onHorizontalDragUpdate: (d) => _onDragUpdate(d, width),
-          onHorizontalDragEnd: _onDragEnd,
+          onHorizontalDragStart: widget.gesturesEnabled ? _onDragStart : null,
+          onHorizontalDragUpdate: widget.gesturesEnabled
+              ? (d) => _onDragUpdate(d, width)
+              : null,
+          onHorizontalDragEnd: widget.gesturesEnabled ? _onDragEnd : null,
           child: AnimatedBuilder(
             animation: _controller,
             builder: (context, _) => _buildStack(width),
@@ -270,8 +278,9 @@ class _TurningPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black
-                        .withValues(alpha: (0.38 * remaining).clamp(0.0, 0.38)),
+                    color: Colors.black.withValues(
+                      alpha: (0.38 * remaining).clamp(0.0, 0.38),
+                    ),
                     blurRadius: 26,
                     spreadRadius: 1,
                     offset: Offset(-direction * 12, 0),
