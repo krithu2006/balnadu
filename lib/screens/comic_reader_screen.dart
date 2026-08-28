@@ -412,20 +412,6 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
   Offset _defaultBubblePosition(Size size) =>
       Offset(size.width - _bubbleSize - 12, 12);
 
-  bool _zoomControlsNeedOwnStrip(Size stageSize) {
-    const controlsSize = Size(195, 46);
-    const gap = 8.0;
-    if (_pageRectWithinBook == Rect.zero) return true;
-    final bookWidth = (stageSize.width - 28).clamp(0.0, 720.0);
-    final pageRect = _pageRectWithinBook.shift(
-      Offset((stageSize.width - bookWidth) / 2, 10),
-    );
-    final hasRoomAbove = pageRect.top >= controlsSize.height + gap;
-    final hasRoomOnRight =
-        stageSize.width - pageRect.right >= controlsSize.width + gap;
-    return !hasRoomAbove && !hasRoomOnRight;
-  }
-
   /// Keeps the zoom pill in genuine stage space rather than laying it over
   /// the artwork. Portrait phone layouts normally have room above the page;
   /// wider layouts place it in the open margin to the page's right.
@@ -480,14 +466,11 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
             size,
           );
           final zoomControls = _zoomControlsPosition(size);
-          final reserveZoomStrip =
-              _zoomEnabled && _zoomControlsNeedOwnStrip(size);
 
           return Stack(
             children: [
               Column(
                 children: [
-                  if (reserveZoomStrip) const SizedBox(height: 54),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
@@ -520,28 +503,6 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
                   const SizedBox(height: 10),
                 ],
               ),
-              if (reserveZoomStrip)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 54,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFF35141D)
-                            : AppColors.creamWarm,
-                        border: Border(
-                          bottom: BorderSide(
-                            color: AppColors.glassBorder,
-                            width: .7,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               // Non-blocking chapter announcement; the page has already
               // turned into the next chapter by the time it shows.
               Positioned(
@@ -674,14 +635,14 @@ class _ComicZoomControls extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final foreground = isDark ? Colors.white : Colors.black;
 
-    return Container(
+    return GlassSurface.overlay(
       key: const ValueKey('comic_zoom_controls'),
+      borderRadius: BorderRadius.circular(28),
+      // The shared glass surface supplies the same backdrop blur, 40–55%
+      // translucent fill, lit rim, and specular highlight as the reader's
+      // established liquid-glass chrome. Artwork stays readable beneath it.
+      fill: AppColors.glassFill,
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: foreground.withValues(alpha: .42)),
-      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
