@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../data/parshvanath_translations.dart';
 import '../data/sample_stories.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
@@ -63,6 +64,17 @@ class BahubaliTitleParts {
   }
 }
 
+/// A concise, localized label for the compact app bar. The complete title is
+/// intentionally reserved for the information section below the hero image.
+String storyDetailAppBarTitle(Story story) {
+  if (story.id == 'parshvanath') {
+    return parshvanathTextFor(
+      Get.locale?.languageCode ?? 'en',
+    )['parsh_short_title']!;
+  }
+  return story.title;
+}
+
 class BahubaliDetailScreen extends StatelessWidget {
   final ValueChanged<int>? onTabSelected;
   final Story? storyOverride;
@@ -92,6 +104,10 @@ class BahubaliDetailScreen extends StatelessWidget {
           ? bahubaliStory()
           : storyForId(storyOverride!.id);
       final copy = BahubaliTitleParts.fromStory(story);
+      final appBarTitle = storyDetailAppBarTitle(story);
+      final showDescription =
+          story.description.trim().isNotEmpty &&
+          story.description.trim() != copy.subtitle.trim();
 
       // Story (prose) resume state. progress.all holds one StoryProgress per
       // story, written when its final quiz is recorded — the existing
@@ -146,16 +162,18 @@ class BahubaliDetailScreen extends StatelessWidget {
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: true,
+          titleSpacing: 0,
           flexibleSpace: const GlassAppBarBackground(),
           title: Text(
-            copy.title,
+            appBarTitle,
+            key: const ValueKey('story_detail_appbar_title'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppFonts.display(
               Get.locale,
               base: TextStyle(
                 color: AppColors.ink,
-                fontSize: 24,
+                fontSize: 21,
                 height: 1,
                 fontWeight: FontWeight.w800,
               ),
@@ -192,8 +210,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                   270.0,
                   math.max(184.0, constraints.maxHeight * .335),
                 );
-                final titleHeight = compact ? 70.0 : 82.0;
-                final metadataHeight = compact ? 88.0 : 98.0;
+                final metadataHeight = compact ? 80.0 : 88.0;
                 final descriptionHeight = compact ? 58.0 : 68.0;
                 // Cards only grow to fit resume details when there's
                 // actually a resume state to show — a brand-new story keeps
@@ -203,14 +220,14 @@ class BahubaliDetailScreen extends StatelessWidget {
                 final actionHeight = anyResumable
                     ? (compact ? 100.0 : 112.0)
                     : (compact ? 78.0 : 88.0);
-                final gap = compact ? 6.0 : 9.0;
+                final gap = compact ? 4.0 : 6.0;
 
                 return SizedBox(
                   height: availableHeight,
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       widthPadding,
-                      4,
+                      2,
                       widthPadding,
                       6,
                     ),
@@ -222,31 +239,33 @@ class BahubaliDetailScreen extends StatelessWidget {
                           child: _DetailHero(assetPath: story.coverImagePath),
                         ),
                         SizedBox(height: gap),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(minHeight: titleHeight),
-                          child: _TitleSection(copy: copy, compact: compact),
-                        ),
+                        _TitleSection(copy: copy, compact: compact),
                         SizedBox(height: gap),
                         SizedBox(
                           height: metadataHeight,
                           child: _StoryMetadata(story: story, compact: compact),
                         ),
-                        SizedBox(height: gap),
-                        SizedBox(
-                          height: descriptionHeight,
-                          child: Text(
-                            story.description,
-                            maxLines: compact ? 2 : 3,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: AppColors.inkSoft,
-                                  height: 1.25,
-                                  fontSize: compact ? 13.2 : 14.2,
-                                ),
+                        if (showDescription) ...[
+                          SizedBox(height: gap),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight: descriptionHeight,
+                            ),
+                            child: Text(
+                              story.description,
+                              key: const ValueKey('story_detail_description'),
+                              maxLines: compact ? 2 : 3,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: AppColors.inkSoft,
+                                    height: 1.25,
+                                    fontSize: compact ? 13.2 : 14.2,
+                                  ),
+                            ),
                           ),
-                        ),
+                        ],
                         const Spacer(),
                         SizedBox(height: gap),
                         SizedBox(
@@ -394,44 +413,58 @@ class _TitleSection extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.eco_rounded, color: AppColors.goldDeep, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                copy.title,
-                maxLines: 2,
-                softWrap: true,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: AppFonts.display(
-                  Get.locale,
-                  base: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: compact ? 29 : 33,
-                    height: 1.08,
-                    fontWeight: FontWeight.w800,
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.eco_rounded,
+                color: AppColors.goldDeep,
+                size: compact ? 14 : 15,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  copy.title,
+                  key: const ValueKey('story_detail_heading'),
+                  softWrap: true,
+                  textAlign: TextAlign.center,
+                  style: AppFonts.display(
+                    Get.locale,
+                    base: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: compact ? 27 : 31,
+                      height: 1.08,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Icon(Icons.eco_rounded, color: AppColors.goldDeep, size: 18),
-          ],
+              const SizedBox(width: 6),
+              Icon(
+                Icons.eco_rounded,
+                color: AppColors.goldDeep,
+                size: compact ? 14 : 15,
+              ),
+            ],
+          ),
         ),
         if (copy.subtitle.isNotEmpty) ...[
           const SizedBox(height: 3),
-          Text(
-            copy.subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: AppColors.inkSoft,
-              fontSize: compact ? 13.2 : 14.5,
-              fontWeight: FontWeight.w600,
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 18),
+            child: Text(
+              copy.subtitle,
+              key: const ValueKey('story_detail_subtitle'),
+              softWrap: true,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: AppColors.inkSoft,
+                fontSize: compact ? 13.2 : 14.5,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -479,11 +512,32 @@ class _StoryMetadata extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = [
-      (Icons.menu_book_rounded, '${story.chapters.length}', 'chapters'.tr),
-      (Icons.movie_creation_outlined, '${story.pages.length}', 'scenes'.tr),
-      (Icons.schedule_rounded, '~${story.readingTimeMinutes}', 'min_read'.tr),
-      (Icons.auto_stories_rounded, '${story.comicPageCount}', 'comic_pages'.tr),
+    final items = <(IconData, String, String, Key)>[
+      if (story.chapters.isNotEmpty)
+        (
+          Icons.menu_book_rounded,
+          '${story.chapters.length}',
+          'chapters'.tr,
+          const ValueKey('story_detail_metadata_chapters'),
+        ),
+      (
+        Icons.movie_creation_outlined,
+        '${story.pages.length}',
+        'scenes'.tr,
+        const ValueKey('story_detail_metadata_scenes'),
+      ),
+      (
+        Icons.schedule_rounded,
+        '~${story.readingTimeMinutes}',
+        'min_read'.tr,
+        const ValueKey('story_detail_metadata_read_time'),
+      ),
+      (
+        Icons.auto_stories_rounded,
+        '${story.comicPageCount}',
+        'comic_pages'.tr,
+        const ValueKey('story_detail_metadata_comic_pages'),
+      ),
     ];
 
     return GlassSurface(
@@ -517,7 +571,7 @@ class _StoryMetadata extends StatelessWidget {
 }
 
 class _MetadataItem extends StatelessWidget {
-  final (IconData, String, String) item;
+  final (IconData, String, String, Key) item;
   final bool compact;
 
   const _MetadataItem({required this.item, required this.compact});
@@ -525,6 +579,7 @@ class _MetadataItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
+      key: item.$4,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Icon(item.$1, size: compact ? 17 : 19, color: AppColors.goldDeep),

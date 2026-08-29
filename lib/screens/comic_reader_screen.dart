@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../data/sample_comic.dart';
 import '../data/parshvanath_comic.dart';
+import '../data/parshvanath_translations.dart';
 import '../data/sample_stories.dart';
 import '../models/comic_page.dart';
 import '../models/story.dart';
@@ -121,6 +122,25 @@ class ComicController extends GetxController {
     _progress.recordComicPageTurned();
     _maybeAnnounceChapterComplete(previous, index);
   }
+}
+
+/// Localized title for a completed comic chapter.
+///
+/// Bahubali and Shravanabelagola share their prose chapter catalog. The
+/// rebuilt Parshvanath prose is deliberately chapter-free, while its comic
+/// still has seven numbered chapters, so those titles live in the comic's
+/// localized data instead of mutating the prose structure.
+String comicChapterTitleFor(Story story, int chapterNumber) {
+  for (final chapter in story.chapters) {
+    if (chapter.number == chapterNumber) return chapter.title;
+  }
+
+  if (story.id == 'parshvanath') {
+    final strings = parshvanathTextFor(Get.locale?.languageCode ?? 'en');
+    return strings['parsh_comic_chapter${chapterNumber}_title'] ?? '';
+  }
+
+  return '';
 }
 
 class ComicReaderScreen extends StatelessWidget {
@@ -428,13 +448,7 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
                     return ChapterCompleteToast(
                       chapterTitle: chapter == null
                           ? null
-                          : widget.story.chapters
-                                .firstWhere(
-                                  (c) => c.number == chapter,
-                                  orElse: () =>
-                                      StoryChapter(number: chapter, title: ''),
-                                )
-                                .title,
+                          : comicChapterTitleFor(widget.story, chapter),
                     );
                   }),
                 ),

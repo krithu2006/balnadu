@@ -9,7 +9,7 @@ import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 
 void main() {
-  testWidgets('story detail titles do not overflow in any story or language', (
+  testWidgets('story detail header fits every story, locale, and theme', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 800);
@@ -25,39 +25,71 @@ void main() {
     Get.put(ParentService());
 
     const storyIds = ['bahubali', 'shravanabelagola', 'parshvanath'];
-    for (final locale in LanguageService.supported) {
-      language.currentLocale.value = locale;
-      for (final storyId in storyIds) {
-        await tester.pumpWidget(
-          GetMaterialApp(
-            translations: AppTranslations(),
-            locale: locale,
-            fallbackLocale: LanguageService.english,
-            theme: AppTheme.forLocale(locale, AppPalette.light),
-            home: BahubaliDetailScreen(storyOverride: storyForId(storyId)),
-          ),
-        );
-        await tester.pumpAndSettle();
+    const palettes = [AppPalette.light, AppPalette.dark];
+    for (final palette in palettes) {
+      for (final locale in LanguageService.supported) {
+        language.currentLocale.value = locale;
+        for (final storyId in storyIds) {
+          await tester.pumpWidget(
+            GetMaterialApp(
+              translations: AppTranslations(),
+              locale: locale,
+              fallbackLocale: LanguageService.english,
+              theme: AppTheme.forLocale(locale, palette),
+              home: BahubaliDetailScreen(storyOverride: storyForId(storyId)),
+            ),
+          );
+          await tester.pumpAndSettle();
 
-        final story = storyForId(storyId);
-        final appBarTitleFinder = find.descendant(
-          of: find.byType(AppBar),
-          matching: find.text(story.title),
-        );
-        expect(appBarTitleFinder, findsOneWidget);
-        final appBarTitle = tester.widget<Text>(appBarTitleFinder);
-        expect(appBarTitle.maxLines, 1);
-        expect(appBarTitle.overflow, TextOverflow.ellipsis);
+          final story = storyForId(storyId);
+          final appBarTitle = tester.widget<Text>(
+            find.byKey(const ValueKey('story_detail_appbar_title')),
+          );
+          expect(appBarTitle.data, storyDetailAppBarTitle(story));
+          expect(appBarTitle.maxLines, 1);
+          expect(appBarTitle.overflow, TextOverflow.ellipsis);
 
-        final detailTitles = tester
-            .widgetList<Text>(find.text(story.title))
-            .where((text) => text.maxLines == 2);
-        expect(detailTitles, hasLength(1));
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: '$storyId in ${locale.languageCode}',
-        );
+          final heading = tester.widget<Text>(
+            find.byKey(const ValueKey('story_detail_heading')),
+          );
+          expect(heading.data, BahubaliTitleParts.fromStory(story).title);
+          expect(heading.maxLines, isNull);
+          expect(heading.overflow, isNull);
+
+          final subtitle = tester.widget<Text>(
+            find.byKey(const ValueKey('story_detail_subtitle')),
+          );
+          expect(subtitle.data, BahubaliTitleParts.fromStory(story).subtitle);
+          expect(subtitle.maxLines, isNull);
+          expect(subtitle.overflow, isNull);
+
+          if (storyId == 'parshvanath') {
+            expect(
+              find.byKey(const ValueKey('story_detail_metadata_chapters')),
+              findsNothing,
+            );
+            expect(
+              find.byKey(const ValueKey('story_detail_description')),
+              findsNothing,
+            );
+          } else {
+            expect(
+              find.byKey(const ValueKey('story_detail_metadata_chapters')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const ValueKey('story_detail_description')),
+              findsOneWidget,
+            );
+          }
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason:
+                '$storyId in ${locale.languageCode}, ${palette.brightness.name}',
+          );
+        }
       }
     }
   });
