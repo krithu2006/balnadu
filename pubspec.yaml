@@ -85,11 +85,11 @@ flutter:
     - assets/images/
     - assets/audio/
     - assets/images/stories/bahubali/
+    - assets/images/stories/parshvanath/
     - assets/images/comics/bahubali/
     - assets/images/comics/bahubali/BBproflie.jpg
     - assets/images/comics/bahubali/Bahubaliproflie.jpg
     - assets/images/comics/Parshvanath/
-    - assets/images/parshvanath/
     - assets/audio/stories/bahubali/
 
   # An image asset can refer to one or more resolution-specific "variants", see

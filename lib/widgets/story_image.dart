@@ -8,8 +8,14 @@ import '../theme/app_theme.dart';
 class StoryImage extends StatelessWidget {
   final String imagePath;
   final BorderRadius? borderRadius;
+  final BoxFit fit;
 
-  const StoryImage({super.key, required this.imagePath, this.borderRadius});
+  const StoryImage({
+    super.key,
+    required this.imagePath,
+    this.borderRadius,
+    this.fit = BoxFit.cover,
+  });
 
   /// Resolves the right provider for a network URL or a bundled asset.
   static ImageProvider providerFor(String imagePath) =>
@@ -24,7 +30,7 @@ class StoryImage extends StatelessWidget {
     final image = isNetwork
         ? Image.network(
             imagePath,
-            fit: BoxFit.cover,
+            fit: fit,
             loadingBuilder: (context, child, progress) {
               if (progress == null) return child;
               return const _PlaceholderIllustration(loading: true);
@@ -34,7 +40,7 @@ class StoryImage extends StatelessWidget {
           )
         : Image.asset(
             imagePath,
-            fit: BoxFit.cover,
+            fit: fit,
             errorBuilder: (context, error, stackTrace) =>
                 const _PlaceholderIllustration(),
           );

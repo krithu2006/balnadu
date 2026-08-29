@@ -1154,7 +1154,13 @@ class _IllustratedBookPage extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 4,
-                  child: _InsetIllustration(imagePath: page.imagePath),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: AspectRatio(
+                      aspectRatio: _illustrationAspectRatio(page.imagePath),
+                      child: _InsetIllustration(imagePath: page.imagePath),
+                    ),
+                  ),
                 ),
                 Container(
                   width: 1,
@@ -1169,8 +1175,8 @@ class _IllustratedBookPage extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                flex: 4,
+              AspectRatio(
+                aspectRatio: _illustrationAspectRatio(page.imagePath),
                 child: _InsetIllustration(imagePath: page.imagePath),
               ),
               _ChapterDivider(),
@@ -1214,34 +1220,36 @@ class _InsetIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(14),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.saffronDeep.withValues(alpha: .34),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadow.withValues(
-                alpha: AppColors.isDark ? .34 : .12,
-              ),
-              blurRadius: 14,
-              offset: const Offset(0, 5),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.saffronDeep.withValues(alpha: .34)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.shadow.withValues(
+              alpha: AppColors.isDark ? .34 : .12,
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(15),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [StoryImage(imagePath: imagePath)],
+            blurRadius: 14,
+            offset: const Offset(0, 5),
           ),
-        ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: StoryImage(imagePath: imagePath, fit: BoxFit.contain),
       ),
     );
   }
+}
+
+double _illustrationAspectRatio(String imagePath) {
+  // Page 9 is the sole delivered 4:3 illustration; the other eight are
+  // 1600x900. Matching the slot to the source avoids both cropping and the
+  // empty bands produced when contain is placed in an arbitrary flex height.
+  if (imagePath.endsWith('/page_09.jpg')) {
+    return 4 / 3;
+  }
+  return 16 / 9;
 }
 
 class _ParchmentPageBackground extends StatelessWidget {
@@ -1461,7 +1469,9 @@ class _NarrationButtonState extends State<_NarrationButton>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = AppColors.saffronDeep;
+    // Match the Comic Reader magnifier's proven dark/light contrast rather
+    // than using creamCard, which is itself a dark surface in dark mode.
+    final accent = isDark ? ComicInk.chromeAccent : AppColors.saffronDeep;
     return AnimatedBuilder(
       animation: _pulse,
       builder: (context, child) {
@@ -1509,9 +1519,7 @@ class _NarrationButtonState extends State<_NarrationButton>
                             : Icons.volume_up_rounded,
                         color: widget.isReading
                             ? accent
-                            : (isDark
-                                  ? AppColors.creamCard
-                                  : AppColors.maroonDeep),
+                            : (isDark ? ComicInk.chrome : AppColors.maroonDeep),
                         size: 27,
                       ),
                     ),

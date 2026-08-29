@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -24,7 +26,7 @@ void main() {
         expect(data.layoutType, StoryPageLayout.illustrated);
         expect(
           data.imagePath,
-          'assets/images/parshvanath/page_${page.toString().padLeft(2, '0')}.png',
+          'assets/images/stories/parshvanath/page_${page.toString().padLeft(2, '0')}.jpg',
         );
       } else {
         expect(data.layoutType, StoryPageLayout.textOnly);
@@ -36,6 +38,16 @@ void main() {
     expect(comics, hasLength(10));
     expect(comics.every((p) => p.layout == ComicPageLayout.twoPanels), isTrue);
     expect(comics.every((p) => p.panels.length == 2), isTrue);
+  });
+
+  test('all nine Parshvanath prose illustrations are bundled', () async {
+    for (final page in const [2, 3, 4, 6, 7, 8, 9, 10, 12]) {
+      final path =
+          'assets/images/stories/parshvanath/page_${page.toString().padLeft(2, '0')}.jpg';
+      final asset = File(path);
+      expect(await asset.exists(), isTrue, reason: path);
+      expect(await asset.length(), greaterThan(0), reason: path);
+    }
   });
 
   test('retired prose keys are gone and comic keys remain localized', () {

@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 
 import 'parshvanath_translations.dart';
 
-const String parshvanathProseArtFolder = 'assets/images/parshvanath';
+const String parshvanathProseArtFolder = 'assets/images/stories/parshvanath';
 
 String _localized(String key) {
   final strings = parshvanathTextFor(Get.locale?.languageCode ?? 'en');
@@ -16,7 +16,7 @@ StoryPage _page({
   required String text,
   required StoryPageLayout layoutType,
 }) {
-  final filename = 'page_${number.toString().padLeft(2, '0')}.png';
+  final filename = 'page_${number.toString().padLeft(2, '0')}.jpg';
   return StoryPage(
     imagePath: layoutType == StoryPageLayout.illustrated
         ? '$parshvanathProseArtFolder/$filename'
