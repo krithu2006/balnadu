@@ -52,8 +52,7 @@ class SettingsService extends GetxService {
   static const _keyDailyReminderMinute = 'settings_daily_reminder_minute';
   static const _keyStreakRiskWarning = 'settings_streak_risk_warning';
   static const _keyBadgeNotifications = 'settings_badge_notifications';
-  static const _keyNewStoryNotifications =
-      'settings_new_story_notifications';
+  static const _keyNewStoryNotifications = 'settings_new_story_notifications';
   static const _keyNarrationVoiceGender = 'settings_narration_voice_gender';
   static const _keyNarrationSpeechRate = 'settings_narration_speech_rate';
   static const _keyNarrationPitch = 'settings_narration_pitch';
@@ -139,8 +138,7 @@ class SettingsService extends GetxService {
     dailyReminderEnabled.value =
         _prefs.getBool(_key(_keyDailyReminder)) ?? false;
     dailyReminderHour.value =
-        (_prefs.getInt(_key(_keyDailyReminderHour)) ??
-                defaultDailyReminderHour)
+        (_prefs.getInt(_key(_keyDailyReminderHour)) ?? defaultDailyReminderHour)
             .clamp(0, 23);
     dailyReminderMinute.value =
         (_prefs.getInt(_key(_keyDailyReminderMinute)) ??

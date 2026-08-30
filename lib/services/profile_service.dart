@@ -63,6 +63,7 @@ class ProfileService extends GetxService {
     'settings_badge_notifications',
     'settings_new_story_notifications',
     'notifications_notified_story_ids',
+    'notifications_scheduled_streak_ids',
     'settings_locale_code',
     'settings_theme_mode',
     'parent_daily_limit_minutes',

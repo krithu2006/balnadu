@@ -484,6 +484,8 @@ class AppTranslations extends Translations {
       'settings_notifications_open_system': 'Open settings',
       'settings_notifications_unsupported':
           'Local notifications are available in the Android and iOS apps.',
+      'settings_notifications_schedule_failed':
+          'The reminder could not be scheduled. Please try again.',
       'notification_daily_title': 'Balnadu reading time',
       'notification_daily_body': "Time for today's story! 📖",
       'notification_streak_title': 'Keep your streak alive',
@@ -1072,6 +1074,8 @@ class AppTranslations extends Translations {
       'settings_notifications_open_system': 'सेटिंग्स खोलें',
       'settings_notifications_unsupported':
           'स्थानीय सूचनाएं Android और iOS ऐप में उपलब्ध हैं।',
+      'settings_notifications_schedule_failed':
+          'रिमाइंडर तय नहीं हो सका। कृपया फिर कोशिश करें।',
       'notification_daily_title': 'बालनाडु में पढ़ने का समय',
       'notification_daily_body': 'आज की कहानी पढ़ने का समय हो गया! 📖',
       'notification_streak_title': 'अपनी लगातार पढ़ाई बनाए रखें',
@@ -1662,6 +1666,8 @@ class AppTranslations extends Translations {
       'settings_notifications_open_system': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ',
       'settings_notifications_unsupported':
           'ಸ್ಥಳೀಯ ಸೂಚನೆಗಳು Android ಮತ್ತು iOS ಆ್ಯಪ್‌ಗಳಲ್ಲಿ ಲಭ್ಯವಿವೆ.',
+      'settings_notifications_schedule_failed':
+          'ಜ್ಞಾಪನೆಯನ್ನು ನಿಗದಿಪಡಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
       'notification_daily_title': 'ಬಾಲನಾಡು ಓದುವ ಸಮಯ',
       'notification_daily_body': 'ಇಂದಿನ ಕಥೆಯನ್ನು ಓದುವ ಸಮಯ! 📖',
       'notification_streak_title': 'ನಿಮ್ಮ ಸ್ಟ್ರೀಕ್ ಉಳಿಸಿಕೊಳ್ಳಿ',

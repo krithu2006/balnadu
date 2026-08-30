@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/language_service.dart';
+import '../services/local_notification_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../services/theme_service.dart';
@@ -28,6 +29,9 @@ class SettingsScreen extends StatelessWidget {
     final settings = Get.find<SettingsService>();
     final progress = Get.find<ProgressService>();
     final theme = Get.find<AppThemeService>();
+    final notifications = Get.isRegistered<LocalNotificationService>()
+        ? Get.find<LocalNotificationService>()
+        : null;
 
     return Obx(() {
       final locale = languageService.currentLocale.value;
@@ -43,7 +47,12 @@ class SettingsScreen extends StatelessWidget {
       final narrationRate = settings.narrationSpeechRate.value;
       final narrationPitch = settings.narrationPitch.value;
       final dailyReminderOn = settings.dailyReminderEnabled.value;
+      final dailyReminderHour = settings.dailyReminderHour.value;
+      final dailyReminderMinute = settings.dailyReminderMinute.value;
       final streakWarningOn = settings.streakRiskWarningEnabled.value;
+      final badgeNotificationsOn = settings.badgeNotificationsEnabled.value;
+      final newStoryNotificationsOn =
+          settings.newStoryNotificationsEnabled.value;
 
       return Scaffold(
         appBar: glassAppBar(title: Text('settings_title'.tr)),
@@ -227,42 +236,15 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 18),
                 _Section(
                   titleKey: 'settings_notifications',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _SwitchRow(
-                        icon: Icons.notifications_active_rounded,
-                        labelKey: 'settings_daily_reminder',
-                        value: dailyReminderOn,
-                        onChanged: settings.setDailyReminderEnabled,
-                      ),
-                      const Divider(height: 24),
-                      _SwitchRow(
-                        icon: Icons.local_fire_department_outlined,
-                        labelKey: 'settings_streak_risk_warning',
-                        value: streakWarningOn,
-                        onChanged: settings.setStreakRiskWarningEnabled,
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.info_outline_rounded,
-                            size: 15,
-                            color: AppColors.inkFaint,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'settings_notifications_hint'.tr,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: AppColors.inkFaint),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                  child: _NotificationSettingsControls(
+                    settings: settings,
+                    notifications: notifications,
+                    dailyReminderOn: dailyReminderOn,
+                    dailyReminderHour: dailyReminderHour,
+                    dailyReminderMinute: dailyReminderMinute,
+                    streakWarningOn: streakWarningOn,
+                    badgeNotificationsOn: badgeNotificationsOn,
+                    newStoryNotificationsOn: newStoryNotificationsOn,
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -456,6 +438,231 @@ void _confirmReset(BuildContext context, ProgressService progress) {
       ],
     ),
   );
+}
+
+class _NotificationSettingsControls extends StatelessWidget {
+  final SettingsService settings;
+  final LocalNotificationService? notifications;
+  final bool dailyReminderOn;
+  final int dailyReminderHour;
+  final int dailyReminderMinute;
+  final bool streakWarningOn;
+  final bool badgeNotificationsOn;
+  final bool newStoryNotificationsOn;
+
+  const _NotificationSettingsControls({
+    required this.settings,
+    required this.notifications,
+    required this.dailyReminderOn,
+    required this.dailyReminderHour,
+    required this.dailyReminderMinute,
+    required this.streakWarningOn,
+    required this.badgeNotificationsOn,
+    required this.newStoryNotificationsOn,
+  });
+
+  Future<bool> _authorize({required bool needsScheduling}) async {
+    final service = notifications;
+    if (service == null) {
+      _showPermissionMessage(NotificationPermissionResult.unsupported);
+      return false;
+    }
+    final result = await service.requestPermission(
+      needsScheduling: needsScheduling,
+    );
+    if (result == NotificationPermissionResult.granted) return true;
+    _showPermissionMessage(result);
+    return false;
+  }
+
+  void _showPermissionMessage(NotificationPermissionResult result) {
+    final unsupported = result == NotificationPermissionResult.unsupported;
+    Get.snackbar(
+      unsupported
+          ? 'settings_notifications'.tr
+          : 'settings_notifications_denied_title'.tr,
+      unsupported
+          ? 'settings_notifications_unsupported'.tr
+          : 'settings_notifications_denied_message'.tr,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.maroonSurface,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(14),
+      borderRadius: 18,
+      mainButton: unsupported
+          ? null
+          : TextButton(
+              onPressed: notifications?.openSystemNotificationSettings,
+              child: Text(
+                'settings_notifications_open_system'.tr,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+    );
+  }
+
+  void _showScheduleFailure() {
+    Get.snackbar(
+      'settings_notifications'.tr,
+      'settings_notifications_schedule_failed'.tr,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.maroonSurface,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(14),
+      borderRadius: 18,
+    );
+  }
+
+  Future<void> _toggleDaily(BuildContext context, bool value) async {
+    if (!value) {
+      settings.setDailyReminderEnabled(false);
+      await notifications?.cancelDailyReminder();
+      return;
+    }
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: dailyReminderHour,
+        minute: dailyReminderMinute,
+      ),
+    );
+    if (selected == null || !await _authorize(needsScheduling: true)) return;
+    settings.setDailyReminderTime(hour: selected.hour, minute: selected.minute);
+    settings.setDailyReminderEnabled(true);
+    final scheduled = await notifications?.scheduleDailyReminder() ?? false;
+    if (!scheduled) {
+      settings.setDailyReminderEnabled(false);
+      _showScheduleFailure();
+    }
+  }
+
+  Future<void> _changeDailyTime(BuildContext context) async {
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: dailyReminderHour,
+        minute: dailyReminderMinute,
+      ),
+    );
+    if (selected == null) return;
+    final oldHour = dailyReminderHour;
+    final oldMinute = dailyReminderMinute;
+    settings.setDailyReminderTime(hour: selected.hour, minute: selected.minute);
+    final scheduled = await notifications?.scheduleDailyReminder() ?? false;
+    if (!scheduled) {
+      settings.setDailyReminderTime(hour: oldHour, minute: oldMinute);
+      await notifications?.scheduleDailyReminder();
+      _showScheduleFailure();
+    }
+  }
+
+  Future<void> _toggleStreak(bool value) async {
+    if (!value) {
+      settings.setStreakRiskWarningEnabled(false);
+      await notifications?.cancelStreakWarnings();
+      return;
+    }
+    if (!await _authorize(needsScheduling: true)) return;
+    settings.setStreakRiskWarningEnabled(true);
+    final scheduled = await notifications?.scheduleStreakWarnings() ?? false;
+    if (!scheduled) {
+      settings.setStreakRiskWarningEnabled(false);
+      _showScheduleFailure();
+    }
+  }
+
+  Future<void> _toggleBadges(bool value) async {
+    if (!value) {
+      settings.setBadgeNotificationsEnabled(false);
+      return;
+    }
+    if (!await _authorize(needsScheduling: false)) return;
+    settings.setBadgeNotificationsEnabled(true);
+  }
+
+  Future<void> _toggleNewStories(bool value) async {
+    if (!value) {
+      settings.setNewStoryNotificationsEnabled(false);
+      return;
+    }
+    if (!await _authorize(needsScheduling: false)) return;
+    settings.setNewStoryNotificationsEnabled(true);
+    await notifications?.checkForNewStories();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reminderTime = TimeOfDay(
+      hour: dailyReminderHour,
+      minute: dailyReminderMinute,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SwitchRow(
+          icon: Icons.notifications_active_rounded,
+          labelKey: 'settings_daily_reminder',
+          value: dailyReminderOn,
+          onChanged: (value) => unawaited(_toggleDaily(context, value)),
+        ),
+        if (dailyReminderOn) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: () => unawaited(_changeDailyTime(context)),
+              icon: const Icon(Icons.schedule_rounded, size: 18),
+              label: Text(
+                '${'settings_daily_reminder_time'.tr}: '
+                '${MaterialLocalizations.of(context).formatTimeOfDay(reminderTime)}',
+              ),
+            ),
+          ),
+        ],
+        const Divider(height: 24),
+        _SwitchRow(
+          icon: Icons.local_fire_department_outlined,
+          labelKey: 'settings_streak_risk_warning',
+          value: streakWarningOn,
+          onChanged: (value) => unawaited(_toggleStreak(value)),
+        ),
+        const Divider(height: 24),
+        _SwitchRow(
+          icon: Icons.emoji_events_outlined,
+          labelKey: 'settings_badge_notifications',
+          value: badgeNotificationsOn,
+          onChanged: (value) => unawaited(_toggleBadges(value)),
+        ),
+        const Divider(height: 24),
+        _SwitchRow(
+          icon: Icons.auto_stories_outlined,
+          labelKey: 'settings_new_story_notifications',
+          value: newStoryNotificationsOn,
+          onChanged: (value) => unawaited(_toggleNewStories(value)),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.info_outline_rounded,
+              size: 15,
+              color: AppColors.inkFaint,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'settings_notifications_hint'.tr,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: AppColors.inkFaint),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _NarrationSettingsControls extends StatefulWidget {

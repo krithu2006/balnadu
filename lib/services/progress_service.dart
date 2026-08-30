@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/badges.dart';
 import '../models/story_progress.dart';
+import 'local_notification_service.dart';
 import 'profile_service.dart';
 import '../widgets/badge_unlock_dialog.dart';
 
@@ -321,7 +322,14 @@ class ProgressService extends GetxService {
       }
     }
     _prefs.setStringList(_keyReadingDates, readingDates.toList());
+    if (Get.isRegistered<LocalNotificationService>()) {
+      Get.find<LocalNotificationService>().onReadingActivityRecorded();
+    }
   }
+
+  /// True when either reader recorded activity on [day]. Notification
+  /// scheduling uses this to omit today's 8pm streak warning.
+  bool readOnDate(DateTime day) => readingDates.contains(_dateKey(day));
 
   /// True if the app was opened on [day] (time of day ignored).
   bool openedOnDate(DateTime day) => openedDates.contains(_dateKey(day));
@@ -780,6 +788,11 @@ class ProgressService extends GetxService {
   Future<void> _celebrateBadges(List<String> ids) async {
     for (final id in ids) {
       final def = allBadges.firstWhere((b) => b.id == id);
+      if (Get.isRegistered<LocalNotificationService>()) {
+        await Get.find<LocalNotificationService>().notifyBadgeUnlocked(
+          def.titleKey.tr,
+        );
+      }
       await showBadgeUnlockedDialog(def);
       await Future.delayed(const Duration(milliseconds: 300));
     }

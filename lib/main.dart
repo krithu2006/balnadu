@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -6,6 +8,7 @@ import 'screens/search_tab.dart';
 import 'services/audio_player_service.dart';
 import 'services/glossary_service.dart';
 import 'services/language_service.dart';
+import 'services/local_notification_service.dart';
 import 'services/parent_service.dart';
 import 'services/profile_service.dart';
 import 'services/progress_service.dart';
@@ -22,6 +25,9 @@ void main() async {
   await Get.putAsync(() => AppThemeService().init());
   await Get.putAsync(() => SettingsService().init());
   await Get.putAsync(() => ProgressService().init());
+  final notifications = await Get.putAsync(
+    () => LocalNotificationService().init(),
+  );
   await Get.putAsync(() => ParentService().init());
   await Get.putAsync(() => AudioPlayerService().init());
   Get.put(GlossaryService());
@@ -29,6 +35,9 @@ void main() async {
   // toggles (both of which can reconstruct HomeScreen's tab widgets).
   Get.put(SearchTabController());
   runApp(const MyApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(notifications.syncOnLaunch());
+  });
 }
 
 class MyApp extends StatelessWidget {
