@@ -71,6 +71,20 @@ void main() {
         Get.updateLocale(locale);
         await tester.pumpAndSettle();
 
+        final wordmarkFinder = find.descendant(
+          of: find.byKey(const ValueKey('home_header_wordmark')),
+          matching: find.byType(Image),
+        );
+        expect(wordmarkFinder, findsOneWidget);
+        final wordmark = tester.widget<Image>(wordmarkFinder);
+        expect(
+          (wordmark.image as AssetImage).assetName,
+          'assets/logo/name.png',
+        );
+        expect(wordmark.fit, BoxFit.contain);
+        expect(find.byKey(const ValueKey('home_header_logo')), findsNothing);
+        expect(find.text('Jain Stories • Wisdom • Heritage'), findsOneWidget);
+
         for (final value in expected[locale]!) {
           final finder = find.text(value);
           expect(finder, findsOneWidget);

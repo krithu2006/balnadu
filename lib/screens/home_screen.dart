@@ -211,43 +211,32 @@ class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       flexibleSpace: const GlassAppBarBackground(),
       titleSpacing: 18,
-      title: Row(
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const _HomeLogoMark(size: 68),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Balnadu',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppFonts.display(
-                    Get.locale,
-                    base: TextStyle(
-                      color: AppColors.maroonDeep,
-                      fontSize: 25,
-                      height: 1,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -.35,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Jain Stories • Wisdom • Heritage',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.inkSoft,
-                    fontSize: 10.5,
-                    letterSpacing: .25,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+          SizedBox(
+            key: const ValueKey('home_header_wordmark'),
+            width: 170,
+            height: 54,
+            child: Image.asset(
+              'assets/logo/name.png',
+              fit: BoxFit.contain,
+              alignment: Alignment.centerLeft,
+              filterQuality: FilterQuality.high,
+              semanticLabel: 'Balnadu',
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            'Jain Stories • Wisdom • Heritage',
+            softWrap: true,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.inkSoft,
+              fontSize: 10.5,
+              height: 1.15,
+              letterSpacing: .25,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -258,34 +247,6 @@ class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
           child: _StreakCard(days: streak),
         ),
       ],
-    );
-  }
-}
-
-class _HomeLogoMark extends StatelessWidget {
-  final double size;
-
-  const _HomeLogoMark({required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      key: const ValueKey('home_header_logo'),
-      width: size,
-      height: size,
-      child: Image.asset(
-        'assets/logo/app_logo_mark.png',
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-        semanticLabel: 'Balnadu logo',
-        errorBuilder: (context, error, stackTrace) => Center(
-          child: Icon(
-            Icons.auto_stories_rounded,
-            color: AppColors.maroonDeep,
-            size: size * .48,
-          ),
-        ),
-      ),
     );
   }
 }
