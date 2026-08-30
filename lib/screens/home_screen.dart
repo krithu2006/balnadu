@@ -396,21 +396,20 @@ class _HomeTab extends StatelessWidget {
                     ),
                     const SizedBox(height: 13),
                     if (useGrid)
-                      GridView.count(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        childAspectRatio: 2.35,
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 16,
                         children: [
                           for (final story in stories)
-                            _CompactStoryCard(
-                              story: story,
-                              onTap: () => Get.to(
-                                () => BahubaliDetailScreen(
-                                  storyOverride: story,
-                                  onTabSelected: onTabSelected,
+                            SizedBox(
+                              width: (constraints.maxWidth - 16) / 2,
+                              child: _CompactStoryCard(
+                                story: story,
+                                onTap: () => Get.to(
+                                  () => BahubaliDetailScreen(
+                                    storyOverride: story,
+                                    onTabSelected: onTabSelected,
+                                  ),
                                 ),
                               ),
                             ),
@@ -446,6 +445,20 @@ class _CompactStoryCard extends StatelessWidget {
 
   const _CompactStoryCard({required this.story, required this.onTap});
 
+  String get _titleKey => switch (story.id) {
+    'bahubali' => 'home_bahubali_name',
+    'shravanabelagola' => 'home_shravanabelagola_name',
+    'parshvanath' => 'home_parshvanath_name',
+    _ => '',
+  };
+
+  String get _captionKey => switch (story.id) {
+    'bahubali' => 'home_bahubali_caption',
+    'shravanabelagola' => 'home_shravanabelagola_caption',
+    'parshvanath' => 'home_parshvanath_caption',
+    _ => '',
+  };
+
   @override
   Widget build(BuildContext context) {
     return GlassSurface(
@@ -477,9 +490,8 @@ class _CompactStoryCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        story.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        _titleKey.isEmpty ? story.title : _titleKey.tr,
+                        softWrap: true,
                         style: AppFonts.display(
                           Get.locale,
                           base: TextStyle(
@@ -491,9 +503,8 @@ class _CompactStoryCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        story.subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        _captionKey.isEmpty ? story.subtitle : _captionKey.tr,
+                        softWrap: true,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: AppColors.inkSoft,
                           height: 1.25,

@@ -48,13 +48,20 @@ class SettingsService extends GetxService {
   static const _keyLineSpacing = 'settings_line_spacing';
   static const _keyDyslexiaFont = 'settings_dyslexia_font';
   static const _keyDailyReminder = 'settings_daily_reminder';
+  static const _keyDailyReminderHour = 'settings_daily_reminder_hour';
+  static const _keyDailyReminderMinute = 'settings_daily_reminder_minute';
   static const _keyStreakRiskWarning = 'settings_streak_risk_warning';
+  static const _keyBadgeNotifications = 'settings_badge_notifications';
+  static const _keyNewStoryNotifications =
+      'settings_new_story_notifications';
   static const _keyNarrationVoiceGender = 'settings_narration_voice_gender';
   static const _keyNarrationSpeechRate = 'settings_narration_speech_rate';
   static const _keyNarrationPitch = 'settings_narration_pitch';
 
   static const defaultNarrationSpeechRate = .50;
   static const defaultNarrationPitch = 1.05;
+  static const defaultDailyReminderHour = 19;
+  static const defaultDailyReminderMinute = 0;
 
   late SharedPreferences _prefs;
   late ProfileService _profiles;
@@ -73,12 +80,15 @@ class SettingsService extends GetxService {
   final Rx<LineSpacing> lineSpacing = LineSpacing.normal.obs;
   final RxBool dyslexiaFriendlyFont = false.obs;
 
-  /// Notification preferences. These are stored and surfaced as toggles now,
-  /// but nothing schedules a notification yet — there is no local-notification
-  /// plugin wired into the app. A parent flipping these on is "ready to go"
-  /// the moment that backend lands, without losing their choice.
+  /// Per-profile local-notification preferences. Scheduling is owned by
+  /// LocalNotificationService so this class remains the single persistence
+  /// source shared by Settings and the event hooks.
   final RxBool dailyReminderEnabled = false.obs;
+  final RxInt dailyReminderHour = defaultDailyReminderHour.obs;
+  final RxInt dailyReminderMinute = defaultDailyReminderMinute.obs;
   final RxBool streakRiskWarningEnabled = false.obs;
+  final RxBool badgeNotificationsEnabled = false.obs;
+  final RxBool newStoryNotificationsEnabled = false.obs;
 
   Future<SettingsService> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -128,8 +138,20 @@ class SettingsService extends GetxService {
         _prefs.getBool(_key(_keyDyslexiaFont)) ?? false;
     dailyReminderEnabled.value =
         _prefs.getBool(_key(_keyDailyReminder)) ?? false;
+    dailyReminderHour.value =
+        (_prefs.getInt(_key(_keyDailyReminderHour)) ??
+                defaultDailyReminderHour)
+            .clamp(0, 23);
+    dailyReminderMinute.value =
+        (_prefs.getInt(_key(_keyDailyReminderMinute)) ??
+                defaultDailyReminderMinute)
+            .clamp(0, 59);
     streakRiskWarningEnabled.value =
         _prefs.getBool(_key(_keyStreakRiskWarning)) ?? false;
+    badgeNotificationsEnabled.value =
+        _prefs.getBool(_key(_keyBadgeNotifications)) ?? false;
+    newStoryNotificationsEnabled.value =
+        _prefs.getBool(_key(_keyNewStoryNotifications)) ?? false;
   }
 
   void setTextSize(ReaderTextSize size) {
@@ -188,9 +210,26 @@ class SettingsService extends GetxService {
     _prefs.setBool(_key(_keyDailyReminder), value);
   }
 
+  void setDailyReminderTime({required int hour, required int minute}) {
+    dailyReminderHour.value = hour.clamp(0, 23);
+    dailyReminderMinute.value = minute.clamp(0, 59);
+    _prefs.setInt(_key(_keyDailyReminderHour), dailyReminderHour.value);
+    _prefs.setInt(_key(_keyDailyReminderMinute), dailyReminderMinute.value);
+  }
+
   void setStreakRiskWarningEnabled(bool value) {
     streakRiskWarningEnabled.value = value;
     _prefs.setBool(_key(_keyStreakRiskWarning), value);
+  }
+
+  void setBadgeNotificationsEnabled(bool value) {
+    badgeNotificationsEnabled.value = value;
+    _prefs.setBool(_key(_keyBadgeNotifications), value);
+  }
+
+  void setNewStoryNotificationsEnabled(bool value) {
+    newStoryNotificationsEnabled.value = value;
+    _prefs.setBool(_key(_keyNewStoryNotifications), value);
   }
 
   @override

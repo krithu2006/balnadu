@@ -47,6 +47,14 @@ class AppTranslations extends Translations {
       'shravanabelagola_subtitle': 'The Story of the Great Statue',
       'shravanabelagola_desc':
           'A mother’s wish, a divine sign, and the miracle of the great statue.',
+      'home_bahubali_name': 'Bahubali',
+      'home_bahubali_caption': 'A prince who defeated his own pride.',
+      'home_shravanabelagola_name': 'Shravanabelagola',
+      'home_shravanabelagola_caption':
+          'A giant statue and a lesson in humility.',
+      'home_parshvanath_name': 'Parshvanath',
+      'home_parshvanath_caption':
+          'Kindness that stayed calm against all anger.',
       // Chapters
       'chapter1_title': 'The Kingdom Divided',
       'chapter2_title': 'Two Brothers, One Choice',
@@ -464,9 +472,27 @@ class AppTranslations extends Translations {
       // Settings — notifications
       'settings_notifications': 'Notifications',
       'settings_daily_reminder': 'Daily Reading Reminder',
+      'settings_daily_reminder_time': 'Reminder time',
       'settings_streak_risk_warning': 'Streak Risk Warning',
+      'settings_badge_notifications': 'Badge and Achievement Alerts',
+      'settings_new_story_notifications': 'New Story Alerts',
       'settings_notifications_hint':
-          "Not turned on yet — these will send reminders once notifications are set up. Your choice is saved for then.",
+          'Reminders are scheduled locally on this device for the active profile.',
+      'settings_notifications_denied_title': 'Notifications are off',
+      'settings_notifications_denied_message':
+          'Allow notifications in system settings to receive reminders and achievements.',
+      'settings_notifications_open_system': 'Open settings',
+      'settings_notifications_unsupported':
+          'Local notifications are available in the Android and iOS apps.',
+      'notification_daily_title': 'Balnadu reading time',
+      'notification_daily_body': "Time for today's story! 📖",
+      'notification_streak_title': 'Keep your streak alive',
+      'notification_streak_body':
+          "Don't lose your streak! Read a story today 🔥",
+      'notification_badge_title': 'Achievement unlocked!',
+      'notification_badge_body': 'You earned “@badge”! 🏆',
+      'notification_new_story_title': 'New story available',
+      'notification_new_story_body': 'A new story is available! 📚',
       // Settings — reading preferences
       'settings_line_spacing': 'Line Spacing',
       'line_spacing_compact': 'Compact',
@@ -756,6 +782,12 @@ class AppTranslations extends Translations {
       'shravanabelagola_subtitle': 'विशाल प्रतिमा की कहानी',
       'shravanabelagola_desc':
           'एक माँ की इच्छा, एक दिव्य संकेत और विशाल प्रतिमा का चमत्कार।',
+      'home_bahubali_name': 'बाहुबली',
+      'home_bahubali_caption': 'एक राजकुमार जिसने अपने अहंकार को हराया।',
+      'home_shravanabelagola_name': 'श्रवणबेलगोला',
+      'home_shravanabelagola_caption': 'एक विशाल प्रतिमा और विनम्रता की सीख।',
+      'home_parshvanath_name': 'पार्श्वनाथ',
+      'home_parshvanath_caption': 'हर क्रोध के सामने शांत रही करुणा।',
       // Chapters
       'chapter1_title': 'बँटा हुआ राज्य',
       'chapter2_title': 'दो भाई, एक फैसला',
@@ -1028,9 +1060,27 @@ class AppTranslations extends Translations {
       // Settings — notifications
       'settings_notifications': 'सूचनाएं',
       'settings_daily_reminder': 'रोज़ाना पढ़ने की याद दिलाना',
+      'settings_daily_reminder_time': 'याद दिलाने का समय',
       'settings_streak_risk_warning': 'लगातार दिन टूटने की चेतावनी',
+      'settings_badge_notifications': 'बैज और उपलब्धि की सूचनाएं',
+      'settings_new_story_notifications': 'नई कहानी की सूचनाएं',
       'settings_notifications_hint':
-          'अभी चालू नहीं है — सूचनाएं सेट होने के बाद ये रिमाइंडर भेजेंगी। आपकी पसंद तब के लिए सेव कर ली गई है।',
+          'रिमाइंडर सक्रिय प्रोफ़ाइल के लिए इसी डिवाइस पर तय किए जाते हैं।',
+      'settings_notifications_denied_title': 'सूचनाएं बंद हैं',
+      'settings_notifications_denied_message':
+          'रिमाइंडर और उपलब्धियां पाने के लिए सिस्टम सेटिंग्स में सूचनाओं की अनुमति दें।',
+      'settings_notifications_open_system': 'सेटिंग्स खोलें',
+      'settings_notifications_unsupported':
+          'स्थानीय सूचनाएं Android और iOS ऐप में उपलब्ध हैं।',
+      'notification_daily_title': 'बालनाडु में पढ़ने का समय',
+      'notification_daily_body': 'आज की कहानी पढ़ने का समय हो गया! 📖',
+      'notification_streak_title': 'अपनी लगातार पढ़ाई बनाए रखें',
+      'notification_streak_body':
+          'अपनी लगातार पढ़ाई न टूटने दें! आज एक कहानी पढ़ें 🔥',
+      'notification_badge_title': 'उपलब्धि मिली!',
+      'notification_badge_body': 'आपने “@badge” अर्जित किया! 🏆',
+      'notification_new_story_title': 'नई कहानी उपलब्ध है',
+      'notification_new_story_body': 'एक नई कहानी उपलब्ध है! 📚',
       // Settings — reading preferences
       'settings_line_spacing': 'लाइन स्पेसिंग',
       'line_spacing_compact': 'सघन',
@@ -1318,6 +1368,12 @@ class AppTranslations extends Translations {
       'shravanabelagola_subtitle': 'ಬೃಹತ್ ಪ್ರತಿಮೆಯ ಕಥೆ',
       'shravanabelagola_desc':
           'ತಾಯಿಯ ಆಸೆ, ದೈವಿಕ ಸೂಚನೆ ಮತ್ತು ಮಹಾ ಪ್ರತಿಮೆಯ ಅದ್ಭುತ.',
+      'home_bahubali_name': 'ಬಾಹುಬಲಿ',
+      'home_bahubali_caption': 'ತನ್ನದೇ ಅಹಂಕಾರವನ್ನು ಸೋಲಿಸಿದ ರಾಜಕುಮಾರ.',
+      'home_shravanabelagola_name': 'ಶ್ರವಣಬೆಳಗೊಳ',
+      'home_shravanabelagola_caption': 'ಬೃಹತ್ ಪ್ರತಿಮೆ ಮತ್ತು ವಿನಯದ ಪಾಠ.',
+      'home_parshvanath_name': 'ಪಾರ್ಶ್ವನಾಥ',
+      'home_parshvanath_caption': 'ಎಲ್ಲ ಕೋಪದ ಎದುರೂ ಶಾಂತವಾಗಿದ್ದ ಕರುಣೆ.',
       // Chapters
       'chapter1_title': 'ಹಂಚಿಹೋದ ರಾಜ್ಯ',
       'chapter2_title': 'ಇಬ್ಬರು ಸಹೋದರರು, ಒಂದು ಆಯ್ಕೆ',
@@ -1594,9 +1650,27 @@ class AppTranslations extends Translations {
       // Settings — notifications
       'settings_notifications': 'ಸೂಚನೆಗಳು',
       'settings_daily_reminder': 'ದೈನಂದಿನ ಓದುವ ಜ್ಞಾಪನೆ',
+      'settings_daily_reminder_time': 'ಜ್ಞಾಪನೆಯ ಸಮಯ',
       'settings_streak_risk_warning': 'ಸ್ಟ್ರೀಕ್ ಮುರಿಯುವ ಎಚ್ಚರಿಕೆ',
+      'settings_badge_notifications': 'ಬ್ಯಾಡ್ಜ್ ಮತ್ತು ಸಾಧನೆಯ ಸೂಚನೆಗಳು',
+      'settings_new_story_notifications': 'ಹೊಸ ಕಥೆಯ ಸೂಚನೆಗಳು',
       'settings_notifications_hint':
-          'ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ — ಸೂಚನೆಗಳನ್ನು ಹೊಂದಿಸಿದ ನಂತರ ಇವು ಜ್ಞಾಪನೆಗಳನ್ನು ಕಳುಹಿಸುತ್ತವೆ. ನಿಮ್ಮ ಆಯ್ಕೆ ಆಗಲೇ ಉಳಿಸಲಾಗಿದೆ.',
+          'ಸಕ್ರಿಯ ಪ್ರೊಫೈಲ್‌ಗಾಗಿ ಜ್ಞಾಪನೆಗಳನ್ನು ಇದೇ ಸಾಧನದಲ್ಲಿ ನಿಗದಿಪಡಿಸಲಾಗುತ್ತದೆ.',
+      'settings_notifications_denied_title': 'ಸೂಚನೆಗಳು ಆಫ್ ಆಗಿವೆ',
+      'settings_notifications_denied_message':
+          'ಜ್ಞಾಪನೆಗಳು ಮತ್ತು ಸಾಧನೆಗಳನ್ನು ಪಡೆಯಲು ಸಿಸ್ಟಮ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಸೂಚನೆಗಳಿಗೆ ಅನುಮತಿ ನೀಡಿ.',
+      'settings_notifications_open_system': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ',
+      'settings_notifications_unsupported':
+          'ಸ್ಥಳೀಯ ಸೂಚನೆಗಳು Android ಮತ್ತು iOS ಆ್ಯಪ್‌ಗಳಲ್ಲಿ ಲಭ್ಯವಿವೆ.',
+      'notification_daily_title': 'ಬಾಲನಾಡು ಓದುವ ಸಮಯ',
+      'notification_daily_body': 'ಇಂದಿನ ಕಥೆಯನ್ನು ಓದುವ ಸಮಯ! 📖',
+      'notification_streak_title': 'ನಿಮ್ಮ ಸ್ಟ್ರೀಕ್ ಉಳಿಸಿಕೊಳ್ಳಿ',
+      'notification_streak_body':
+          'ನಿಮ್ಮ ಸ್ಟ್ರೀಕ್ ಕಳೆದುಕೊಳ್ಳಬೇಡಿ! ಇಂದು ಒಂದು ಕಥೆ ಓದಿ 🔥',
+      'notification_badge_title': 'ಸಾಧನೆ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ!',
+      'notification_badge_body': 'ನೀವು “@badge” ಗಳಿಸಿದ್ದೀರಿ! 🏆',
+      'notification_new_story_title': 'ಹೊಸ ಕಥೆ ಲಭ್ಯವಿದೆ',
+      'notification_new_story_body': 'ಹೊಸ ಕಥೆ ಲಭ್ಯವಿದೆ! 📚',
       // Settings — reading preferences
       'settings_line_spacing': 'ಸಾಲಿನ ಅಂತರ',
       'line_spacing_compact': 'ಸಂಕುಚಿತ',
