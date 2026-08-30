@@ -213,7 +213,7 @@ class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: 18,
       title: Row(
         children: [
-          const BalnaduMark(size: 54),
+          const _HomeLogoMark(size: 68),
           const SizedBox(width: 11),
           Expanded(
             child: Column(
@@ -258,6 +258,34 @@ class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
           child: _StreakCard(days: streak),
         ),
       ],
+    );
+  }
+}
+
+class _HomeLogoMark extends StatelessWidget {
+  final double size;
+
+  const _HomeLogoMark({required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      key: const ValueKey('home_header_logo'),
+      width: size,
+      height: size,
+      child: Image.asset(
+        'assets/logo/app_logo_mark.png',
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.high,
+        semanticLabel: 'Balnadu logo',
+        errorBuilder: (context, error, stackTrace) => Center(
+          child: Icon(
+            Icons.auto_stories_rounded,
+            color: AppColors.maroonDeep,
+            size: size * .48,
+          ),
+        ),
+      ),
     );
   }
 }

@@ -59,6 +59,9 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
+
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
   # activated in the `analysis_options.yaml` file located at the root of your
@@ -82,6 +85,7 @@ flutter:
   # holds files needs its own entry, or the scene art and narration won't make
   # it into the bundle.
   assets:
+    - assets/logo/app_logo_mark.png
     - assets/images/
     - assets/audio/
     - assets/images/stories/bahubali/
@@ -117,3 +121,36 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/logo/app_logo_mark.png
+  adaptive_icon_background: "#FEF1E1"
+  adaptive_icon_foreground: assets/logo/app_logo_mark.png
+  adaptive_icon_foreground_inset: 8
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: assets/logo/app_logo_mark.png
+    background_color: "#FEF1E1"
+    theme_color: "#17110E"
+
+flutter_native_splash:
+  color: "#FEF1E1"
+  color_dark: "#17110E"
+  image: assets/logo/app_logo_mark.png
+  image_dark: assets/logo/app_logo_mark.png
+  android: true
+  ios: true
+  web: false
+  android_gravity: center
+  ios_content_mode: center
+
+  android_12:
+    color: "#FEF1E1"
+    color_dark: "#17110E"
+    image: assets/logo/app_logo_mark.png
+    image_dark: assets/logo/app_logo_mark.png
+    icon_background_color: "#FEF1E1"
+    icon_background_color_dark: "#17110E"
