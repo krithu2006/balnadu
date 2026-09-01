@@ -224,6 +224,67 @@ void main() {
     );
   });
 
+  test('English karaoke keeps using native UTF-16 word offsets', () {
+    const text = 'Kind words bring peace.';
+    final start = text.indexOf('bring');
+    final range = ReaderController.displayedWordRangeForProgress(
+      displayed: text,
+      spoken: text,
+      start: start,
+      end: start + 'bring'.length,
+      word: 'bring',
+    );
+
+    expect(range, (start, start + 'bring'.length));
+  });
+
+  test(
+    'Hindi karaoke maps grapheme offsets and excludes danda punctuation',
+    () {
+      const displayed = 'उसने कहा, “शांत रहो।”';
+      final spoken = ReaderController.sanitizeNarrationText(displayed);
+      const target = 'शांत';
+      final targetStart = spoken.indexOf(target);
+      final graphemeStart = spoken.substring(0, targetStart).characters.length;
+      final graphemeEnd = spoken
+          .substring(0, targetStart + target.length)
+          .characters
+          .length;
+      final range = ReaderController.displayedWordRangeForProgress(
+        displayed: displayed,
+        spoken: spoken,
+        start: graphemeStart,
+        end: graphemeEnd,
+        word: target,
+      );
+
+      final displayStart = displayed.indexOf(target);
+      expect(range, (displayStart, displayStart + target.length));
+    },
+  );
+
+  test('Kannada karaoke maps grapheme offsets with combining characters', () {
+    const displayed = 'ಅವರು ಹೇಳಿದರು, “ಶಾಂತವಾಗಿರಿ.”';
+    final spoken = ReaderController.sanitizeNarrationText(displayed);
+    const target = 'ಶಾಂತವಾಗಿರಿ';
+    final targetStart = spoken.indexOf(target);
+    final graphemeStart = spoken.substring(0, targetStart).characters.length;
+    final graphemeEnd = spoken
+        .substring(0, targetStart + target.length)
+        .characters
+        .length;
+    final range = ReaderController.displayedWordRangeForProgress(
+      displayed: displayed,
+      spoken: spoken,
+      start: graphemeStart,
+      end: graphemeEnd,
+      word: target,
+    );
+
+    final displayStart = displayed.indexOf(target);
+    expect(range, (displayStart, displayStart + target.length));
+  });
+
   test('real Parshvanath Hindi prose keeps every Devanagari word', () {
     const source =
         'पार्श्वनाथ शीघ्रता से कमठ के पास पहुँचे और विनम्रता से उसे रोका। उन्होंने कहा, “कृपया उस लट्ठे को मत काटिए। उसके भीतर दो जीवित सर्प हैं।”';

@@ -76,6 +76,13 @@ class ReaderController extends GetxController {
   String? _activeDisplayedText;
   String? _activeSpokenText;
   List<_SpokenWordMap> _spokenWordMap = const [];
+  Timer? _karaokeLeadTimer;
+  DateTime? _lastProgressAt;
+  final List<int> _recentProgressGaps = [];
+  int _lastMappedTokenIndex = -1;
+  int _unreliableProgressStrikes = 0;
+  bool _sentenceOnlyKaraoke = false;
+  bool _nonLatinKaraoke = false;
 
   SettingsService get _settings => Get.find<SettingsService>();
   ProgressService get _progress => Get.find<ProgressService>();
@@ -250,6 +257,10 @@ class ReaderController extends GetxController {
     _activeDisplayedText = displayedText;
     _activeSpokenText = text;
     _spokenWordMap = _buildSpokenWordMap(displayedText, text);
+    _resetKaraokeTracking(
+      isNonLatin:
+          appLocale.languageCode == 'hi' || appLocale.languageCode == 'kn',
+    );
     narrationHighlight.value = null;
 
     final locale = ttsLocaleFor(appLocale);
@@ -375,36 +386,148 @@ class ReaderController extends GetxController {
         _spokenWordMap.isEmpty) {
       return;
     }
-    if (start < 0 || end <= start || end > spoken.length) {
-      _disableKaraoke();
+    if (start < 0 || end <= start) {
+      _handleUnusableProgress();
       return;
     }
-    final tokenIndex = _spokenWordMap.indexWhere(
-      (token) => start < token.spokenEnd && end > token.spokenStart,
+    final tokenIndex = _tokenIndexForProgress(
+      _spokenWordMap,
+      spoken,
+      start,
+      end,
+      word,
+      previousTokenIndex: _lastMappedTokenIndex,
     );
     if (tokenIndex < 0) {
-      _disableKaraoke();
+      _handleUnusableProgress();
+      return;
+    }
+    _karaokeLeadTimer?.cancel();
+    _recordProgressTiming(tokenIndex);
+    _lastMappedTokenIndex = tokenIndex;
+    _publishHighlight(tokenIndex, sentenceOnly: _sentenceOnlyKaraoke);
+    _scheduleNonLatinLead(tokenIndex);
+  }
+
+  void _publishHighlight(int tokenIndex, {required bool sentenceOnly}) {
+    final displayed = _activeDisplayedText;
+    if (displayed == null ||
+        tokenIndex < 0 ||
+        tokenIndex >= _spokenWordMap.length) {
       return;
     }
     final token = _spokenWordMap[tokenIndex];
-    final spokenWord = spoken.substring(token.spokenStart, token.spokenEnd);
-    final callbackWord = _wordToken(word);
-    if (callbackWord.isNotEmpty &&
-        _normalizeWord(callbackWord) != _normalizeWord(spokenWord)) {
-      _disableKaraoke(); // Do not risk highlighting a different word.
-      return;
-    }
     final sentence = _sentenceBounds(displayed, token.displayStart);
     narrationHighlight.value = NarrationHighlight(
       pageIndex: currentPage.value,
       sentenceStart: sentence.$1,
       sentenceEnd: sentence.$2,
-      wordStart: token.displayStart,
-      wordEnd: token.displayEnd,
+      wordStart: sentenceOnly ? null : token.displayStart,
+      wordEnd: sentenceOnly ? null : token.displayEnd,
     );
   }
 
+  void _handleUnusableProgress() {
+    if (!_nonLatinKaraoke) {
+      _disableKaraoke();
+      return;
+    }
+    _unreliableProgressStrikes += 2;
+    if (_unreliableProgressStrikes >= 3) {
+      _enableSentenceOnlyKaraoke('unmappable Unicode word boundaries');
+    }
+  }
+
+  void _recordProgressTiming(int tokenIndex) {
+    final now = DateTime.now();
+    final previousAt = _lastProgressAt;
+    final previousToken = _lastMappedTokenIndex;
+    _lastProgressAt = now;
+    if (!_nonLatinKaraoke ||
+        previousAt == null ||
+        tokenIndex <= previousToken) {
+      return;
+    }
+
+    final gap = now.difference(previousAt).inMilliseconds;
+    _recentProgressGaps.add(gap);
+    if (_recentProgressGaps.length > 6) _recentProgressGaps.removeAt(0);
+    final orderedGaps = [..._recentProgressGaps]..sort();
+    final medianGap = orderedGaps[orderedGaps.length ~/ 2];
+    final irregularGap =
+        orderedGaps.length >= 4 && gap > 1100 && gap > medianGap * 2.4;
+
+    // Sentence pauses are naturally longer, so one slow callback is not
+    // enough to downgrade. Missing multiple words or three persistently late
+    // boundaries is strong evidence that this engine's timings are unusable.
+    if (tokenIndex - previousToken > 2) {
+      _unreliableProgressStrikes += 2;
+    } else if (gap > 1600 || irregularGap) {
+      _unreliableProgressStrikes++;
+    } else if (gap < 1100 && _unreliableProgressStrikes > 0) {
+      _unreliableProgressStrikes--;
+    }
+
+    if (_unreliableProgressStrikes >= 3) {
+      _enableSentenceOnlyKaraoke('late or skipped word boundaries');
+    }
+  }
+
+  void _scheduleNonLatinLead(int tokenIndex) {
+    if (!_nonLatinKaraoke ||
+        _sentenceOnlyKaraoke ||
+        _recentProgressGaps.length < 2 ||
+        tokenIndex + 1 >= _spokenWordMap.length) {
+      return;
+    }
+    final displayed = _activeDisplayedText;
+    if (displayed == null) return;
+    final current = _spokenWordMap[tokenIndex];
+    final next = _spokenWordMap[tokenIndex + 1];
+    // Never predict across a sentence pause; those durations vary too much.
+    if (_sentenceBounds(displayed, current.displayStart).$1 !=
+        _sentenceBounds(displayed, next.displayStart).$1) {
+      return;
+    }
+
+    final sorted = [..._recentProgressGaps]..sort();
+    final median = sorted[sorted.length ~/ 2];
+    if (median < 220 || median > 1200) return;
+    final delay = (median - 90).clamp(180, 750);
+    final request = _activeTtsRequest;
+    _karaokeLeadTimer = Timer(Duration(milliseconds: delay), () {
+      if (request == null ||
+          request != _activeTtsRequest ||
+          _sentenceOnlyKaraoke ||
+          _lastMappedTokenIndex != tokenIndex) {
+        return;
+      }
+      _publishHighlight(tokenIndex + 1, sentenceOnly: false);
+    });
+  }
+
+  void _enableSentenceOnlyKaraoke(String reason) {
+    if (_sentenceOnlyKaraoke) return;
+    _sentenceOnlyKaraoke = true;
+    _karaokeLeadTimer?.cancel();
+    _ttsLog('karaoke switched to sentence-only: $reason');
+    if (_lastMappedTokenIndex >= 0) {
+      _publishHighlight(_lastMappedTokenIndex, sentenceOnly: true);
+    }
+  }
+
+  void _resetKaraokeTracking({required bool isNonLatin}) {
+    _karaokeLeadTimer?.cancel();
+    _lastProgressAt = null;
+    _recentProgressGaps.clear();
+    _lastMappedTokenIndex = -1;
+    _unreliableProgressStrikes = 0;
+    _sentenceOnlyKaraoke = false;
+    _nonLatinKaraoke = isNonLatin;
+  }
+
   void _disableKaraoke() {
+    _karaokeLeadTimer?.cancel();
     _spokenWordMap = const [];
     narrationHighlight.value = null;
   }
@@ -433,6 +556,10 @@ class ReaderController extends GetxController {
         _SpokenWordMap(
           spokenStart: spokenWords[i].start,
           spokenEnd: spokenWords[i].end,
+          spokenRuneStart: _runeOffset(spoken, spokenWords[i].start),
+          spokenRuneEnd: _runeOffset(spoken, spokenWords[i].end),
+          spokenGraphemeStart: _graphemeOffset(spoken, spokenWords[i].start),
+          spokenGraphemeEnd: _graphemeOffset(spoken, spokenWords[i].end),
           displayStart: displayedWords[i].start,
           displayEnd: displayedWords[i].end,
         ),
@@ -441,18 +568,88 @@ class ReaderController extends GetxController {
     return mapped;
   }
 
-  static List<Match> _wordMatches(String text) => RegExp(
-    r'[A-Za-z0-9\u0900-\u097F\u0C80-\u0CFF]+',
-  ).allMatches(text).toList(growable: false);
+  static final RegExp _narrationWordPattern = RegExp(
+    // Keep Indic combining marks with their base word, while excluding the
+    // Devanagari danda sentence marks (U+0964/U+0965).
+    r'[A-Za-z0-9\u0900-\u0963\u0966-\u097F\u0C80-\u0CFF\u200C\u200D]+',
+  );
+
+  static List<Match> _wordMatches(String text) =>
+      _narrationWordPattern.allMatches(text).toList(growable: false);
 
   static String _wordToken(String word) {
-    final match = RegExp(
-      r'[A-Za-z0-9\u0900-\u097F\u0C80-\u0CFF]+',
-    ).firstMatch(word);
+    final match = _narrationWordPattern.firstMatch(word);
     return match?.group(0) ?? '';
   }
 
   static String _normalizeWord(String word) => word.toLowerCase();
+
+  static int _runeOffset(String text, int codeUnitOffset) =>
+      text.substring(0, codeUnitOffset).runes.length;
+
+  static int _graphemeOffset(String text, int codeUnitOffset) =>
+      text.substring(0, codeUnitOffset).characters.length;
+
+  static int _tokenIndexForProgress(
+    List<_SpokenWordMap> map,
+    String spoken,
+    int start,
+    int end,
+    String callbackWord, {
+    int previousTokenIndex = -1,
+  }) {
+    final normalizedCallback = _normalizeWord(_wordToken(callbackWord));
+    bool callbackMatches(int index) {
+      if (normalizedCallback.isEmpty) return true;
+      final token = map[index];
+      return _normalizeWord(
+            spoken.substring(token.spokenStart, token.spokenEnd),
+          ) ==
+          normalizedCallback;
+    }
+
+    final candidates = <int>{};
+    for (var i = 0; i < map.length; i++) {
+      final token = map[i];
+      if ((start < token.spokenEnd && end > token.spokenStart) ||
+          (start < token.spokenRuneEnd && end > token.spokenRuneStart) ||
+          (start < token.spokenGraphemeEnd &&
+              end > token.spokenGraphemeStart)) {
+        candidates.add(i);
+      }
+    }
+    for (final candidate in candidates) {
+      if (callbackMatches(candidate)) return candidate;
+    }
+
+    // Some engines expose a trustworthy callback word but offsets in an
+    // undocumented coordinate system. Resolve that word near the last known
+    // boundary rather than ever highlighting a mismatched token.
+    if (normalizedCallback.isNotEmpty) {
+      final matching = <int>[
+        for (var i = 0; i < map.length; i++)
+          if (callbackMatches(i)) i,
+      ];
+      for (final index in matching) {
+        if (index >= previousTokenIndex) return index;
+      }
+    }
+    return -1;
+  }
+
+  @visibleForTesting
+  static (int, int)? displayedWordRangeForProgress({
+    required String displayed,
+    required String spoken,
+    required int start,
+    required int end,
+    required String word,
+  }) {
+    final map = _buildSpokenWordMap(displayed, spoken);
+    final index = _tokenIndexForProgress(map, spoken, start, end, word);
+    if (index < 0) return null;
+    return (map[index].displayStart, map[index].displayEnd);
+  }
 
   static (int, int) _sentenceBounds(String text, int position) {
     final terminator = RegExp(r'[.!?।॥！？]');
@@ -803,6 +1000,7 @@ class ReaderController extends GetxController {
   }
 
   void _clearActiveUtterance() {
+    _karaokeLeadTimer?.cancel();
     isNarrating.value = false;
     _activeTtsRequest = null;
     _activeTtsText = null;
@@ -813,6 +1011,7 @@ class ReaderController extends GetxController {
     _activeDisplayedText = null;
     _activeSpokenText = null;
     _spokenWordMap = const [];
+    _resetKaraokeTracking(isNonLatin: false);
     narrationHighlight.value = null;
   }
 
@@ -878,8 +1077,8 @@ class NarrationHighlight {
   final int pageIndex;
   final int sentenceStart;
   final int sentenceEnd;
-  final int wordStart;
-  final int wordEnd;
+  final int? wordStart;
+  final int? wordEnd;
 
   const NarrationHighlight({
     required this.pageIndex,
@@ -893,12 +1092,20 @@ class NarrationHighlight {
 class _SpokenWordMap {
   final int spokenStart;
   final int spokenEnd;
+  final int spokenRuneStart;
+  final int spokenRuneEnd;
+  final int spokenGraphemeStart;
+  final int spokenGraphemeEnd;
   final int displayStart;
   final int displayEnd;
 
   const _SpokenWordMap({
     required this.spokenStart,
     required this.spokenEnd,
+    required this.spokenRuneStart,
+    required this.spokenRuneEnd,
+    required this.spokenGraphemeStart,
+    required this.spokenGraphemeEnd,
     required this.displayStart,
     required this.displayEnd,
   });

@@ -56,12 +56,14 @@ class _GlossaryTextState extends State<GlossaryText> {
     final glossary = Get.find<GlossaryService>();
     final matches = glossary.findMatches(widget.text);
 
-    final hasHighlight =
+    final hasSentenceHighlight =
         widget.highlightSentenceStart != null &&
-        widget.highlightSentenceEnd != null &&
+        widget.highlightSentenceEnd != null;
+    final hasWordHighlight =
+        hasSentenceHighlight &&
         widget.highlightWordStart != null &&
         widget.highlightWordEnd != null;
-    if (matches.isEmpty && !hasHighlight) {
+    if (matches.isEmpty && !hasSentenceHighlight) {
       return Text(
         widget.text,
         style: widget.style,
@@ -77,10 +79,13 @@ class _GlossaryTextState extends State<GlossaryText> {
         ..add(m.start)
         ..add(m.end);
     }
-    if (hasHighlight) {
+    if (hasSentenceHighlight) {
       boundaries
         ..add(widget.highlightSentenceStart!.clamp(0, widget.text.length))
-        ..add(widget.highlightSentenceEnd!.clamp(0, widget.text.length))
+        ..add(widget.highlightSentenceEnd!.clamp(0, widget.text.length));
+    }
+    if (hasWordHighlight) {
+      boundaries
         ..add(widget.highlightWordStart!.clamp(0, widget.text.length))
         ..add(widget.highlightWordEnd!.clamp(0, widget.text.length));
     }
@@ -95,11 +100,11 @@ class _GlossaryTextState extends State<GlossaryText> {
         orElse: () => null,
       );
       final inSentence =
-          hasHighlight &&
+          hasSentenceHighlight &&
           start < widget.highlightSentenceEnd! &&
           end > widget.highlightSentenceStart!;
       final inWord =
-          hasHighlight &&
+          hasWordHighlight &&
           start < widget.highlightWordEnd! &&
           end > widget.highlightWordStart!;
       var segmentStyle = widget.style;
@@ -115,37 +120,121 @@ class _GlossaryTextState extends State<GlossaryText> {
       }
       if (inSentence) {
         segmentStyle = segmentStyle.copyWith(
-          backgroundColor: AppColors.saffron.withValues(
-            alpha: AppColors.isDark ? .25 : .24,
+          backgroundColor: AppColors.gold.withValues(
+            alpha: AppColors.isDark ? .18 : .20,
           ),
         );
       }
       if (inWord) {
         segmentStyle = segmentStyle.copyWith(
-          backgroundColor: AppColors.saffronDeep.withValues(
-            alpha: AppColors.isDark ? .60 : .42,
-          ),
+          backgroundColor: Colors.transparent,
           fontWeight: FontWeight.w800,
         );
       }
       TapGestureRecognizer? recognizer;
+      VoidCallback? wordOnTap;
       if (match != null) {
-        recognizer = TapGestureRecognizer()
-          ..onTap = () => showGlossaryPopup(match.termId);
-        _recognizers.add(recognizer);
+        if (inWord) {
+          wordOnTap = () => showGlossaryPopup(match.termId);
+        } else {
+          recognizer = TapGestureRecognizer()
+            ..onTap = () => showGlossaryPopup(match.termId);
+          _recognizers.add(recognizer);
+        }
       }
-      spans.add(
-        TextSpan(
-          text: widget.text.substring(start, end),
-          recognizer: recognizer,
-          style: segmentStyle,
-        ),
-      );
+      final segmentText = widget.text.substring(start, end);
+      if (inWord) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: _KaraokeWord(
+              key: ValueKey('karaoke-word-$start-$end'),
+              text: segmentText,
+              style: segmentStyle,
+              onTap: wordOnTap,
+            ),
+          ),
+        );
+      } else {
+        spans.add(
+          TextSpan(
+            text: segmentText,
+            recognizer: recognizer,
+            style: segmentStyle,
+          ),
+        );
+      }
     }
 
     return Text.rich(
       TextSpan(style: widget.style, children: spans),
       textAlign: widget.textAlign,
+    );
+  }
+}
+
+/// Animates only the active word, keeping each progress update cheap even on
+/// long pages. The scale is painted rather than laid out, so surrounding text
+/// does not jump as karaoke advances.
+class _KaraokeWord extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+  final VoidCallback? onTap;
+
+  const _KaraokeWord({
+    super.key,
+    required this.text,
+    required this.style,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppColors.isDark ? AppColors.goldDeep : AppColors.gold;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 190),
+      curve: Curves.easeOutBack,
+      builder: (context, value, child) {
+        final fill = accent.withValues(
+          alpha: (AppColors.isDark ? .46 : .50) * value,
+        );
+        return Transform.scale(
+          scale: .98 + (.07 * value),
+          alignment: Alignment.bottomCenter,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  fill.withValues(alpha: fill.a * .72),
+                  fill,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(
+                color: AppColors.saffronDeep.withValues(alpha: .38 * value),
+                width: .7,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.gold.withValues(alpha: .14 * value),
+                  blurRadius: 5,
+                  spreadRadius: .3,
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        );
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Text(text, style: style),
+      ),
     );
   }
 }
