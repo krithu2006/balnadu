@@ -53,7 +53,6 @@ class ProfileService extends GetxService {
     'settings_narration_voice_gender',
     'settings_narration_speech_rate',
     'settings_narration_pitch',
-    'settings_background_music',
     'settings_line_spacing',
     'settings_dyslexia_font',
     'settings_daily_reminder',

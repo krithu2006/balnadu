@@ -430,7 +430,10 @@ class AppTranslations extends Translations {
       'streak_toast_message': '@days day streak! Keep it up!',
       // Settings
       'settings_title': 'Settings',
-      'settings_language': 'Default Language',
+      'settings_reading_section': 'Reading',
+      'settings_narration_section': 'Narration',
+      'settings_data_about_section': 'Data & About',
+      'settings_language': 'Language',
       'settings_appearance': 'Appearance',
       'theme_light': 'Light',
       'theme_dark': 'Dark',
@@ -441,8 +444,9 @@ class AppTranslations extends Translations {
       'text_size_large': 'Large',
       'settings_audio_narration': 'Audio Narration',
       'settings_autoplay': 'Autoplay on Page Turn',
-      'settings_background_music': 'Background Music',
       'settings_narration_settings': 'Narration Settings',
+      'settings_advanced_narration': 'Advanced narration settings',
+      'settings_advanced_narration_hint': 'Voice, speech rate, pitch & more',
       'settings_voice_preference': 'Voice preference',
       'settings_voice_default': 'Default',
       'settings_voice_male': 'Male',
@@ -462,6 +466,9 @@ class AppTranslations extends Translations {
       'settings_test_voice_failed': 'Voice preview unavailable',
       'settings_test_voice_failed_hint':
           'This device could not play the selected narration voice.',
+      'settings_female_voice_unavailable': 'Female voice unavailable',
+      'settings_female_voice_unavailable_hint':
+          'A female voice is not available for this language on your device. Using the available voice instead.',
       'settings_reset_progress': 'Reset Progress',
       'settings_reset_confirm_title': 'Reset all progress?',
       'settings_reset_confirm_message':
@@ -508,9 +515,9 @@ class AppTranslations extends Translations {
           'The lotus opens petal by petal, patient and unhurried.',
       // Settings — data management
       'settings_data_management': 'Data Management',
-      'settings_clear_cache': 'Clear Cache',
+      'settings_clear_cache': 'Clear Saved Share Images',
       'settings_clear_cache_hint':
-          'Removes temporary files such as generated share images.',
+          'Removes generated share-card images only. Stories, progress & settings are safe.',
       'settings_clear_cache_done': '@count temporary files removed.',
       'settings_clear_cache_empty': 'Cache was already empty.',
       'settings_export_data': 'Export My Data',
@@ -1020,7 +1027,10 @@ class AppTranslations extends Translations {
       'streak_toast_message': '@days दिनों की लगातार पढ़ाई! ऐसे ही जारी रखें!',
       // Settings
       'settings_title': 'सेटिंग्स',
-      'settings_language': 'डिफ़ॉल्ट भाषा',
+      'settings_reading_section': 'पठन',
+      'settings_narration_section': 'वाचन',
+      'settings_data_about_section': 'डेटा और परिचय',
+      'settings_language': 'भाषा',
       'settings_appearance': 'दिखावट',
       'theme_light': 'हल्का',
       'theme_dark': 'गहरा',
@@ -1031,8 +1041,9 @@ class AppTranslations extends Translations {
       'text_size_large': 'बड़ा',
       'settings_audio_narration': 'ऑडियो वाचन',
       'settings_autoplay': 'पन्ना पलटने पर ऑटोप्ले',
-      'settings_background_music': 'पृष्ठभूमि संगीत',
       'settings_narration_settings': 'वाचन सेटिंग्स',
+      'settings_advanced_narration': 'उन्नत वाचन सेटिंग्स',
+      'settings_advanced_narration_hint': 'आवाज़, पढ़ने की गति, स्वर और अधिक',
       'settings_voice_preference': 'आवाज़ की पसंद',
       'settings_voice_default': 'डिफ़ॉल्ट',
       'settings_voice_male': 'पुरुष',
@@ -1052,6 +1063,9 @@ class AppTranslations extends Translations {
       'settings_test_voice_failed': 'आवाज़ का नमूना उपलब्ध नहीं है',
       'settings_test_voice_failed_hint':
           'यह डिवाइस चुनी गई वाचन आवाज़ नहीं चला सका।',
+      'settings_female_voice_unavailable': 'महिला आवाज़ उपलब्ध नहीं है',
+      'settings_female_voice_unavailable_hint':
+          'इस डिवाइस पर इस भाषा के लिए महिला आवाज़ उपलब्ध नहीं है। उपलब्ध आवाज़ इस्तेमाल की जा रही है।',
       'settings_reset_progress': 'प्रगति रीसेट करें',
       'settings_reset_confirm_title': 'सारी प्रगति रीसेट करें?',
       'settings_reset_confirm_message':
@@ -1098,9 +1112,9 @@ class AppTranslations extends Translations {
           'कमल पंखुड़ी दर पंखुड़ी, धीरे-धीरे और बिना जल्दबाज़ी के खुलता है।',
       // Settings — data management
       'settings_data_management': 'डेटा प्रबंधन',
-      'settings_clear_cache': 'कैश साफ़ करें',
+      'settings_clear_cache': 'सेव की गई शेयर इमेज हटाएँ',
       'settings_clear_cache_hint':
-          'शेयर के लिए बनी अस्थायी छवियों जैसी फ़ाइलें हटाता है।',
+          'सिर्फ़ बनाई गई शेयर-कार्ड इमेज हटती हैं। कहानियाँ, प्रगति और सेटिंग्स सुरक्षित हैं।',
       'settings_clear_cache_done': '@count अस्थायी फ़ाइलें हटाई गईं।',
       'settings_clear_cache_empty': 'कैश पहले से ही खाली था।',
       'settings_export_data': 'मेरा डेटा निर्यात करें',
@@ -1612,7 +1626,10 @@ class AppTranslations extends Translations {
       'streak_toast_message': '@days ದಿನಗಳ ಸ್ಟ್ರೀಕ್! ಮುಂದುವರಿಸಿ!',
       // Settings
       'settings_title': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
-      'settings_language': 'ಡೀಫಾಲ್ಟ್ ಭಾಷೆ',
+      'settings_reading_section': 'ಓದುವಿಕೆ',
+      'settings_narration_section': 'ನಿರೂಪಣೆ',
+      'settings_data_about_section': 'ಡೇಟಾ ಮತ್ತು ಮಾಹಿತಿ',
+      'settings_language': 'ಭಾಷೆ',
       'settings_appearance': 'ಗೋಚರತೆ',
       'theme_light': 'ತಿಳಿ',
       'theme_dark': 'ಗಾಢ',
@@ -1623,8 +1640,10 @@ class AppTranslations extends Translations {
       'text_size_large': 'ದೊಡ್ಡದು',
       'settings_audio_narration': 'ಆಡಿಯೋ ನಿರೂಪಣೆ',
       'settings_autoplay': 'ಪುಟ ತಿರುಗಿಸಿದಾಗ ಸ್ವಯಂ ಪ್ಲೇ',
-      'settings_background_music': 'ಹಿನ್ನೆಲೆ ಸಂಗೀತ',
       'settings_narration_settings': 'ನಿರೂಪಣೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
+      'settings_advanced_narration': 'ಸುಧಾರಿತ ನಿರೂಪಣೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
+      'settings_advanced_narration_hint':
+          'ಧ್ವನಿ, ಓದುವ ವೇಗ, ಏರಿಳಿತ ಮತ್ತು ಇನ್ನಷ್ಟು',
       'settings_voice_preference': 'ಧ್ವನಿ ಆದ್ಯತೆ',
       'settings_voice_default': 'ಡೀಫಾಲ್ಟ್',
       'settings_voice_male': 'ಪುರುಷ',
@@ -1644,6 +1663,9 @@ class AppTranslations extends Translations {
       'settings_test_voice_failed': 'ಧ್ವನಿ ಪೂರ್ವವೀಕ್ಷಣೆ ಲಭ್ಯವಿಲ್ಲ',
       'settings_test_voice_failed_hint':
           'ಈ ಸಾಧನವು ಆಯ್ಕೆ ಮಾಡಿದ ನಿರೂಪಣೆ ಧ್ವನಿಯನ್ನು ಪ್ಲೇ ಮಾಡಲಾಗಲಿಲ್ಲ.',
+      'settings_female_voice_unavailable': 'ಮಹಿಳಾ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ',
+      'settings_female_voice_unavailable_hint':
+          'ಈ ಸಾಧನದಲ್ಲಿ ಈ ಭಾಷೆಗೆ ಮಹಿಳಾ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಲಭ್ಯವಿರುವ ಧ್ವನಿಯನ್ನು ಬಳಸಲಾಗುತ್ತಿದೆ.',
       'settings_reset_progress': 'ಪ್ರಗತಿ ಮರುಹೊಂದಿಸಿ',
       'settings_reset_confirm_title': 'ಎಲ್ಲಾ ಪ್ರಗತಿಯನ್ನು ಮರುಹೊಂದಿಸುವುದೇ?',
       'settings_reset_confirm_message':
@@ -1690,9 +1712,9 @@ class AppTranslations extends Translations {
           'ಕಮಲವು ದಳದಿಂದ ದಳಕ್ಕೆ, ತಾಳ್ಮೆಯಿಂದ ಮತ್ತು ನಿಧಾನವಾಗಿ ಅರಳುತ್ತದೆ.',
       // Settings — data management
       'settings_data_management': 'ದತ್ತಾಂಶ ನಿರ್ವಹಣೆ',
-      'settings_clear_cache': 'ಕ್ಯಾಶ್ ಅಳಿಸಿ',
+      'settings_clear_cache': 'ಉಳಿಸಿದ ಹಂಚಿಕೆ ಚಿತ್ರಗಳನ್ನು ಅಳಿಸಿ',
       'settings_clear_cache_hint':
-          'ಹಂಚಿಕೆಗಾಗಿ ರಚಿಸಿದ ಚಿತ್ರಗಳಂತಹ ತಾತ್ಕಾಲಿಕ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ.',
+          'ರಚಿಸಿದ ಹಂಚಿಕೆ-ಕಾರ್ಡ್ ಚಿತ್ರಗಳನ್ನು ಮಾತ್ರ ಅಳಿಸುತ್ತದೆ. ಕಥೆಗಳು, ಪ್ರಗತಿ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ.',
       'settings_clear_cache_done':
           '@count ತಾತ್ಕಾಲಿಕ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.',
       'settings_clear_cache_empty': 'ಕ್ಯಾಶ್ ಈಗಾಗಲೇ ಖಾಲಿಯಾಗಿತ್ತು.',

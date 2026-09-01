@@ -44,7 +44,6 @@ class SettingsService extends GetxService {
   static const _keyTextSize = 'settings_text_size';
   static const _keyAudioNarration = 'settings_audio_narration';
   static const _keyAutoplay = 'settings_autoplay_narration';
-  static const _keyBackgroundMusic = 'settings_background_music';
   static const _keyLineSpacing = 'settings_line_spacing';
   static const _keyDyslexiaFont = 'settings_dyslexia_font';
   static const _keyDailyReminder = 'settings_daily_reminder';
@@ -69,7 +68,6 @@ class SettingsService extends GetxService {
   final Rx<ReaderTextSize> textSize = ReaderTextSize.medium.obs;
   final RxBool audioNarrationEnabled = true.obs;
   final RxBool autoplayNarration = false.obs;
-  final RxBool backgroundMusicEnabled = false.obs;
   final Rx<NarrationVoiceGender> narrationVoiceGender =
       NarrationVoiceGender.systemDefault.obs;
   final RxDouble narrationSpeechRate = defaultNarrationSpeechRate.obs;
@@ -111,8 +109,6 @@ class SettingsService extends GetxService {
     audioNarrationEnabled.value =
         _prefs.getBool(_key(_keyAudioNarration)) ?? true;
     autoplayNarration.value = _prefs.getBool(_key(_keyAutoplay)) ?? false;
-    backgroundMusicEnabled.value =
-        _prefs.getBool(_key(_keyBackgroundMusic)) ?? false;
     final storedGender = _prefs.getString(_key(_keyNarrationVoiceGender));
     narrationVoiceGender.value = NarrationVoiceGender.values.firstWhere(
       (gender) => gender.name == storedGender,
@@ -169,11 +165,6 @@ class SettingsService extends GetxService {
   void setAutoplayNarration(bool value) {
     autoplayNarration.value = value;
     _prefs.setBool(_key(_keyAutoplay), value);
-  }
-
-  void setBackgroundMusicEnabled(bool value) {
-    backgroundMusicEnabled.value = value;
-    _prefs.setBool(_key(_keyBackgroundMusic), value);
   }
 
   void setNarrationVoiceGender(NarrationVoiceGender value) {

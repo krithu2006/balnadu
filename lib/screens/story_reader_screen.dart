@@ -66,7 +66,7 @@ class ReaderController extends GetxController {
   bool _utteranceStarted = false;
   bool _preferredVoiceActive = false;
   bool _fallbackAttempted = false;
-  final Map<String, Map<String, String>?> _voiceCache = {};
+  final Map<String, NarrationVoiceSelection?> _voiceCache = {};
 
   SettingsService get _settings => Get.find<SettingsService>();
   ProgressService get _progress => Get.find<ProgressService>();
@@ -254,9 +254,14 @@ class ReaderController extends GetxController {
       // Resolve a locale-matching voice before speaking. This prevents an
       // engine from silently retaining the previous language when a locale
       // switch or language configuration fails.
-      final preferredVoice = await _preferredVoice(locale, genderPreference);
-      _ttsLog('voice lookup result for $locale: $preferredVoice');
+      final voiceSelection = await _preferredVoice(locale, genderPreference);
+      final preferredVoice = voiceSelection?.voice;
+      _ttsLog('voice lookup result for $locale: $voiceSelection');
       if (request != _narrationRequest) return;
+      if (genderPreference == NarrationVoiceGender.female &&
+          (voiceSelection == null || !voiceSelection.matchesGenderPreference)) {
+        _showFemaleVoiceFallback();
+      }
 
       dynamic languageResult;
       var languageConfigured = false;
@@ -343,13 +348,13 @@ class ReaderController extends GetxController {
     }
   }
 
-  Future<Map<String, String>?> _preferredVoice(
+  Future<NarrationVoiceSelection?> _preferredVoice(
     String locale,
     NarrationVoiceGender genderPreference,
   ) async {
     final cacheKey = '$locale:${genderPreference.name}';
     if (_voiceCache.containsKey(cacheKey)) return _voiceCache[cacheKey];
-    Map<String, String>? selected;
+    NarrationVoiceSelection? selected;
     try {
       // Browser voice lists commonly arrive shortly after page load. Retry a
       // genuinely empty inventory instead of retaining the previous locale's
@@ -359,7 +364,7 @@ class ReaderController extends GetxController {
           const Duration(milliseconds: 900),
         );
         if (rawVoices is Iterable) {
-          selected = preferredVoiceFor(
+          selected = voiceSelectionFor(
             rawVoices,
             locale,
             genderPreference: genderPreference,
@@ -389,11 +394,27 @@ class ReaderController extends GetxController {
     Iterable<dynamic> rawVoices,
     String locale, {
     NarrationVoiceGender genderPreference = NarrationVoiceGender.systemDefault,
+  }) => voiceSelectionFor(
+    rawVoices,
+    locale,
+    genderPreference: genderPreference,
+  )?.voice;
+
+  /// Finds a locale voice and records whether a requested gender could be
+  /// positively identified. Android commonly omits gender metadata, so names
+  /// are only best-effort hints and the engine's locale default remains the
+  /// fallback when no matching voice can be proven available.
+  static NarrationVoiceSelection? voiceSelectionFor(
+    Iterable<dynamic> rawVoices,
+    String locale, {
+    NarrationVoiceGender genderPreference = NarrationVoiceGender.systemDefault,
   }) {
     final target = _normalizeTtsLocale(locale);
     final targetLanguage = target.split('-').first;
     Map<String, String>? best;
+    Map<String, String>? bestGenderMatch;
     var bestScore = -100000;
+    var bestGenderScore = -100000;
 
     for (final raw in rawVoices) {
       if (raw is! Map) continue;
@@ -457,8 +478,21 @@ class ReaderController extends GetxController {
         bestScore = score;
         best = {'name': name, 'locale': voiceLocale};
       }
+      if (genderPreference != NarrationVoiceGender.systemDefault &&
+          genderHint == genderPreference &&
+          score > bestGenderScore) {
+        bestGenderScore = score;
+        bestGenderMatch = {'name': name, 'locale': voiceLocale};
+      }
     }
-    return best;
+    final selected = bestGenderMatch ?? best;
+    if (selected == null) return null;
+    return NarrationVoiceSelection(
+      voice: selected,
+      matchesGenderPreference:
+          genderPreference == NarrationVoiceGender.systemDefault ||
+          bestGenderMatch != null,
+    );
   }
 
   static String _normalizeTtsLocale(String locale) =>
@@ -481,7 +515,10 @@ class ReaderController extends GetxController {
     if (metadata == 'male') return NarrationVoiceGender.male;
     if (searchable.contains('female') ||
         searchable.contains('woman') ||
-        searchable.contains('feminine')) {
+        searchable.contains('feminine') ||
+        RegExp(
+          r'\b(samantha|victoria|ava|allison|susan|karen|moira|tessa|veena|lekha|zira|hazel)\b',
+        ).hasMatch(searchable)) {
       return NarrationVoiceGender.female;
     }
     if (RegExp(r'(^|[-_ .])male($|[-_ .])').hasMatch(searchable) ||
@@ -490,6 +527,19 @@ class ReaderController extends GetxController {
       return NarrationVoiceGender.male;
     }
     return null;
+  }
+
+  void _showFemaleVoiceFallback() {
+    Get.snackbar(
+      'settings_female_voice_unavailable'.tr,
+      'settings_female_voice_unavailable_hint'.tr,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.maroonSurface,
+      colorText: Colors.white,
+      margin: const EdgeInsets.all(14),
+      borderRadius: 18,
+      duration: const Duration(seconds: 3),
+    );
   }
 
   /// Cleans only the temporary copy sent to the speech engine. Displayed
@@ -669,6 +719,23 @@ class ReaderController extends GetxController {
   void _ttsLog(String message) {
     if (kDebugMode) debugPrint('StoryTTS: $message');
   }
+}
+
+/// A locale-matching TTS voice plus whether the requested gender could be
+/// positively identified from platform-provided metadata or a voice-name hint.
+class NarrationVoiceSelection {
+  final Map<String, String> voice;
+  final bool matchesGenderPreference;
+
+  const NarrationVoiceSelection({
+    required this.voice,
+    required this.matchesGenderPreference,
+  });
+
+  @override
+  String toString() =>
+      'NarrationVoiceSelection(voice: $voice, matchesGenderPreference: '
+      '$matchesGenderPreference)';
 }
 
 class StoryReaderScreen extends StatelessWidget {

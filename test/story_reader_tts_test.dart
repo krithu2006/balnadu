@@ -148,6 +148,36 @@ void main() {
     );
   });
 
+  test(
+    'female selection uses a voice-name hint when gender metadata is absent',
+    () {
+      final selection = ReaderController.voiceSelectionFor(
+        const [
+          {'name': 'en-US-Samantha', 'locale': 'en-US', 'quality': 'normal'},
+          {'name': 'en-US-George', 'locale': 'en-US', 'quality': 'high'},
+        ],
+        'en-US',
+        genderPreference: NarrationVoiceGender.female,
+      );
+
+      expect(selection?.voice['name'], 'en-US-Samantha');
+      expect(selection?.matchesGenderPreference, isTrue);
+    },
+  );
+
+  test('female selection reports when a platform exposes no female hint', () {
+    final selection = ReaderController.voiceSelectionFor(
+      const [
+        {'name': 'en-US-engine-one', 'locale': 'en-US', 'quality': 'high'},
+      ],
+      'en-US',
+      genderPreference: NarrationVoiceGender.female,
+    );
+
+    expect(selection?.voice['name'], 'en-US-engine-one');
+    expect(selection?.matchesGenderPreference, isFalse);
+  });
+
   test('web null speak result means queued successfully, not unavailable', () {
     expect(ReaderController.speakResultWasAccepted(null, isWeb: true), isTrue);
     expect(ReaderController.speakResultWasAccepted(1, isWeb: true), isTrue);
