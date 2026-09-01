@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:get/get.dart';
 
@@ -59,6 +60,11 @@ class ReaderController extends GetxController {
 
   final FlutterTts _tts = FlutterTts();
   final RxBool isNarrating = false.obs;
+
+  /// Current karaoke ranges in the displayed (unsanitized) page text.
+  /// Null is also the graceful fallback when a platform gives no usable
+  /// progress callbacks or the offsets cannot be mapped safely.
+  final Rxn<NarrationHighlight> narrationHighlight = Rxn<NarrationHighlight>();
   int _narrationRequest = 0;
   int? _activeTtsRequest;
   String? _activeTtsText;
@@ -67,6 +73,9 @@ class ReaderController extends GetxController {
   bool _preferredVoiceActive = false;
   bool _fallbackAttempted = false;
   final Map<String, NarrationVoiceSelection?> _voiceCache = {};
+  String? _activeDisplayedText;
+  String? _activeSpokenText;
+  List<_SpokenWordMap> _spokenWordMap = const [];
 
   SettingsService get _settings => Get.find<SettingsService>();
   ProgressService get _progress => Get.find<ProgressService>();
@@ -156,6 +165,9 @@ class ReaderController extends GetxController {
       _clearActiveUtterance();
     });
     _tts.setErrorHandler((error) => _handleTtsError(error));
+    _tts.setProgressHandler((_, start, end, word) {
+      _handleTtsProgress(start, end, word);
+    });
 
     // Deferred to post-frame: onInit runs mid-build (as part of Get.put
     // inside StoryReaderScreen's constructor), and a badge unlock here would
@@ -185,6 +197,7 @@ class ReaderController extends GetxController {
   void onPageChanged(int index) {
     final previous = currentPage.value;
     currentPage.value = index;
+    narrationHighlight.value = null;
     _progress.saveReaderPosition(storyId, index);
     unawaited(_restartNarrationForPage());
     _maybeAnnounceChapterComplete(previous, index);
@@ -216,6 +229,7 @@ class ReaderController extends GetxController {
     _narrationRequest++;
     _ttsLog('stop requested; generation=$_narrationRequest');
     _clearActiveUtterance();
+    narrationHighlight.value = null;
     try {
       await _tts.stop();
     } catch (error) {
@@ -233,6 +247,10 @@ class ReaderController extends GetxController {
     final text = sanitizeNarrationText(displayedText);
     if (text.isEmpty) return;
     final request = ++_narrationRequest;
+    _activeDisplayedText = displayedText;
+    _activeSpokenText = text;
+    _spokenWordMap = _buildSpokenWordMap(displayedText, text);
+    narrationHighlight.value = null;
 
     final locale = ttsLocaleFor(appLocale);
     final genderPreference = _settings.narrationVoiceGender.value;
@@ -346,6 +364,116 @@ class ReaderController extends GetxController {
         _showVoiceUnavailable();
       }
     }
+  }
+
+  void _handleTtsProgress(int start, int end, String word) {
+    final displayed = _activeDisplayedText;
+    final spoken = _activeSpokenText;
+    if (_activeTtsRequest == null ||
+        displayed == null ||
+        spoken == null ||
+        _spokenWordMap.isEmpty) {
+      return;
+    }
+    if (start < 0 || end <= start || end > spoken.length) {
+      _disableKaraoke();
+      return;
+    }
+    final tokenIndex = _spokenWordMap.indexWhere(
+      (token) => start < token.spokenEnd && end > token.spokenStart,
+    );
+    if (tokenIndex < 0) {
+      _disableKaraoke();
+      return;
+    }
+    final token = _spokenWordMap[tokenIndex];
+    final spokenWord = spoken.substring(token.spokenStart, token.spokenEnd);
+    final callbackWord = _wordToken(word);
+    if (callbackWord.isNotEmpty &&
+        _normalizeWord(callbackWord) != _normalizeWord(spokenWord)) {
+      _disableKaraoke(); // Do not risk highlighting a different word.
+      return;
+    }
+    final sentence = _sentenceBounds(displayed, token.displayStart);
+    narrationHighlight.value = NarrationHighlight(
+      pageIndex: currentPage.value,
+      sentenceStart: sentence.$1,
+      sentenceEnd: sentence.$2,
+      wordStart: token.displayStart,
+      wordEnd: token.displayEnd,
+    );
+  }
+
+  void _disableKaraoke() {
+    _spokenWordMap = const [];
+    narrationHighlight.value = null;
+  }
+
+  static List<_SpokenWordMap> _buildSpokenWordMap(
+    String displayed,
+    String spoken,
+  ) {
+    final displayedWords = _wordMatches(displayed);
+    final spokenWords = _wordMatches(spoken);
+    if (displayedWords.length != spokenWords.length) return const [];
+    final mapped = <_SpokenWordMap>[];
+    for (var i = 0; i < spokenWords.length; i++) {
+      final displayWord = displayed.substring(
+        displayedWords[i].start,
+        displayedWords[i].end,
+      );
+      final spokenWord = spoken.substring(
+        spokenWords[i].start,
+        spokenWords[i].end,
+      );
+      if (_normalizeWord(displayWord) != _normalizeWord(spokenWord)) {
+        return const [];
+      }
+      mapped.add(
+        _SpokenWordMap(
+          spokenStart: spokenWords[i].start,
+          spokenEnd: spokenWords[i].end,
+          displayStart: displayedWords[i].start,
+          displayEnd: displayedWords[i].end,
+        ),
+      );
+    }
+    return mapped;
+  }
+
+  static List<Match> _wordMatches(String text) => RegExp(
+    r'[A-Za-z0-9\u0900-\u097F\u0C80-\u0CFF]+',
+  ).allMatches(text).toList(growable: false);
+
+  static String _wordToken(String word) {
+    final match = RegExp(
+      r'[A-Za-z0-9\u0900-\u097F\u0C80-\u0CFF]+',
+    ).firstMatch(word);
+    return match?.group(0) ?? '';
+  }
+
+  static String _normalizeWord(String word) => word.toLowerCase();
+
+  static (int, int) _sentenceBounds(String text, int position) {
+    final terminator = RegExp(r'[.!?।॥！？]');
+    var start = 0;
+    for (var i = position - 1; i >= 0; i--) {
+      if (terminator.hasMatch(text[i])) {
+        start = i + 1;
+        break;
+      }
+    }
+    while (start < text.length && text[start].trim().isEmpty) {
+      start++;
+    }
+    var end = text.length;
+    for (var i = position; i < text.length; i++) {
+      if (terminator.hasMatch(text[i])) {
+        end = i + 1;
+        break;
+      }
+    }
+    return (start, end);
   }
 
   Future<NarrationVoiceSelection?> _preferredVoice(
@@ -682,6 +810,10 @@ class ReaderController extends GetxController {
     _utteranceStarted = false;
     _preferredVoiceActive = false;
     _fallbackAttempted = false;
+    _activeDisplayedText = null;
+    _activeSpokenText = null;
+    _spokenWordMap = const [];
+    narrationHighlight.value = null;
   }
 
   Future<void> _confirmSpeechDidNotStart(int request) async {
@@ -719,6 +851,12 @@ class ReaderController extends GetxController {
   }
 }
 
+NarrationHighlight? _highlightForPage(int pageIndex) {
+  if (!Get.isRegistered<ReaderController>()) return null;
+  final highlight = Get.find<ReaderController>().narrationHighlight.value;
+  return highlight?.pageIndex == pageIndex ? highlight : null;
+}
+
 /// A locale-matching TTS voice plus whether the requested gender could be
 /// positively identified from platform-provided metadata or a voice-name hint.
 class NarrationVoiceSelection {
@@ -734,6 +872,36 @@ class NarrationVoiceSelection {
   String toString() =>
       'NarrationVoiceSelection(voice: $voice, matchesGenderPreference: '
       '$matchesGenderPreference)';
+}
+
+class NarrationHighlight {
+  final int pageIndex;
+  final int sentenceStart;
+  final int sentenceEnd;
+  final int wordStart;
+  final int wordEnd;
+
+  const NarrationHighlight({
+    required this.pageIndex,
+    required this.sentenceStart,
+    required this.sentenceEnd,
+    required this.wordStart,
+    required this.wordEnd,
+  });
+}
+
+class _SpokenWordMap {
+  final int spokenStart;
+  final int spokenEnd;
+  final int displayStart;
+  final int displayEnd;
+
+  const _SpokenWordMap({
+    required this.spokenStart,
+    required this.spokenEnd,
+    required this.displayStart,
+    required this.displayEnd,
+  });
 }
 
 class StoryReaderScreen extends StatelessWidget {
@@ -950,7 +1118,14 @@ class _BookStackState extends State<_BookStack> {
                 onPastLastPage: controller.finishStory,
                 initialPage: controller.initialPage,
                 pages: story.pages
-                    .map<Widget>((StoryPage p) => _BookPageContent(page: p))
+                    .asMap()
+                    .entries
+                    .map<Widget>(
+                      (entry) => _BookPageContent(
+                        page: entry.value,
+                        pageIndex: entry.key,
+                      ),
+                    )
                     .toList(),
               ),
             ),
@@ -1067,8 +1242,9 @@ class _BookStackState extends State<_BookStack> {
 /// text on a parchment-textured lower half, inside a decorative frame.
 class _BookPageContent extends StatelessWidget {
   final StoryPage page;
+  final int pageIndex;
 
-  const _BookPageContent({required this.page});
+  const _BookPageContent({required this.page, required this.pageIndex});
 
   @override
   Widget build(BuildContext context) {
@@ -1103,8 +1279,14 @@ class _BookPageContent extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
             child: switch (page.layoutType) {
-              StoryPageLayout.illustrated => _IllustratedBookPage(page: page),
-              StoryPageLayout.textOnly => _TextOnlyBookPage(page: page),
+              StoryPageLayout.illustrated => _IllustratedBookPage(
+                page: page,
+                pageIndex: pageIndex,
+              ),
+              StoryPageLayout.textOnly => _TextOnlyBookPage(
+                page: page,
+                pageIndex: pageIndex,
+              ),
               StoryPageLayout.legacy => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1147,7 +1329,10 @@ class _BookPageContent extends StatelessWidget {
                             // longer, so ease both down a step to keep a scene
                             // on one screen.
                             final k = AppFonts.isKannada(locale) ? 0.86 : 1.0;
-                            return SingleChildScrollView(
+                            return _NarrationScrollView(
+                              text: page.text,
+                              pageIndex: pageIndex,
+                              highlight: _highlightForPage(pageIndex),
                               child: Column(
                                 children: [
                                   Text(
@@ -1166,6 +1351,18 @@ class _BookPageContent extends StatelessWidget {
                                   const SizedBox(height: 10),
                                   GlossaryText(
                                     text: page.text,
+                                    highlightSentenceStart: _highlightForPage(
+                                      pageIndex,
+                                    )?.sentenceStart,
+                                    highlightSentenceEnd: _highlightForPage(
+                                      pageIndex,
+                                    )?.sentenceEnd,
+                                    highlightWordStart: _highlightForPage(
+                                      pageIndex,
+                                    )?.wordStart,
+                                    highlightWordEnd: _highlightForPage(
+                                      pageIndex,
+                                    )?.wordEnd,
                                     textAlign: TextAlign.center,
                                     style: AppFonts.body(
                                       locale,
@@ -1205,8 +1402,9 @@ class _BookPageContent extends StatelessWidget {
 /// prose so neither the image nor the type becomes cramped.
 class _IllustratedBookPage extends StatelessWidget {
   final StoryPage page;
+  final int pageIndex;
 
-  const _IllustratedBookPage({required this.page});
+  const _IllustratedBookPage({required this.page, required this.pageIndex});
 
   @override
   Widget build(BuildContext context) {
@@ -1232,7 +1430,10 @@ class _IllustratedBookPage extends StatelessWidget {
                   margin: const EdgeInsets.symmetric(vertical: 28),
                   color: AppColors.saffronDeep.withValues(alpha: .28),
                 ),
-                Expanded(flex: 6, child: _ProseText(page: page)),
+                Expanded(
+                  flex: 6,
+                  child: _ProseText(page: page, pageIndex: pageIndex),
+                ),
               ],
             );
           }
@@ -1245,7 +1446,10 @@ class _IllustratedBookPage extends StatelessWidget {
                 child: _InsetIllustration(imagePath: page.imagePath),
               ),
               _ChapterDivider(),
-              Expanded(flex: 7, child: _ProseText(page: page)),
+              Expanded(
+                flex: 7,
+                child: _ProseText(page: page, pageIndex: pageIndex),
+              ),
             ],
           );
         },
@@ -1258,8 +1462,9 @@ class _IllustratedBookPage extends StatelessWidget {
 /// motif and the text receives the complete reading surface.
 class _TextOnlyBookPage extends StatelessWidget {
   final StoryPage page;
+  final int pageIndex;
 
-  const _TextOnlyBookPage({required this.page});
+  const _TextOnlyBookPage({required this.page, required this.pageIndex});
 
   @override
   Widget build(BuildContext context) {
@@ -1270,7 +1475,9 @@ class _TextOnlyBookPage extends StatelessWidget {
           children: [
             _ChapterDivider(),
             const SizedBox(height: 8),
-            Expanded(child: _ProseText(page: page)),
+            Expanded(
+              child: _ProseText(page: page, pageIndex: pageIndex),
+            ),
           ],
         ),
       ),
@@ -1337,8 +1544,9 @@ class _ParchmentPageBackground extends StatelessWidget {
 
 class _ProseText extends StatelessWidget {
   final StoryPage page;
+  final int pageIndex;
 
-  const _ProseText({required this.page});
+  const _ProseText({required this.page, required this.pageIndex});
 
   @override
   Widget build(BuildContext context) {
@@ -1350,7 +1558,10 @@ class _ProseText extends StatelessWidget {
         final settings = Get.find<SettingsService>();
         final size = settings.textSize.value;
         final k = AppFonts.isKannada(locale) ? .86 : 1.0;
-        return SingleChildScrollView(
+        return _NarrationScrollView(
+          text: page.text,
+          pageIndex: pageIndex,
+          highlight: _highlightForPage(pageIndex),
           child: Column(
             children: [
               Text(
@@ -1370,6 +1581,12 @@ class _ProseText extends StatelessWidget {
               GlossaryText(
                 text: page.text,
                 textAlign: TextAlign.start,
+                highlightSentenceStart: _highlightForPage(
+                  pageIndex,
+                )?.sentenceStart,
+                highlightSentenceEnd: _highlightForPage(pageIndex)?.sentenceEnd,
+                highlightWordStart: _highlightForPage(pageIndex)?.wordStart,
+                highlightWordEnd: _highlightForPage(pageIndex)?.wordEnd,
                 style: AppFonts.body(
                   locale,
                   dyslexic: settings.dyslexiaFriendlyFont.value,
@@ -1385,6 +1602,82 @@ class _ProseText extends StatelessWidget {
           ),
         );
       }),
+    );
+  }
+}
+
+/// Follows the active sentence only when the reader has not recently scrolled.
+/// The proportional motion is deliberately gentle so narration never fights
+/// the user's own position on a long page.
+class _NarrationScrollView extends StatefulWidget {
+  final String text;
+  final int pageIndex;
+  final NarrationHighlight? highlight;
+  final Widget child;
+
+  const _NarrationScrollView({
+    required this.text,
+    required this.pageIndex,
+    required this.highlight,
+    required this.child,
+  });
+
+  @override
+  State<_NarrationScrollView> createState() => _NarrationScrollViewState();
+}
+
+class _NarrationScrollViewState extends State<_NarrationScrollView> {
+  final ScrollController _scrollController = ScrollController();
+  DateTime _lastUserScroll = DateTime.fromMillisecondsSinceEpoch(0);
+  int? _lastSentenceStart;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _maybeFollowNarration() {
+    final highlight = widget.highlight;
+    if (highlight == null ||
+        highlight.pageIndex != widget.pageIndex ||
+        _lastSentenceStart == highlight.sentenceStart ||
+        !_scrollController.hasClients ||
+        DateTime.now().difference(_lastUserScroll).inMilliseconds < 800) {
+      return;
+    }
+    _lastSentenceStart = highlight.sentenceStart;
+    final ratio =
+        highlight.sentenceStart / widget.text.length.clamp(1, 1 << 30);
+    final target = (_scrollController.position.maxScrollExtent * ratio)
+        .clamp(0.0, _scrollController.position.maxScrollExtent)
+        .toDouble();
+    if ((target - _scrollController.offset).abs() < 24) return;
+    unawaited(
+      _scrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOut,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybeFollowNarration();
+    });
+    return NotificationListener<UserScrollNotification>(
+      onNotification: (notification) {
+        if (notification.direction != ScrollDirection.idle) {
+          _lastUserScroll = DateTime.now();
+        }
+        return false;
+      },
+      child: SingleChildScrollView(
+        controller: _scrollController,
+        child: widget.child,
+      ),
     );
   }
 }

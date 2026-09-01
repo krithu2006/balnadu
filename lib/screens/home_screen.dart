@@ -190,26 +190,28 @@ class HomeScreen extends StatelessWidget {
 /// because the chrome is now a toggle plus a button.
 const double kGlassNavBarInset = kGlassNavClusterInset;
 
-/// The Home header follows the compact Balnadu wordmark reference. The
-/// language toggle remains available on the other app tabs and in readers.
+/// The Home header keeps the prominent wordmark on the left and the streak
+/// counter on the right. The language toggle remains available on the other
+/// app tabs and in readers.
 class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
   final int streak;
 
   const _BalnaduHeader({required this.streak});
 
   @override
-  Size get preferredSize => const Size.fromHeight(92);
+  Size get preferredSize => const Size.fromHeight(100);
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      toolbarHeight: 92,
+      toolbarHeight: 100,
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       flexibleSpace: const GlassAppBarBackground(),
+      centerTitle: false,
       titleSpacing: 18,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,26 +219,14 @@ class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
         children: [
           SizedBox(
             key: const ValueKey('home_header_wordmark'),
-            width: 170,
-            height: 54,
+            width: 190,
+            height: 70,
             child: Image.asset(
               'assets/logo/name.png',
               fit: BoxFit.contain,
               alignment: Alignment.centerLeft,
               filterQuality: FilterQuality.high,
               semanticLabel: 'Balnadu',
-            ),
-          ),
-          const SizedBox(height: 1),
-          Text(
-            'Jain Stories • Wisdom • Heritage',
-            softWrap: true,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.inkSoft,
-              fontSize: 10.5,
-              height: 1.15,
-              letterSpacing: .25,
-              fontWeight: FontWeight.w600,
             ),
           ),
         ],

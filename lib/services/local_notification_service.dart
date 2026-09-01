@@ -65,42 +65,57 @@ class LocalNotificationService extends GetxService {
       }
     }
 
-    const android = AndroidInitializationSettings('ic_launcher');
+    // This must be a drawable, not the adaptive launcher icon in mipmap.
+    // Android notification small icons are monochrome silhouettes, so a
+    // dedicated drawable avoids both invalid-resource crashes and a coloured
+    // launcher bitmap being rendered badly in the status bar.
+    const android = AndroidInitializationSettings('ic_stat_balnadu');
     const ios = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
       requestSoundPermission: false,
     );
-    final initialized = await _plugin.initialize(
-      settings: const InitializationSettings(android: android, iOS: ios),
-      onDidReceiveNotificationResponse: _handleNotificationTap,
-    );
-    _initialized = initialized ?? true;
-    if (!_initialized) return this;
+    try {
+      final initialized = await _plugin.initialize(
+        settings: const InitializationSettings(android: android, iOS: ios),
+        onDidReceiveNotificationResponse: _handleNotificationTap,
+      );
+      _initialized = initialized ?? true;
+      if (!_initialized) return this;
 
-    if (Platform.isAndroid) {
-      final androidPlugin = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await androidPlugin?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          _readingChannelId,
-          'Reading reminders',
-          description: 'Daily story reminders and streak warnings',
-          importance: Importance.high,
-        ),
-      );
-      await androidPlugin?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          _achievementChannelId,
-          'Stories and achievements',
-          description: 'Badge unlocks and newly available stories',
-          importance: Importance.high,
-        ),
-      );
-      _canScheduleExact =
-          await androidPlugin?.canScheduleExactNotifications() ?? false;
+      if (Platform.isAndroid) {
+        final androidPlugin = _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        await androidPlugin?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            _readingChannelId,
+            'Reading reminders',
+            description: 'Daily story reminders and streak warnings',
+            importance: Importance.high,
+          ),
+        );
+        await androidPlugin?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            _achievementChannelId,
+            'Stories and achievements',
+            description: 'Badge unlocks and newly available stories',
+            importance: Importance.high,
+          ),
+        );
+        _canScheduleExact =
+            await androidPlugin?.canScheduleExactNotifications() ?? false;
+      }
+    } catch (error, stackTrace) {
+      // Notification delivery is optional. A platform/plugin misconfiguration
+      // must never prevent the reader from opening.
+      _initialized = false;
+      if (kDebugMode) {
+        debugPrint('Notification initialization unavailable: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }
+      return this;
     }
 
     _profileWorker = ever<String>(_profiles.activeProfileId, (_) {

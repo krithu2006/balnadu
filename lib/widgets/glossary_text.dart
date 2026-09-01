@@ -13,12 +13,20 @@ class GlossaryText extends StatefulWidget {
   final String text;
   final TextStyle style;
   final TextAlign textAlign;
+  final int? highlightSentenceStart;
+  final int? highlightSentenceEnd;
+  final int? highlightWordStart;
+  final int? highlightWordEnd;
 
   const GlossaryText({
     super.key,
     required this.text,
     required this.style,
     this.textAlign = TextAlign.start,
+    this.highlightSentenceStart,
+    this.highlightSentenceEnd,
+    this.highlightWordStart,
+    this.highlightWordEnd,
   });
 
   @override
@@ -48,40 +56,91 @@ class _GlossaryTextState extends State<GlossaryText> {
     final glossary = Get.find<GlossaryService>();
     final matches = glossary.findMatches(widget.text);
 
-    if (matches.isEmpty) {
-      return Text(widget.text, style: widget.style, textAlign: widget.textAlign);
+    final hasHighlight =
+        widget.highlightSentenceStart != null &&
+        widget.highlightSentenceEnd != null &&
+        widget.highlightWordStart != null &&
+        widget.highlightWordEnd != null;
+    if (matches.isEmpty && !hasHighlight) {
+      return Text(
+        widget.text,
+        style: widget.style,
+        textAlign: widget.textAlign,
+      );
     }
 
     _disposeRecognizers();
 
-    final spans = <InlineSpan>[];
-    var cursor = 0;
+    final boundaries = <int>{0, widget.text.length};
     for (final m in matches) {
-      if (m.start > cursor) {
-        spans.add(TextSpan(text: widget.text.substring(cursor, m.start)));
-      }
-      final recognizer = TapGestureRecognizer()
-        ..onTap = () => showGlossaryPopup(m.termId);
-      _recognizers.add(recognizer);
-
-      spans.add(TextSpan(
-        text: m.matchedText,
-        recognizer: recognizer,
-        style: widget.style.copyWith(
+      boundaries
+        ..add(m.start)
+        ..add(m.end);
+    }
+    if (hasHighlight) {
+      boundaries
+        ..add(widget.highlightSentenceStart!.clamp(0, widget.text.length))
+        ..add(widget.highlightSentenceEnd!.clamp(0, widget.text.length))
+        ..add(widget.highlightWordStart!.clamp(0, widget.text.length))
+        ..add(widget.highlightWordEnd!.clamp(0, widget.text.length));
+    }
+    final sortedBoundaries = boundaries.toList()..sort();
+    final spans = <InlineSpan>[];
+    for (var i = 0; i < sortedBoundaries.length - 1; i++) {
+      final start = sortedBoundaries[i];
+      final end = sortedBoundaries[i + 1];
+      if (start == end) continue;
+      final match = matches.cast<dynamic>().firstWhere(
+        (m) => m.start <= start && end <= m.end,
+        orElse: () => null,
+      );
+      final inSentence =
+          hasHighlight &&
+          start < widget.highlightSentenceEnd! &&
+          end > widget.highlightSentenceStart!;
+      final inWord =
+          hasHighlight &&
+          start < widget.highlightWordEnd! &&
+          end > widget.highlightWordStart!;
+      var segmentStyle = widget.style;
+      if (match != null) {
+        segmentStyle = segmentStyle.copyWith(
           color: AppColors.maroon,
           fontWeight: FontWeight.w700,
-          // Dotted underline: present enough to invite a tap, quiet enough
-          // not to chop up the line while reading.
           decoration: TextDecoration.underline,
           decorationStyle: TextDecorationStyle.dotted,
           decorationColor: AppColors.saffronDeep,
           decorationThickness: 1.6,
+        );
+      }
+      if (inSentence) {
+        segmentStyle = segmentStyle.copyWith(
+          backgroundColor: AppColors.saffron.withValues(
+            alpha: AppColors.isDark ? .25 : .24,
+          ),
+        );
+      }
+      if (inWord) {
+        segmentStyle = segmentStyle.copyWith(
+          backgroundColor: AppColors.saffronDeep.withValues(
+            alpha: AppColors.isDark ? .60 : .42,
+          ),
+          fontWeight: FontWeight.w800,
+        );
+      }
+      TapGestureRecognizer? recognizer;
+      if (match != null) {
+        recognizer = TapGestureRecognizer()
+          ..onTap = () => showGlossaryPopup(match.termId);
+        _recognizers.add(recognizer);
+      }
+      spans.add(
+        TextSpan(
+          text: widget.text.substring(start, end),
+          recognizer: recognizer,
+          style: segmentStyle,
         ),
-      ));
-      cursor = m.end;
-    }
-    if (cursor < widget.text.length) {
-      spans.add(TextSpan(text: widget.text.substring(cursor)));
+      );
     }
 
     return Text.rich(

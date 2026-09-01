@@ -55,51 +55,65 @@ void main() {
 
     for (final locale in LanguageService.supported) {
       for (final width in const [320.0, 600.0]) {
-        tester.view.physicalSize = Size(width, 1200);
-        language.currentLocale.value = locale;
-        await tester.pumpWidget(
-          GetMaterialApp(
-            key: ValueKey('${locale.languageCode}-$width'),
-            translations: AppTranslations(),
-            locale: locale,
-            fallbackLocale: LanguageService.english,
-            theme: AppTheme.forLocale(locale, AppPalette.light),
-            home: HomeScreen(),
-          ),
-        );
-        await tester.pumpAndSettle();
-        Get.updateLocale(locale);
-        await tester.pumpAndSettle();
+        for (final palette in [AppPalette.light, AppPalette.dark]) {
+          tester.view.physicalSize = Size(width, 1200);
+          language.currentLocale.value = locale;
+          await tester.pumpWidget(
+            GetMaterialApp(
+              key: ValueKey(
+                '${locale.languageCode}-$width-${palette.brightness}',
+              ),
+              translations: AppTranslations(),
+              locale: locale,
+              fallbackLocale: LanguageService.english,
+              theme: AppTheme.forLocale(locale, palette),
+              home: HomeScreen(),
+            ),
+          );
+          await tester.pumpAndSettle();
+          Get.updateLocale(locale);
+          await tester.pumpAndSettle();
 
-        final wordmarkFinder = find.descendant(
-          of: find.byKey(const ValueKey('home_header_wordmark')),
-          matching: find.byType(Image),
-        );
-        expect(wordmarkFinder, findsOneWidget);
-        final wordmark = tester.widget<Image>(wordmarkFinder);
-        expect(
-          (wordmark.image as AssetImage).assetName,
-          'assets/logo/name.png',
-        );
-        expect(wordmark.fit, BoxFit.contain);
-        expect(find.byKey(const ValueKey('home_header_logo')), findsNothing);
-        expect(find.text('Jain Stories • Wisdom • Heritage'), findsOneWidget);
+          final wordmarkFinder = find.descendant(
+            of: find.byKey(const ValueKey('home_header_wordmark')),
+            matching: find.byType(Image),
+          );
+          expect(wordmarkFinder, findsOneWidget);
+          final wordmark = tester.widget<Image>(wordmarkFinder);
+          expect(
+            (wordmark.image as AssetImage).assetName,
+            'assets/logo/name.png',
+          );
+          expect(wordmark.fit, BoxFit.contain);
+          expect(find.byKey(const ValueKey('home_header_logo')), findsNothing);
+          expect(find.text('Jain Stories • Wisdom • Heritage'), findsNothing);
+          final wordmarkBox = tester.getSize(
+            find.byKey(const ValueKey('home_header_wordmark')),
+          );
+          final wordmarkRect = tester.getRect(
+            find.byKey(const ValueKey('home_header_wordmark')),
+          );
+          expect(wordmarkRect.left, lessThan(40));
+          expect(wordmarkBox.width, greaterThanOrEqualTo(190));
+          expect(wordmarkBox.height, greaterThanOrEqualTo(70));
+          expect(find.text('streak_label'.tr), findsOneWidget);
 
-        for (final value in expected[locale]!) {
-          final finder = find.text(value);
-          expect(finder, findsOneWidget);
-          final text = tester.widget<Text>(finder);
-          expect(text.maxLines, isNull);
-          expect(text.overflow, isNull);
-          expect(text.softWrap, isTrue);
+          for (final value in expected[locale]!) {
+            final finder = find.text(value);
+            expect(finder, findsOneWidget);
+            final text = tester.widget<Text>(finder);
+            expect(text.maxLines, isNull);
+            expect(text.overflow, isNull);
+            expect(text.softWrap, isTrue);
+          }
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason:
+                'Home header/cards overflowed in ${locale.languageCode} at ${width}px ${palette.brightness}',
+          );
         }
-
-        expect(
-          tester.takeException(),
-          isNull,
-          reason:
-              'Home cards overflowed in ${locale.languageCode} at ${width}px',
-        );
       }
     }
   });

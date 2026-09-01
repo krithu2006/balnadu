@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A monochrome, transparent small notification icon. Android applies the
+     system notification tint, so all paths intentionally use solid white. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,5.5C5.8,4.6 8.8,4.9 12,6.6C15.2,4.9 18.2,4.6 21,5.5L21,18.6C18.1,17.7 15.1,18.1 12,20C8.9,18.1 5.9,17.7 3,18.6ZM11,8.3C8.9,7.2 7,6.9 5,7.2L5,16.2C7,15.9 8.9,16.2 11,17.3ZM13,8.3L13,17.3C15.1,16.2 17,15.9 19,16.2L19,7.2C17,6.9 15.1,7.2 13,8.3Z" />
+</vector>
