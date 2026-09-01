@@ -28,7 +28,7 @@ extension ReaderTextSizeMetrics on ReaderTextSize {
 /// finds the default line spacing cramped may still want the medium font.
 enum LineSpacing { compact, normal, relaxed }
 
-enum NarrationVoiceGender { systemDefault, male, female }
+enum NarrationVoiceGender { male, female }
 
 extension LineSpacingMetrics on LineSpacing {
   double get heightMultiplier => switch (this) {
@@ -69,7 +69,7 @@ class SettingsService extends GetxService {
   final RxBool audioNarrationEnabled = true.obs;
   final RxBool autoplayNarration = false.obs;
   final Rx<NarrationVoiceGender> narrationVoiceGender =
-      NarrationVoiceGender.systemDefault.obs;
+      NarrationVoiceGender.male.obs;
   final RxDouble narrationSpeechRate = defaultNarrationSpeechRate.obs;
   final RxDouble narrationPitch = defaultNarrationPitch.obs;
 
@@ -110,10 +110,22 @@ class SettingsService extends GetxService {
         _prefs.getBool(_key(_keyAudioNarration)) ?? true;
     autoplayNarration.value = _prefs.getBool(_key(_keyAutoplay)) ?? false;
     final storedGender = _prefs.getString(_key(_keyNarrationVoiceGender));
+    final normalizedGender = storedGender == 'systemDefault'
+        ? 'male'
+        : storedGender;
     narrationVoiceGender.value = NarrationVoiceGender.values.firstWhere(
-      (gender) => gender.name == storedGender,
-      orElse: () => NarrationVoiceGender.systemDefault,
+      (gender) => gender.name == normalizedGender,
+      orElse: () => NarrationVoiceGender.male,
     );
+    // Migrate the former three-way preference so this key only ever contains
+    // one of the two supported gender values after the next app start.
+    if (storedGender != null &&
+        storedGender != narrationVoiceGender.value.name) {
+      _prefs.setString(
+        _key(_keyNarrationVoiceGender),
+        narrationVoiceGender.value.name,
+      );
+    }
     narrationSpeechRate.value =
         (_prefs.getDouble(_key(_keyNarrationSpeechRate)) ??
                 defaultNarrationSpeechRate)

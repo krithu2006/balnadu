@@ -393,7 +393,7 @@ class ReaderController extends GetxController {
   static Map<String, String>? preferredVoiceFor(
     Iterable<dynamic> rawVoices,
     String locale, {
-    NarrationVoiceGender genderPreference = NarrationVoiceGender.systemDefault,
+    NarrationVoiceGender? genderPreference,
   }) => voiceSelectionFor(
     rawVoices,
     locale,
@@ -407,7 +407,7 @@ class ReaderController extends GetxController {
   static NarrationVoiceSelection? voiceSelectionFor(
     Iterable<dynamic> rawVoices,
     String locale, {
-    NarrationVoiceGender genderPreference = NarrationVoiceGender.systemDefault,
+    NarrationVoiceGender? genderPreference,
   }) {
     final target = _normalizeTtsLocale(locale);
     final targetLanguage = target.split('-').first;
@@ -466,8 +466,7 @@ class ReaderController extends GetxController {
       if (searchable.contains('network')) score -= 35;
       if (searchable.contains('natural')) score += 35;
       final genderHint = _voiceGenderHint(values, searchable);
-      if (genderPreference != NarrationVoiceGender.systemDefault &&
-          genderHint != null) {
+      if (genderPreference != null && genderHint != null) {
         score += genderHint == genderPreference ? 110 : -90;
       }
       if (searchable.contains('compact') || searchable.contains('very low')) {
@@ -478,7 +477,7 @@ class ReaderController extends GetxController {
         bestScore = score;
         best = {'name': name, 'locale': voiceLocale};
       }
-      if (genderPreference != NarrationVoiceGender.systemDefault &&
+      if (genderPreference != null &&
           genderHint == genderPreference &&
           score > bestGenderScore) {
         bestGenderScore = score;
@@ -490,8 +489,7 @@ class ReaderController extends GetxController {
     return NarrationVoiceSelection(
       voice: selected,
       matchesGenderPreference:
-          genderPreference == NarrationVoiceGender.systemDefault ||
-          bestGenderMatch != null,
+          genderPreference == null || bestGenderMatch != null,
     );
   }
 

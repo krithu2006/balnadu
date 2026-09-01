@@ -448,7 +448,6 @@ class AppTranslations extends Translations {
       'settings_advanced_narration': 'Advanced narration settings',
       'settings_advanced_narration_hint': 'Voice, speech rate, pitch & more',
       'settings_voice_preference': 'Voice preference',
-      'settings_voice_default': 'Default',
       'settings_voice_male': 'Male',
       'settings_voice_female': 'Female',
       'settings_speech_rate': 'Speech rate',
@@ -1045,7 +1044,6 @@ class AppTranslations extends Translations {
       'settings_advanced_narration': 'उन्नत वाचन सेटिंग्स',
       'settings_advanced_narration_hint': 'आवाज़, पढ़ने की गति, स्वर और अधिक',
       'settings_voice_preference': 'आवाज़ की पसंद',
-      'settings_voice_default': 'डिफ़ॉल्ट',
       'settings_voice_male': 'पुरुष',
       'settings_voice_female': 'महिला',
       'settings_speech_rate': 'पढ़ने की गति',
@@ -1645,7 +1643,6 @@ class AppTranslations extends Translations {
       'settings_advanced_narration_hint':
           'ಧ್ವನಿ, ಓದುವ ವೇಗ, ಏರಿಳಿತ ಮತ್ತು ಇನ್ನಷ್ಟು',
       'settings_voice_preference': 'ಧ್ವನಿ ಆದ್ಯತೆ',
-      'settings_voice_default': 'ಡೀಫಾಲ್ಟ್',
       'settings_voice_male': 'ಪುರುಷ',
       'settings_voice_female': 'ಮಹಿಳೆ',
       'settings_speech_rate': 'ಓದುವ ವೇಗ',

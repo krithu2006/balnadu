@@ -17,10 +17,7 @@ void main() {
 
   test('narration preferences default to the established TTS tuning', () {
     final settings = Get.find<SettingsService>();
-    expect(
-      settings.narrationVoiceGender.value,
-      NarrationVoiceGender.systemDefault,
-    );
+    expect(settings.narrationVoiceGender.value, NarrationVoiceGender.male);
     expect(settings.narrationSpeechRate.value, .50);
     expect(settings.narrationPitch.value, 1.05);
   });
@@ -58,10 +55,7 @@ void main() {
         avatarId: 'lion',
       );
       expect(second, isNotNull);
-      expect(
-        settings.narrationVoiceGender.value,
-        NarrationVoiceGender.systemDefault,
-      );
+      expect(settings.narrationVoiceGender.value, NarrationVoiceGender.male);
       expect(settings.narrationSpeechRate.value, .50);
       expect(settings.narrationPitch.value, 1.05);
 

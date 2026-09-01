@@ -938,7 +938,6 @@ class _NarrationSettingsControlsState
   }
 
   String _genderLabel(NarrationVoiceGender gender) => switch (gender) {
-    NarrationVoiceGender.systemDefault => 'settings_voice_default'.tr,
     NarrationVoiceGender.male => 'settings_voice_male'.tr,
     NarrationVoiceGender.female => 'settings_voice_female'.tr,
   };
