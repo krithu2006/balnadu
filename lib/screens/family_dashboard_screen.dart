@@ -201,11 +201,9 @@ class FamilyDashboardScreen extends StatelessWidget {
                 const SizedBox(height: 22),
                 _SectionLabel('dash_quiz_scores'.tr),
                 _Panel(
-                  child: history.isEmpty
-                      ? _EmptyHint('dash_no_quizzes'.tr)
-                      : _ScoreBarChart(
-                          results: history.reversed.toList(), // oldest first
-                        ),
+                  child: _ScoreBarChart(
+                    results: history.reversed.toList(), // oldest first
+                  ),
                 ),
 
                 const SizedBox(height: 22),
@@ -985,7 +983,9 @@ class _BadgeRow extends StatelessWidget {
   }
 }
 
-/// Simple vertical bar chart of quiz scores over time, oldest to newest.
+/// Scrollable vertical bar chart of quiz scores over time, oldest to newest.
+/// Each attempt owns a fixed-width lane so a growing history never compresses
+/// the bars or their date labels into slivers.
 class _ScoreBarChart extends StatelessWidget {
   final List results;
 
@@ -993,10 +993,18 @@ class _ScoreBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (results.isEmpty) {
+      return SizedBox(
+        height: 150,
+        child: Center(child: _EmptyHint('dash_no_quizzes'.tr)),
+      );
+    }
+
+    final total = results.first.total as int;
     return SizedBox(
-      height: 150,
+      height: 166,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Y axis: 0 and max, enough to read the bars against.
           Padding(
@@ -1006,7 +1014,7 @@ class _ScoreBarChart extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '${results.first.total}',
+                  '$total',
                   style: TextStyle(color: AppColors.inkSoft, fontSize: 10),
                 ),
                 Text(
@@ -1017,70 +1025,103 @@ class _ScoreBarChart extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final r in results)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text(
-                            '${r.score}',
-                            style: TextStyle(
-                              color: AppColors.ink,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const laneWidth = 60.0;
+                final contentWidth = (results.length * laneWidth).clamp(
+                  constraints.maxWidth,
+                  double.infinity,
+                );
+                final labelStride = results.length <= 10
+                    ? 1
+                    : (results.length / 8).ceil();
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: contentWidth,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var index = 0; index < results.length; index++)
+                          SizedBox(
+                            width: laneWidth,
+                            child: _ScoreBarLane(
+                              result: results[index],
+                              showDate:
+                                  index == results.length - 1 ||
+                                  index % labelStride == 0,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          // Bar height is proportional to score/total; the
-                          // parent Column gives it whatever room is left.
-                          // Width is capped so a single result reads as a bar
-                          // rather than a full-width block of colour.
-                          Expanded(
-                            child: FractionallySizedBox(
-                              alignment: Alignment.bottomCenter,
-                              heightFactor: (r.score / r.total).clamp(
-                                0.02,
-                                1.0,
-                              ),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 46),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.bottomCenter,
-                                      end: Alignment.topCenter,
-                                      colors: [
-                                        AppColors.saffronDeep,
-                                        AppColors.gold,
-                                      ],
-                                    ),
-                                    borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(4),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${r.completedAt.day}/${r.completedAt.month}',
-                            style: TextStyle(
-                              color: AppColors.inkSoft,
-                              fontSize: 9,
-                            ),
-                          ),
-                        ],
-                      ),
+                      ],
                     ),
                   ),
-              ],
+                );
+              },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScoreBarLane extends StatelessWidget {
+  final dynamic result;
+  final bool showDate;
+
+  const _ScoreBarLane({required this.result, required this.showDate});
+
+  @override
+  Widget build(BuildContext context) {
+    final total = result.total as int;
+    final ratio = total <= 0 ? 0.02 : (result.score / total).clamp(0.02, 1.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 7),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Text(
+            '${result.score}',
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Expanded(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: FractionallySizedBox(
+                widthFactor: 1,
+                heightFactor: ratio,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [AppColors.saffronDeep, AppColors.gold],
+                    ),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(4),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 12,
+            child: showDate
+                ? Text(
+                    '${result.completedAt.day}/${result.completedAt.month}',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                    style: TextStyle(color: AppColors.inkSoft, fontSize: 9),
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       ),
