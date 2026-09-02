@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -198,88 +196,62 @@ class BahubaliDetailScreen extends StatelessWidget {
         body: SafeArea(
           top: false,
           child: ResponsiveContent(
-            maxWidth: 900,
+            maxWidth: 980,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final availableHeight = constraints.hasBoundedHeight
-                    ? constraints.maxHeight
-                    : MediaQuery.sizeOf(context).height - 64 - 70;
-                final compact = availableHeight < 690;
+                final tablet = constraints.maxWidth >= 600;
+                final compact = constraints.maxWidth < 370;
                 final widthPadding = constraints.maxWidth < 370 ? 12.0 : 16.0;
-                final heroHeight = math.min(
-                  270.0,
-                  math.max(184.0, constraints.maxHeight * .335),
+                final information = _DetailInformation(
+                  story: story,
+                  copy: copy,
+                  compact: compact,
+                  showDescription: showDescription,
+                  storyResume: storyResume,
+                  comicResume: comicResume,
                 );
-                final metadataHeight = compact ? 80.0 : 88.0;
-                final descriptionHeight = compact ? 58.0 : 68.0;
-                // Cards only grow to fit resume details when there's
-                // actually a resume state to show — a brand-new story keeps
-                // the original compact height. The extra room comes out of
-                // the Spacer above, not the page's total height.
-                final anyResumable = storyResume.started || comicResume.started;
-                final actionHeight = anyResumable
-                    ? (compact ? 100.0 : 112.0)
-                    : (compact ? 78.0 : 88.0);
-                final gap = compact ? 4.0 : 6.0;
 
-                return SizedBox(
-                  height: availableHeight,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      widthPadding,
-                      2,
-                      widthPadding,
-                      6,
-                    ),
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          height: heroHeight,
-                          width: double.infinity,
-                          child: _DetailHero(assetPath: story.coverImagePath),
-                        ),
-                        SizedBox(height: gap),
-                        _TitleSection(copy: copy, compact: compact),
-                        SizedBox(height: gap),
-                        SizedBox(
-                          height: metadataHeight,
-                          child: _StoryMetadata(story: story, compact: compact),
-                        ),
-                        if (showDescription) ...[
-                          SizedBox(height: gap),
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxHeight: descriptionHeight,
-                            ),
-                            child: Text(
-                              story.description,
-                              key: const ValueKey('story_detail_description'),
-                              maxLines: compact ? 2 : 3,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: AppColors.inkSoft,
-                                    height: 1.25,
-                                    fontSize: compact ? 13.2 : 14.2,
-                                  ),
-                            ),
-                          ),
-                        ],
-                        const Spacer(),
-                        SizedBox(height: gap),
-                        SizedBox(
-                          height: actionHeight,
-                          child: _ReadingChoices(
-                            story: story,
-                            compact: compact,
-                            storyResume: storyResume,
-                            comicResume: comicResume,
-                          ),
-                        ),
-                      ],
-                    ),
+                // This is deliberately content-driven rather than locked to
+                // the viewport height. Long translations can take the room
+                // they need, and tall displays no longer gain a Spacer-sized
+                // hole above the reading choices.
+                return SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    widthPadding,
+                    14,
+                    widthPadding,
+                    24 + kGlassNavClusterInset,
                   ),
+                  child: tablet
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: AspectRatio(
+                                aspectRatio: 1,
+                                child: _DetailHero(
+                                  assetPath: story.coverImagePath,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 28),
+                            Expanded(flex: 6, child: information),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AspectRatio(
+                              aspectRatio: compact ? 1.35 : 1.5,
+                              child: _DetailHero(
+                                assetPath: story.coverImagePath,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            information,
+                          ],
+                        ),
                 );
               },
             ),
@@ -323,32 +295,74 @@ class _DetailHero extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
-        child: LayoutBuilder(
-          builder: (context, constraints) => OverflowBox(
-            alignment: Alignment.topCenter,
-            minWidth: constraints.maxWidth,
-            maxWidth: constraints.maxWidth,
-            minHeight: constraints.maxHeight * 3,
-            maxHeight: constraints.maxHeight * 3,
-            child: Image.asset(
-              assetPath,
-              width: constraints.maxWidth,
-              height: constraints.maxHeight * 3,
-              fit: BoxFit.fill,
-              errorBuilder: (context, error, stackTrace) => ColoredBox(
-                color: AppColors.parchment,
-                child: Center(
-                  child: Icon(
-                    Icons.auto_stories_rounded,
-                    color: AppColors.maroon,
-                    size: 48,
-                  ),
-                ),
+        child: Image.asset(
+          assetPath,
+          width: double.infinity,
+          height: double.infinity,
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          errorBuilder: (context, error, stackTrace) => ColoredBox(
+            color: AppColors.parchment,
+            child: Center(
+              child: Icon(
+                Icons.auto_stories_rounded,
+                color: AppColors.maroon,
+                size: 48,
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _DetailInformation extends StatelessWidget {
+  final Story story;
+  final BahubaliTitleParts copy;
+  final bool compact;
+  final bool showDescription;
+  final _ResumeState storyResume;
+  final _ResumeState comicResume;
+
+  const _DetailInformation({
+    required this.story,
+    required this.copy,
+    required this.compact,
+    required this.showDescription,
+    required this.storyResume,
+    required this.comicResume,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TitleSection(copy: copy, compact: compact),
+        const SizedBox(height: 12),
+        _StoryMetadata(story: story, compact: compact),
+        if (showDescription) ...[
+          const SizedBox(height: 14),
+          Text(
+            story.description,
+            key: const ValueKey('story_detail_description'),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppColors.inkSoft,
+              height: 1.35,
+              fontSize: compact ? 13.2 : 14.2,
+            ),
+          ),
+        ],
+        const SizedBox(height: 18),
+        _ReadingChoices(
+          story: story,
+          compact: compact,
+          storyResume: storyResume,
+          comicResume: comicResume,
+        ),
+      ],
     );
   }
 }
@@ -548,23 +562,22 @@ class _StoryMetadata extends StatelessWidget {
         color: AppColors.goldDeep.withValues(alpha: .22),
         width: 1,
       ),
-      child: SizedBox(
-        width: double.infinity,
-        child: Row(
-          children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0)
-                Container(
-                  width: 1,
-                  height: compact ? 42 : 48,
-                  color: AppColors.goldDeep.withValues(alpha: .24),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth < 420 ? 2 : items.length;
+          final itemWidth = constraints.maxWidth / columns;
+          return Wrap(
+            alignment: WrapAlignment.center,
+            runSpacing: compact ? 8 : 10,
+            children: [
+              for (final item in items)
+                SizedBox(
+                  width: itemWidth,
+                  child: _MetadataItem(item: item, compact: compact),
                 ),
-              Expanded(
-                child: _MetadataItem(item: items[i], compact: compact),
-              ),
             ],
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -586,8 +599,7 @@ class _MetadataItem extends StatelessWidget {
         SizedBox(height: compact ? 2 : 3),
         Text(
           item.$2,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: AppFonts.display(
             Get.locale,
             base: TextStyle(
@@ -601,8 +613,7 @@ class _MetadataItem extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           item.$3,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: AppColors.inkSoft,
             fontSize: compact ? 9.1 : 9.8,
@@ -629,38 +640,41 @@ class _ReadingChoices extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _ReadingChoice(
-            title: 'read_story'.tr,
-            icon: Icons.menu_book_rounded,
-            color: AppColors.goldTintSoft,
-            accentColor: AppColors.goldDeep,
-            compact: compact,
-            resume: storyResume,
-            // Opening the reader always resumes automatically — it reads
-            // ProgressService.readerPosition in its own onInit(). Nothing
-            // special is needed here for the in-progress/completed cases.
-            onTap: () => Get.to(() => StoryReaderScreen(story: story)),
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _ReadingChoice(
+              title: 'read_story'.tr,
+              icon: Icons.menu_book_rounded,
+              color: AppColors.goldTintSoft,
+              accentColor: AppColors.goldDeep,
+              compact: compact,
+              resume: storyResume,
+              // Opening the reader always resumes automatically — it reads
+              // ProgressService.readerPosition in its own onInit(). Nothing
+              // special is needed here for the in-progress/completed cases.
+              onTap: () => Get.to(() => StoryReaderScreen(story: story)),
+            ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _ReadingChoice(
-            title: 'read_comic'.tr,
-            icon: Icons.auto_stories_rounded,
-            color: AppColors.creamWarm,
-            // Existing "soft pink" accent: AppColors.maroon is a deep
-            // burgundy in light mode but a warm rose in dark — this card
-            // already used it for its icon before this change.
-            accentColor: AppColors.maroonDeep,
-            compact: compact,
-            resume: comicResume,
-            onTap: () => Get.to(() => ComicReaderScreen(story: story)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _ReadingChoice(
+              title: 'read_comic'.tr,
+              icon: Icons.auto_stories_rounded,
+              color: AppColors.creamWarm,
+              // Existing "soft pink" accent: AppColors.maroon is a deep
+              // burgundy in light mode but a warm rose in dark — this card
+              // already used it for its icon before this change.
+              accentColor: AppColors.maroonDeep,
+              compact: compact,
+              resume: comicResume,
+              onTap: () => Get.to(() => ComicReaderScreen(story: story)),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -708,7 +722,6 @@ class _ReadingChoice extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(22),
           child: Container(
-            height: double.infinity,
             padding: EdgeInsets.symmetric(
               horizontal: compact ? 9 : 12,
               vertical: resume.started ? (compact ? 8 : 10) : 0,
@@ -734,8 +747,7 @@ class _ReadingChoice extends StatelessWidget {
                       Flexible(
                         child: Text(
                           title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: AppFonts.display(
                             Get.locale,
                             base: TextStyle(
@@ -814,8 +826,6 @@ class _ResumeContent extends StatelessWidget {
             children: [
               Text(
                 title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: AppFonts.display(
                   Get.locale,
                   base: TextStyle(
@@ -834,8 +844,6 @@ class _ResumeContent extends StatelessWidget {
                 resume.completed
                     ? '${'dash_status_completed'.tr} ✓'
                     : 'continue_reading'.tr,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: accentColor,
                   fontSize: compact ? 9.5 : 10.5,
@@ -846,8 +854,6 @@ class _ResumeContent extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   resume.detail!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: AppColors.inkSoft,
                     fontSize: compact ? 9.5 : 10.5,

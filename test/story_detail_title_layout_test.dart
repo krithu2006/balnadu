@@ -12,7 +12,6 @@ void main() {
   testWidgets('story detail header fits every story, locale, and theme', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -26,69 +25,78 @@ void main() {
 
     const storyIds = ['bahubali', 'shravanabelagola', 'parshvanath'];
     const palettes = [AppPalette.light, AppPalette.dark];
-    for (final palette in palettes) {
-      for (final locale in LanguageService.supported) {
-        language.currentLocale.value = locale;
-        for (final storyId in storyIds) {
-          await tester.pumpWidget(
-            GetMaterialApp(
-              translations: AppTranslations(),
-              locale: locale,
-              fallbackLocale: LanguageService.english,
-              theme: AppTheme.forLocale(locale, palette),
-              home: BahubaliDetailScreen(storyOverride: storyForId(storyId)),
-            ),
-          );
-          await tester.pumpAndSettle();
-
-          final story = storyForId(storyId);
-          final appBarTitle = tester.widget<Text>(
-            find.byKey(const ValueKey('story_detail_appbar_title')),
-          );
-          expect(appBarTitle.data, storyDetailAppBarTitle(story));
-          expect(appBarTitle.maxLines, 1);
-          expect(appBarTitle.overflow, TextOverflow.ellipsis);
-
-          final heading = tester.widget<Text>(
-            find.byKey(const ValueKey('story_detail_heading')),
-          );
-          expect(heading.data, BahubaliTitleParts.fromStory(story).title);
-          expect(heading.maxLines, isNull);
-          expect(heading.overflow, isNull);
-
-          final subtitle = tester.widget<Text>(
-            find.byKey(const ValueKey('story_detail_subtitle')),
-          );
-          expect(subtitle.data, BahubaliTitleParts.fromStory(story).subtitle);
-          expect(subtitle.maxLines, isNull);
-          expect(subtitle.overflow, isNull);
-
-          if (storyId == 'parshvanath') {
-            expect(
-              find.byKey(const ValueKey('story_detail_metadata_chapters')),
-              findsNothing,
+    const viewports = [
+      Size(320, 640),
+      Size(390, 844),
+      Size(430, 932),
+      Size(600, 960),
+      Size(800, 1280),
+    ];
+    for (final viewport in viewports) {
+      tester.view.physicalSize = viewport;
+      for (final palette in palettes) {
+        for (final locale in LanguageService.supported) {
+          language.currentLocale.value = locale;
+          for (final storyId in storyIds) {
+            await tester.pumpWidget(
+              GetMaterialApp(
+                translations: AppTranslations(),
+                locale: locale,
+                fallbackLocale: LanguageService.english,
+                theme: AppTheme.forLocale(locale, palette),
+                home: BahubaliDetailScreen(storyOverride: storyForId(storyId)),
+              ),
             );
-            expect(
-              find.byKey(const ValueKey('story_detail_description')),
-              findsNothing,
+            await tester.pumpAndSettle();
+
+            final story = storyForId(storyId);
+            final appBarTitle = tester.widget<Text>(
+              find.byKey(const ValueKey('story_detail_appbar_title')),
             );
-          } else {
-            expect(
-              find.byKey(const ValueKey('story_detail_metadata_chapters')),
-              findsOneWidget,
+            expect(appBarTitle.data, storyDetailAppBarTitle(story));
+            expect(appBarTitle.maxLines, 1);
+            expect(appBarTitle.overflow, TextOverflow.ellipsis);
+
+            final heading = tester.widget<Text>(
+              find.byKey(const ValueKey('story_detail_heading')),
             );
+            expect(heading.data, BahubaliTitleParts.fromStory(story).title);
+            expect(heading.maxLines, isNull);
+            expect(heading.overflow, isNull);
+
+            final subtitle = tester.widget<Text>(
+              find.byKey(const ValueKey('story_detail_subtitle')),
+            );
+            expect(subtitle.data, BahubaliTitleParts.fromStory(story).subtitle);
+            expect(subtitle.maxLines, isNull);
+            expect(subtitle.overflow, isNull);
+
+            if (storyId == 'parshvanath') {
+              expect(
+                find.byKey(const ValueKey('story_detail_metadata_chapters')),
+                findsNothing,
+              );
+              expect(
+                find.byKey(const ValueKey('story_detail_description')),
+                findsNothing,
+              );
+            } else {
+              expect(
+                find.byKey(const ValueKey('story_detail_metadata_chapters')),
+                findsOneWidget,
+              );
+              expect(
+                find.byKey(const ValueKey('story_detail_description')),
+                findsOneWidget,
+              );
+            }
             expect(
-              find.byKey(const ValueKey('story_detail_description')),
-              findsOneWidget,
+              tester.takeException(),
+              isNull,
+              reason:
+                  '$storyId at ${viewport.width}dp in ${locale.languageCode}, ${palette.brightness.name}',
             );
           }
-
-          expect(
-            tester.takeException(),
-            isNull,
-            reason:
-                '$storyId in ${locale.languageCode}, ${palette.brightness.name}',
-          );
         }
       }
     }
