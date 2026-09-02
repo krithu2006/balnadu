@@ -267,37 +267,50 @@ class FamilyDashboardScreen extends StatelessWidget {
                 _Panel(
                   child: words.isEmpty
                       ? _EmptyHint('dash_no_words'.tr)
-                      : Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final id in words)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.saffron.withValues(
-                                    alpha: 0.12,
+                      : LayoutBuilder(
+                          builder: (context, constraints) => Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final id in words)
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth: constraints.maxWidth,
                                   ),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: AppColors.saffron.withValues(
-                                      alpha: 0.3,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.saffron.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: AppColors.saffron.withValues(
+                                          alpha: 0.3,
+                                        ),
+                                      ),
+                                    ),
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth: constraints.maxWidth - 24,
+                                      ),
+                                      child: Text(
+                                        glossary.byId(id)?.term ?? id,
+                                        softWrap: true,
+                                        style: TextStyle(
+                                          color: AppColors.saffronText,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                                child: Text(
-                                  glossary.byId(id)?.term ?? id,
-                                  style: TextStyle(
-                                    color: AppColors.saffronText,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                 ),
 

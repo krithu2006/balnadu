@@ -341,7 +341,10 @@ class _HomeTab extends StatelessWidget {
                           // constraint here makes cards too wide for the
                           // available row and starves their text column.
                           const spacing = 16.0;
-                          const minimumCardWidth = 280.0;
+                          // Three cards should fit across common tablets
+                          // (700px–834px) rather than waiting for desktop
+                          // width and leaving the third story orphaned.
+                          const minimumCardWidth = 200.0;
                           final gridWidth = (constraints.maxWidth - 40.0).clamp(
                             0.0,
                             double.infinity,
@@ -425,79 +428,116 @@ class _CompactStoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassSurface(
-      borderRadius: BorderRadius.circular(24),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 122),
-            padding: const EdgeInsets.all(13),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Image.asset(
-                    story.coverImagePath,
-                    width: 92,
-                    height: 92,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _titleKey.isEmpty ? story.title : _titleKey.tr,
-                        softWrap: true,
-                        style: AppFonts.display(
-                          Get.locale,
-                          base: TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 21,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _captionKey.isEmpty ? story.subtitle : _captionKey.tr,
-                        softWrap: true,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.inkSoft,
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 9),
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.creamCard,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.goldDeep.withValues(alpha: .24),
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.arrow_forward_rounded,
-                    color: AppColors.maroonDeep,
-                  ),
-                ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Three-column tablet cards are roughly 210–296px wide. Stack their
+        // content so localized titles/captions get the full card width;
+        // phone cards remain in the original horizontal arrangement.
+        final narrowCard =
+            MediaQuery.sizeOf(context).width >= ResponsiveLayout.tablet &&
+            constraints.maxWidth < 320;
+        final title = Text(
+          _titleKey.isEmpty ? story.title : _titleKey.tr,
+          softWrap: true,
+          style: AppFonts.display(
+            Get.locale,
+            base: TextStyle(
+              color: AppColors.ink,
+              fontSize: narrowCard ? 18 : 21,
+              fontWeight: FontWeight.w800,
             ),
           ),
-        ),
-      ),
+        );
+        final caption = Text(
+          _captionKey.isEmpty ? story.subtitle : _captionKey.tr,
+          softWrap: true,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppColors.inkSoft,
+            fontSize: narrowCard ? 12.5 : null,
+            height: 1.25,
+          ),
+        );
+        final action = Container(
+          width: narrowCard ? 40 : 48,
+          height: narrowCard ? 40 : 48,
+          decoration: BoxDecoration(
+            color: AppColors.creamCard,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.goldDeep.withValues(alpha: .24),
+            ),
+          ),
+          child: Icon(
+            Icons.arrow_forward_rounded,
+            size: narrowCard ? 20 : 24,
+            color: AppColors.maroonDeep,
+          ),
+        );
+
+        final content = narrowCard
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: AspectRatio(
+                      aspectRatio: 1.7,
+                      child: Image.asset(
+                        story.coverImagePath,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  title,
+                  const SizedBox(height: 4),
+                  caption,
+                  const SizedBox(height: 9),
+                  Align(alignment: Alignment.centerRight, child: action),
+                ],
+              )
+            : Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset(
+                      story.coverImagePath,
+                      width: 92,
+                      height: 92,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [title, const SizedBox(height: 4), caption],
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  action,
+                ],
+              );
+
+        return GlassSurface(
+          borderRadius: BorderRadius.circular(24),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(24),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 122),
+                padding: EdgeInsets.all(narrowCard ? 12 : 13),
+                child: content,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
