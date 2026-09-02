@@ -9,7 +9,6 @@ import '../theme/app_theme.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glass.dart';
 import '../widgets/glass_nav_cluster.dart';
-import '../widgets/language_toggle_button.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import 'profile_tab.dart';
@@ -113,22 +112,8 @@ class HomeScreen extends StatelessWidget {
         backgroundColor: AppColors.cream,
         // The nav bar is glass, so content is meant to pass behind it.
         extendBody: true,
-        appBar: switch (selectedTab) {
-          0 => _BalnaduHeader(streak: streak),
-          // Profile draws its own Balnadu header inside the tab; a second
-          // app bar here would repeat the wordmark.
-          2 => null,
-          _ => glassAppBar(
-            title: Text('app_title'.tr),
-            centerTitle: true,
-            actions: const [
-              Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: LanguageToggleButton(),
-              ),
-            ],
-          ),
-        },
+        // Search and Profile draw their own headers inside their tabs.
+        appBar: selectedTab == 0 ? _BalnaduHeader(streak: streak) : null,
         body: Row(
           children: [
             if (isDesktop)

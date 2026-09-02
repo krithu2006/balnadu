@@ -48,13 +48,11 @@ class AppTranslations extends Translations {
       'shravanabelagola_desc':
           'A mother’s wish, a divine sign, and the miracle of the great statue.',
       'home_bahubali_name': 'Bahubali',
-      'home_bahubali_caption': 'A prince who defeated his own pride.',
+      'home_bahubali_caption': 'A timeless story of detachment & victory.',
       'home_shravanabelagola_name': 'Shravanabelagola',
-      'home_shravanabelagola_caption':
-          'A giant statue and a lesson in humility.',
+      'home_shravanabelagola_caption': 'The sacred land of faith & heritage.',
       'home_parshvanath_name': 'Parshvanath',
-      'home_parshvanath_caption':
-          'Kindness that stayed calm against all anger.',
+      'home_parshvanath_caption': 'Compassion that protects all lives.',
       // Chapters
       'chapter1_title': 'The Kingdom Divided',
       'chapter2_title': 'Two Brothers, One Choice',
@@ -309,7 +307,7 @@ class AppTranslations extends Translations {
       'coming_soon_1': 'Mahavira and the Cobra',
       'coming_soon_2': 'The Elephant Who Saved a Rabbit',
       // Search
-      'search_placeholder': 'Search stories, characters, or virtues...',
+      'search_placeholder': 'Search stories, characters, or virtues…',
       'search_virtues_label': 'VIRTUES',
       'search_characters_label': 'CHARACTERS',
       'search_festivals_label': 'FESTIVALS',
@@ -791,11 +789,11 @@ class AppTranslations extends Translations {
       'shravanabelagola_desc':
           'एक माँ की इच्छा, एक दिव्य संकेत और विशाल प्रतिमा का चमत्कार।',
       'home_bahubali_name': 'बाहुबली',
-      'home_bahubali_caption': 'एक राजकुमार जिसने अपने अहंकार को हराया।',
+      'home_bahubali_caption': 'वैराग्य और विजय की एक कालातीत कथा।',
       'home_shravanabelagola_name': 'श्रवणबेलगोला',
-      'home_shravanabelagola_caption': 'एक विशाल प्रतिमा और विनम्रता की सीख।',
+      'home_shravanabelagola_caption': 'आस्था और विरासत की पवित्र भूमि।',
       'home_parshvanath_name': 'पार्श्वनाथ',
-      'home_parshvanath_caption': 'हर क्रोध के सामने शांत रही करुणा।',
+      'home_parshvanath_caption': 'वह करुणा जो हर जीवन की रक्षा करती है।',
       // Chapters
       'chapter1_title': 'बँटा हुआ राज्य',
       'chapter2_title': 'दो भाई, एक फैसला',
@@ -906,7 +904,7 @@ class AppTranslations extends Translations {
       'coming_soon_1': 'महावीर और नाग',
       'coming_soon_2': 'हाथी जिसने खरगोश को बचाया',
       // Search
-      'search_placeholder': 'कहानियाँ, पात्र या गुण खोजें...',
+      'search_placeholder': 'कहानियाँ, पात्र या गुण खोजें…',
       'search_virtues_label': 'गुण',
       'search_characters_label': 'पात्र',
       'search_festivals_label': 'त्योहार',
@@ -1385,11 +1383,11 @@ class AppTranslations extends Translations {
       'shravanabelagola_desc':
           'ತಾಯಿಯ ಆಸೆ, ದೈವಿಕ ಸೂಚನೆ ಮತ್ತು ಮಹಾ ಪ್ರತಿಮೆಯ ಅದ್ಭುತ.',
       'home_bahubali_name': 'ಬಾಹುಬಲಿ',
-      'home_bahubali_caption': 'ತನ್ನದೇ ಅಹಂಕಾರವನ್ನು ಸೋಲಿಸಿದ ರಾಜಕುಮಾರ.',
+      'home_bahubali_caption': 'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
       'home_shravanabelagola_name': 'ಶ್ರವಣಬೆಳಗೊಳ',
-      'home_shravanabelagola_caption': 'ಬೃಹತ್ ಪ್ರತಿಮೆ ಮತ್ತು ವಿನಯದ ಪಾಠ.',
+      'home_shravanabelagola_caption': 'ಶ್ರದ್ಧೆ ಮತ್ತು ಪರಂಪರೆಯ ಪವಿತ್ರ ನಾಡು.',
       'home_parshvanath_name': 'ಪಾರ್ಶ್ವನಾಥ',
-      'home_parshvanath_caption': 'ಎಲ್ಲ ಕೋಪದ ಎದುರೂ ಶಾಂತವಾಗಿದ್ದ ಕರುಣೆ.',
+      'home_parshvanath_caption': 'ಎಲ್ಲ ಜೀವಗಳನ್ನು ಕಾಪಾಡುವ ಕರುಣೆ.',
       // Chapters
       'chapter1_title': 'ಹಂಚಿಹೋದ ರಾಜ್ಯ',
       'chapter2_title': 'ಇಬ್ಬರು ಸಹೋದರರು, ಒಂದು ಆಯ್ಕೆ',
@@ -1500,7 +1498,7 @@ class AppTranslations extends Translations {
       'coming_soon_1': 'ಮಹಾವೀರ ಮತ್ತು ನಾಗರಹಾವು',
       'coming_soon_2': 'ಮೊಲವನ್ನು ಕಾಪಾಡಿದ ಆನೆ',
       // Search
-      'search_placeholder': 'ಕಥೆಗಳು, ಪಾತ್ರಗಳು ಅಥವಾ ಸದ್ಗುಣಗಳನ್ನು ಹುಡುಕಿ...',
+      'search_placeholder': 'ಕಥೆಗಳು, ಪಾತ್ರಗಳು ಅಥವಾ ಸದ್ಗುಣಗಳನ್ನು ಹುಡುಕಿ…',
       'search_virtues_label': 'ಸದ್ಗುಣಗಳು',
       'search_characters_label': 'ಪಾತ್ರಗಳು',
       'search_festivals_label': 'ಹಬ್ಬಗಳು',

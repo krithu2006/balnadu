@@ -154,13 +154,30 @@ class _HomeProfileToggleState extends State<_HomeProfileToggle> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final onHome = widget.selectedIndex == 0;
     final onProfile = widget.selectedIndex == 2;
+    final discoverStyle = widget.selectedIndex == 1;
     // Faded out (but still positioned) while Search owns the selection.
     final thumbVisible = onHome || onProfile;
 
     return GlassSurface.chrome(
       borderRadius: const BorderRadius.all(Radius.circular(32)),
       fill: AppColors.glassFillStrong,
-      boxShadow: AppColors.glassShadowLifted,
+      border: discoverStyle
+          ? Border.all(
+              color: AppColors.goldDeep.withValues(alpha: isDark ? .38 : .24),
+              width: 1.05,
+            )
+          : null,
+      boxShadow: discoverStyle
+          ? [
+              BoxShadow(
+                color: AppColors.goldDeep.withValues(alpha: isDark ? .17 : .08),
+                blurRadius: 19,
+                spreadRadius: .5,
+                offset: const Offset(0, 5),
+              ),
+              ...AppColors.glassShadowLifted,
+            ]
+          : AppColors.glassShadowLifted,
       padding: const EdgeInsets.all(_trackPadding),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -374,7 +391,27 @@ class _SearchButton extends StatelessWidget {
         child: GlassSurface.chrome(
           borderRadius: radius,
           fill: AppColors.glassFillStrong,
-          boxShadow: AppColors.glassShadowLifted,
+          border: selected
+              ? Border.all(
+                  color: AppColors.goldDeep.withValues(
+                    alpha: isDark ? .82 : .62,
+                  ),
+                  width: 1.05,
+                )
+              : null,
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.goldDeep.withValues(
+                      alpha: isDark ? .32 : .18,
+                    ),
+                    blurRadius: 20,
+                    spreadRadius: 1,
+                    offset: const Offset(0, 4),
+                  ),
+                  ...AppColors.glassShadowLifted,
+                ]
+              : AppColors.glassShadowLifted,
           child: SizedBox(
             width: GlassNavCluster.height,
             height: GlassNavCluster.height,

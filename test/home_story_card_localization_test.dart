@@ -29,27 +29,27 @@ void main() {
     final expected = <Locale, List<String>>{
       LanguageService.english: const [
         'Bahubali',
-        'A prince who defeated his own pride.',
+        'A timeless story of detachment & victory.',
         'Shravanabelagola',
-        'A giant statue and a lesson in humility.',
+        'The sacred land of faith & heritage.',
         'Parshvanath',
-        'Kindness that stayed calm against all anger.',
+        'Compassion that protects all lives.',
       ],
       LanguageService.hindi: const [
         'बाहुबली',
-        'एक राजकुमार जिसने अपने अहंकार को हराया।',
+        'वैराग्य और विजय की एक कालातीत कथा।',
         'श्रवणबेलगोला',
-        'एक विशाल प्रतिमा और विनम्रता की सीख।',
+        'आस्था और विरासत की पवित्र भूमि।',
         'पार्श्वनाथ',
-        'हर क्रोध के सामने शांत रही करुणा।',
+        'वह करुणा जो हर जीवन की रक्षा करती है।',
       ],
       LanguageService.kannada: const [
         'ಬಾಹುಬಲಿ',
-        'ತನ್ನದೇ ಅಹಂಕಾರವನ್ನು ಸೋಲಿಸಿದ ರಾಜಕುಮಾರ.',
+        'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
         'ಶ್ರವಣಬೆಳಗೊಳ',
-        'ಬೃಹತ್ ಪ್ರತಿಮೆ ಮತ್ತು ವಿನಯದ ಪಾಠ.',
+        'ಶ್ರದ್ಧೆ ಮತ್ತು ಪರಂಪರೆಯ ಪವಿತ್ರ ನಾಡು.',
         'ಪಾರ್ಶ್ವನಾಥ',
-        'ಎಲ್ಲ ಕೋಪದ ಎದುರೂ ಶಾಂತವಾಗಿದ್ದ ಕರುಣೆ.',
+        'ಎಲ್ಲ ಜೀವಗಳನ್ನು ಕಾಪಾಡುವ ಕರುಣೆ.',
       ],
     };
 
