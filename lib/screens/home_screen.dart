@@ -332,24 +332,52 @@ class _HomeTab extends StatelessWidget {
                     ),
                     const SizedBox(height: 13),
                     if (useGrid)
-                      Wrap(
-                        spacing: 16,
-                        runSpacing: 16,
-                        children: [
-                          for (final story in stories)
-                            SizedBox(
-                              width: (constraints.maxWidth - 16) / 2,
-                              child: _CompactStoryCard(
-                                story: story,
-                                onTap: () => Get.to(
-                                  () => BahubaliDetailScreen(
-                                    storyOverride: story,
-                                    onTabSelected: onTabSelected,
+                      Builder(
+                        builder: (context) {
+                          // Use the largest practical column count that keeps
+                          // the catalog balanced. The ListView below owns 20px
+                          // horizontal padding on each side, so calculate
+                          // against the actual grid width; using the outer
+                          // constraint here makes cards too wide for the
+                          // available row and starves their text column.
+                          const spacing = 16.0;
+                          const minimumCardWidth = 280.0;
+                          final gridWidth = (constraints.maxWidth - 40.0).clamp(
+                            0.0,
+                            double.infinity,
+                          );
+                          final widthBasedColumns =
+                              ((gridWidth + spacing) /
+                                      (minimumCardWidth + spacing))
+                                  .floor()
+                                  .clamp(1, 3);
+                          final columns = stories.length < widthBasedColumns
+                              ? stories.length
+                              : widthBasedColumns;
+                          final cardWidth = columns == 0
+                              ? 0.0
+                              : (gridWidth - spacing * (columns - 1)) / columns;
+                          return Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: spacing,
+                            runSpacing: spacing,
+                            children: [
+                              for (final story in stories)
+                                SizedBox(
+                                  width: cardWidth,
+                                  child: _CompactStoryCard(
+                                    story: story,
+                                    onTap: () => Get.to(
+                                      () => BahubaliDetailScreen(
+                                        storyOverride: story,
+                                        onTabSelected: onTabSelected,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                        ],
+                            ],
+                          );
+                        },
                       )
                     else
                       for (final story in stories) ...[

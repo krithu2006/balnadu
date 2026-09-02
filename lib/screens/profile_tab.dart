@@ -710,17 +710,32 @@ void _showAllBadgesSheet(BuildContext context, Set<String> earned) {
           ),
           const SizedBox(height: 6),
           Expanded(
-            child: GridView.count(
-              controller: scrollController,
-              crossAxisCount: 4,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.78,
-              children: [
-                for (final def in allBadges)
-                  _BadgeTile(def: def, earned: earned.contains(def.id)),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth < 360
+                    ? 2
+                    : constraints.maxWidth < 600
+                    ? 3
+                    : 4;
+                return GridView.builder(
+                  controller: scrollController,
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    mainAxisSpacing: 16,
+                    crossAxisSpacing: 12,
+                    mainAxisExtent: constraints.maxWidth < 600 ? 146 : 150,
+                  ),
+                  itemCount: allBadges.length,
+                  itemBuilder: (context, index) {
+                    final def = allBadges[index];
+                    return _BadgeTile(
+                      def: def,
+                      earned: earned.contains(def.id),
+                    );
+                  },
+                );
+              },
             ),
           ),
         ],
@@ -737,45 +752,49 @@ class _BadgeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => _showBadgeDetail(context, def, earned),
-      child: Column(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: earned
-                  ? LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.gold, AppColors.saffronDeep],
-                    )
-                  : null,
-              color: earned ? null : AppColors.ink.withValues(alpha: 0.08),
-            ),
-            child: Icon(
-              earned ? def.icon : Icons.lock_rounded,
-              color: earned
-                  ? Colors.white
-                  : AppColors.ink.withValues(alpha: 0.35),
-              size: 26,
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final iconSize = constraints.maxWidth < 120 ? 48.0 : 56.0;
+        return GestureDetector(
+          onTap: () => _showBadgeDetail(context, def, earned),
+          child: Column(
+            children: [
+              Container(
+                width: iconSize,
+                height: iconSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: earned
+                      ? LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [AppColors.gold, AppColors.saffronDeep],
+                        )
+                      : null,
+                  color: earned ? null : AppColors.ink.withValues(alpha: 0.08),
+                ),
+                child: Icon(
+                  earned ? def.icon : Icons.lock_rounded,
+                  color: earned
+                      ? Colors.white
+                      : AppColors.ink.withValues(alpha: 0.35),
+                  size: 26,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                def.titleKey.tr,
+                textAlign: TextAlign.center,
+                softWrap: true,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: earned ? AppColors.ink : AppColors.inkFaint,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            def.titleKey.tr,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: earned ? AppColors.ink : AppColors.inkFaint,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -912,37 +931,46 @@ class _WordChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final maxChipWidth = MediaQuery.sizeOf(context).width - 40;
+    final maxTextWidth = (maxChipWidth - 48).clamp(80.0, double.infinity);
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.softGreen.withValues(alpha: 0.13),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppColors.softGreen.withValues(alpha: 0.4),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxChipWidth),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.softGreen.withValues(alpha: 0.13),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: AppColors.softGreen.withValues(alpha: 0.4),
+              ),
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.check_circle_rounded,
-                size: 14,
-                color: AppColors.softGreenDeep,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 14,
                   color: AppColors.softGreenDeep,
-                  fontWeight: FontWeight.w700,
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxTextWidth),
+                  child: Text(
+                    label,
+                    softWrap: true,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: AppColors.softGreenDeep,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

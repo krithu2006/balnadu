@@ -31,6 +31,9 @@ void main() {
       Size(430, 932),
       Size(600, 960),
       Size(800, 1280),
+      Size(768, 1024),
+      Size(834, 1194),
+      Size(1024, 768),
     ];
     for (final viewport in viewports) {
       tester.view.physicalSize = viewport;

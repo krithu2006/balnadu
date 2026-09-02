@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -202,6 +204,14 @@ class BahubaliDetailScreen extends StatelessWidget {
                 final tablet = constraints.maxWidth >= 600;
                 final compact = constraints.maxWidth < 370;
                 final widthPadding = constraints.maxWidth < 370 ? 12.0 : 16.0;
+                final tabletContentHeight = constraints.hasBoundedHeight
+                    ? math.max(
+                        0.0,
+                        constraints.maxHeight -
+                            14 -
+                            (24 + kGlassNavClusterInset),
+                      )
+                    : 0.0;
                 final information = _DetailInformation(
                   story: story,
                   copy: copy,
@@ -223,21 +233,34 @@ class BahubaliDetailScreen extends StatelessWidget {
                     24 + kGlassNavClusterInset,
                   ),
                   child: tablet
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 5,
-                              child: AspectRatio(
-                                aspectRatio: 1,
-                                child: _DetailHero(
-                                  assetPath: story.coverImagePath,
+                      ? ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: tabletContentHeight,
+                          ),
+                          child: Center(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Expanded(
+                                  flex: 5,
+                                  child: SizedBox(
+                                    height: math.min(
+                                      440.0,
+                                      math.max(
+                                        280.0,
+                                        tabletContentHeight * .62,
+                                      ),
+                                    ),
+                                    child: _DetailHero(
+                                      assetPath: story.coverImagePath,
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                const SizedBox(width: 28),
+                                Expanded(flex: 6, child: information),
+                              ],
                             ),
-                            const SizedBox(width: 28),
-                            Expanded(flex: 6, child: information),
-                          ],
+                          ),
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,

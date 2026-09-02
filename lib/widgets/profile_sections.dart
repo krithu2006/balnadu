@@ -879,51 +879,55 @@ class _ShelfSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Column(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: earned
-                  ? LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.gold, AppColors.saffronDeep],
-                    )
-                  : null,
-              color: earned ? null : AppColors.glassFill,
-              border: earned
-                  ? null
-                  : Border.all(color: AppColors.glassBorder, width: 1.2),
-            ),
-            child: Icon(
-              earned ? def.icon : Icons.lock_rounded,
-              size: 23,
-              color: earned
-                  ? Colors.white
-                  : AppColors.ink.withValues(alpha: 0.28),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final iconSize = constraints.maxWidth < 84 ? 44.0 : 52.0;
+        return InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Column(
+            children: [
+              Container(
+                width: iconSize,
+                height: iconSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: earned
+                      ? LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [AppColors.gold, AppColors.saffronDeep],
+                        )
+                      : null,
+                  color: earned ? null : AppColors.glassFill,
+                  border: earned
+                      ? null
+                      : Border.all(color: AppColors.glassBorder, width: 1.2),
+                ),
+                child: Icon(
+                  earned ? def.icon : Icons.lock_rounded,
+                  size: 23,
+                  color: earned
+                      ? Colors.white
+                      : AppColors.ink.withValues(alpha: 0.28),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                earned ? def.titleKey.tr : '',
+                textAlign: TextAlign.center,
+                softWrap: true,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: 9.5,
+                  height: 1.15,
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            earned ? def.titleKey.tr : '',
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontSize: 9.5,
-              height: 1.15,
-              color: AppColors.ink,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -936,44 +940,48 @@ class _MoreSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Column(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.goldTintSoft,
-              border: Border.all(
-                color: AppColors.goldDeep.withValues(alpha: 0.30),
-                width: 1.2,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final iconSize = constraints.maxWidth < 84 ? 44.0 : 52.0;
+        return InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Column(
+            children: [
+              Container(
+                width: iconSize,
+                height: iconSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.goldTintSoft,
+                  border: Border.all(
+                    color: AppColors.goldDeep.withValues(alpha: 0.30),
+                    width: 1.2,
+                  ),
+                ),
+                child: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 22,
+                  color: AppColors.goldText,
+                ),
               ),
-            ),
-            child: Icon(
-              Icons.more_horiz_rounded,
-              size: 22,
-              color: AppColors.goldText,
-            ),
+              const SizedBox(height: 6),
+              Text(
+                'profile_badges_more'.trParams({'count': '$remaining'}),
+                textAlign: TextAlign.center,
+                softWrap: true,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontSize: 9.5,
+                  height: 1.15,
+                  color: AppColors.inkSoft,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            'profile_badges_more'.trParams({'count': '$remaining'}),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontSize: 9.5,
-              height: 1.15,
-              color: AppColors.inkSoft,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

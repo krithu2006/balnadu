@@ -54,7 +54,7 @@ void main() {
     };
 
     for (final locale in LanguageService.supported) {
-      for (final width in const [320.0, 600.0]) {
+      for (final width in const [320.0, 600.0, 700.0, 744.0, 834.0, 1024.0]) {
         for (final palette in [AppPalette.light, AppPalette.dark]) {
           tester.view.physicalSize = Size(width, 1200);
           language.currentLocale.value = locale;
