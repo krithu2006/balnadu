@@ -29,6 +29,7 @@ void main() {
         'streak_3',
         'streak_7',
       ],
+      'progress_words_learned': [for (var i = 0; i < 24; i++) 'term_$i'],
       'progress_reading_seconds_by_story': jsonEncode({
         'bahubali': 900,
         'shravanabelagola': 180,
@@ -80,14 +81,6 @@ void main() {
 
   tearDown(Get.reset);
 
-  test('avatar growth uses existing badge milestones', () {
-    expect(AvatarGrowthStage.fromBadgeCount(0), AvatarGrowthStage.budding);
-    expect(AvatarGrowthStage.fromBadgeCount(2), AvatarGrowthStage.budding);
-    expect(AvatarGrowthStage.fromBadgeCount(3), AvatarGrowthStage.young);
-    expect(AvatarGrowthStage.fromBadgeCount(7), AvatarGrowthStage.young);
-    expect(AvatarGrowthStage.fromBadgeCount(8), AvatarGrowthStage.mature);
-  });
-
   testWidgets('profile redesign renders across themes, languages, and widths', (
     tester,
   ) async {
@@ -111,27 +104,52 @@ void main() {
             find.text('profile_best_streak'.trParams({'count': '12'})),
             findsOneWidget,
           );
-          expect(find.byType(GrowthProfileOverview), findsOneWidget);
+          expect(find.byType(ProfileOverview), findsOneWidget);
           expect(find.byType(WeeklyActivityCard), findsOneWidget);
           expect(find.byType(BadgeShelf), findsOneWidget);
+          expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
+          expect(find.byIcon(Icons.group_rounded), findsOneWidget);
+          expect(find.byIcon(Icons.verified_user_outlined), findsOneWidget);
+          expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
+          expect(find.text('level_story_explorer'.tr), findsOneWidget);
           expect(find.text('profile_journey_title'.tr), findsNothing);
           expect(find.text('profile_next_goal_title'.tr), findsNothing);
           expect(find.text('stat_stories_completed'.tr), findsNothing);
+          expect(find.text('profile_badge_shelf_subtitle'.tr), findsNothing);
+          expect(find.text('profile_words_subtitle'.tr), findsNothing);
+          expect(find.text('profile_history_subtitle'.tr), findsNothing);
+          expect(find.text('view_all'.tr), findsNothing);
+          expect(find.text('profile_growth_caption_young'.tr), findsNothing);
+          expect(find.text('profile_growth_young'.tr), findsNothing);
           final favorite = tester.widget<Text>(
             find.text(storyForId('bahubali').title),
           );
           expect(favorite.maxLines, isNull);
           expect(favorite.overflow, isNull);
-          final caption = tester.widget<Text>(
-            find.text('profile_growth_caption_young'.tr),
+          expect(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is Image &&
+                  widget.image is AssetImage &&
+                  (widget.image as AssetImage).assetName ==
+                      storyForId('bahubali').coverImagePath,
+            ),
+            findsOneWidget,
           );
-          expect(caption.maxLines, isNull);
-          expect(caption.overflow, isNull);
           expect(tester.takeException(), isNull);
 
           await tester.drag(find.byType(ListView), const Offset(0, -1000));
           await tester.pumpAndSettle();
-          expect(find.byType(ProfileFeatureTile), findsNWidgets(2));
+          expect(find.byType(ProfileFeatureList), findsOneWidget);
+          expect(find.text('profile_words_subtitle'.tr), findsNothing);
+          expect(find.text('profile_history_subtitle'.tr), findsNothing);
+          expect(
+            find.descendant(
+              of: find.byType(ProfileFeatureList),
+              matching: find.text('24'),
+            ),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
         }
       }

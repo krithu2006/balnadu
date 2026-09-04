@@ -91,8 +91,13 @@ class _ProfileTabState extends State<ProfileTab> {
       final words = progress.wordsLearned.toList();
       final weekDays = progress.weeklyReadingDays();
       final readDaysThisWeek = progress.readingDaysThisWeek;
-      final favoriteStory = _favoriteStoryTitle(progress, history);
-      final growthStage = AvatarGrowthStage.fromBadgeCount(earned.length);
+      final favorite = _favoriteStory(progress, history);
+      final favoriteStory = favorite == null
+          ? 'profile_favorite_empty'.tr
+          : storyForId(favorite.storyId).title;
+      final favoriteThumbnail = favorite == null
+          ? ''
+          : storyForId(favorite.storyId).coverImagePath;
 
       return SafeArea(
         child: Stack(
@@ -112,7 +117,6 @@ class _ProfileTabState extends State<ProfileTab> {
                 children: [
                   _ProfileTopBar(
                     onSettings: () => Get.to(() => const SettingsScreen()),
-                    onNotifications: () => Get.to(() => const SettingsScreen()),
                     onSwitchProfile: () => showProfileSwitcherSheet(context),
                     onParentZone: () => Get.to(() => const ParentGateScreen()),
                   ),
@@ -121,7 +125,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     _SwitchProfileHint(onDismiss: _dismissSwitchHint),
                   ],
                   const SizedBox(height: 12),
-                  GrowthProfileOverview(
+                  ProfileOverview(
                     avatarId: avatarId,
                     avatarPhotoPath: avatarPhoto,
                     name: name,
@@ -130,7 +134,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     bestStreak: bestStreak,
                     totalPoints: totalPoints,
                     favoriteStory: favoriteStory,
-                    growthStage: growthStage,
+                    favoriteThumbnail: favoriteThumbnail,
                     onAvatarTap: () => _showAvatarPicker(
                       context,
                       progress,
@@ -155,47 +159,13 @@ class _ProfileTabState extends State<ProfileTab> {
                         _showBadgeDetail(context, def, isEarned),
                   ),
                   const SizedBox(height: 14),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final stacked = constraints.maxWidth < 420;
-                      final wisdom = ProfileFeatureTile(
-                        icon: Icons.menu_book_rounded,
-                        color: AppColors.goldText,
-                        title: 'words_learned_title'.tr,
-                        subtitle: 'profile_words_subtitle'.tr,
-                        value: 'profile_words_count'.trParams({
-                          'count': '${words.length}',
-                        }),
-                        onTap: () => _showWordsSheet(context, words),
-                      );
-                      final readingHistory = ProfileFeatureTile(
-                        icon: Icons.history_edu_rounded,
-                        color: AppColors.saffronText,
-                        title: 'profile_history_title'.tr,
-                        subtitle: 'profile_history_subtitle'.tr,
-                        value: history.isEmpty
-                            ? 'profile_history_empty'.tr
-                            : storyForId(history.first.storyId).title,
-                        onTap: () => _showHistorySheet(context, history),
-                      );
-                      if (stacked) {
-                        return Column(
-                          children: [
-                            wisdom,
-                            const SizedBox(height: 12),
-                            readingHistory,
-                          ],
-                        );
-                      }
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: wisdom),
-                          const SizedBox(width: 12),
-                          Expanded(child: readingHistory),
-                        ],
-                      );
-                    },
+                  ProfileFeatureList(
+                    wordsCount: words.length,
+                    historyStatus: history.isEmpty
+                        ? 'profile_history_empty'.tr
+                        : storyForId(history.first.storyId).title,
+                    onWordsTap: () => _showWordsSheet(context, words),
+                    onHistoryTap: () => _showHistorySheet(context, history),
                   ),
                 ],
               ),
@@ -210,11 +180,11 @@ class _ProfileTabState extends State<ProfileTab> {
 /// Favorite = the completed story with the most cumulative reader time.
 /// Ties prefer the most recently completed story. Both signals are existing,
 /// profile-scoped reading data; this view never records new history.
-String _favoriteStoryTitle(
+StoryProgress? _favoriteStory(
   ProgressService progress,
   List<StoryProgress> history,
 ) {
-  if (history.isEmpty) return 'profile_favorite_empty'.tr;
+  if (history.isEmpty) return null;
   final ranked = [...history]
     ..sort((a, b) {
       final time = progress
@@ -222,73 +192,77 @@ String _favoriteStoryTitle(
           .compareTo(progress.readingSecondsFor(a.storyId));
       return time != 0 ? time : b.completedAt.compareTo(a.completedAt);
     });
-  return storyForId(ranked.first.storyId).title;
+  return ranked.first;
 }
 
-/// Compact top bar: the Balnadu wordmark centered, with settings as the
-/// primary action. Switch-profile and Parent Zone stay reachable (existing
-/// functionality — the double-tap/long-press avatar gestures are the
-/// discoverable path, this is the fallback for anyone who prefers a button)
-/// but are visually de-emphasised so they don't compete with Settings.
+/// Mockup-matched header: centered title ornament with three independent
+/// liquid-glass controls for profile switching, Parent Zone, and Settings.
 class _ProfileTopBar extends StatelessWidget {
   final VoidCallback onSettings;
-  final VoidCallback onNotifications;
   final VoidCallback onSwitchProfile;
   final VoidCallback onParentZone;
 
   const _ProfileTopBar({
     required this.onSettings,
-    required this.onNotifications,
     required this.onSwitchProfile,
     required this.onParentZone,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GlassSurface(
-      blurSigma: AppColors.glassBlur,
-      borderRadius: BorderRadius.circular(24),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-      child: Row(
+    return SizedBox(
+      height: 66,
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          _HeaderIconButton(
-            icon: Icons.notifications_none_rounded,
-            tooltip: 'settings_notifications'.tr,
-            onTap: onNotifications,
-          ),
-          _HeaderIconButton(
-            icon: Icons.switch_account_rounded,
-            tooltip: 'profile_switch_title'.tr,
-            muted: true,
-            onTap: onSwitchProfile,
-          ),
-          Expanded(
-            child: Text(
-              'profile_title'.tr,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppFonts.display(
-                Get.locale,
-                base: TextStyle(
-                  color: AppColors.maroonDeep,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.3,
-                ),
-              ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _HeaderIconButton(
+              icon: Icons.group_rounded,
+              showChevron: true,
+              tooltip: 'profile_switch_title'.tr,
+              onTap: onSwitchProfile,
             ),
           ),
-          _HeaderIconButton(
-            icon: Icons.shield_moon_outlined,
-            tooltip: 'parent_zone'.tr,
-            muted: true,
-            onTap: onParentZone,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'profile_title'.tr,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: AppFonts.display(
+                  Get.locale,
+                  base: TextStyle(
+                    color: AppColors.maroonDeep,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 3),
+              const _HeaderOrnament(),
+            ],
           ),
-          _HeaderIconButton(
-            icon: Icons.settings_rounded,
-            tooltip: 'settings_title'.tr,
-            onTap: onSettings,
+          Align(
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _HeaderIconButton(
+                  icon: Icons.verified_user_outlined,
+                  tooltip: 'parent_zone'.tr,
+                  onTap: onParentZone,
+                ),
+                const SizedBox(width: 8),
+                _HeaderIconButton(
+                  icon: Icons.settings_rounded,
+                  tooltip: 'settings_title'.tr,
+                  onTap: onSettings,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -300,34 +274,63 @@ class _HeaderIconButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
-  final bool muted;
+  final bool showChevron;
 
   const _HeaderIconButton({
     required this.icon,
     required this.tooltip,
     required this.onTap,
-    this.muted = false,
+    this.showChevron = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      shape: const CircleBorder(),
-      child: IconButton(
-        tooltip: tooltip,
-        icon: Icon(
-          icon,
-          color: muted
-              ? AppColors.maroon.withValues(alpha: 0.5)
-              : AppColors.maroon,
-          size: muted ? 19 : 22,
+    return GlassSurface(
+      blurSigma: AppColors.glassBlur,
+      borderRadius: BorderRadius.circular(28),
+      fill: AppColors.glassFillStrong,
+      boxShadow: AppColors.glassShadowLifted,
+      child: SizedBox.square(
+        dimension: 52,
+        child: IconButton(
+          tooltip: tooltip,
+          icon: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: AppColors.goldText, size: 22),
+              if (showChevron) ...[
+                const SizedBox(width: 1),
+                Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: AppColors.goldText,
+                  size: 15,
+                ),
+              ],
+            ],
+          ),
+          onPressed: onTap,
+          padding: EdgeInsets.zero,
         ),
-        onPressed: onTap,
-        visualDensity: VisualDensity.compact,
       ),
     );
   }
+}
+
+class _HeaderOrnament extends StatelessWidget {
+  const _HeaderOrnament();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(width: 34, height: 1, color: AppColors.goldDeep),
+      const SizedBox(width: 5),
+      Icon(Icons.local_florist_rounded, size: 13, color: AppColors.goldDeep),
+      const SizedBox(width: 5),
+      Container(width: 34, height: 1, color: AppColors.goldDeep),
+    ],
+  );
 }
 
 class _SwitchProfileHint extends StatelessWidget {

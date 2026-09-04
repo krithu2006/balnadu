@@ -21,44 +21,6 @@ import 'profile_avatar.dart';
 BoxDecoration profileCard({Color? border, double radius = 22}) =>
     glassDecoration(radius: radius, borderColor: border);
 
-/// Three visual stages gated only by the badge count already persisted by
-/// [ProgressService]: 0–2, 3–7, and 8+ earned badges.
-enum AvatarGrowthStage {
-  budding,
-  young,
-  mature;
-
-  static AvatarGrowthStage fromBadgeCount(int badges) {
-    if (badges >= 8) return mature;
-    if (badges >= 3) return young;
-    return budding;
-  }
-
-  String get labelKey => switch (this) {
-    budding => 'profile_growth_budding',
-    young => 'profile_growth_young',
-    mature => 'profile_growth_mature',
-  };
-
-  String get captionKey => switch (this) {
-    budding => 'profile_growth_caption_budding',
-    young => 'profile_growth_caption_young',
-    mature => 'profile_growth_caption_mature',
-  };
-
-  double get avatarRadius => switch (this) {
-    budding => 30,
-    young => 34,
-    mature => 38,
-  };
-
-  IconData get adornment => switch (this) {
-    budding => Icons.eco_rounded,
-    young => Icons.auto_awesome_rounded,
-    mature => Icons.workspace_premium_rounded,
-  };
-}
-
 class ProfileLotusBackdrop extends StatelessWidget {
   const ProfileLotusBackdrop({super.key});
 
@@ -114,8 +76,8 @@ class _LotusBackdropPainter extends CustomPainter {
       oldDelegate.color != color;
 }
 
-/// Premium profile hero with avatar growth, streak ring, and compact stats.
-class GrowthProfileOverview extends StatelessWidget {
+/// Premium profile hero with the existing avatar, streak ring, and stats.
+class ProfileOverview extends StatelessWidget {
   final String avatarId;
   final String avatarPhotoPath;
   final String name;
@@ -124,13 +86,13 @@ class GrowthProfileOverview extends StatelessWidget {
   final int bestStreak;
   final int totalPoints;
   final String favoriteStory;
-  final AvatarGrowthStage growthStage;
+  final String favoriteThumbnail;
   final VoidCallback onAvatarTap;
   final VoidCallback onAvatarDoubleTap;
   final VoidCallback onAvatarLongPress;
   final VoidCallback onEditName;
 
-  const GrowthProfileOverview({
+  const ProfileOverview({
     super.key,
     required this.avatarId,
     required this.avatarPhotoPath,
@@ -140,7 +102,7 @@ class GrowthProfileOverview extends StatelessWidget {
     required this.bestStreak,
     required this.totalPoints,
     required this.favoriteStory,
-    required this.growthStage,
+    required this.favoriteThumbnail,
     required this.onAvatarTap,
     required this.onAvatarDoubleTap,
     required this.onAvatarLongPress,
@@ -150,149 +112,185 @@ class GrowthProfileOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return GlassSurface(
-      blurSigma: 18,
-      borderRadius: BorderRadius.circular(28),
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-      fill: AppColors.glassFillStrong,
-      child: Column(
-        children: [
-          Row(
+    return Column(
+      children: [
+        GlassSurface(
+          blurSigma: 18,
+          borderRadius: BorderRadius.circular(28),
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+          fill: AppColors.glassFillStrong,
+          child: Stack(
             children: [
-              GestureDetector(
-                onTap: onAvatarTap,
-                onDoubleTap: onAvatarDoubleTap,
-                onLongPress: onAvatarLongPress,
-                child: _GrowingAvatar(
-                  avatarId: avatarId,
-                  photoPath: avatarPhotoPath,
-                  streak: streak,
-                  stage: growthStage,
+              Positioned.fill(
+                left: 118,
+                child: Opacity(
+                  opacity: AppColors.isDark ? .10 : .16,
+                  child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [Colors.transparent, Colors.black],
+                      stops: [.05, .72],
+                    ).createShader(bounds),
+                    child: Image.asset(
+                      'assets/images/comics/bahubali/Bahubaliproflie.jpg',
+                      alignment: Alignment.centerRight,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InkWell(
-                      onTap: onEditName,
-                      borderRadius: BorderRadius.circular(10),
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              name,
-                              softWrap: true,
-                              style: text.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w900,
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: onAvatarTap,
+                    onDoubleTap: onAvatarDoubleTap,
+                    onLongPress: onAvatarLongPress,
+                    child: _StreakAvatar(
+                      avatarId: avatarId,
+                      photoPath: avatarPhotoPath,
+                      streak: streak,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          onTap: onEditName,
+                          borderRadius: BorderRadius.circular(10),
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  name,
+                                  softWrap: true,
+                                  style: text.titleLarge?.copyWith(
+                                    color: AppColors.maroonDeep,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
                               ),
+                              const SizedBox(width: 5),
+                              Icon(
+                                Icons.edit_rounded,
+                                size: 14,
+                                color: AppColors.inkFaint,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                AppColors.goldTint,
+                                AppColors.goldTintSoft,
+                              ],
                             ),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AppColors.goldDeep.withValues(alpha: .28),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.gold.withValues(alpha: .13),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 5),
-                          Icon(
-                            Icons.edit_rounded,
-                            size: 14,
-                            color: AppColors.inkFaint,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.eco_rounded,
+                                size: 14,
+                                color: AppColors.goldText,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  rankKey.tr,
+                                  softWrap: true,
+                                  style: text.labelMedium?.copyWith(
+                                    color: AppColors.goldText,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.15,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [AppColors.goldTint, AppColors.goldTintSoft],
                         ),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: AppColors.goldDeep.withValues(alpha: .28),
-                        ),
-                      ),
-                      child: Text(
-                        '${growthStage.labelKey.tr} · ${rankKey.tr}',
-                        softWrap: true,
-                        style: text.labelSmall?.copyWith(
-                          color: AppColors.goldText,
-                          fontWeight: FontWeight.w800,
-                          height: 1.2,
-                        ),
-                      ),
+                      ],
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      growthStage.captionKey.tr,
-                      softWrap: true,
-                      style: text.bodySmall?.copyWith(
-                        color: AppColors.inkSoft,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _ProfileStatChip(
+                  icon: Icons.local_fire_department_rounded,
+                  color: AppColors.brightOrange,
+                  value: '$streak',
+                  label: 'stat_current_streak'.tr,
+                  detail: 'profile_best_streak'.trParams({
+                    'count': '$bestStreak',
+                  }),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _ProfileStatChip(
+                  icon: Icons.star_rounded,
+                  color: AppColors.goldDeep,
+                  value: '$totalPoints',
+                  label: 'stat_total_points'.tr,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _ProfileStatChip(
+                  icon: Icons.favorite_rounded,
+                  color: AppColors.goldText,
+                  value: favoriteStory,
+                  label: 'profile_favorite_story'.tr,
+                  imagePath: favoriteThumbnail,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _ProfileStatChip(
-                    icon: Icons.local_fire_department_rounded,
-                    color: AppColors.brightOrange,
-                    value: '$streak',
-                    label: 'stat_current_streak'.tr,
-                    detail: 'profile_best_streak'.trParams({
-                      'count': '$bestStreak',
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ProfileStatChip(
-                    icon: Icons.star_rounded,
-                    color: AppColors.goldDeep,
-                    value: '$totalPoints',
-                    label: 'stat_total_points'.tr,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ProfileStatChip(
-                    icon: Icons.favorite_rounded,
-                    color: AppColors.goldText,
-                    value: favoriteStory,
-                    label: 'profile_favorite_story'.tr,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _GrowingAvatar extends StatelessWidget {
+class _StreakAvatar extends StatelessWidget {
   static const _milestones = [3, 7, 14, 30];
   final String avatarId;
   final String photoPath;
   final int streak;
-  final AvatarGrowthStage stage;
 
-  const _GrowingAvatar({
+  const _StreakAvatar({
     required this.avatarId,
     required this.photoPath,
     required this.streak,
-    required this.stage,
   });
 
   int get _target => _milestones.firstWhere(
@@ -352,23 +350,7 @@ class _GrowingAvatar extends StatelessWidget {
               child: ProfileAvatar(
                 avatarId: avatarId,
                 photoPath: photoPath,
-                radius: stage.avatarRadius,
-              ),
-            ),
-            Positioned(
-              top: 3,
-              right: 5,
-              child: Container(
-                width: 27,
-                height: 27,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [AppColors.gold, AppColors.saffronDeep],
-                  ),
-                  border: Border.all(color: AppColors.creamCard, width: 2),
-                ),
-                child: Icon(stage.adornment, size: 14, color: Colors.white),
+                radius: 38,
               ),
             ),
             Positioned(
@@ -455,6 +437,7 @@ class _ProfileStatChip extends StatelessWidget {
   final String value;
   final String label;
   final String? detail;
+  final String imagePath;
 
   const _ProfileStatChip({
     required this.icon,
@@ -462,6 +445,7 @@ class _ProfileStatChip extends StatelessWidget {
     required this.value,
     required this.label,
     this.detail,
+    this.imagePath = '',
   });
 
   @override
@@ -470,50 +454,71 @@ class _ProfileStatChip extends StatelessWidget {
     return GlassSurface(
       blurSigma: 10,
       borderRadius: BorderRadius.circular(20),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
       fill: AppColors.goldTintSoft.withValues(
         alpha: AppColors.isDark ? .36 : .44,
       ),
       boxShadow: const [],
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Row(
         children: [
-          Icon(icon, size: 21, color: color),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            softWrap: true,
-            style: text.labelSmall?.copyWith(
-              color: AppColors.inkSoft,
-              fontWeight: FontWeight.w700,
-              fontSize: 9.5,
-              height: 1.15,
+          Container(
+            width: 43,
+            height: 43,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.goldTint.withValues(alpha: .72),
+              border: Border.all(color: AppColors.glassSpecular, width: 1.2),
+            ),
+            child: imagePath.isEmpty
+                ? Icon(icon, size: 24, color: color)
+                : Image.asset(
+                    imagePath,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) =>
+                        Icon(icon, size: 24, color: color),
+                  ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  softWrap: true,
+                  style: text.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    height: 1.08,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  softWrap: true,
+                  style: text.labelSmall?.copyWith(
+                    color: AppColors.inkSoft,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 9.5,
+                    height: 1.12,
+                  ),
+                ),
+                if (detail != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    detail!,
+                    softWrap: true,
+                    style: text.labelSmall?.copyWith(
+                      color: AppColors.inkSoft,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            textAlign: TextAlign.center,
-            softWrap: true,
-            style: text.titleSmall?.copyWith(
-              fontWeight: FontWeight.w900,
-              height: 1.1,
-            ),
-          ),
-          if (detail != null) ...[
-            const SizedBox(height: 3),
-            Text(
-              detail!,
-              textAlign: TextAlign.center,
-              softWrap: true,
-              style: text.labelSmall?.copyWith(
-                color: AppColors.inkSoft,
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -715,7 +720,7 @@ class BadgeShelf extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                '${unlocked.length} / ${allBadges.length}',
+                '${unlocked.length}/${allBadges.length}',
                 style: text.labelSmall?.copyWith(
                   color: AppColors.goldText,
                   fontWeight: FontWeight.w800,
@@ -725,14 +730,7 @@ class BadgeShelf extends StatelessWidget {
               _ViewAllButton(onTap: onViewAll),
             ],
           ),
-          const SizedBox(height: 3),
-          Text(
-            'profile_badge_shelf_subtitle'.tr,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: text.labelSmall?.copyWith(color: AppColors.inkSoft),
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
               for (final def in shown)
@@ -766,25 +764,14 @@ class _ViewAllButton extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'view_all'.tr,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.maroon,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 16,
-              color: AppColors.maroon,
-            ),
-          ],
+        padding: const EdgeInsets.all(4),
+        child: Tooltip(
+          message: 'view_all'.tr,
+          child: Icon(
+            Icons.chevron_right_rounded,
+            size: 22,
+            color: AppColors.goldText,
+          ),
         ),
       ),
     );
@@ -837,18 +824,6 @@ class _ShelfSlot extends StatelessWidget {
                       : AppColors.ink.withValues(alpha: 0.28),
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                earned ? def.titleKey.tr : '',
-                textAlign: TextAlign.center,
-                softWrap: true,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 9.5,
-                  height: 1.15,
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
             ],
           ),
         );
@@ -871,39 +846,25 @@ class _MoreSlot extends StatelessWidget {
         return InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
-          child: Column(
-            children: [
-              Container(
-                width: iconSize,
-                height: iconSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.goldTintSoft,
-                  border: Border.all(
-                    color: AppColors.goldDeep.withValues(alpha: 0.30),
-                    width: 1.2,
-                  ),
-                ),
-                child: Icon(
-                  Icons.more_horiz_rounded,
-                  size: 22,
-                  color: AppColors.goldText,
-                ),
+          child: Container(
+            width: iconSize,
+            height: iconSize,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: AppColors.goldTintSoft.withValues(alpha: .44),
+              border: Border.all(
+                color: AppColors.goldDeep.withValues(alpha: 0.30),
+                width: 1.2,
               ),
-              const SizedBox(height: 6),
-              Text(
-                'profile_badges_more'.trParams({'count': '$remaining'}),
-                textAlign: TextAlign.center,
-                softWrap: true,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 9.5,
-                  height: 1.15,
-                  color: AppColors.inkSoft,
-                  fontWeight: FontWeight.w700,
-                ),
+            ),
+            child: Text(
+              '+$remaining',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: AppColors.inkSoft,
+                fontWeight: FontWeight.w800,
               ),
-            ],
+            ),
           ),
         );
       },
@@ -914,20 +875,62 @@ class _MoreSlot extends StatelessWidget {
 /// A compact entry point to a collection the child owns (words, history).
 /// Replaces the old full-width empty-state boxes: the same information in a
 /// tile that costs a few dozen pixels instead of a screenful.
-class ProfileFeatureTile extends StatelessWidget {
+class ProfileFeatureList extends StatelessWidget {
+  final int wordsCount;
+  final String historyStatus;
+  final VoidCallback onWordsTap;
+  final VoidCallback onHistoryTap;
+
+  const ProfileFeatureList({
+    super.key,
+    required this.wordsCount,
+    required this.historyStatus,
+    required this.onWordsTap,
+    required this.onHistoryTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassSurface(
+      blurSigma: 16,
+      borderRadius: BorderRadius.circular(24),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        children: [
+          _ProfileFeatureRow(
+            icon: Icons.menu_book_rounded,
+            title: 'words_learned_title'.tr,
+            value: '$wordsCount',
+            onTap: onWordsTap,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Divider(
+              height: 1,
+              color: AppColors.goldDeep.withValues(alpha: .16),
+            ),
+          ),
+          _ProfileFeatureRow(
+            icon: Icons.history_edu_rounded,
+            title: 'profile_history_title'.tr,
+            value: historyStatus,
+            onTap: onHistoryTap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileFeatureRow extends StatelessWidget {
   final IconData icon;
-  final Color color;
   final String title;
-  final String subtitle;
   final String value;
   final VoidCallback onTap;
 
-  const ProfileFeatureTile({
-    super.key,
+  const _ProfileFeatureRow({
     required this.icon,
-    required this.color,
     required this.title,
-    required this.subtitle,
     required this.value,
     required this.onTap,
   });
@@ -935,65 +938,57 @@ class ProfileFeatureTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: GlassSurface(
-          blurSigma: 16,
-          borderRadius: BorderRadius.circular(22),
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
+          child: Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 42,
+                height: 42,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(13),
+                  shape: BoxShape.circle,
+                  color: AppColors.goldTintSoft,
+                  border: Border.all(
+                    color: AppColors.goldDeep.withValues(alpha: .18),
+                  ),
                 ),
-                child: Icon(icon, size: 20, color: color),
+                child: Icon(icon, size: 22, color: AppColors.goldText),
               ),
-              const SizedBox(height: 11),
-              Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: text.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: color,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: text.labelSmall?.copyWith(
-                  color: AppColors.inkSoft,
-                  height: 1.3,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      value,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.labelSmall?.copyWith(
-                        color: color,
-                        fontWeight: FontWeight.w800,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      softWrap: true,
+                      style: text.titleSmall?.copyWith(
+                        color: AppColors.maroonDeep,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
-                  ),
-                  Icon(Icons.chevron_right_rounded, size: 17, color: color),
-                ],
+                    const SizedBox(height: 3),
+                    Text(
+                      value,
+                      softWrap: true,
+                      style: text.bodyMedium?.copyWith(
+                        color: AppColors.inkSoft,
+                        height: 1.15,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 24,
+                color: AppColors.goldText,
               ),
             ],
           ),

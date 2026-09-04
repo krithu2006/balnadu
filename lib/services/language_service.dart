@@ -340,12 +340,6 @@ class AppTranslations extends Translations {
       'profile_favorite_story': 'Favorite Story',
       'profile_favorite_empty': 'Discover one',
       'profile_best_streak': 'Best: @count',
-      'profile_growth_budding': 'Budding Learner',
-      'profile_growth_young': 'Young Learner',
-      'profile_growth_mature': 'Wisdom Keeper',
-      'profile_growth_caption_budding': 'Growing stronger every day 🌱',
-      'profile_growth_caption_young': 'Your curiosity is shining ✨',
-      'profile_growth_caption_mature': 'Sharing wisdom with every story 🌟',
       'profile_streak_progress':
           '@current of @target days to the next streak milestone',
       'default_child_name': 'Young Learner',
@@ -948,12 +942,6 @@ class AppTranslations extends Translations {
       'profile_favorite_story': 'पसंदीदा कहानी',
       'profile_favorite_empty': 'एक कहानी खोजें',
       'profile_best_streak': 'सर्वश्रेष्ठ: @count',
-      'profile_growth_budding': 'उभरता विद्यार्थी',
-      'profile_growth_young': 'युवा विद्यार्थी',
-      'profile_growth_mature': 'ज्ञान रक्षक',
-      'profile_growth_caption_budding': 'हर दिन और मजबूत बन रहे हैं 🌱',
-      'profile_growth_caption_young': 'आपकी जिज्ञासा चमक रही है ✨',
-      'profile_growth_caption_mature': 'हर कहानी से ज्ञान बाँट रहे हैं 🌟',
       'profile_streak_progress':
           'अगले लगातार-पढ़ाई पड़ाव तक @target में से @current दिन',
       'default_child_name': 'नन्हा विद्यार्थी',
@@ -1555,14 +1543,6 @@ class AppTranslations extends Translations {
       'profile_favorite_story': 'ಮೆಚ್ಚಿನ ಕಥೆ',
       'profile_favorite_empty': 'ಒಂದು ಕಥೆ ಹುಡುಕಿ',
       'profile_best_streak': 'ಅತ್ಯುತ್ತಮ: @count',
-      'profile_growth_budding': 'ಚಿಗುರುವ ಕಲಿಕಾರ',
-      'profile_growth_young': 'ಎಳೆಯ ಕಲಿಕಾರ',
-      'profile_growth_mature': 'ಜ್ಞಾನ ಪಾಲಕ',
-      'profile_growth_caption_budding':
-          'ಪ್ರತಿದಿನ ಇನ್ನಷ್ಟು ಬಲವಾಗಿ ಬೆಳೆಯುತ್ತಿದ್ದೀರಿ 🌱',
-      'profile_growth_caption_young': 'ನಿಮ್ಮ ಕುತೂಹಲ ಹೊಳೆಯುತ್ತಿದೆ ✨',
-      'profile_growth_caption_mature':
-          'ಪ್ರತಿ ಕಥೆಯೊಂದಿಗೆ ಜ್ಞಾನ ಹಂಚುತ್ತಿದ್ದೀರಿ 🌟',
       'profile_streak_progress':
           'ಮುಂದಿನ ಸ್ಟ್ರೀಕ್ ಮೈಲಿಗಲ್ಲಿಗೆ @target ರಲ್ಲಿ @current ದಿನಗಳು',
       'default_child_name': 'ಎಳೆಯ ಕಲಿಕಾರ',
