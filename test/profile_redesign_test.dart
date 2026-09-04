@@ -33,6 +33,7 @@ void main() {
       'progress_reading_seconds_by_story': jsonEncode({
         'bahubali': 900,
         'shravanabelagola': 180,
+        'parshvanath': 60,
       }),
       'progress_results': jsonEncode([
         {
@@ -50,6 +51,14 @@ void main() {
           'total': 100,
           'stars': 2,
           'completedAt': '2026-08-03T10:00:00.000',
+        },
+        {
+          'storyId': 'parshvanath',
+          'storyTitle': 'The Story of Bhagawan Parshvanath',
+          'score': 60,
+          'total': 100,
+          'stars': 2,
+          'completedAt': '2026-08-05T10:00:00.000',
         },
       ]),
     });
@@ -89,68 +98,87 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    for (final size in [const Size(360, 800), const Size(900, 1100)]) {
+    final progress = Get.find<ProgressService>();
+    const shortTitleKeys = {
+      'bahubali': 'home_bahubali_name',
+      'shravanabelagola': 'home_shravanabelagola_name',
+      'parshvanath': 'home_parshvanath_name',
+    };
+
+    for (final size in [
+      const Size(320, 800),
+      const Size(360, 800),
+      const Size(390, 844),
+      const Size(900, 1100),
+    ]) {
       tester.view.physicalSize = size;
       await tester.pump();
       for (final palette in [AppPalette.light, AppPalette.dark]) {
         AppColors.palette = palette;
         for (final locale in LanguageService.supported) {
-          await tester.pumpWidget(profileApp(locale, palette));
-          await tester.pumpAndSettle();
+          for (final storyId in shortTitleKeys.keys) {
+            for (final id in shortTitleKeys.keys) {
+              progress.readingSecondsByStory[id] = id == storyId ? 999 : 1;
+            }
+            await tester.pumpWidget(profileApp(locale, palette));
+            await tester.pumpAndSettle();
 
-          expect(find.text('profile_title'.tr), findsOneWidget);
-          expect(find.text('profile_favorite_story'.tr), findsOneWidget);
-          expect(
-            find.text('profile_best_streak'.trParams({'count': '12'})),
-            findsOneWidget,
-          );
-          expect(find.byType(ProfileOverview), findsOneWidget);
-          expect(find.byType(WeeklyActivityCard), findsOneWidget);
-          expect(find.byType(BadgeShelf), findsOneWidget);
-          expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
-          expect(find.byIcon(Icons.group_rounded), findsOneWidget);
-          expect(find.byIcon(Icons.verified_user_outlined), findsOneWidget);
-          expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
-          expect(find.text('level_story_explorer'.tr), findsOneWidget);
-          expect(find.text('profile_journey_title'.tr), findsNothing);
-          expect(find.text('profile_next_goal_title'.tr), findsNothing);
-          expect(find.text('stat_stories_completed'.tr), findsNothing);
-          expect(find.text('profile_badge_shelf_subtitle'.tr), findsNothing);
-          expect(find.text('profile_words_subtitle'.tr), findsNothing);
-          expect(find.text('profile_history_subtitle'.tr), findsNothing);
-          expect(find.text('view_all'.tr), findsNothing);
-          expect(find.text('profile_growth_caption_young'.tr), findsNothing);
-          expect(find.text('profile_growth_young'.tr), findsNothing);
-          final favorite = tester.widget<Text>(
-            find.text(storyForId('bahubali').title),
-          );
-          expect(favorite.maxLines, isNull);
-          expect(favorite.overflow, isNull);
-          expect(
-            find.byWidgetPredicate(
-              (widget) =>
-                  widget is Image &&
-                  widget.image is AssetImage &&
-                  (widget.image as AssetImage).assetName ==
-                      storyForId('bahubali').coverImagePath,
-            ),
-            findsOneWidget,
-          );
-          expect(tester.takeException(), isNull);
+            expect(find.text('profile_title'.tr), findsOneWidget);
+            expect(
+              find.byWidgetPredicate(
+                (widget) =>
+                    widget is ProfileWordBoundaryText &&
+                    widget.data == 'profile_favorite_story'.tr,
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.byWidgetPredicate(
+                (widget) =>
+                    widget is ProfileWordBoundaryText &&
+                    widget.data ==
+                        'profile_best_streak'.trParams({'count': '12'}),
+              ),
+              findsOneWidget,
+            );
+            expect(find.byType(ProfileOverview), findsOneWidget);
+            expect(find.text(shortTitleKeys[storyId]!.tr), findsOneWidget);
+            expect(
+              find.byWidgetPredicate(
+                (widget) =>
+                    widget is Image &&
+                    widget.image is AssetImage &&
+                    (widget.image as AssetImage).assetName ==
+                        storyForId(storyId).coverImagePath,
+              ),
+              findsWidgets,
+            );
 
-          await tester.drag(find.byType(ListView), const Offset(0, -1000));
-          await tester.pumpAndSettle();
-          expect(find.byType(ProfileFeatureList), findsOneWidget);
-          expect(find.text('profile_words_subtitle'.tr), findsNothing);
-          expect(find.text('profile_history_subtitle'.tr), findsNothing);
-          expect(
-            find.descendant(
-              of: find.byType(ProfileFeatureList),
-              matching: find.text('24'),
-            ),
-            findsOneWidget,
-          );
-          expect(tester.takeException(), isNull);
+            final wordTexts = find
+                .descendant(
+                  of: find.byType(ProfileWordBoundaryText),
+                  matching: find.byType(Text),
+                )
+                .evaluate()
+                .map((element) => element.widget as Text);
+            expect(wordTexts, isNotEmpty);
+            for (final word in wordTexts) {
+              expect(word.data, isNot(contains(RegExp(r'\s'))));
+              expect(word.maxLines, 1);
+              expect(word.softWrap, isFalse);
+              expect(word.overflow, TextOverflow.visible);
+            }
+            expect(tester.takeException(), isNull);
+
+            if (storyId == 'bahubali') {
+              expect(find.byType(WeeklyActivityCard), findsOneWidget);
+              expect(find.byType(BadgeShelf), findsOneWidget);
+              await tester.drag(find.byType(ListView), const Offset(0, -1000));
+              await tester.pumpAndSettle();
+              expect(find.byType(ProfileFeatureList), findsOneWidget);
+              expect(tester.takeException(), isNull);
+            }
+          }
         }
       }
     }

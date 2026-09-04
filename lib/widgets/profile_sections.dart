@@ -112,6 +112,26 @@ class ProfileOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final streakCard = _ProfileStatChip(
+      icon: Icons.local_fire_department_rounded,
+      color: AppColors.brightOrange,
+      value: '$streak',
+      label: 'stat_current_streak'.tr,
+      detail: 'profile_best_streak'.trParams({'count': '$bestStreak'}),
+    );
+    final pointsCard = _ProfileStatChip(
+      icon: Icons.star_rounded,
+      color: AppColors.goldDeep,
+      value: '$totalPoints',
+      label: 'stat_total_points'.tr,
+    );
+    final favoriteCard = _ProfileStatChip(
+      icon: Icons.favorite_rounded,
+      color: AppColors.goldText,
+      value: favoriteStory,
+      label: 'profile_favorite_story'.tr,
+      imagePath: favoriteThumbnail,
+    );
     return Column(
       children: [
         GlassSurface(
@@ -239,42 +259,45 @@ class ProfileOverview extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _ProfileStatChip(
-                  icon: Icons.local_fire_department_rounded,
-                  color: AppColors.brightOrange,
-                  value: '$streak',
-                  label: 'stat_current_streak'.tr,
-                  detail: 'profile_best_streak'.trParams({
-                    'count': '$bestStreak',
-                  }),
-                ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // At the smallest phone width, two useful-width cards followed
+            // by a full-width Favorite card are more readable than three
+            // compressed columns. Every wider tier keeps the 3-card row.
+            if (constraints.maxWidth < 310) {
+              return Column(
+                children: [
+                  SizedBox(
+                    height: 96,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: streakCard),
+                        const SizedBox(width: 8),
+                        Expanded(child: pointsCard),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(width: double.infinity, child: favoriteCard),
+                ],
+              );
+            }
+            final cardWidth = (constraints.maxWidth - 16) / 3;
+            return SizedBox(
+              height: cardWidth < 126 ? 142 : 94,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: streakCard),
+                  const SizedBox(width: 8),
+                  Expanded(child: pointsCard),
+                  const SizedBox(width: 8),
+                  Expanded(child: favoriteCard),
+                ],
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ProfileStatChip(
-                  icon: Icons.star_rounded,
-                  color: AppColors.goldDeep,
-                  value: '$totalPoints',
-                  label: 'stat_total_points'.tr,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ProfileStatChip(
-                  icon: Icons.favorite_rounded,
-                  color: AppColors.goldText,
-                  value: favoriteStory,
-                  label: 'profile_favorite_story'.tr,
-                  imagePath: favoriteThumbnail,
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ],
     );
@@ -451,6 +474,65 @@ class _ProfileStatChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final media = imagePath.isEmpty
+        ? Icon(icon, size: 24, color: color)
+        : Image.asset(
+            imagePath,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Icon(icon, size: 24, color: color),
+          );
+    final iconBox = Container(
+      width: 43,
+      height: 43,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.goldTint.withValues(alpha: .72),
+        border: Border.all(color: AppColors.glassSpecular, width: 1.2),
+      ),
+      child: media,
+    );
+
+    Widget copy(WrapAlignment alignment) => Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: alignment == WrapAlignment.center
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      children: [
+        ProfileWordBoundaryText(
+          value,
+          alignment: alignment,
+          style: text.titleSmall?.copyWith(
+            fontWeight: FontWeight.w900,
+            height: 1.08,
+          ),
+        ),
+        const SizedBox(height: 3),
+        ProfileWordBoundaryText(
+          label,
+          alignment: alignment,
+          style: text.labelSmall?.copyWith(
+            color: AppColors.inkSoft,
+            fontWeight: FontWeight.w700,
+            fontSize: 9.5,
+            height: 1.12,
+          ),
+        ),
+        if (detail != null) ...[
+          const SizedBox(height: 2),
+          ProfileWordBoundaryText(
+            detail!,
+            alignment: alignment,
+            style: text.labelSmall?.copyWith(
+              color: AppColors.inkSoft,
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ],
+    );
+
     return GlassSurface(
       blurSigma: 10,
       borderRadius: BorderRadius.circular(20),
@@ -459,67 +541,83 @@ class _ProfileStatChip extends StatelessWidget {
         alpha: AppColors.isDark ? .36 : .44,
       ),
       boxShadow: const [],
-      child: Row(
-        children: [
-          Container(
-            width: 43,
-            height: 43,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.goldTint.withValues(alpha: .72),
-              border: Border.all(color: AppColors.glassSpecular, width: 1.2),
-            ),
-            child: imagePath.isEmpty
-                ? Icon(icon, size: 24, color: color)
-                : Image.asset(
-                    imagePath,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) =>
-                        Icon(icon, size: 24, color: color),
-                  ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Phone-width columns stack the icon over the copy, preserving the
+          // full card width for words. Wider cards match the horizontal mockup.
+          final compact = constraints.maxWidth < 106;
+          if (compact) {
+            return Column(
               mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  value,
-                  softWrap: true,
-                  style: text.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    height: 1.08,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  softWrap: true,
-                  style: text.labelSmall?.copyWith(
-                    color: AppColors.inkSoft,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 9.5,
-                    height: 1.12,
-                  ),
-                ),
-                if (detail != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    detail!,
-                    softWrap: true,
-                    style: text.labelSmall?.copyWith(
-                      color: AppColors.inkSoft,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
+                iconBox,
+                const SizedBox(height: 7),
+                copy(WrapAlignment.center),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              iconBox,
+              const SizedBox(width: 8),
+              Expanded(child: copy(WrapAlignment.start)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Wraps only between whitespace-delimited words. A word that is wider than
+/// its card is scaled down as one unit instead of being split character by
+/// character, and no ellipsis is used.
+class ProfileWordBoundaryText extends StatelessWidget {
+  final String data;
+  final TextStyle? style;
+  final WrapAlignment alignment;
+
+  const ProfileWordBoundaryText(
+    this.data, {
+    super.key,
+    this.style,
+    this.alignment = WrapAlignment.start,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final words = data.trim().split(RegExp(r'\s+'));
+    final directionalAlignment = alignment == WrapAlignment.center
+        ? Alignment.center
+        : AlignmentDirectional.centerStart;
+    return Semantics(
+      label: data,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Wrap(
+          alignment: alignment,
+          runAlignment: alignment,
+          spacing: (style?.fontSize ?? 14) * .28,
+          runSpacing: 0,
+          children: [
+            for (final word in words)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: directionalAlignment,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      word,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.visible,
+                      style: style,
                     ),
                   ),
-                ],
-              ],
-            ),
-          ),
-        ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

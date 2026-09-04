@@ -94,7 +94,7 @@ class _ProfileTabState extends State<ProfileTab> {
       final favorite = _favoriteStory(progress, history);
       final favoriteStory = favorite == null
           ? 'profile_favorite_empty'.tr
-          : storyForId(favorite.storyId).title;
+          : _homeStoryTitle(favorite.storyId);
       final favoriteThumbnail = favorite == null
           ? ''
           : storyForId(favorite.storyId).coverImagePath;
@@ -194,6 +194,14 @@ StoryProgress? _favoriteStory(
     });
   return ranked.first;
 }
+
+/// Uses the exact same short-name localization keys as Home's story cards.
+String _homeStoryTitle(String storyId) => switch (storyId) {
+  'bahubali' => 'home_bahubali_name'.tr,
+  'shravanabelagola' => 'home_shravanabelagola_name'.tr,
+  'parshvanath' => 'home_parshvanath_name'.tr,
+  _ => storyForId(storyId).title,
+};
 
 /// Mockup-matched header: centered title ornament with three independent
 /// liquid-glass controls for profile switching, Parent Zone, and Settings.
