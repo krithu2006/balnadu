@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -13,81 +15,132 @@ import 'profile_avatar.dart';
 /// Profile screen has already read out of [ProgressService] inside its `Obx`,
 /// and holds no state of its own. Nothing in this file writes to storage.
 
-/// The one card treatment the whole Profile tab uses — a pane of frosted
-/// glass, so sections read as a family rather than as a stack of competing
-/// boxes. No backdrop blur: these rest on the page rather than over moving
-/// content, and the floating nav bar already blurs them from above. See
-/// [GlassSurface] for that trade-off.
+/// Lightweight glass decoration for the small, nested shelf elements. The
+/// main Profile cards use [GlassSurface] with the Comic Reader-derived blur
+/// and opacity values.
 BoxDecoration profileCard({Color? border, double radius = 22}) =>
     glassDecoration(radius: radius, borderColor: border);
 
-/// A rounded progress bar. Hand-rolled rather than a
-/// [LinearProgressIndicator] so the track, fill and radius all follow the
-/// palette exactly and stay identical across the three places it appears.
-class ProfileProgressBar extends StatelessWidget {
-  final double value;
-  final Color color;
-  final double height;
+/// Three visual stages gated only by the badge count already persisted by
+/// [ProgressService]: 0–2, 3–7, and 8+ earned badges.
+enum AvatarGrowthStage {
+  budding,
+  young,
+  mature;
 
-  const ProfileProgressBar({
-    super.key,
-    required this.value,
-    required this.color,
-    this.height = 8,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(height),
-      child: Container(
-        height: height,
-        color: AppColors.ink.withValues(alpha: 0.09),
-        alignment: Alignment.centerLeft,
-        child: FractionallySizedBox(
-          widthFactor: value.clamp(0.0, 1.0),
-          child: Container(
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(height),
-            ),
-          ),
-        ),
-      ),
-    );
+  static AvatarGrowthStage fromBadgeCount(int badges) {
+    if (badges >= 8) return mature;
+    if (badges >= 3) return young;
+    return budding;
   }
+
+  String get labelKey => switch (this) {
+    budding => 'profile_growth_budding',
+    young => 'profile_growth_young',
+    mature => 'profile_growth_mature',
+  };
+
+  String get captionKey => switch (this) {
+    budding => 'profile_growth_caption_budding',
+    young => 'profile_growth_caption_young',
+    mature => 'profile_growth_caption_mature',
+  };
+
+  double get avatarRadius => switch (this) {
+    budding => 30,
+    young => 34,
+    mature => 38,
+  };
+
+  IconData get adornment => switch (this) {
+    budding => Icons.eco_rounded,
+    young => Icons.auto_awesome_rounded,
+    mature => Icons.workspace_premium_rounded,
+  };
 }
 
-/// Identity and progress in a single card: who am I, what rank am I, how far
-/// through this level, and the three headline numbers.
-class ProfileOverview extends StatelessWidget {
+class ProfileLotusBackdrop extends StatelessWidget {
+  const ProfileLotusBackdrop({super.key});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(
+      painter: _LotusBackdropPainter(
+        color: AppColors.goldDeep.withValues(
+          alpha: AppColors.isDark ? .075 : .11,
+        ),
+      ),
+    ),
+  );
+}
+
+class _LotusBackdropPainter extends CustomPainter {
+  final Color color;
+
+  const _LotusBackdropPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+
+    void lotus(Offset center, double radius) {
+      for (var i = 0; i < 10; i++) {
+        canvas.save();
+        canvas.translate(center.dx, center.dy);
+        canvas.rotate(i * math.pi / 5);
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(0, -radius * .43),
+            width: radius * .42,
+            height: radius,
+          ),
+          paint,
+        );
+        canvas.restore();
+      }
+      canvas.drawCircle(center, radius * .18, paint);
+      canvas.drawCircle(center, radius * .72, paint);
+    }
+
+    lotus(Offset(size.width - 18, 46), 92);
+    lotus(Offset(22, size.height - 120), 68);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LotusBackdropPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// Premium profile hero with avatar growth, streak ring, and compact stats.
+class GrowthProfileOverview extends StatelessWidget {
   final String avatarId;
   final String avatarPhotoPath;
   final String name;
   final String rankKey;
-  final int level;
-  final int pointsIntoLevel;
-  final int pointsPerLevel;
   final int streak;
+  final int bestStreak;
   final int totalPoints;
-  final int storiesCompleted;
+  final String favoriteStory;
+  final AvatarGrowthStage growthStage;
   final VoidCallback onAvatarTap;
   final VoidCallback onAvatarDoubleTap;
   final VoidCallback onAvatarLongPress;
   final VoidCallback onEditName;
 
-  const ProfileOverview({
+  const GrowthProfileOverview({
     super.key,
     required this.avatarId,
     required this.avatarPhotoPath,
     required this.name,
     required this.rankKey,
-    required this.level,
-    required this.pointsIntoLevel,
-    required this.pointsPerLevel,
     required this.streak,
+    required this.bestStreak,
     required this.totalPoints,
-    required this.storiesCompleted,
+    required this.favoriteStory,
+    required this.growthStage,
     required this.onAvatarTap,
     required this.onAvatarDoubleTap,
     required this.onAvatarLongPress,
@@ -97,55 +150,30 @@ class ProfileOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: profileCard(radius: 24),
+    return GlassSurface(
+      blurSigma: 18,
+      borderRadius: BorderRadius.circular(28),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      fill: AppColors.glassFillStrong,
       child: Column(
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               GestureDetector(
                 onTap: onAvatarTap,
                 onDoubleTap: onAvatarDoubleTap,
                 onLongPress: onAvatarLongPress,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    ProfileAvatar(
-                      avatarId: avatarId,
-                      photoPath: avatarPhotoPath,
-                      radius: 34,
-                    ),
-                    Positioned(
-                      bottom: -2,
-                      right: -2,
-                      child: Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: AppColors.maroonSurface,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.creamCard,
-                            width: 2,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.edit_rounded,
-                          size: 11,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
+                child: _GrowingAvatar(
+                  avatarId: avatarId,
+                  photoPath: avatarPhotoPath,
+                  streak: streak,
+                  stage: growthStage,
                 ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
                   children: [
                     InkWell(
                       onTap: onEditName,
@@ -155,14 +183,13 @@ class ProfileOverview extends StatelessWidget {
                           Flexible(
                             child: Text(
                               name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
+                              softWrap: true,
+                              style: text.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w900,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 5),
                           Icon(
                             Icons.edit_rounded,
                             size: 14,
@@ -171,339 +198,324 @@ class ProfileOverview extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 7),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
-                        vertical: 4,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.goldTint,
-                        borderRadius: BorderRadius.circular(14),
+                        gradient: LinearGradient(
+                          colors: [AppColors.goldTint, AppColors.goldTintSoft],
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: AppColors.goldDeep.withValues(alpha: .28),
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.spa_rounded,
-                            size: 13,
-                            color: AppColors.goldText,
-                          ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              rankKey.tr,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.labelSmall?.copyWith(
-                                color: AppColors.goldText,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        '${growthStage.labelKey.tr} · ${rankKey.tr}',
+                        softWrap: true,
+                        style: text.labelSmall?.copyWith(
+                          color: AppColors.goldText,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'profile_level'.trParams({'level': '$level'}),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'profile_xp'.trParams({
-                              'current': '$pointsIntoLevel',
-                              'total': '$pointsPerLevel',
-                            }),
-                            textAlign: TextAlign.end,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.labelSmall?.copyWith(
-                              color: AppColors.inkSoft,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ProfileProgressBar(
-                      value: pointsIntoLevel / pointsPerLevel,
-                      color: AppColors.saffronDeep,
+                    Text(
+                      growthStage.captionKey.tr,
+                      softWrap: true,
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.inkSoft,
+                        fontWeight: FontWeight.w700,
+                        height: 1.3,
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Divider(height: 1, color: AppColors.ink.withValues(alpha: 0.08)),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _MiniStat(
-                  icon: Icons.local_fire_department_rounded,
-                  color: AppColors.brightOrange,
-                  value: '$streak',
-                  labelKey: 'stat_current_streak',
+          const SizedBox(height: 16),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _ProfileStatChip(
+                    icon: Icons.local_fire_department_rounded,
+                    color: AppColors.brightOrange,
+                    value: '$streak',
+                    label: 'stat_current_streak'.tr,
+                    detail: 'profile_best_streak'.trParams({
+                      'count': '$bestStreak',
+                    }),
+                  ),
                 ),
-              ),
-              _statDivider,
-              Expanded(
-                child: _MiniStat(
-                  icon: Icons.star_rounded,
-                  color: AppColors.goldDeep,
-                  value: '$totalPoints',
-                  labelKey: 'stat_total_points',
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ProfileStatChip(
+                    icon: Icons.star_rounded,
+                    color: AppColors.goldDeep,
+                    value: '$totalPoints',
+                    label: 'stat_total_points'.tr,
+                  ),
                 ),
-              ),
-              _statDivider,
-              Expanded(
-                child: _MiniStat(
-                  icon: Icons.auto_stories_rounded,
-                  color: AppColors.softGreenDeep,
-                  value: '$storiesCompleted',
-                  labelKey: 'stat_stories_completed',
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ProfileStatChip(
+                    icon: Icons.favorite_rounded,
+                    color: AppColors.goldText,
+                    value: favoriteStory,
+                    label: 'profile_favorite_story'.tr,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
-
-  Widget get _statDivider => Container(
-    width: 1,
-    height: 30,
-    margin: const EdgeInsets.symmetric(horizontal: 4),
-    color: AppColors.ink.withValues(alpha: 0.08),
-  );
 }
 
-class _MiniStat extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String value;
-  final String labelKey;
+class _GrowingAvatar extends StatelessWidget {
+  static const _milestones = [3, 7, 14, 30];
+  final String avatarId;
+  final String photoPath;
+  final int streak;
+  final AvatarGrowthStage stage;
 
-  const _MiniStat({
-    required this.icon,
-    required this.color,
-    required this.value,
-    required this.labelKey,
+  const _GrowingAvatar({
+    required this.avatarId,
+    required this.photoPath,
+    required this.streak,
+    required this.stage,
   });
+
+  int get _target => _milestones.firstWhere(
+    (tier) => streak <= tier,
+    orElse: () => _milestones.last,
+  );
+
+  int get _previous {
+    final index = _milestones.indexOf(_target);
+    return index <= 0 ? 0 : _milestones[index - 1];
+  }
+
+  double get _progress => streak >= _milestones.last
+      ? 1
+      : ((streak - _previous) / (_target - _previous)).clamp(0.0, 1.0);
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+    final milestoneHit = _milestones.contains(streak) || streak >= 30;
+    return Semantics(
+      label: 'profile_streak_progress'.trParams({
+        'current': '$streak',
+        'target': '$_target',
+      }),
+      button: true,
+      child: SizedBox.square(
+        dimension: 112,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
           children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            TweenAnimationBuilder<double>(
+              tween: Tween(end: _progress),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) => CustomPaint(
+                size: const Size.square(108),
+                painter: _StreakRingPainter(
+                  progress: value,
+                  glowing: milestoneHit,
+                ),
+              ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 450),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.gold.withValues(
+                      alpha: milestoneHit ? .34 : .14,
+                    ),
+                    blurRadius: milestoneHit ? 24 : 13,
+                  ),
+                ],
+              ),
+              child: ProfileAvatar(
+                avatarId: avatarId,
+                photoPath: photoPath,
+                radius: stage.avatarRadius,
+              ),
+            ),
+            Positioned(
+              top: 3,
+              right: 5,
+              child: Container(
+                width: 27,
+                height: 27,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [AppColors.gold, AppColors.saffronDeep],
+                  ),
+                  border: Border.all(color: AppColors.creamCard, width: 2),
+                ),
+                child: Icon(stage.adornment, size: 14, color: Colors.white),
+              ),
+            ),
+            Positioned(
+              bottom: 1,
+              right: 3,
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.maroonSurface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.creamCard, width: 2),
+                ),
+                child: const Icon(
+                  Icons.edit_rounded,
+                  size: 11,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 3),
-        Text(
-          labelKey.tr,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: text.labelSmall?.copyWith(
-            color: AppColors.inkSoft,
-            fontWeight: FontWeight.w600,
-            fontSize: 10.5,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One stop on the journey path. [done] and [isNext] are derived by the
-/// Profile screen from progress the app already stores — this is a view of
-/// existing data, not an achievement engine of its own.
-class JourneyMilestone {
-  final String labelKey;
-  final IconData icon;
-  final bool done;
-  final bool isNext;
-
-  const JourneyMilestone({
-    required this.labelKey,
-    required this.icon,
-    required this.done,
-    required this.isNext,
-  });
-}
-
-/// The horizontal milestone path: circular stops joined by a line, with the
-/// connector ahead of the child's position left muted.
-class JourneyTimeline extends StatelessWidget {
-  final List<JourneyMilestone> milestones;
-
-  const JourneyTimeline({super.key, required this.milestones});
-
-  static const _circle = 42.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-      decoration: profileCard(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.route_rounded, size: 18, color: AppColors.violet),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'profile_journey_title'.tr,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            'profile_journey_subtitle'.tr,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: text.labelSmall?.copyWith(color: AppColors.inkSoft),
-          ),
-          const SizedBox(height: 14),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final slot = constraints.maxWidth / milestones.length;
-              return Stack(
-                children: [
-                  // Connectors sit behind the circles, one segment per gap,
-                  // each running from the centre of one stop to the next.
-                  for (var i = 0; i < milestones.length - 1; i++)
-                    Positioned(
-                      left: slot / 2 + slot * i,
-                      width: slot,
-                      top: _circle / 2 - 1,
-                      height: 2,
-                      child: Container(
-                        color: milestones[i].done
-                            ? AppColors.violet.withValues(alpha: 0.55)
-                            : AppColors.ink.withValues(alpha: 0.10),
-                      ),
-                    ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final m in milestones)
-                        SizedBox(
-                          width: slot,
-                          child: _MilestoneStop(milestone: m),
-                        ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
       ),
     );
   }
 }
 
-class _MilestoneStop extends StatelessWidget {
-  final JourneyMilestone milestone;
+class _StreakRingPainter extends CustomPainter {
+  final double progress;
+  final bool glowing;
 
-  const _MilestoneStop({required this.milestone});
+  const _StreakRingPainter({required this.progress, required this.glowing});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ringRect = (Offset.zero & size).deflate(7);
+    canvas.drawArc(
+      ringRect,
+      0,
+      math.pi * 2,
+      false,
+      Paint()
+        ..color = AppColors.gold.withValues(alpha: AppColors.isDark ? .13 : .20)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 8,
+    );
+    if (progress <= 0) return;
+    final sweep = math.pi * 2 * progress;
+    canvas.drawArc(
+      ringRect,
+      -math.pi / 2,
+      sweep,
+      false,
+      Paint()
+        ..color = AppColors.gold.withValues(alpha: glowing ? .48 : .22)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = glowing ? 15 : 11
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+    );
+    canvas.drawArc(
+      ringRect,
+      -math.pi / 2,
+      sweep,
+      false,
+      Paint()
+        ..shader = SweepGradient(
+          colors: [AppColors.saffronDeep, AppColors.gold, AppColors.goldDeep],
+          transform: const GradientRotation(-math.pi / 2),
+        ).createShader(ringRect)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 8,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _StreakRingPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.glowing != glowing;
+}
+
+class _ProfileStatChip extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String value;
+  final String label;
+  final String? detail;
+
+  const _ProfileStatChip({
+    required this.icon,
+    required this.color,
+    required this.value,
+    required this.label,
+    this.detail,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final done = milestone.done;
-    final next = milestone.isNext;
-
-    final Color fill;
-    final Color line;
-    final Color glyph;
-    if (done) {
-      fill = AppColors.violetTint;
-      line = AppColors.violet;
-      glyph = AppColors.violet;
-    } else if (next) {
-      fill = AppColors.violet;
-      line = AppColors.violet;
-      glyph = AppColors.isDark ? AppColors.cream : Colors.white;
-    } else {
-      fill = AppColors.creamWarm;
-      line = AppColors.ink.withValues(alpha: 0.12);
-      glyph = AppColors.inkFaint;
-    }
-
-    return Column(
-      children: [
-        Container(
-          width: JourneyTimeline._circle,
-          height: JourneyTimeline._circle,
-          decoration: BoxDecoration(
-            color: fill,
-            shape: BoxShape.circle,
-            border: Border.all(color: line, width: next ? 2.4 : 1.6),
-          ),
-          child: Icon(
-            done ? Icons.check_rounded : milestone.icon,
-            size: 19,
-            color: glyph,
-          ),
-        ),
-        const SizedBox(height: 7),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Text(
-            milestone.labelKey.tr,
+    final text = Theme.of(context).textTheme;
+    return GlassSurface(
+      blurSigma: 10,
+      borderRadius: BorderRadius.circular(20),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 10),
+      fill: AppColors.goldTintSoft.withValues(
+        alpha: AppColors.isDark ? .36 : .44,
+      ),
+      boxShadow: const [],
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 21, color: color),
+          const SizedBox(height: 4),
+          Text(
+            label,
             textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            softWrap: true,
+            style: text.labelSmall?.copyWith(
+              color: AppColors.inkSoft,
+              fontWeight: FontWeight.w700,
               fontSize: 9.5,
               height: 1.15,
-              fontWeight: done || next ? FontWeight.w800 : FontWeight.w600,
-              color: done
-                  ? AppColors.ink
-                  : next
-                  ? AppColors.violet
-                  : AppColors.inkFaint,
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 3),
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            softWrap: true,
+            style: text.titleSmall?.copyWith(
+              fontWeight: FontWeight.w900,
+              height: 1.1,
+            ),
+          ),
+          if (detail != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              detail!,
+              textAlign: TextAlign.center,
+              softWrap: true,
+              style: text.labelSmall?.copyWith(
+                color: AppColors.inkSoft,
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -533,9 +545,10 @@ class WeeklyActivityCard extends StatelessWidget {
         ? 'profile_week_start'
         : 'profile_week_keep_going';
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
-      decoration: profileCard(),
+    return GlassSurface(
+      blurSigma: 16,
+      borderRadius: BorderRadius.circular(24),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -544,7 +557,7 @@ class WeeklyActivityCard extends StatelessWidget {
               Icon(
                 Icons.calendar_month_rounded,
                 size: 18,
-                color: AppColors.softGreenDeep,
+                color: AppColors.goldText,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -591,7 +604,7 @@ class WeeklyActivityCard extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: text.labelSmall?.copyWith(
-              color: AppColors.softGreenDeep,
+              color: AppColors.saffronText,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -614,18 +627,19 @@ class _DayCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeColor = isToday ? AppColors.goldDeep : AppColors.softGreenDeep;
     return Container(
       width: 30,
       height: 30,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: read ? AppColors.softGreenDeep : AppColors.creamWarm,
+        color: read ? activeColor : AppColors.creamWarm,
         border: Border.all(
           color: read
-              ? AppColors.softGreenDeep
+              ? activeColor
               : isToday
-              ? AppColors.softGreenDeep
+              ? AppColors.goldDeep
               : AppColors.ink.withValues(alpha: 0.10),
           width: isToday ? 2 : 1.2,
         ),
@@ -640,99 +654,9 @@ class _DayCircle extends StatelessWidget {
           color: read
               ? (AppColors.isDark ? AppColors.cream : Colors.white)
               : isToday
-              ? AppColors.softGreenDeep
+              ? AppColors.goldText
               : AppColors.inkFaint,
         ),
-      ),
-    );
-  }
-}
-
-/// The single closest meaningful achievement, picked by a fixed ladder in the
-/// Profile screen. [hintKey] is simply the goal after this one.
-class NextGoalCard extends StatelessWidget {
-  final String titleKey;
-  final int current;
-  final int target;
-  final String? hintKey;
-
-  const NextGoalCard({
-    super.key,
-    required this.titleKey,
-    required this.current,
-    required this.target,
-    this.hintKey,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
-      decoration: profileCard(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.flag_rounded, size: 18, color: AppColors.saffronDeep),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'profile_next_goal_title'.tr,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '$current / $target',
-                style: text.labelSmall?.copyWith(
-                  color: AppColors.inkSoft,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            titleKey.tr,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 10),
-          ProfileProgressBar(
-            value: target <= 0 ? 1 : current / target,
-            color: AppColors.saffronDeep,
-          ),
-          if (hintKey != null) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Icon(
-                  Icons.card_giftcard_rounded,
-                  size: 15,
-                  color: AppColors.goldText,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    hintKey!.tr,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelSmall?.copyWith(
-                      color: AppColors.goldText,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
       ),
     );
   }
@@ -766,9 +690,10 @@ class BadgeShelf extends StatelessWidget {
     final shown = [...unlocked, ...locked].take(_slots).toList();
     final remaining = allBadges.length - shown.length;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-      decoration: profileCard(),
+    return GlassSurface(
+      blurSigma: 16,
+      borderRadius: BorderRadius.circular(24),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1016,9 +941,10 @@ class ProfileFeatureTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
-        child: Container(
+        child: GlassSurface(
+          blurSigma: 16,
+          borderRadius: BorderRadius.circular(22),
           padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
-          decoration: profileCard(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

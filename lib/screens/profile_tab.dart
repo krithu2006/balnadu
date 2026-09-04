@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/avatars.dart';
 import '../data/badges.dart';
+import '../data/sample_stories.dart';
 import '../models/badge_def.dart';
 import '../models/story_progress.dart';
 import '../services/avatar_photo_service.dart';
@@ -83,248 +84,145 @@ class _ProfileTabState extends State<ProfileTab> {
       final name = progress.displayName;
       final rankKey = progress.levelTitleKey;
       final streak = progress.currentStreak.value;
-      final storiesCompleted = progress.storiesCompleted;
+      final bestStreak = progress.longestStreak.value;
       final totalPoints = progress.totalPoints;
       final earned = progress.earnedBadgeIds.toSet();
       final history = progress.all;
       final words = progress.wordsLearned.toList();
-      final hasTakenQuiz = progress.hasTakenAnyQuiz;
       final weekDays = progress.weeklyReadingDays();
       final readDaysThisWeek = progress.readingDaysThisWeek;
-
-      final milestones = [
-        JourneyMilestone(
-          labelKey: 'milestone_first_story',
-          icon: Icons.auto_stories_rounded,
-          done: storiesCompleted >= 1,
-          isNext: false,
-        ),
-        JourneyMilestone(
-          labelKey: 'milestone_first_quiz',
-          icon: Icons.quiz_rounded,
-          done: hasTakenQuiz,
-          isNext: false,
-        ),
-        JourneyMilestone(
-          labelKey: 'milestone_streak_3',
-          icon: Icons.local_fire_department_rounded,
-          done: streak >= 3,
-          isNext: false,
-        ),
-        JourneyMilestone(
-          labelKey: 'milestone_first_badge',
-          icon: Icons.workspace_premium_rounded,
-          done: earned.isNotEmpty,
-          isNext: false,
-        ),
-        JourneyMilestone(
-          labelKey: 'milestone_five_stories',
-          icon: Icons.local_library_rounded,
-          done: storiesCompleted >= 5,
-          isNext: false,
-        ),
-      ];
-      final firstUndone = milestones.indexWhere((m) => !m.done);
-      final markedMilestones = [
-        for (var i = 0; i < milestones.length; i++)
-          if (i == firstUndone)
-            JourneyMilestone(
-              labelKey: milestones[i].labelKey,
-              icon: milestones[i].icon,
-              done: milestones[i].done,
-              isNext: true,
-            )
-          else
-            milestones[i],
-      ];
-
-      final goal = _nextGoal(
-        storiesCompleted: storiesCompleted,
-        streak: streak,
-        earnedCount: earned.length,
-      );
+      final favoriteStory = _favoriteStoryTitle(progress, history);
+      final growthStage = AvatarGrowthStage.fromBadgeCount(earned.length);
 
       return SafeArea(
-        child: ResponsiveContent(
-          maxWidth: 900,
-          child: ListView(
-            // Bottom pad clears the floating glass nav bar the body now
-            // extends behind.
-            padding: const EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              24 + kGlassNavBarInset,
-            ),
-            children: [
-              _ProfileTopBar(
-                onSettings: () => Get.to(() => const SettingsScreen()),
-                onSwitchProfile: () => showProfileSwitcherSheet(context),
-                onParentZone: () => Get.to(() => const ParentGateScreen()),
-              ),
-              if (_showSwitchHint) ...[
-                const SizedBox(height: 6),
-                _SwitchProfileHint(onDismiss: _dismissSwitchHint),
-              ],
-              const SizedBox(height: 12),
-              ProfileOverview(
-                avatarId: avatarId,
-                avatarPhotoPath: avatarPhoto,
-                name: name,
-                rankKey: rankKey,
-                level: progress.level,
-                pointsIntoLevel: progress.pointsIntoLevel,
-                pointsPerLevel: ProgressService.pointsPerLevel,
-                streak: streak,
-                totalPoints: totalPoints,
-                storiesCompleted: storiesCompleted,
-                onAvatarTap: () =>
-                    _showAvatarPicker(context, progress, avatarId, avatarPhoto),
-                onAvatarDoubleTap: quickSwitchProfile,
-                onAvatarLongPress: () => showProfileSwitcherSheet(context),
-                onEditName: () => _showEditNameDialog(context, progress),
-              ),
-              const SizedBox(height: 14),
-              JourneyTimeline(milestones: markedMilestones),
-              const SizedBox(height: 14),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final stacked = constraints.maxWidth < 420;
-                  final weekly = WeeklyActivityCard(
+        child: Stack(
+          children: [
+            const Positioned.fill(child: ProfileLotusBackdrop()),
+            ResponsiveContent(
+              maxWidth: 900,
+              child: ListView(
+                // Bottom pad clears the floating glass nav bar the body now
+                // extends behind.
+                padding: const EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  24 + kGlassNavBarInset,
+                ),
+                children: [
+                  _ProfileTopBar(
+                    onSettings: () => Get.to(() => const SettingsScreen()),
+                    onNotifications: () => Get.to(() => const SettingsScreen()),
+                    onSwitchProfile: () => showProfileSwitcherSheet(context),
+                    onParentZone: () => Get.to(() => const ParentGateScreen()),
+                  ),
+                  if (_showSwitchHint) ...[
+                    const SizedBox(height: 6),
+                    _SwitchProfileHint(onDismiss: _dismissSwitchHint),
+                  ],
+                  const SizedBox(height: 12),
+                  GrowthProfileOverview(
+                    avatarId: avatarId,
+                    avatarPhotoPath: avatarPhoto,
+                    name: name,
+                    rankKey: rankKey,
+                    streak: streak,
+                    bestStreak: bestStreak,
+                    totalPoints: totalPoints,
+                    favoriteStory: favoriteStory,
+                    growthStage: growthStage,
+                    onAvatarTap: () => _showAvatarPicker(
+                      context,
+                      progress,
+                      avatarId,
+                      avatarPhoto,
+                    ),
+                    onAvatarDoubleTap: quickSwitchProfile,
+                    onAvatarLongPress: () => showProfileSwitcherSheet(context),
+                    onEditName: () => _showEditNameDialog(context, progress),
+                  ),
+                  const SizedBox(height: 14),
+                  WeeklyActivityCard(
                     days: weekDays,
                     readDays: readDaysThisWeek,
                     goal: ProgressService.weeklyReadingGoal,
-                  );
-                  final next = NextGoalCard(
-                    titleKey: goal.titleKey,
-                    current: goal.current,
-                    target: goal.target,
-                    hintKey: goal.hintKey,
-                  );
-                  if (stacked) {
-                    return Column(
-                      children: [weekly, const SizedBox(height: 14), next],
-                    );
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: weekly),
-                      const SizedBox(width: 14),
-                      Expanded(child: next),
-                    ],
-                  );
-                },
+                  ),
+                  const SizedBox(height: 14),
+                  BadgeShelf(
+                    earned: earned,
+                    onViewAll: () => _showAllBadgesSheet(context, earned),
+                    onBadgeTap: (def, isEarned) =>
+                        _showBadgeDetail(context, def, isEarned),
+                  ),
+                  const SizedBox(height: 14),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final stacked = constraints.maxWidth < 420;
+                      final wisdom = ProfileFeatureTile(
+                        icon: Icons.menu_book_rounded,
+                        color: AppColors.goldText,
+                        title: 'words_learned_title'.tr,
+                        subtitle: 'profile_words_subtitle'.tr,
+                        value: 'profile_words_count'.trParams({
+                          'count': '${words.length}',
+                        }),
+                        onTap: () => _showWordsSheet(context, words),
+                      );
+                      final readingHistory = ProfileFeatureTile(
+                        icon: Icons.history_edu_rounded,
+                        color: AppColors.saffronText,
+                        title: 'profile_history_title'.tr,
+                        subtitle: 'profile_history_subtitle'.tr,
+                        value: history.isEmpty
+                            ? 'profile_history_empty'.tr
+                            : storyForId(history.first.storyId).title,
+                        onTap: () => _showHistorySheet(context, history),
+                      );
+                      if (stacked) {
+                        return Column(
+                          children: [
+                            wisdom,
+                            const SizedBox(height: 12),
+                            readingHistory,
+                          ],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: wisdom),
+                          const SizedBox(width: 12),
+                          Expanded(child: readingHistory),
+                        ],
+                      );
+                    },
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
-              BadgeShelf(
-                earned: earned,
-                onViewAll: () => _showAllBadgesSheet(context, earned),
-                onBadgeTap: (def, isEarned) =>
-                    _showBadgeDetail(context, def, isEarned),
-              ),
-              const SizedBox(height: 14),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final stacked = constraints.maxWidth < 420;
-                  final wisdom = ProfileFeatureTile(
-                    icon: Icons.menu_book_rounded,
-                    color: AppColors.softGreenDeep,
-                    title: 'words_learned_title'.tr,
-                    subtitle: 'profile_words_subtitle'.tr,
-                    value: 'profile_words_count'.trParams({
-                      'count': '${words.length}',
-                    }),
-                    onTap: () => _showWordsSheet(context, words),
-                  );
-                  final readingHistory = ProfileFeatureTile(
-                    icon: Icons.history_edu_rounded,
-                    color: AppColors.violet,
-                    title: 'profile_history_title'.tr,
-                    subtitle: 'profile_history_subtitle'.tr,
-                    value: history.isEmpty
-                        ? 'profile_history_empty'.tr
-                        : history.first.storyTitle,
-                    onTap: () => _showHistorySheet(context, history),
-                  );
-                  if (stacked) {
-                    return Column(
-                      children: [
-                        wisdom,
-                        const SizedBox(height: 12),
-                        readingHistory,
-                      ],
-                    );
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: wisdom),
-                      const SizedBox(width: 12),
-                      Expanded(child: readingHistory),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     });
   }
 }
 
-/// A deterministic ladder: the first unmet condition wins. Mirrors the
-/// journey milestones above but adds a chapter-quiz-specific step, since
-/// finishing a story already implies its end-of-story quiz was taken.
-class _NextGoal {
-  final String titleKey;
-  final int current;
-  final int target;
-  final String? hintKey;
-
-  const _NextGoal({
-    required this.titleKey,
-    required this.current,
-    required this.target,
-    this.hintKey,
-  });
-}
-
-_NextGoal _nextGoal({
-  required int storiesCompleted,
-  required int streak,
-  required int earnedCount,
-}) {
-  if (storiesCompleted < 1) {
-    return _NextGoal(
-      titleKey: 'goal_first_story',
-      current: storiesCompleted,
-      target: 1,
-      hintKey: 'goal_first_badge',
-    );
-  }
-  if (streak < 3) {
-    return _NextGoal(titleKey: 'goal_streak_3', current: streak, target: 3);
-  }
-  if (earnedCount < 1) {
-    return const _NextGoal(titleKey: 'goal_first_badge', current: 0, target: 1);
-  }
-  if (storiesCompleted < 5) {
-    return _NextGoal(
-      titleKey: 'goal_five_stories',
-      current: storiesCompleted,
-      target: 5,
-    );
-  }
-  if (earnedCount < allBadges.length) {
-    return _NextGoal(
-      titleKey: 'goal_all_badges',
-      current: earnedCount,
-      target: allBadges.length,
-    );
-  }
-  return const _NextGoal(titleKey: 'goal_all_done', current: 1, target: 1);
+/// Favorite = the completed story with the most cumulative reader time.
+/// Ties prefer the most recently completed story. Both signals are existing,
+/// profile-scoped reading data; this view never records new history.
+String _favoriteStoryTitle(
+  ProgressService progress,
+  List<StoryProgress> history,
+) {
+  if (history.isEmpty) return 'profile_favorite_empty'.tr;
+  final ranked = [...history]
+    ..sort((a, b) {
+      final time = progress
+          .readingSecondsFor(b.storyId)
+          .compareTo(progress.readingSecondsFor(a.storyId));
+      return time != 0 ? time : b.completedAt.compareTo(a.completedAt);
+    });
+  return storyForId(ranked.first.storyId).title;
 }
 
 /// Compact top bar: the Balnadu wordmark centered, with settings as the
@@ -334,11 +232,13 @@ _NextGoal _nextGoal({
 /// but are visually de-emphasised so they don't compete with Settings.
 class _ProfileTopBar extends StatelessWidget {
   final VoidCallback onSettings;
+  final VoidCallback onNotifications;
   final VoidCallback onSwitchProfile;
   final VoidCallback onParentZone;
 
   const _ProfileTopBar({
     required this.onSettings,
+    required this.onNotifications,
     required this.onSwitchProfile,
     required this.onParentZone,
   });
@@ -346,10 +246,16 @@ class _ProfileTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassSurface(
-      borderRadius: BorderRadius.circular(18),
-      sheen: false,
+      blurSigma: AppColors.glassBlur,
+      borderRadius: BorderRadius.circular(24),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       child: Row(
         children: [
+          _HeaderIconButton(
+            icon: Icons.notifications_none_rounded,
+            tooltip: 'settings_notifications'.tr,
+            onTap: onNotifications,
+          ),
           _HeaderIconButton(
             icon: Icons.switch_account_rounded,
             tooltip: 'profile_switch_title'.tr,
@@ -358,7 +264,7 @@ class _ProfileTopBar extends StatelessWidget {
           ),
           Expanded(
             child: Text(
-              'Balnadu',
+              'profile_title'.tr,
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
