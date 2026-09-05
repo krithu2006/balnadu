@@ -131,7 +131,7 @@ class SearchTab extends StatelessWidget {
                     18,
                     8,
                     18,
-                    30 + kGlassNavClusterInset,
+                    kGlassNavContentUnderlapPadding,
                   ),
                   children: [
                     const _DiscoverHeader(),

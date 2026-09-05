@@ -16,10 +16,13 @@ import 'glass.dart';
 /// 1 Search, 2 Profile.
 class GlassNavCluster extends StatelessWidget {
   /// Height of the cluster itself, and the gap between it and the screen
-  /// bottom. [kGlassNavClusterInset] is the sum, which tabs add to their
-  /// scroll padding since the body extends behind the glass.
+  /// bottom. The cluster overlays scroll content rather than reserving it.
   static const double height = 64;
   static const double gap = 12;
+
+  /// Stronger than standard chrome because this bar deliberately reveals
+  /// moving cards and lists beneath it.
+  static const double frostedBlur = 28;
 
   /// Keeps the switch readable on tablets and desktops. Without this cap the
   /// Home/Profile thumb stretches into a long desktop rail.
@@ -48,7 +51,7 @@ class GlassNavCluster extends StatelessWidget {
   /// obscured the backdrop and made this read as solid instead of frosted.
   static Color frostedFill(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AppColors.creamCard.withValues(alpha: isDark ? .62 : .44);
+    return AppColors.creamCard.withValues(alpha: isDark ? .62 : .38);
   }
 
   @override
@@ -97,6 +100,10 @@ class GlassNavCluster extends StatelessWidget {
 /// still handles that.
 const double kGlassNavClusterInset =
     GlassNavCluster.height + GlassNavCluster.gap;
+
+/// Leave only a small trailing inset in scrollables. Unlike the old full nav
+/// inset, this lets their final cards travel underneath the floating glass.
+const double kGlassNavContentUnderlapPadding = 12;
 
 /// Identifies the sliding thumb so a test can assert where it actually is
 /// mid-slide, which is the one part of this control that cannot be checked
@@ -166,7 +173,8 @@ class _HomeProfileToggleState extends State<_HomeProfileToggle> {
     // Faded out (but still positioned) while Search owns the selection.
     final thumbVisible = onHome || onProfile;
 
-    return GlassSurface.chrome(
+    return GlassSurface(
+      blurSigma: GlassNavCluster.frostedBlur,
       borderRadius: const BorderRadius.all(Radius.circular(32)),
       fill: GlassNavCluster.frostedFill(context),
       border: discoverStyle
@@ -396,7 +404,8 @@ class _SearchButton extends StatelessWidget {
       label: label,
       child: Tooltip(
         message: label,
-        child: GlassSurface.chrome(
+        child: GlassSurface(
+          blurSigma: GlassNavCluster.frostedBlur,
           borderRadius: radius,
           fill: GlassNavCluster.frostedFill(context),
           border: selected

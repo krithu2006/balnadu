@@ -199,107 +199,117 @@ class BahubaliDetailScreen extends StatelessWidget {
             child: _GoldRule(width: 142),
           ),
         ),
-        body: SafeArea(
-          top: false,
-          child: ResponsiveContent(
-            maxWidth: 980,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final tablet = constraints.maxWidth >= 600;
-                // Every phone uses the dense composition. This keeps both
-                // reader actions above the floating nav at standard heights;
-                // tablets retain the roomy side-by-side presentation.
-                final compact = !tablet;
-                final narrow = constraints.maxWidth < 370;
-                final widthPadding = narrow ? 12.0 : 16.0;
-                final tabletContentHeight = constraints.hasBoundedHeight
-                    ? math.max(
-                        0.0,
-                        constraints.maxHeight -
-                            14 -
-                            (24 + kGlassNavClusterInset),
-                      )
-                    : 0.0;
-                final information = _DetailInformation(
-                  story: story,
-                  copy: copy,
-                  compact: compact,
-                  showDescription: showDescription,
-                  storyResume: storyResume,
-                  comicResume: comicResume,
-                );
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: SafeArea(
+                top: false,
+                child: ResponsiveContent(
+                  maxWidth: 980,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final tablet = constraints.maxWidth >= 600;
+                      // Every phone uses the dense composition. This keeps both
+                      // reader actions above the floating nav at standard heights;
+                      // tablets retain the roomy side-by-side presentation.
+                      final compact = !tablet;
+                      final narrow = constraints.maxWidth < 370;
+                      final widthPadding = narrow ? 12.0 : 16.0;
+                      final tabletContentHeight = constraints.hasBoundedHeight
+                          ? math.max(0.0, constraints.maxHeight - 14)
+                          : 0.0;
+                      final information = _DetailInformation(
+                        story: story,
+                        copy: copy,
+                        compact: compact,
+                        showDescription: showDescription,
+                        storyResume: storyResume,
+                        comicResume: comicResume,
+                      );
 
-                // This is deliberately content-driven rather than locked to
-                // the viewport height. Long translations can take the room
-                // they need, and tall displays no longer gain a Spacer-sized
-                // hole above the reading choices.
-                return SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    widthPadding,
-                    tablet ? 14 : 8,
-                    widthPadding,
-                    (tablet ? 24 : 0) + kGlassNavClusterInset,
-                  ),
-                  child: tablet
-                      ? ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: tabletContentHeight,
-                          ),
-                          child: Center(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Expanded(
-                                  flex: 5,
-                                  child: SizedBox(
+                      // This is deliberately content-driven rather than locked to
+                      // the viewport height. Long translations can take the room
+                      // they need, and tall displays no longer gain a Spacer-sized
+                      // hole above the reading choices.
+                      return SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(
+                          widthPadding,
+                          tablet ? 14 : 8,
+                          widthPadding,
+                          kGlassNavContentUnderlapPadding,
+                        ),
+                        child: tablet
+                            ? ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: tabletContentHeight,
+                                ),
+                                child: Center(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        flex: 5,
+                                        child: SizedBox(
+                                          height: math.min(
+                                            440.0,
+                                            math.max(
+                                              280.0,
+                                              tabletContentHeight * .62,
+                                            ),
+                                          ),
+                                          child: _DetailHero(
+                                            assetPath: story.coverImagePath,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 28),
+                                      Expanded(flex: 6, child: information),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  SizedBox(
+                                    // A deliberately compact cover keeps the
+                                    // title, metadata, and both reading actions in
+                                    // the first viewport on ordinary phones.
                                     height: math.min(
-                                      440.0,
+                                      144.0,
                                       math.max(
-                                        280.0,
-                                        tabletContentHeight * .62,
+                                        94.0,
+                                        constraints.maxHeight * .16,
                                       ),
                                     ),
                                     child: _DetailHero(
                                       assetPath: story.coverImagePath,
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 28),
-                                Expanded(flex: 6, child: information),
-                              ],
-                            ),
-                          ),
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SizedBox(
-                              // A deliberately compact cover keeps the
-                              // title, metadata, and both reading actions in
-                              // the first viewport on ordinary phones.
-                              height: math.min(
-                                144.0,
-                                math.max(94.0, constraints.maxHeight * .16),
+                                  const SizedBox(height: 8),
+                                  information,
+                                ],
                               ),
-                              child: _DetailHero(
-                                assetPath: story.coverImagePath,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            information,
-                          ],
-                        ),
-                );
-              },
+                      );
+                    },
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-        bottomNavigationBar: GlassNavCluster(
-          selectedIndex: 0,
-          onDestinationSelected: _selectTab,
-          homeLabel: 'home'.tr,
-          searchLabel: 'search'.tr,
-          profileLabel: 'profile'.tr,
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: GlassNavCluster(
+                selectedIndex: 0,
+                onDestinationSelected: _selectTab,
+                homeLabel: 'home'.tr,
+                searchLabel: 'search'.tr,
+                profileLabel: 'profile'.tr,
+              ),
+            ),
+          ],
         ),
       );
     });

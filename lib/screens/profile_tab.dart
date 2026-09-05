@@ -17,11 +17,11 @@ import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glossary_popup.dart';
 import '../widgets/glass.dart';
+import '../widgets/glass_nav_cluster.dart';
 import '../widgets/profile_sections.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/star_rating.dart';
-import 'home_screen.dart';
 import 'parent_gate_screen.dart';
 import 'settings_screen.dart';
 
@@ -109,13 +109,13 @@ class _ProfileTabState extends State<ProfileTab> {
             ResponsiveContent(
               maxWidth: 900,
               child: ListView(
-                // Bottom pad clears the floating glass nav bar the body now
-                // extends behind.
+                // A slim tail lets the final cards travel under the nav's
+                // frosted material instead of stopping above it.
                 padding: const EdgeInsets.fromLTRB(
                   16,
                   8,
                   16,
-                  24 + kGlassNavBarInset,
+                  kGlassNavContentUnderlapPadding,
                 ),
                 children: [
                   _ProfileTopBar(

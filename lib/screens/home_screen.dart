@@ -114,66 +114,67 @@ class HomeScreen extends StatelessWidget {
         extendBody: true,
         // Search and Profile draw their own headers inside their tabs.
         appBar: selectedTab == 0 ? _BalnaduHeader(streak: streak) : null,
-        body: Row(
+        body: Stack(
           children: [
-            if (isDesktop)
-              NavigationRail(
-                selectedIndex: selectedTab,
-                onDestinationSelected: controller.changeTab,
-                backgroundColor: AppColors.creamWarm,
-                selectedIconTheme: IconThemeData(color: AppColors.maroon),
-                selectedLabelTextStyle: TextStyle(
-                  color: AppColors.maroon,
-                  fontWeight: FontWeight.w800,
-                ),
-                labelType: NavigationRailLabelType.all,
-                destinations: [
-                  for (final destination in destinations)
-                    NavigationRailDestination(
-                      icon: destination.icon,
-                      selectedIcon: destination.selectedIcon,
-                      label: Text(destination.label),
-                    ),
-                ],
-              ),
-            Expanded(
-              child: Stack(
+            Positioned.fill(
+              child: Row(
                 children: [
-                  const Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(painter: LotusWatermarkPainter()),
+                  if (isDesktop)
+                    NavigationRail(
+                      selectedIndex: selectedTab,
+                      onDestinationSelected: controller.changeTab,
+                      backgroundColor: AppColors.creamWarm,
+                      selectedIconTheme: IconThemeData(color: AppColors.maroon),
+                      selectedLabelTextStyle: TextStyle(
+                        color: AppColors.maroon,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      labelType: NavigationRailLabelType.all,
+                      destinations: [
+                        for (final destination in destinations)
+                          NavigationRailDestination(
+                            icon: destination.icon,
+                            selectedIcon: destination.selectedIcon,
+                            label: Text(destination.label),
+                          ),
+                      ],
+                    ),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        const Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: LotusWatermarkPainter(),
+                            ),
+                          ),
+                        ),
+                        Positioned.fill(child: tabs[selectedTab]),
+                      ],
                     ),
                   ),
-                  Positioned.fill(child: tabs[selectedTab]),
                 ],
               ),
             ),
+            if (!isDesktop)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: GlassNavCluster(
+                  selectedIndex: selectedTab,
+                  onDestinationSelected: controller.changeTab,
+                  homeLabel: 'home'.tr,
+                  searchLabel: 'search'.tr,
+                  profileLabel: 'profile'.tr,
+                ),
+              ),
           ],
         ),
-        bottomNavigationBar: isDesktop
-            ? null
-            : GlassNavCluster(
-                selectedIndex: selectedTab,
-                onDestinationSelected: controller.changeTab,
-                homeLabel: 'home'.tr,
-                searchLabel: 'search'.tr,
-                profileLabel: 'profile'.tr,
-              ),
       );
     });
   }
 }
-
-/// Vertical space the floating glass nav cluster takes over the body. The
-/// Scaffold sets `extendBody: true` so content passes behind the glass, so
-/// each tab adds this to the bottom padding of its scroll view to keep the
-/// last item reachable. Does not include the system inset — the tabs' own
-/// `SafeArea` still handles that.
-///
-/// Kept as an alias rather than replaced at every call site: the tabs only
-/// ever needed "how much bottom chrome is there", which has not changed just
-/// because the chrome is now a toggle plus a button.
-const double kGlassNavBarInset = kGlassNavClusterInset;
 
 /// The Home header keeps the prominent wordmark on the left and the streak
 /// counter on the right. The language toggle remains available on the other
@@ -310,13 +311,13 @@ class _HomeTab extends StatelessWidget {
               builder: (context, constraints) {
                 final useGrid = constraints.maxWidth >= ResponsiveLayout.tablet;
                 return ListView(
-                  // Bottom pad clears the floating glass nav bar the body
-                  // now extends behind.
+                  // Keep only a small tail so story cards can travel below
+                  // the floating glass instead of stopping above it.
                   padding: const EdgeInsets.fromLTRB(
                     20,
                     18,
                     20,
-                    28 + kGlassNavBarInset,
+                    kGlassNavContentUnderlapPadding,
                   ),
                   children: [
                     Text(

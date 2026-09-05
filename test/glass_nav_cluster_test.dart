@@ -28,23 +28,37 @@ Widget _harness({
     home: Scaffold(
       backgroundColor: palette.cream,
       extendBody: true,
-      body: ListView(
+      body: Stack(
         children: [
-          for (var index = 0; index < 12; index++)
-            Container(
-              height: 96,
-              color: index.isEven ? palette.goldTint : palette.creamWarm,
-              alignment: Alignment.center,
-              child: Text('Scrolling card $index'),
+          Positioned.fill(
+            child: ListView(
+              padding: const EdgeInsets.only(
+                bottom: kGlassNavContentUnderlapPadding,
+              ),
+              children: [
+                for (var index = 0; index < 12; index++)
+                  Container(
+                    height: 96,
+                    color: index.isEven ? palette.goldTint : palette.creamWarm,
+                    alignment: Alignment.center,
+                    child: Text('Scrolling card $index'),
+                  ),
+              ],
             ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: GlassNavCluster(
+              selectedIndex: selectedIndex,
+              onDestinationSelected: onSelected,
+              homeLabel: 'Home',
+              searchLabel: 'Search',
+              profileLabel: 'Profile',
+            ),
+          ),
         ],
-      ),
-      bottomNavigationBar: GlassNavCluster(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: onSelected,
-        homeLabel: 'Home',
-        searchLabel: 'Search',
-        profileLabel: 'Profile',
       ),
     ),
   );
@@ -227,10 +241,10 @@ void main() {
           );
           expect(glass, hasLength(2));
           for (final pane in glass) {
-            expect(pane.blurSigma, AppColors.glassBlur);
+            expect(pane.blurSigma, GlassNavCluster.frostedBlur);
             expect(
               pane.fill!.a,
-              closeTo(palette == AppPalette.dark ? .62 : .44, .01),
+              closeTo(palette == AppPalette.dark ? .62 : .38, .01),
             );
           }
           expect(
@@ -241,8 +255,12 @@ void main() {
             findsNWidgets(2),
           );
 
-          await tester.drag(find.byType(ListView), const Offset(0, -420));
+          await tester.drag(find.byType(ListView), const Offset(0, -1600));
           await tester.pumpAndSettle();
+          final finalCard = tester.getRect(find.text('Scrolling card 11'));
+          final nav = tester.getRect(find.byType(GlassNavCluster));
+          expect(finalCard.bottom, greaterThan(nav.top));
+          expect(finalCard.top, lessThan(nav.bottom));
           expect(tester.takeException(), isNull);
         }
       }
