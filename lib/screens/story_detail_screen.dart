@@ -79,6 +79,35 @@ String storyDetailHeroPath(Story story) => story.id == 'parshvanath'
     ? 'assets/images/template/parshvanath/2.png'
     : story.coverImagePath;
 
+/// The detail screen deliberately has a richer, warmer glass material than
+/// resting cards elsewhere: these controls float over full-bleed story art.
+Color _storyGlassFill() => AppColors.isDark
+    ? Color.alphaBlend(
+        AppColors.gold.withValues(alpha: .17),
+        AppColors.creamCard,
+      ).withValues(alpha: .96)
+    : AppColors.creamCard.withValues(alpha: .68);
+
+Border _storyGoldBorder({bool strong = false}) => Border.all(
+  color: AppColors.gold.withValues(alpha: AppColors.isDark ? .84 : .68),
+  width: strong ? 1.6 : 1.15,
+);
+
+List<BoxShadow> _storyGoldGlow({bool strong = false}) => [
+  BoxShadow(
+    color: AppColors.gold.withValues(
+      alpha: AppColors.isDark ? (strong ? .48 : .30) : (strong ? .26 : .16),
+    ),
+    blurRadius: strong ? 28 : 19,
+    spreadRadius: strong ? .5 : 0,
+  ),
+  BoxShadow(
+    color: AppColors.shadow.withValues(alpha: AppColors.isDark ? .70 : .18),
+    blurRadius: strong ? 22 : 16,
+    offset: const Offset(0, 7),
+  ),
+];
+
 class BahubaliDetailScreen extends StatelessWidget {
   final ValueChanged<int>? onTabSelected;
   final Story? storyOverride;
@@ -259,8 +288,9 @@ class _RoundGlassButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassSurface.chrome(
     borderRadius: BorderRadius.circular(26),
-    fill: AppColors.glassFill,
-    boxShadow: AppColors.glassShadowLifted,
+    fill: _storyGlassFill(),
+    border: _storyGoldBorder(),
+    boxShadow: _storyGoldGlow(),
     child: SizedBox.square(
       dimension: 48,
       child: IconButton(
@@ -309,15 +339,23 @@ class _CompactStoryLanguagePicker extends StatelessWidget {
         ],
         child: GlassSurface.chrome(
           borderRadius: BorderRadius.circular(24),
-          fill: AppColors.glassFill,
-          boxShadow: AppColors.glassShadowLifted,
+          fill: _storyGlassFill(),
+          border: _storyGoldBorder(),
+          boxShadow: _storyGoldGlow(),
           child: Container(
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: AppColors.goldDeep.withValues(alpha: .42),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppColors.goldTintSoft.withValues(
+                    alpha: AppColors.isDark ? .18 : .32,
+                  ),
+                  Colors.transparent,
+                ],
               ),
             ),
             child: Row(
@@ -356,9 +394,9 @@ class _LanguageMenuRow extends StatelessWidget {
     width: 176,
     child: GlassSurface.overlay(
       borderRadius: BorderRadius.circular(14),
-      fill: AppColors.glassFillStrong,
-      sheen: false,
-      boxShadow: const [],
+      fill: _storyGlassFill(),
+      border: _storyGoldBorder(),
+      boxShadow: _storyGoldGlow(),
       padding: const EdgeInsets.symmetric(horizontal: 13),
       child: Row(
         children: [
@@ -441,8 +479,9 @@ class _LiquidStoryStats extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassSurface.chrome(
     borderRadius: BorderRadius.circular(22),
-    fill: AppColors.glassFill,
-    boxShadow: AppColors.glassShadowLifted,
+    fill: _storyGlassFill(),
+    border: _storyGoldBorder(strong: true),
+    boxShadow: _storyGoldGlow(strong: true),
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: Row(
       children: [
@@ -562,17 +601,9 @@ class _LiquidActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassSurface.chrome(
     borderRadius: BorderRadius.circular(22),
-    fill: AppColors.goldTintSoft.withValues(
-      alpha: AppColors.isDark ? .42 : .48,
-    ),
-    border: Border.all(color: AppColors.goldDeep.withValues(alpha: .52)),
-    boxShadow: [
-      BoxShadow(
-        color: AppColors.gold.withValues(alpha: AppColors.isDark ? .18 : .12),
-        blurRadius: 15,
-        offset: const Offset(0, 5),
-      ),
-    ],
+    fill: _storyGlassFill(),
+    border: _storyGoldBorder(strong: true),
+    boxShadow: _storyGoldGlow(strong: true),
     child: Material(
       color: Colors.transparent,
       child: InkWell(
@@ -616,23 +647,13 @@ class _DetailHero extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: AppColors.goldDeep.withValues(alpha: .72),
-          width: 1.4,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? .38 : .14,
-            ),
-            blurRadius: 14,
-            offset: const Offset(0, 7),
-          ),
-        ],
+        border: _storyGoldBorder(strong: true),
+        boxShadow: _storyGoldGlow(strong: true),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: Image.asset(
+          key: const ValueKey('story_detail_hero_image'),
           assetPath,
           width: double.infinity,
           height: double.infinity,

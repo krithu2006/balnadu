@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
@@ -163,5 +164,16 @@ void main() {
       storyDetailHeroPath(storyForId('parshvanath')),
       'assets/images/template/parshvanath/2.png',
     );
+  });
+
+  testWidgets('every story-detail hero resolves from the asset bundle', (
+    tester,
+  ) async {
+    for (final storyId in ['bahubali', 'shravanabelagola', 'parshvanath']) {
+      final bytes = await rootBundle.load(
+        storyDetailHeroPath(storyForId(storyId)),
+      );
+      expect(bytes.lengthInBytes, greaterThan(0), reason: storyId);
+    }
   });
 }

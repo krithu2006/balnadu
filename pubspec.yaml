@@ -91,6 +91,7 @@ flutter:
     - assets/logo/app_logo_mark.png
     - assets/logo/name.png
     - assets/images/
+    - assets/images/template/parshvanath/
     - assets/audio/
     - assets/images/stories/bahubali/
     - assets/images/stories/parshvanath/
