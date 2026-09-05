@@ -43,6 +43,14 @@ class GlassNavCluster extends StatelessWidget {
     required this.profileLabel,
   });
 
+  /// Chrome is over live, scrolling content, so it needs real blur plus a
+  /// lighter tint than a resting card. The prior strong (68%) light fill
+  /// obscured the backdrop and made this read as solid instead of frosted.
+  static Color frostedFill(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AppColors.creamCard.withValues(alpha: isDark ? .62 : .44);
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -160,7 +168,7 @@ class _HomeProfileToggleState extends State<_HomeProfileToggle> {
 
     return GlassSurface.chrome(
       borderRadius: const BorderRadius.all(Radius.circular(32)),
-      fill: AppColors.glassFillStrong,
+      fill: GlassNavCluster.frostedFill(context),
       border: discoverStyle
           ? Border.all(
               color: AppColors.goldDeep.withValues(alpha: isDark ? .38 : .24),
@@ -390,7 +398,7 @@ class _SearchButton extends StatelessWidget {
         message: label,
         child: GlassSurface.chrome(
           borderRadius: radius,
-          fill: AppColors.glassFillStrong,
+          fill: GlassNavCluster.frostedFill(context),
           border: selected
               ? Border.all(
                   color: AppColors.goldDeep.withValues(

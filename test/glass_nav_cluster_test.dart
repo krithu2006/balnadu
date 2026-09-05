@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:jain_stories_app/widgets/glass.dart';
 import 'package:jain_stories_app/widgets/glass_nav_cluster.dart';
 
 /// Drives [GlassNavCluster] directly rather than through the whole app: it
@@ -26,7 +27,18 @@ Widget _harness({
     theme: AppTheme.forLocale(const Locale('en', 'US'), palette),
     home: Scaffold(
       backgroundColor: palette.cream,
-      body: const SizedBox.expand(),
+      extendBody: true,
+      body: ListView(
+        children: [
+          for (var index = 0; index < 12; index++)
+            Container(
+              height: 96,
+              color: index.isEven ? palette.goldTint : palette.creamWarm,
+              alignment: Alignment.center,
+              child: Text('Scrolling card $index'),
+            ),
+        ],
+      ),
       bottomNavigationBar: GlassNavCluster(
         selectedIndex: selectedIndex,
         onDestinationSelected: onSelected,
@@ -84,22 +96,14 @@ void main() {
 
   testWidgets('the thumb slides across instead of jumping', (tester) async {
     await tester.pumpWidget(
-      _harness(
-        selectedIndex: 0,
-        onSelected: (_) {},
-        palette: AppPalette.light,
-      ),
+      _harness(selectedIndex: 0, onSelected: (_) {}, palette: AppPalette.light),
     );
     await tester.pumpAndSettle();
     final homeX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
 
     // Rebuild as if the tap had switched the tab, then watch it travel.
     await tester.pumpWidget(
-      _harness(
-        selectedIndex: 2,
-        onSelected: (_) {},
-        palette: AppPalette.light,
-      ),
+      _harness(selectedIndex: 2, onSelected: (_) {}, palette: AppPalette.light),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
@@ -122,11 +126,7 @@ void main() {
 
     // And back again, so the slide is not one-way.
     await tester.pumpWidget(
-      _harness(
-        selectedIndex: 0,
-        onSelected: (_) {},
-        palette: AppPalette.light,
-      ),
+      _harness(selectedIndex: 0, onSelected: (_) {}, palette: AppPalette.light),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
@@ -141,21 +141,13 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _harness(
-        selectedIndex: 0,
-        onSelected: (_) {},
-        palette: AppPalette.light,
-      ),
+      _harness(selectedIndex: 0, onSelected: (_) {}, palette: AppPalette.light),
     );
     await tester.pumpAndSettle();
     final pill = tester.getRect(find.byType(GlassNavCluster));
 
     await tester.pumpWidget(
-      _harness(
-        selectedIndex: 2,
-        onSelected: (_) {},
-        palette: AppPalette.light,
-      ),
+      _harness(selectedIndex: 2, onSelected: (_) {}, palette: AppPalette.light),
     );
     // Step through the whole slide, including the settle-back at the end
     // where the eased curve carries the thumb past its stop.
@@ -174,11 +166,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _harness(
-        selectedIndex: 2,
-        onSelected: (_) {},
-        palette: AppPalette.light,
-      ),
+      _harness(selectedIndex: 2, onSelected: (_) {}, palette: AppPalette.light),
     );
     await tester.pumpAndSettle();
     final profileX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
@@ -187,11 +175,7 @@ void main() {
     // out — but it must not slide back to Home, or returning to Profile would
     // animate from the wrong end.
     await tester.pumpWidget(
-      _harness(
-        selectedIndex: 1,
-        onSelected: (_) {},
-        palette: AppPalette.light,
-      ),
+      _harness(selectedIndex: 1, onSelected: (_) {}, palette: AppPalette.light),
     );
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.byKey(navToggleThumbKey)).dx, profileX);
@@ -212,15 +196,56 @@ void main() {
     for (final palette in [AppPalette.light, AppPalette.dark]) {
       for (final index in [0, 1, 2]) {
         await tester.pumpWidget(
-          _harness(
-            selectedIndex: index,
-            onSelected: (_) {},
-            palette: palette,
-          ),
+          _harness(selectedIndex: index, onSelected: (_) {}, palette: palette),
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
     }
   });
+
+  testWidgets(
+    'shared nav uses translucent backdrop blur over scrolling content',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      for (final viewport in [const Size(390, 844), const Size(900, 1100)]) {
+        tester.view.physicalSize = viewport;
+        for (final palette in [AppPalette.light, AppPalette.dark]) {
+          await tester.pumpWidget(
+            _harness(selectedIndex: 0, onSelected: (_) {}, palette: palette),
+          );
+          await tester.pumpAndSettle();
+
+          final glass = tester.widgetList<GlassSurface>(
+            find.descendant(
+              of: find.byType(GlassNavCluster),
+              matching: find.byType(GlassSurface),
+            ),
+          );
+          expect(glass, hasLength(2));
+          for (final pane in glass) {
+            expect(pane.blurSigma, AppColors.glassBlur);
+            expect(
+              pane.fill!.a,
+              closeTo(palette == AppPalette.dark ? .62 : .44, .01),
+            );
+          }
+          expect(
+            find.descendant(
+              of: find.byType(GlassNavCluster),
+              matching: find.byType(BackdropFilter),
+            ),
+            findsNWidgets(2),
+          );
+
+          await tester.drag(find.byType(ListView), const Offset(0, -420));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      }
+    },
+  );
 }
