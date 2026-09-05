@@ -120,7 +120,9 @@ void main() {
     }
   });
 
-  testWidgets('story detail language menu opens and dismisses', (tester) async {
+  testWidgets('story detail language menu opens, selects, and dismisses', (
+    tester,
+  ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.resetPhysicalSize);
@@ -131,7 +133,7 @@ void main() {
     Get.reset();
     addTearDown(Get.reset);
     await Get.putAsync(() => ProfileService().init());
-    await Get.putAsync(() => LanguageService().init());
+    final language = await Get.putAsync(() => LanguageService().init());
     Get.put(ProgressService());
     Get.put(ParentService());
 
@@ -154,6 +156,42 @@ void main() {
     expect(find.text('हिंदी'), findsOneWidget);
     expect(find.text('ಕನ್ನಡ'), findsOneWidget);
 
+    await tester.tap(find.text('ಕನ್ನಡ'));
+    await tester.pumpAndSettle();
+    expect(language.currentLocale.value.languageCode, 'kn');
+    expect(find.text('English'), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('story_detail_language_picker')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(8, 220));
+    await tester.pumpAndSettle();
+    expect(find.text('English'), findsNothing);
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: LanguageService.kannada,
+        fallbackLocale: LanguageService.english,
+        theme: AppTheme.forLocale(LanguageService.kannada, AppPalette.light),
+        home: BahubaliDetailScreen(storyOverride: storyForId('parshvanath')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('story_detail_language_picker')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('ಕನ್ನಡ'), findsOneWidget);
+    await tester.tap(find.text('हिंदी'));
+    await tester.pumpAndSettle();
+    expect(language.currentLocale.value.languageCode, 'hi');
+
+    await tester.tap(
+      find.byKey(const ValueKey('story_detail_language_picker')),
+    );
+    await tester.pumpAndSettle();
     await tester.tapAt(const Offset(8, 220));
     await tester.pumpAndSettle();
     expect(find.text('English'), findsNothing);

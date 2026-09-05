@@ -305,8 +305,6 @@ class _RoundGlassButton extends StatelessWidget {
 class _CompactStoryLanguagePicker extends StatelessWidget {
   const _CompactStoryLanguagePicker();
 
-  static const _names = {'en': 'English', 'hi': 'हिंदी', 'kn': 'ಕನ್ನಡ'};
-
   @override
   Widget build(BuildContext context) {
     final language = Get.find<LanguageService>();
@@ -326,16 +324,19 @@ class _CompactStoryLanguagePicker extends StatelessWidget {
         padding: EdgeInsets.zero,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         itemBuilder: (context) => [
-          for (final locale in LanguageService.supported)
-            PopupMenuItem<Locale>(
-              value: locale,
-              padding: EdgeInsets.zero,
-              height: 47,
-              child: _LanguageMenuRow(
-                label: _names[locale.languageCode]!,
-                selected: locale.languageCode == current.languageCode,
-              ),
+          PopupMenuItem<Locale>(
+            // The panel owns its row taps. Keeping the outer menu item
+            // disabled prevents PopupMenuButton from treating the entire
+            // panel as one selectable row while still retaining its anchored
+            // route and built-in outside-tap dismissal.
+            enabled: false,
+            padding: EdgeInsets.zero,
+            height: 162,
+            child: _StoryLanguagePopupPanel(
+              current: current,
+              onSelected: language.setLanguage,
             ),
+          ),
         ],
         child: GlassSurface.chrome(
           borderRadius: BorderRadius.circular(24),
@@ -383,11 +384,61 @@ class _CompactStoryLanguagePicker extends StatelessWidget {
   }
 }
 
+class _StoryLanguagePopupPanel extends StatelessWidget {
+  final Locale current;
+  final ValueChanged<Locale> onSelected;
+
+  const _StoryLanguagePopupPanel({
+    required this.current,
+    required this.onSelected,
+  });
+
+  static const _names = {'en': 'English', 'hi': 'हिंदी', 'kn': 'ಕನ್ನಡ'};
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 184,
+    child: GlassSurface.overlay(
+      borderRadius: BorderRadius.circular(22),
+      fill: _storyGlassFill(),
+      border: _storyGoldBorder(strong: true),
+      boxShadow: _storyGoldGlow(strong: true),
+      padding: const EdgeInsets.all(6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final locale in LanguageService.supported) ...[
+            _LanguageMenuRow(
+              label: _names[locale.languageCode]!,
+              selected: locale.languageCode == current.languageCode,
+              onTap: () {
+                Navigator.of(context).pop();
+                // Let the popup route finish its dismissal before the shared
+                // language service rebuilds the app for the new locale.
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => onSelected(locale),
+                );
+              },
+            ),
+            if (locale != LanguageService.supported.last)
+              const SizedBox(height: 5),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
 class _LanguageMenuRow extends StatelessWidget {
   final String label;
   final bool selected;
+  final VoidCallback onTap;
 
-  const _LanguageMenuRow({required this.label, required this.selected});
+  const _LanguageMenuRow({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -397,21 +448,33 @@ class _LanguageMenuRow extends StatelessWidget {
       fill: _storyGlassFill(),
       border: _storyGoldBorder(),
       boxShadow: _storyGoldGlow(),
-      padding: const EdgeInsets.symmetric(horizontal: 13),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w700,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 13),
+            child: SizedBox(
+              height: 38,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (selected)
+                    Icon(Icons.check_rounded, color: AppColors.gold, size: 23),
+                ],
               ),
             ),
           ),
-          if (selected)
-            Icon(Icons.check_rounded, color: AppColors.goldDeep, size: 22),
-        ],
+        ),
       ),
     ),
   );
