@@ -342,6 +342,18 @@ class AppTranslations extends Translations {
       'profile_best_streak': 'Best: @count',
       'profile_streak_progress':
           '@current of @target days to the next streak milestone',
+      'profile_streak_ring_label': '@current/@target days to next reward',
+      'profile_streak_all_milestones': 'All streak milestones reached!',
+      'profile_streak_detail_title': 'Your Streak',
+      'profile_streak_current': 'Current streak',
+      'profile_streak_best': 'Best streak',
+      'profile_streak_next': 'Next milestone',
+      'profile_streak_next_milestone': '@remaining days to @target-day reward',
+      'profile_streak_encouragement_start': 'A new streak begins with today!',
+      'profile_streak_encouragement_reward':
+          'Wonderful! You reached a streak reward!',
+      'profile_streak_encouragement_keep':
+          'Keep going — you are building something wonderful!',
       'default_child_name': 'Young Learner',
       'level_beginner_seeker': 'Beginner Seeker',
       'level_story_explorer': 'Story Explorer',
@@ -944,6 +956,18 @@ class AppTranslations extends Translations {
       'profile_best_streak': 'सर्वश्रेष्ठ: @count',
       'profile_streak_progress':
           'अगले लगातार-पढ़ाई पड़ाव तक @target में से @current दिन',
+      'profile_streak_ring_label': 'अगले इनाम के लिए @current/@target दिन',
+      'profile_streak_all_milestones': 'सभी स्ट्रीक पड़ाव पूरे हुए!',
+      'profile_streak_detail_title': 'आपकी स्ट्रीक',
+      'profile_streak_current': 'मौजूदा स्ट्रीक',
+      'profile_streak_best': 'सर्वश्रेष्ठ स्ट्रीक',
+      'profile_streak_next': 'अगला पड़ाव',
+      'profile_streak_next_milestone': '@target-दिन के इनाम तक @remaining दिन',
+      'profile_streak_encouragement_start': 'आज से एक नई स्ट्रीक शुरू होती है!',
+      'profile_streak_encouragement_reward':
+          'बहुत बढ़िया! आपने स्ट्रीक इनाम पा लिया!',
+      'profile_streak_encouragement_keep':
+          'ऐसे ही चलें — आप कुछ सुंदर बना रहे हैं!',
       'default_child_name': 'नन्हा विद्यार्थी',
       'level_beginner_seeker': 'नया साधक',
       'level_story_explorer': 'कथा खोजी',
@@ -1545,6 +1569,20 @@ class AppTranslations extends Translations {
       'profile_best_streak': 'ಅತ್ಯುತ್ತಮ: @count',
       'profile_streak_progress':
           'ಮುಂದಿನ ಸ್ಟ್ರೀಕ್ ಮೈಲಿಗಲ್ಲಿಗೆ @target ರಲ್ಲಿ @current ದಿನಗಳು',
+      'profile_streak_ring_label': 'ಮುಂದಿನ ಬಹುಮಾನಕ್ಕೆ @current/@target ದಿನಗಳು',
+      'profile_streak_all_milestones': 'ಎಲ್ಲಾ ಸ್ಟ್ರೀಕ್ ಮೈಲಿಗಲ್ಲುಗಳು ಪೂರ್ಣ!',
+      'profile_streak_detail_title': 'ನಿಮ್ಮ ಸ್ಟ್ರೀಕ್',
+      'profile_streak_current': 'ಪ್ರಸ್ತುತ ಸ್ಟ್ರೀಕ್',
+      'profile_streak_best': 'ಅತ್ಯುತ್ತಮ ಸ್ಟ್ರೀಕ್',
+      'profile_streak_next': 'ಮುಂದಿನ ಮೈಲಿಗಲ್ಲು',
+      'profile_streak_next_milestone':
+          '@target-ದಿನದ ಬಹುಮಾನಕ್ಕೆ @remaining ದಿನಗಳು',
+      'profile_streak_encouragement_start':
+          'ಇಂದಿನಿಂದ ಹೊಸ ಸ್ಟ್ರೀಕ್ ಆರಂಭವಾಗುತ್ತದೆ!',
+      'profile_streak_encouragement_reward':
+          'ಅದ್ಭುತ! ನೀವು ಸ್ಟ್ರೀಕ್ ಬಹುಮಾನ ತಲುಪಿದ್ದೀರಿ!',
+      'profile_streak_encouragement_keep':
+          'ಮುಂದುವರಿಯಿರಿ — ನೀವು ಸುಂದರವಾದದ್ದನ್ನು ಕಟ್ಟುತ್ತಿದ್ದೀರಿ!',
       'default_child_name': 'ಎಳೆಯ ಕಲಿಕಾರ',
       'level_beginner_seeker': 'ಹೊಸ ಸಾಧಕ',
       'level_story_explorer': 'ಕಥಾ ಅನ್ವೇಷಕ',

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/badges.dart';
 import '../models/badge_def.dart';
@@ -13,7 +14,8 @@ import 'profile_avatar.dart';
 ///
 /// Every widget here is presentational: it takes plain values that the
 /// Profile screen has already read out of [ProgressService] inside its `Obx`,
-/// and holds no state of its own. Nothing in this file writes to storage.
+/// and does not change learning progress. The ring keeps only a small
+/// profile-scoped UI preference so a milestone celebration is not repeated.
 
 /// Lightweight glass decoration for the small, nested shelf elements. The
 /// main Profile cards use [GlassSurface] with the Comic Reader-derived blur
@@ -80,6 +82,7 @@ class _LotusBackdropPainter extends CustomPainter {
 class ProfileOverview extends StatelessWidget {
   final String avatarId;
   final String avatarPhotoPath;
+  final String profileId;
   final String name;
   final String rankKey;
   final int streak;
@@ -88,6 +91,7 @@ class ProfileOverview extends StatelessWidget {
   final String favoriteStory;
   final String favoriteThumbnail;
   final VoidCallback onAvatarTap;
+  final VoidCallback onEditAvatar;
   final VoidCallback onAvatarDoubleTap;
   final VoidCallback onAvatarLongPress;
   final VoidCallback onEditName;
@@ -96,6 +100,7 @@ class ProfileOverview extends StatelessWidget {
     super.key,
     required this.avatarId,
     required this.avatarPhotoPath,
+    required this.profileId,
     required this.name,
     required this.rankKey,
     required this.streak,
@@ -104,6 +109,7 @@ class ProfileOverview extends StatelessWidget {
     required this.favoriteStory,
     required this.favoriteThumbnail,
     required this.onAvatarTap,
+    required this.onEditAvatar,
     required this.onAvatarDoubleTap,
     required this.onAvatarLongPress,
     required this.onEditName,
@@ -163,15 +169,15 @@ class ProfileOverview extends StatelessWidget {
               ),
               Row(
                 children: [
-                  GestureDetector(
+                  _StreakAvatar(
+                    avatarId: avatarId,
+                    photoPath: avatarPhotoPath,
+                    streak: streak,
+                    profileId: profileId,
                     onTap: onAvatarTap,
                     onDoubleTap: onAvatarDoubleTap,
                     onLongPress: onAvatarLongPress,
-                    child: _StreakAvatar(
-                      avatarId: avatarId,
-                      photoPath: avatarPhotoPath,
-                      streak: streak,
-                    ),
+                    onEditAvatar: onEditAvatar,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -304,96 +310,282 @@ class ProfileOverview extends StatelessWidget {
   }
 }
 
-class _StreakAvatar extends StatelessWidget {
-  static const _milestones = [3, 7, 14, 30];
+/// The presentation-only mapping for the streak ring.  The count itself still
+/// belongs to ProgressService; this simply maps that count onto each reward
+/// interval so a new tier starts at zero rather than retaining prior progress.
+@immutable
+class StreakRingProgress {
+  static const milestones = <int>[3, 7, 14, 30];
+
+  final int current;
+  final int previousMilestone;
+  final int targetMilestone;
+  final double fill;
+
+  const StreakRingProgress._({
+    required this.current,
+    required this.previousMilestone,
+    required this.targetMilestone,
+    required this.fill,
+  });
+
+  factory StreakRingProgress.fromStreak(int streak) {
+    final current = math.max(0, streak);
+    final target = milestones.firstWhere(
+      (tier) => current <= tier,
+      orElse: () => milestones.last,
+    );
+    final targetIndex = milestones.indexOf(target);
+    final previous = targetIndex == 0 ? 0 : milestones[targetIndex - 1];
+    final fill = current >= milestones.last
+        ? 1.0
+        : ((current - previous) / (target - previous)).clamp(0.0, 1.0);
+    return StreakRingProgress._(
+      current: current,
+      previousMilestone: previous,
+      targetMilestone: target,
+      fill: fill,
+    );
+  }
+
+  bool get isFinalMilestoneComplete => current >= milestones.last;
+  bool get isMilestone => milestones.contains(current);
+  int get daysRemaining => math.max(0, targetMilestone - current);
+}
+
+class _StreakAvatar extends StatefulWidget {
   final String avatarId;
   final String photoPath;
   final int streak;
+  final String profileId;
+  final VoidCallback onTap;
+  final VoidCallback onDoubleTap;
+  final VoidCallback onLongPress;
+  final VoidCallback onEditAvatar;
 
   const _StreakAvatar({
     required this.avatarId,
     required this.photoPath,
     required this.streak,
+    required this.profileId,
+    required this.onTap,
+    required this.onDoubleTap,
+    required this.onLongPress,
+    required this.onEditAvatar,
   });
 
-  int get _target => _milestones.firstWhere(
-    (tier) => streak <= tier,
-    orElse: () => _milestones.last,
-  );
+  @override
+  State<_StreakAvatar> createState() => _StreakAvatarState();
+}
 
-  int get _previous {
-    final index = _milestones.indexOf(_target);
-    return index <= 0 ? 0 : _milestones[index - 1];
+class _StreakAvatarState extends State<_StreakAvatar>
+    with SingleTickerProviderStateMixin {
+  static const _celebrationKeyPrefix = 'profile_streak_ring_celebrations_v1';
+
+  late final AnimationController _celebrationController;
+  Set<int> _celebratedMilestones = <int>{};
+  String? _loadedProfileId;
+
+  static String celebrationStorageKeyFor(String profileId) =>
+      '${_celebrationKeyPrefix}_$profileId';
+
+  @override
+  void initState() {
+    super.initState();
+    _celebrationController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 720),
+        )..addStatusListener((_) {
+          if (mounted) setState(() {});
+        });
+    _loadCelebrations();
   }
 
-  double get _progress => streak >= _milestones.last
-      ? 1
-      : ((streak - _previous) / (_target - _previous)).clamp(0.0, 1.0);
+  @override
+  void didUpdateWidget(covariant _StreakAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profileId != widget.profileId) {
+      _celebratedMilestones = <int>{};
+      _loadedProfileId = null;
+      _loadCelebrations();
+      return;
+    }
+    if (_loadedProfileId == widget.profileId &&
+        oldWidget.streak != widget.streak) {
+      _celebrateIfNeeded();
+    }
+  }
+
+  Future<void> _loadCelebrations() async {
+    final profileId = widget.profileId;
+    final prefs = await SharedPreferences.getInstance();
+    final saved =
+        prefs.getStringList(celebrationStorageKeyFor(profileId)) ?? const [];
+    if (!mounted || widget.profileId != profileId) return;
+    setState(() {
+      _loadedProfileId = profileId;
+      _celebratedMilestones = saved.map(int.tryParse).whereType<int>().toSet();
+    });
+    _celebrateIfNeeded();
+  }
+
+  Future<void> _celebrateIfNeeded() async {
+    final progress = StreakRingProgress.fromStreak(widget.streak);
+    final milestone = progress.isMilestone ? progress.current : null;
+    if (milestone == null || _celebratedMilestones.contains(milestone)) return;
+    final profileId = widget.profileId;
+    setState(
+      () => _celebratedMilestones = {..._celebratedMilestones, milestone},
+    );
+    _celebrationController.forward(from: 0);
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted || widget.profileId != profileId) return;
+    await prefs.setStringList(
+      celebrationStorageKeyFor(profileId),
+      _celebratedMilestones.map((value) => '$value').toList(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _celebrationController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final milestoneHit = _milestones.contains(streak) || streak >= 30;
-    return Semantics(
-      label: 'profile_streak_progress'.trParams({
-        'current': '$streak',
-        'target': '$_target',
-      }),
-      button: true,
-      child: SizedBox.square(
-        dimension: 112,
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(end: _progress),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutCubic,
-              builder: (context, value, _) => CustomPaint(
-                size: const Size.square(108),
-                painter: _StreakRingPainter(
-                  progress: value,
-                  glowing: milestoneHit,
-                ),
-              ),
-            ),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 450),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.gold.withValues(
-                      alpha: milestoneHit ? .34 : .14,
+    final progress = StreakRingProgress.fromStreak(widget.streak);
+    final label = progress.isFinalMilestoneComplete
+        ? 'profile_streak_all_milestones'.tr
+        : 'profile_streak_ring_label'.trParams({
+            'current': '${progress.current}',
+            'target': '${progress.targetMilestone}',
+          });
+    return GestureDetector(
+      key: const ValueKey('streak-ring-tap-target'),
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onDoubleTap: widget.onDoubleTap,
+      onLongPress: widget.onLongPress,
+      child: Semantics(
+        label: 'profile_streak_progress'.trParams({
+          'current': '${progress.current}',
+          'target': '${progress.targetMilestone}',
+        }),
+        button: true,
+        child: SizedBox(
+          width: 124,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: 112,
+                child: Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    AnimatedBuilder(
+                      animation: _celebrationController,
+                      builder: (context, _) {
+                        final celebration = Curves.easeOut.transform(
+                          _celebrationController.value,
+                        );
+                        return TweenAnimationBuilder<double>(
+                          tween: Tween(end: progress.fill),
+                          duration: const Duration(milliseconds: 700),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, value, _) => Transform.scale(
+                            scale: 1 + math.sin(celebration * math.pi) * .055,
+                            child: CustomPaint(
+                              size: const Size.square(108),
+                              painter: _StreakRingPainter(
+                                progress: value,
+                                celebration: celebration,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    blurRadius: milestoneHit ? 24 : 13,
-                  ),
-                ],
-              ),
-              child: ProfileAvatar(
-                avatarId: avatarId,
-                photoPath: photoPath,
-                radius: 38,
-              ),
-            ),
-            Positioned(
-              bottom: 1,
-              right: 3,
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: AppColors.maroonSurface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.creamCard, width: 2),
+                    AnimatedBuilder(
+                      animation: _celebrationController,
+                      builder: (context, child) => Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.gold.withValues(
+                                alpha: .14 + _celebrationController.value * .28,
+                              ),
+                              blurRadius:
+                                  13 + _celebrationController.value * 18,
+                            ),
+                          ],
+                        ),
+                        child: child,
+                      ),
+                      child: ProfileAvatar(
+                        avatarId: widget.avatarId,
+                        photoPath: widget.photoPath,
+                        radius: 38,
+                      ),
+                    ),
+                    if (_celebrationController.isAnimating)
+                      Positioned(
+                        top: -3,
+                        child: ExcludeSemantics(
+                          child: Icon(
+                            key: const ValueKey('streak-ring-celebration'),
+                            Icons.auto_awesome_rounded,
+                            size: 17,
+                            color: AppColors.goldDeep,
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      bottom: 1,
+                      right: 3,
+                      child: GestureDetector(
+                        onTap: widget.onEditAvatar,
+                        child: Semantics(
+                          label: 'choose_avatar'.tr,
+                          button: true,
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppColors.maroonSurface,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.creamCard,
+                                width: 2,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.edit_rounded,
+                              size: 11,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: const Icon(
-                  Icons.edit_rounded,
-                  size: 11,
-                  color: Colors.white,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                softWrap: true,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.inkSoft,
+                  height: 1.12,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -402,9 +594,9 @@ class _StreakAvatar extends StatelessWidget {
 
 class _StreakRingPainter extends CustomPainter {
   final double progress;
-  final bool glowing;
+  final double celebration;
 
-  const _StreakRingPainter({required this.progress, required this.glowing});
+  const _StreakRingPainter({required this.progress, required this.celebration});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -427,10 +619,10 @@ class _StreakRingPainter extends CustomPainter {
       sweep,
       false,
       Paint()
-        ..color = AppColors.gold.withValues(alpha: glowing ? .48 : .22)
+        ..color = AppColors.gold.withValues(alpha: .22 + celebration * .32)
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = glowing ? 15 : 11
+        ..strokeWidth = 11 + celebration * 4
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
     );
     canvas.drawArc(
@@ -451,7 +643,148 @@ class _StreakRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _StreakRingPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.glowing != glowing;
+      oldDelegate.progress != progress ||
+      oldDelegate.celebration != celebration;
+}
+
+/// The ring's detail view deliberately consumes only existing streak values.
+/// It is a Profile presentation affordance, not a new streak or reward system.
+Future<void> showStreakDetailsSheet(
+  BuildContext context, {
+  required int currentStreak,
+  required int bestStreak,
+}) {
+  final progress = StreakRingProgress.fromStreak(currentStreak);
+  final next = progress.isFinalMilestoneComplete
+      ? 'profile_streak_all_milestones'.tr
+      : 'profile_streak_next_milestone'.trParams({
+          'target': '${progress.targetMilestone}',
+          'remaining': '${progress.daysRemaining}',
+        });
+  final encouragement = progress.current == 0
+      ? 'profile_streak_encouragement_start'.tr
+      : progress.isMilestone
+      ? 'profile_streak_encouragement_reward'.tr
+      : 'profile_streak_encouragement_keep'.tr;
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      top: false,
+      child: GlassSurface(
+        key: const ValueKey('streak-details-sheet'),
+        blurSigma: 18,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        fill: AppColors.glassFillStrong,
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.ink.withValues(alpha: .18),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'profile_streak_detail_title'.tr,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: AppColors.maroonDeep,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _StreakDetailLine(
+              icon: Icons.local_fire_department_rounded,
+              label: 'profile_streak_current'.tr,
+              value: '$currentStreak',
+            ),
+            const SizedBox(height: 10),
+            _StreakDetailLine(
+              icon: Icons.emoji_events_rounded,
+              label: 'profile_streak_best'.tr,
+              value: '$bestStreak',
+            ),
+            const SizedBox(height: 10),
+            _StreakDetailLine(
+              icon: Icons.flag_rounded,
+              label: 'profile_streak_next'.tr,
+              value: next,
+              wraps: true,
+            ),
+            const SizedBox(height: 18),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.goldTintSoft.withValues(alpha: .62),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Text(
+                encouragement,
+                softWrap: true,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.maroon,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _StreakDetailLine extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool wraps;
+
+  const _StreakDetailLine({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.wraps = false,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 21, color: AppColors.goldText),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(
+          label,
+          softWrap: true,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Flexible(
+        child: Text(
+          value,
+          textAlign: TextAlign.end,
+          softWrap: wraps,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppColors.maroonDeep,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _ProfileStatChip extends StatelessWidget {

@@ -13,6 +13,7 @@ import '../services/avatar_photo_service.dart';
 import '../services/glossary_service.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
+import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glossary_popup.dart';
 import '../widgets/glass.dart';
@@ -72,6 +73,7 @@ class _ProfileTabState extends State<ProfileTab> {
   @override
   Widget build(BuildContext context) {
     final progress = Get.find<ProgressService>();
+    final profiles = Get.find<ProfileService>();
     final languageService = Get.find<LanguageService>();
 
     return Obx(() {
@@ -80,6 +82,7 @@ class _ProfileTabState extends State<ProfileTab> {
       // .value in their own build() would escape Obx's tracking and go stale.
       languageService.currentLocale.value;
       final avatarId = progress.avatarId.value;
+      final profileId = profiles.activeProfileId.value;
       final avatarPhoto = progress.avatarPhotoPath.value;
       final name = progress.displayName;
       final rankKey = progress.levelTitleKey;
@@ -128,6 +131,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   ProfileOverview(
                     avatarId: avatarId,
                     avatarPhotoPath: avatarPhoto,
+                    profileId: profileId,
                     name: name,
                     rankKey: rankKey,
                     streak: streak,
@@ -135,7 +139,12 @@ class _ProfileTabState extends State<ProfileTab> {
                     totalPoints: totalPoints,
                     favoriteStory: favoriteStory,
                     favoriteThumbnail: favoriteThumbnail,
-                    onAvatarTap: () => _showAvatarPicker(
+                    onAvatarTap: () => showStreakDetailsSheet(
+                      context,
+                      currentStreak: streak,
+                      bestStreak: bestStreak,
+                    ),
+                    onEditAvatar: () => _showAvatarPicker(
                       context,
                       progress,
                       avatarId,
