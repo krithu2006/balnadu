@@ -255,12 +255,31 @@ void main() {
             findsNWidgets(2),
           );
 
+          final nav = tester.getRect(find.byType(GlassNavCluster));
           await tester.drag(find.byType(ListView), const Offset(0, -1600));
           await tester.pumpAndSettle();
-          final finalCard = tester.getRect(find.text('Scrolling card 11'));
-          final nav = tester.getRect(find.byType(GlassNavCluster));
-          expect(finalCard.bottom, greaterThan(nav.top));
-          expect(finalCard.top, lessThan(nav.bottom));
+          final settledCard = tester.getRect(find.text('Scrolling card 11'));
+          // At the absolute end, the shared tail reveals the complete card
+          // above the controls instead of leaving it permanently hidden.
+          expect(settledCard.bottom, lessThanOrEqualTo(nav.top - 20));
+
+          // Move slightly back from the end: that same card is now beneath
+          // the frosted nav, demonstrating real underlap while scrolling.
+          final scrollable = tester.state<ScrollableState>(
+            find.byType(Scrollable).first,
+          );
+          final revealDelta = nav.top + 20 - settledCard.bottom;
+          scrollable.position.jumpTo(
+            (scrollable.position.maxScrollExtent - revealDelta)
+                .clamp(0.0, scrollable.position.maxScrollExtent)
+                .toDouble(),
+          );
+          await tester.pump();
+          final underlappingCard = tester.getRect(
+            find.text('Scrolling card 11'),
+          );
+          expect(underlappingCard.bottom, greaterThan(nav.top));
+          expect(underlappingCard.top, lessThan(nav.bottom));
           expect(tester.takeException(), isNull);
         }
       }

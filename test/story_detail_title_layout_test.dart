@@ -75,15 +75,6 @@ void main() {
             expect(subtitle.overflow, isNull);
 
             if (viewport.width <= 430) {
-              final scrollable = tester.state<ScrollableState>(
-                find.byType(Scrollable).first,
-              );
-              expect(
-                scrollable.position.maxScrollExtent,
-                0,
-                reason:
-                    'Story Detail should not need scrolling at ${viewport.width}×${viewport.height} in ${locale.languageCode}',
-              );
               for (final label in ['read_story'.tr, 'read_comic'.tr]) {
                 final action = find.text(label);
                 expect(action, findsOneWidget);

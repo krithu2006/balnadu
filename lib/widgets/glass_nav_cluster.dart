@@ -101,9 +101,10 @@ class GlassNavCluster extends StatelessWidget {
 const double kGlassNavClusterInset =
     GlassNavCluster.height + GlassNavCluster.gap;
 
-/// Leave only a small trailing inset in scrollables. Unlike the old full nav
-/// inset, this lets their final cards travel underneath the floating glass.
-const double kGlassNavContentUnderlapPadding = 12;
+/// The end-of-list tail required to bring a final card completely above the
+/// floating controls. Cards still pass under the glass while scrolling, but
+/// no section can become permanently obscured at the end of a list.
+const double kGlassNavContentUnderlapPadding = kGlassNavClusterInset + 24;
 
 /// Identifies the sliding thumb so a test can assert where it actually is
 /// mid-slide, which is the one part of this control that cannot be checked
