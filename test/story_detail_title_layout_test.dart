@@ -5,11 +5,13 @@ import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/screens/story_detail_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/parent_service.dart';
+import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('story detail header fits every story, locale, and theme', (
+  testWidgets('story detail fits every story, locale, and theme', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -17,9 +19,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     Get.testMode = true;
+    SharedPreferences.setMockInitialValues({});
     Get.reset();
     addTearDown(Get.reset);
-    final language = Get.put(LanguageService());
+    await Get.putAsync(() => ProfileService().init());
+    final language = await Get.putAsync(() => LanguageService().init());
     Get.put(ProgressService());
     Get.put(ParentService());
 
@@ -57,8 +61,8 @@ void main() {
               find.byKey(const ValueKey('story_detail_appbar_title')),
             );
             expect(appBarTitle.data, storyDetailAppBarTitle(story));
-            expect(appBarTitle.maxLines, 1);
-            expect(appBarTitle.overflow, TextOverflow.ellipsis);
+            expect(appBarTitle.maxLines, isNull);
+            expect(appBarTitle.overflow, isNull);
 
             final heading = tester.widget<Text>(
               find.byKey(const ValueKey('story_detail_heading')),
@@ -85,27 +89,24 @@ void main() {
                       '$label must be visible without scrolling at ${viewport.width}×${viewport.height} in ${locale.languageCode}',
                 );
               }
+              if (viewport.height >= 640) {
+                expect(
+                  find.byType(Scrollable),
+                  findsNothing,
+                  reason:
+                      'standard phones must show the complete detail screen without scrolling',
+                );
+              }
             }
 
-            if (storyId == 'parshvanath') {
-              expect(
-                find.byKey(const ValueKey('story_detail_metadata_chapters')),
-                findsNothing,
-              );
-              expect(
-                find.byKey(const ValueKey('story_detail_description')),
-                findsNothing,
-              );
-            } else {
-              expect(
-                find.byKey(const ValueKey('story_detail_metadata_chapters')),
-                findsOneWidget,
-              );
-              expect(
-                find.byKey(const ValueKey('story_detail_description')),
-                findsOneWidget,
-              );
-            }
+            expect(
+              find.byKey(const ValueKey('story_detail_read_story')),
+              findsOne,
+            );
+            expect(
+              find.byKey(const ValueKey('story_detail_read_comic')),
+              findsOne,
+            );
             expect(
               tester.takeException(),
               isNull,
@@ -116,5 +117,51 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('story detail language menu opens and dismisses', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Get.testMode = true;
+    SharedPreferences.setMockInitialValues({});
+    Get.reset();
+    addTearDown(Get.reset);
+    await Get.putAsync(() => ProfileService().init());
+    await Get.putAsync(() => LanguageService().init());
+    Get.put(ProgressService());
+    Get.put(ParentService());
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: LanguageService.english,
+        fallbackLocale: LanguageService.english,
+        theme: AppTheme.forLocale(LanguageService.english, AppPalette.dark),
+        home: BahubaliDetailScreen(storyOverride: storyForId('parshvanath')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('story_detail_language_picker')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('हिंदी'), findsOneWidget);
+    expect(find.text('ಕನ್ನಡ'), findsOneWidget);
+
+    await tester.tapAt(const Offset(8, 220));
+    await tester.pumpAndSettle();
+    expect(find.text('English'), findsNothing);
+  });
+
+  test('Parshvanath detail uses the supplied hero artwork', () {
+    expect(
+      storyDetailHeroPath(storyForId('parshvanath')),
+      'assets/images/template/parshvanath/2.png',
+    );
   });
 }

@@ -1,14 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
-import '../services/progress_service.dart';
+import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/language_toggle_button.dart';
 import '../widgets/glass.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/responsive_layout.dart';
@@ -30,16 +27,19 @@ class _ResumeState {
   /// [started] and not [completed].
   final double? fraction;
 
+  // ignore: unused_element
   const _ResumeState.notStarted()
     : started = false,
       completed = false,
       detail = null,
       fraction = null;
 
+  // ignore: unused_element
   const _ResumeState.inProgress({required this.detail, required this.fraction})
     : started = true,
       completed = false;
 
+  // ignore: unused_element
   const _ResumeState.completed()
     : started = true,
       completed = true,
@@ -75,6 +75,10 @@ String storyDetailDisplayTitle(Story story) => switch (story.id) {
 
 String storyDetailAppBarTitle(Story story) => storyDetailDisplayTitle(story);
 
+String storyDetailHeroPath(Story story) => story.id == 'parshvanath'
+    ? 'assets/images/template/parshvanath/2.png'
+    : story.coverImagePath;
+
 class BahubaliDetailScreen extends StatelessWidget {
   final ValueChanged<int>? onTabSelected;
   final Story? storyOverride;
@@ -96,8 +100,6 @@ class BahubaliDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final language = Get.find<LanguageService>();
-    final progress = Get.find<ProgressService>();
-
     return Obx(() {
       language.currentLocale.value;
       final story = storyOverride == null
@@ -108,190 +110,33 @@ class BahubaliDetailScreen extends StatelessWidget {
         storyDetailDisplayTitle(story),
         storyParts.subtitle,
       );
-      final appBarTitle = storyDetailAppBarTitle(story);
-      final showDescription =
-          story.description.trim().isNotEmpty &&
-          story.description.trim() != copy.subtitle.trim();
-
-      // Story (prose) resume state. progress.all holds one StoryProgress per
-      // story, written when its final quiz is recorded — the existing
-      // signal for "this story is fully done" (readerPosition alone can't
-      // tell completed from never-started: finishing clears it back to 0).
-      final storyCompleted = progress.all.any((r) => r.storyId == story.id);
-      final readerPos = progress.readerPosition(story.id);
-      final storyResume = storyCompleted
-          ? const _ResumeState.completed()
-          : readerPos > 0 && story.pages.isNotEmpty
-          ? _ResumeState.inProgress(
-              detail: 'story_progress_detail'.trParams({
-                'n':
-                    '${story.pages[readerPos.clamp(0, story.pages.length - 1)].chapter}',
-                'percent':
-                    '${(((readerPos.clamp(0, story.pages.length - 1) + 1) / story.pages.length) * 100).round().clamp(1, 99)}',
-              }),
-              fraction:
-                  ((readerPos.clamp(0, story.pages.length - 1) + 1) /
-                          story.pages.length)
-                      .clamp(0.01, 0.99),
-            )
-          : const _ResumeState.notStarted();
-
-      // Comic resume state. There's no existing per-story "comic completed"
-      // signal to reuse (recordComicCompleted only tracks a global count and
-      // completed languages, not which story) — so unlike the Story card,
-      // this one only distinguishes not-started from in-progress.
-      final comicPos = progress.comicPosition(story.id);
-      final comicResume = comicPos > 0 && story.comicPageCount > 0
-          ? _ResumeState.inProgress(
-              detail: 'comic_progress_detail'.trParams({
-                'n': '${comicPos.clamp(0, story.comicPageCount - 1) + 1}',
-                'percent':
-                    '${(((comicPos.clamp(0, story.comicPageCount - 1) + 1) / story.comicPageCount) * 100).round().clamp(1, 99)}',
-              }),
-              fraction:
-                  ((comicPos.clamp(0, story.comicPageCount - 1) + 1) /
-                          story.comicPageCount)
-                      .clamp(0.01, 0.99),
-            )
-          : const _ResumeState.notStarted();
-
       return Scaffold(
         backgroundColor: AppColors.cream,
         extendBody: true,
-        appBar: AppBar(
-          toolbarHeight: 64,
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          centerTitle: true,
-          titleSpacing: 0,
-          flexibleSpace: const GlassAppBarBackground(),
-          title: Text(
-            appBarTitle,
-            key: const ValueKey('story_detail_appbar_title'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppFonts.display(
-              Get.locale,
-              base: TextStyle(
-                color: AppColors.ink,
-                fontSize: 21,
-                height: 1,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          leading: IconButton(
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onPressed: Get.back,
-            icon: Icon(Icons.arrow_back_rounded, color: AppColors.maroonDeep),
-          ),
-          actions: const [
-            Padding(
-              padding: EdgeInsets.only(right: 8),
-              child: LanguageToggleButton(),
-            ),
-          ],
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(14),
-            child: _GoldRule(width: 142),
-          ),
-        ),
         body: Stack(
           children: [
             Positioned.fill(
               child: SafeArea(
-                top: false,
                 child: ResponsiveContent(
-                  maxWidth: 980,
+                  maxWidth: 760,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final tablet = constraints.maxWidth >= 600;
-                      // Every phone uses the dense composition. This keeps both
-                      // reader actions above the floating nav at standard heights;
-                      // tablets retain the roomy side-by-side presentation.
-                      final compact = !tablet;
-                      final narrow = constraints.maxWidth < 370;
-                      final widthPadding = narrow ? 12.0 : 16.0;
-                      final tabletContentHeight = constraints.hasBoundedHeight
-                          ? math.max(0.0, constraints.maxHeight - 14)
-                          : 0.0;
-                      final information = _DetailInformation(
+                      final shortViewport = constraints.maxHeight < 600;
+                      final content = _LiquidStoryDetail(
                         story: story,
                         copy: copy,
-                        compact: compact,
-                        showDescription: showDescription,
-                        storyResume: storyResume,
-                        comicResume: comicResume,
+                        onBack: Get.back,
+                        expandHero: !shortViewport,
                       );
-
-                      // This is deliberately content-driven rather than locked to
-                      // the viewport height. Long translations can take the room
-                      // they need, and tall displays no longer gain a Spacer-sized
-                      // hole above the reading choices.
-                      return SingleChildScrollView(
-                        padding: EdgeInsets.fromLTRB(
-                          widthPadding,
-                          tablet ? 14 : 8,
-                          widthPadding,
-                          kGlassNavContentUnderlapPadding,
-                        ),
-                        child: tablet
-                            ? ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: tabletContentHeight,
-                                ),
-                                child: Center(
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    children: [
-                                      Expanded(
-                                        flex: 5,
-                                        child: SizedBox(
-                                          height: math.min(
-                                            440.0,
-                                            math.max(
-                                              280.0,
-                                              tabletContentHeight * .62,
-                                            ),
-                                          ),
-                                          child: _DetailHero(
-                                            assetPath: story.coverImagePath,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 28),
-                                      Expanded(flex: 6, child: information),
-                                    ],
-                                  ),
-                                ),
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  SizedBox(
-                                    // A deliberately compact cover keeps the
-                                    // title, metadata, and both reading actions in
-                                    // the first viewport on ordinary phones.
-                                    height: math.min(
-                                      144.0,
-                                      math.max(
-                                        94.0,
-                                        constraints.maxHeight * .16,
-                                      ),
-                                    ),
-                                    child: _DetailHero(
-                                      assetPath: story.coverImagePath,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  information,
-                                ],
-                              ),
-                      );
+                      return shortViewport
+                          ? SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
+                              child: content,
+                            )
+                          : Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 84),
+                              child: content,
+                            );
                     },
                   ),
                 ),
@@ -314,6 +159,451 @@ class BahubaliDetailScreen extends StatelessWidget {
       );
     });
   }
+}
+
+class _LiquidStoryDetail extends StatelessWidget {
+  final Story story;
+  final BahubaliTitleParts copy;
+  final VoidCallback onBack;
+  final bool expandHero;
+
+  const _LiquidStoryDetail({
+    required this.story,
+    required this.copy,
+    required this.onBack,
+    required this.expandHero,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _StoryDetailHeader(title: copy.title, onBack: onBack),
+      const SizedBox(height: 10),
+      if (expandHero)
+        Expanded(child: _DetailHero(assetPath: storyDetailHeroPath(story)))
+      else
+        SizedBox(
+          height: 180,
+          child: _DetailHero(assetPath: storyDetailHeroPath(story)),
+        ),
+      const SizedBox(height: 12),
+      _LiquidTitleBlock(copy: copy),
+      const SizedBox(height: 12),
+      _LiquidStoryStats(story: story),
+      const SizedBox(height: 12),
+      _LiquidReadingActions(story: story),
+    ],
+  );
+}
+
+class _StoryDetailHeader extends StatelessWidget {
+  final String title;
+  final VoidCallback onBack;
+
+  const _StoryDetailHeader({required this.title, required this.onBack});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 52,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: _RoundGlassButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            icon: Icons.arrow_back_rounded,
+            onTap: onBack,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 66),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              title,
+              key: const ValueKey('story_detail_appbar_title'),
+              textAlign: TextAlign.center,
+              style: AppFonts.display(
+                Get.locale,
+                base: TextStyle(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 25,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const Align(
+          alignment: Alignment.centerRight,
+          child: _CompactStoryLanguagePicker(),
+        ),
+      ],
+    ),
+  );
+}
+
+class _RoundGlassButton extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _RoundGlassButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => GlassSurface.chrome(
+    borderRadius: BorderRadius.circular(26),
+    fill: AppColors.glassFill,
+    boxShadow: AppColors.glassShadowLifted,
+    child: SizedBox.square(
+      dimension: 48,
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onTap,
+        icon: Icon(icon, color: AppColors.goldText),
+      ),
+    ),
+  );
+}
+
+class _CompactStoryLanguagePicker extends StatelessWidget {
+  const _CompactStoryLanguagePicker();
+
+  static const _names = {'en': 'English', 'hi': 'हिंदी', 'kn': 'ಕನ್ನಡ'};
+
+  @override
+  Widget build(BuildContext context) {
+    final language = Get.find<LanguageService>();
+    final parent = Get.find<ParentService>();
+    return Obx(() {
+      final current = language.currentLocale.value;
+      final locked = parent.languageLocked.value;
+      return PopupMenuButton<Locale>(
+        key: const ValueKey('story_detail_language_picker'),
+        tooltip: 'Language',
+        enabled: !locked,
+        onSelected: language.setLanguage,
+        offset: const Offset(0, 52),
+        elevation: 0,
+        color: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        itemBuilder: (context) => [
+          for (final locale in LanguageService.supported)
+            PopupMenuItem<Locale>(
+              value: locale,
+              padding: EdgeInsets.zero,
+              height: 47,
+              child: _LanguageMenuRow(
+                label: _names[locale.languageCode]!,
+                selected: locale.languageCode == current.languageCode,
+              ),
+            ),
+        ],
+        child: GlassSurface.chrome(
+          borderRadius: BorderRadius.circular(24),
+          fill: AppColors.glassFill,
+          boxShadow: AppColors.glassShadowLifted,
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: AppColors.goldDeep.withValues(alpha: .42),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  locked ? Icons.lock_rounded : Icons.language_rounded,
+                  size: 17,
+                  color: AppColors.goldText,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  current.languageCode.toUpperCase(),
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+class _LanguageMenuRow extends StatelessWidget {
+  final String label;
+  final bool selected;
+
+  const _LanguageMenuRow({required this.label, required this.selected});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 176,
+    child: GlassSurface.overlay(
+      borderRadius: BorderRadius.circular(14),
+      fill: AppColors.glassFillStrong,
+      sheen: false,
+      boxShadow: const [],
+      padding: const EdgeInsets.symmetric(horizontal: 13),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          if (selected)
+            Icon(Icons.check_rounded, color: AppColors.goldDeep, size: 22),
+        ],
+      ),
+    ),
+  );
+}
+
+class _LiquidTitleBlock extends StatelessWidget {
+  final BahubaliTitleParts copy;
+
+  const _LiquidTitleBlock({required this.copy});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.eco_rounded, size: 23, color: AppColors.goldDeep),
+          const SizedBox(width: 9),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                copy.title,
+                key: const ValueKey('story_detail_heading'),
+                textAlign: TextAlign.center,
+                style: AppFonts.display(
+                  Get.locale,
+                  base: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 29,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Icon(Icons.eco_rounded, size: 23, color: AppColors.goldDeep),
+        ],
+      ),
+      if (copy.subtitle.isNotEmpty) ...[
+        const SizedBox(height: 3),
+        Text(
+          copy.subtitle,
+          key: const ValueKey('story_detail_subtitle'),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppColors.inkSoft,
+            height: 1.15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+      const SizedBox(height: 5),
+      const _GoldRule(width: 114),
+    ],
+  );
+}
+
+class _LiquidStoryStats extends StatelessWidget {
+  final Story story;
+
+  const _LiquidStoryStats({required this.story});
+
+  @override
+  Widget build(BuildContext context) => GlassSurface.chrome(
+    borderRadius: BorderRadius.circular(22),
+    fill: AppColors.glassFill,
+    boxShadow: AppColors.glassShadowLifted,
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Row(
+      children: [
+        _LiquidStat(
+          icon: Icons.movie_filter_outlined,
+          value: '${story.pages.length}',
+          label: 'scenes'.tr,
+        ),
+        _StatDivider(),
+        _LiquidStat(
+          icon: Icons.schedule_rounded,
+          value: '~${story.readingTimeMinutes}',
+          label: 'min_read'.tr,
+        ),
+        _StatDivider(),
+        _LiquidStat(
+          icon: Icons.auto_stories_outlined,
+          value: '${story.comicPageCount}',
+          label: 'comic_pages'.tr,
+        ),
+      ],
+    ),
+  );
+}
+
+class _StatDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1,
+    height: 46,
+    color: AppColors.glassBorder.withValues(alpha: .75),
+  );
+}
+
+class _LiquidStat extends StatelessWidget {
+  final IconData icon;
+  final String value;
+  final String label;
+
+  const _LiquidStat({
+    required this.icon,
+    required this.value,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 21, color: AppColors.goldDeep),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.inkSoft,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _LiquidReadingActions extends StatelessWidget {
+  final Story story;
+
+  const _LiquidReadingActions({required this.story});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: _LiquidActionButton(
+          key: const ValueKey('story_detail_read_story'),
+          icon: Icons.menu_book_rounded,
+          label: 'read_story'.tr,
+          onTap: () => Get.to(() => StoryReaderScreen(story: story)),
+        ),
+      ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: _LiquidActionButton(
+          key: const ValueKey('story_detail_read_comic'),
+          icon: Icons.auto_stories_rounded,
+          label: 'read_comic'.tr,
+          onTap: () => Get.to(() => ComicReaderScreen(story: story)),
+        ),
+      ),
+    ],
+  );
+}
+
+class _LiquidActionButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _LiquidActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => GlassSurface.chrome(
+    borderRadius: BorderRadius.circular(22),
+    fill: AppColors.goldTintSoft.withValues(
+      alpha: AppColors.isDark ? .42 : .48,
+    ),
+    border: Border.all(color: AppColors.goldDeep.withValues(alpha: .52)),
+    boxShadow: [
+      BoxShadow(
+        color: AppColors.gold.withValues(alpha: AppColors.isDark ? .18 : .12),
+        blurRadius: 15,
+        offset: const Offset(0, 5),
+      ),
+    ],
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: SizedBox(
+          height: 58,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 24, color: AppColors.goldText),
+              const SizedBox(width: 7),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _DetailHero extends StatelessWidget {
@@ -364,6 +654,7 @@ class _DetailHero extends StatelessWidget {
   }
 }
 
+// ignore: unused_element
 class _DetailInformation extends StatelessWidget {
   final Story story;
   final BahubaliTitleParts copy;
