@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../data/parshvanath_translations.dart';
 import '../data/sample_stories.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
@@ -64,16 +63,17 @@ class BahubaliTitleParts {
   }
 }
 
-/// A concise, localized label for the compact app bar. The complete title is
-/// intentionally reserved for the information section below the hero image.
-String storyDetailAppBarTitle(Story story) {
-  if (story.id == 'parshvanath') {
-    return parshvanathTextFor(
-      Get.locale?.languageCode ?? 'en',
-    )['parsh_short_title']!;
-  }
-  return story.title;
-}
+/// Uses the same concise localized title that Home, Search, and Profile use.
+/// Story.title can be the longer prose title, so it is intentionally not the
+/// display source for this screen's heading or app bar.
+String storyDetailDisplayTitle(Story story) => switch (story.id) {
+  'bahubali' => 'home_bahubali_name'.tr,
+  'shravanabelagola' => 'home_shravanabelagola_name'.tr,
+  'parshvanath' => 'home_parshvanath_name'.tr,
+  _ => story.title,
+};
+
+String storyDetailAppBarTitle(Story story) => storyDetailDisplayTitle(story);
 
 class BahubaliDetailScreen extends StatelessWidget {
   final ValueChanged<int>? onTabSelected;
@@ -103,7 +103,11 @@ class BahubaliDetailScreen extends StatelessWidget {
       final story = storyOverride == null
           ? bahubaliStory()
           : storyForId(storyOverride!.id);
-      final copy = BahubaliTitleParts.fromStory(story);
+      final storyParts = BahubaliTitleParts.fromStory(story);
+      final copy = BahubaliTitleParts(
+        storyDetailDisplayTitle(story),
+        storyParts.subtitle,
+      );
       final appBarTitle = storyDetailAppBarTitle(story);
       final showDescription =
           story.description.trim().isNotEmpty &&
@@ -202,8 +206,12 @@ class BahubaliDetailScreen extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final tablet = constraints.maxWidth >= 600;
-                final compact = constraints.maxWidth < 370;
-                final widthPadding = constraints.maxWidth < 370 ? 12.0 : 16.0;
+                // Every phone uses the dense composition. This keeps both
+                // reader actions above the floating nav at standard heights;
+                // tablets retain the roomy side-by-side presentation.
+                final compact = !tablet;
+                final narrow = constraints.maxWidth < 370;
+                final widthPadding = narrow ? 12.0 : 16.0;
                 final tabletContentHeight = constraints.hasBoundedHeight
                     ? math.max(
                         0.0,
@@ -228,9 +236,9 @@ class BahubaliDetailScreen extends StatelessWidget {
                 return SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
                     widthPadding,
-                    14,
+                    tablet ? 14 : 8,
                     widthPadding,
-                    24 + kGlassNavClusterInset,
+                    (tablet ? 24 : 0) + kGlassNavClusterInset,
                   ),
                   child: tablet
                       ? ConstrainedBox(
@@ -265,13 +273,19 @@ class BahubaliDetailScreen extends StatelessWidget {
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            AspectRatio(
-                              aspectRatio: compact ? 1.35 : 1.5,
+                            SizedBox(
+                              // A deliberately compact cover keeps the
+                              // title, metadata, and both reading actions in
+                              // the first viewport on ordinary phones.
+                              height: math.min(
+                                144.0,
+                                math.max(94.0, constraints.maxHeight * .16),
+                              ),
                               child: _DetailHero(
                                 assetPath: story.coverImagePath,
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 8),
                             information,
                           ],
                         ),
@@ -363,22 +377,24 @@ class _DetailInformation extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _TitleSection(copy: copy, compact: compact),
-        const SizedBox(height: 12),
+        SizedBox(height: compact ? 8 : 12),
         _StoryMetadata(story: story, compact: compact),
         if (showDescription) ...[
-          const SizedBox(height: 14),
+          SizedBox(height: compact ? 8 : 14),
           Text(
             story.description,
             key: const ValueKey('story_detail_description'),
             textAlign: TextAlign.center,
+            maxLines: compact ? 2 : null,
+            overflow: compact ? TextOverflow.ellipsis : null,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: AppColors.inkSoft,
-              height: 1.35,
-              fontSize: compact ? 13.2 : 14.2,
+              height: compact ? 1.2 : 1.35,
+              fontSize: compact ? 12.4 : 14.2,
             ),
           ),
         ],
-        const SizedBox(height: 18),
+        SizedBox(height: compact ? 10 : 18),
         _ReadingChoices(
           story: story,
           compact: compact,
@@ -451,16 +467,16 @@ class _TitleSection extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 10),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 10),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 Icons.eco_rounded,
                 color: AppColors.goldDeep,
-                size: compact ? 14 : 15,
+                size: compact ? 12 : 15,
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: compact ? 4 : 6),
               Flexible(
                 child: Text(
                   copy.title,
@@ -471,26 +487,26 @@ class _TitleSection extends StatelessWidget {
                     Get.locale,
                     base: TextStyle(
                       color: AppColors.ink,
-                      fontSize: compact ? 27 : 31,
-                      height: 1.08,
+                      fontSize: compact ? 24 : 31,
+                      height: compact ? 1.0 : 1.08,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: compact ? 4 : 6),
               Icon(
                 Icons.eco_rounded,
                 color: AppColors.goldDeep,
-                size: compact ? 14 : 15,
+                size: compact ? 12 : 15,
               ),
             ],
           ),
         ),
         if (copy.subtitle.isNotEmpty) ...[
-          const SizedBox(height: 3),
+          SizedBox(height: compact ? 2 : 3),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 18),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 18),
             child: Text(
               copy.subtitle,
               key: const ValueKey('story_detail_subtitle'),
@@ -498,15 +514,15 @@ class _TitleSection extends StatelessWidget {
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 color: AppColors.inkSoft,
-                fontSize: compact ? 13.2 : 14.5,
-                height: 1.2,
+                fontSize: compact ? 12.2 : 14.5,
+                height: compact ? 1.1 : 1.2,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
         ],
-        const SizedBox(height: 4),
-        _GoldRule(width: compact ? 112 : 142),
+        SizedBox(height: compact ? 2 : 4),
+        _GoldRule(width: compact ? 96 : 142),
       ],
     );
   }
@@ -580,7 +596,7 @@ class _StoryMetadata extends StatelessWidget {
     return GlassSurface(
       blurSigma: 10,
       borderRadius: BorderRadius.circular(19),
-      padding: EdgeInsets.symmetric(horizontal: 5, vertical: compact ? 7 : 9),
+      padding: EdgeInsets.symmetric(horizontal: 5, vertical: compact ? 5 : 9),
       border: Border.all(
         color: AppColors.goldDeep.withValues(alpha: .22),
         width: 1,
@@ -591,7 +607,7 @@ class _StoryMetadata extends StatelessWidget {
           final itemWidth = constraints.maxWidth / columns;
           return Wrap(
             alignment: WrapAlignment.center,
-            runSpacing: compact ? 8 : 10,
+            runSpacing: compact ? 5 : 10,
             children: [
               for (final item in items)
                 SizedBox(
@@ -618,8 +634,8 @@ class _MetadataItem extends StatelessWidget {
       key: item.$4,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(item.$1, size: compact ? 17 : 19, color: AppColors.goldDeep),
-        SizedBox(height: compact ? 2 : 3),
+        Icon(item.$1, size: compact ? 15 : 19, color: AppColors.goldDeep),
+        SizedBox(height: compact ? 1 : 3),
         Text(
           item.$2,
           textAlign: TextAlign.center,
@@ -627,19 +643,19 @@ class _MetadataItem extends StatelessWidget {
             Get.locale,
             base: TextStyle(
               color: AppColors.ink,
-              fontSize: compact ? 18 : 20,
+              fontSize: compact ? 16 : 20,
               height: .95,
               fontWeight: FontWeight.w800,
             ),
           ),
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: compact ? 1 : 2),
         Text(
           item.$3,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: AppColors.inkSoft,
-            fontSize: compact ? 9.1 : 9.8,
+            fontSize: compact ? 8.5 : 9.8,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -728,8 +744,8 @@ class _ReadingChoice extends StatelessWidget {
     // completed) only replaces it once there's actually something to show,
     // so a brand-new story's cards look exactly as they always have.
     final iconSize = resume.started
-        ? (compact ? 28.0 : 32.0)
-        : (compact ? 42.0 : 48.0);
+        ? (compact ? 25.0 : 32.0)
+        : (compact ? 36.0 : 48.0);
 
     return GlassSurface(
       borderRadius: BorderRadius.circular(22),

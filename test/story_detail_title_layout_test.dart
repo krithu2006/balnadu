@@ -63,7 +63,7 @@ void main() {
             final heading = tester.widget<Text>(
               find.byKey(const ValueKey('story_detail_heading')),
             );
-            expect(heading.data, BahubaliTitleParts.fromStory(story).title);
+            expect(heading.data, storyDetailDisplayTitle(story));
             expect(heading.maxLines, isNull);
             expect(heading.overflow, isNull);
 
@@ -73,6 +73,28 @@ void main() {
             expect(subtitle.data, BahubaliTitleParts.fromStory(story).subtitle);
             expect(subtitle.maxLines, isNull);
             expect(subtitle.overflow, isNull);
+
+            if (viewport.width <= 430) {
+              final scrollable = tester.state<ScrollableState>(
+                find.byType(Scrollable).first,
+              );
+              expect(
+                scrollable.position.maxScrollExtent,
+                0,
+                reason:
+                    'Story Detail should not need scrolling at ${viewport.width}×${viewport.height} in ${locale.languageCode}',
+              );
+              for (final label in ['read_story'.tr, 'read_comic'.tr]) {
+                final action = find.text(label);
+                expect(action, findsOneWidget);
+                expect(
+                  tester.getRect(action).bottom,
+                  lessThanOrEqualTo(viewport.height - 76),
+                  reason:
+                      '$label must be visible without scrolling at ${viewport.width}×${viewport.height} in ${locale.languageCode}',
+                );
+              }
+            }
 
             if (storyId == 'parshvanath') {
               expect(
