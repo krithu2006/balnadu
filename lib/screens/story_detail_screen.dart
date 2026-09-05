@@ -5,6 +5,7 @@ import '../data/sample_stories.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
 import '../services/parent_service.dart';
+import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/glass_nav_cluster.dart';
@@ -108,6 +109,34 @@ List<BoxShadow> _storyGoldGlow({bool strong = false}) => [
   ),
 ];
 
+_ResumeState _storyResumeState(Story story, int savedPosition) {
+  if (savedPosition <= 0 || story.pages.isEmpty) {
+    return const _ResumeState.notStarted();
+  }
+  final index = savedPosition.clamp(0, story.pages.length - 1);
+  return _ResumeState.inProgress(
+    detail: 'story_progress_detail'.trParams({
+      'n': '${story.pages[index].chapter}',
+      'percent': '${(((index + 1) / story.pages.length) * 100).round()}',
+    }),
+    fraction: ((index + 1) / story.pages.length).clamp(.01, .99),
+  );
+}
+
+_ResumeState _comicResumeState(Story story, int savedPosition) {
+  if (savedPosition <= 0 || story.comicPageCount <= 0) {
+    return const _ResumeState.notStarted();
+  }
+  final index = savedPosition.clamp(0, story.comicPageCount - 1);
+  return _ResumeState.inProgress(
+    detail: 'comic_progress_detail'.trParams({
+      'n': '${index + 1}',
+      'percent': '${(((index + 1) / story.comicPageCount) * 100).round()}',
+    }),
+    fraction: ((index + 1) / story.comicPageCount).clamp(.01, .99),
+  );
+}
+
 class BahubaliDetailScreen extends StatelessWidget {
   final ValueChanged<int>? onTabSelected;
   final Story? storyOverride;
@@ -129,6 +158,7 @@ class BahubaliDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final language = Get.find<LanguageService>();
+    final progress = Get.find<ProgressService>();
     return Obx(() {
       language.currentLocale.value;
       final story = storyOverride == null
@@ -138,6 +168,17 @@ class BahubaliDetailScreen extends StatelessWidget {
       final copy = BahubaliTitleParts(
         storyDetailDisplayTitle(story),
         storyParts.subtitle,
+      );
+      // The reader screens keep these maps up to date and use the same
+      // values on launch to resume. Reading them here makes the compact
+      // button treatment update immediately after returning from a reader.
+      final storyResume = _storyResumeState(
+        story,
+        progress.readerPositions[story.id] ?? 0,
+      );
+      final comicResume = _comicResumeState(
+        story,
+        progress.comicPositions[story.id] ?? 0,
       );
       return Scaffold(
         backgroundColor: AppColors.cream,
@@ -156,6 +197,8 @@ class BahubaliDetailScreen extends StatelessWidget {
                         copy: copy,
                         onBack: Get.back,
                         expandHero: !shortViewport,
+                        storyResume: storyResume,
+                        comicResume: comicResume,
                       );
                       return shortViewport
                           ? SingleChildScrollView(
@@ -195,12 +238,16 @@ class _LiquidStoryDetail extends StatelessWidget {
   final BahubaliTitleParts copy;
   final VoidCallback onBack;
   final bool expandHero;
+  final _ResumeState storyResume;
+  final _ResumeState comicResume;
 
   const _LiquidStoryDetail({
     required this.story,
     required this.copy,
     required this.onBack,
     required this.expandHero,
+    required this.storyResume,
+    required this.comicResume,
   });
 
   @override
@@ -221,7 +268,11 @@ class _LiquidStoryDetail extends StatelessWidget {
       const SizedBox(height: 12),
       _LiquidStoryStats(story: story),
       const SizedBox(height: 12),
-      _LiquidReadingActions(story: story),
+      _LiquidReadingActions(
+        story: story,
+        storyResume: storyResume,
+        comicResume: comicResume,
+      ),
     ],
   );
 }
@@ -622,8 +673,14 @@ class _LiquidStat extends StatelessWidget {
 
 class _LiquidReadingActions extends StatelessWidget {
   final Story story;
+  final _ResumeState storyResume;
+  final _ResumeState comicResume;
 
-  const _LiquidReadingActions({required this.story});
+  const _LiquidReadingActions({
+    required this.story,
+    required this.storyResume,
+    required this.comicResume,
+  });
 
   @override
   Widget build(BuildContext context) => Row(
@@ -633,6 +690,7 @@ class _LiquidReadingActions extends StatelessWidget {
           key: const ValueKey('story_detail_read_story'),
           icon: Icons.menu_book_rounded,
           label: 'read_story'.tr,
+          resume: storyResume,
           onTap: () => Get.to(() => StoryReaderScreen(story: story)),
         ),
       ),
@@ -642,6 +700,7 @@ class _LiquidReadingActions extends StatelessWidget {
           key: const ValueKey('story_detail_read_comic'),
           icon: Icons.auto_stories_rounded,
           label: 'read_comic'.tr,
+          resume: comicResume,
           onTap: () => Get.to(() => ComicReaderScreen(story: story)),
         ),
       ),
@@ -652,12 +711,14 @@ class _LiquidReadingActions extends StatelessWidget {
 class _LiquidActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
+  final _ResumeState resume;
   final VoidCallback onTap;
 
   const _LiquidActionButton({
     super.key,
     required this.icon,
     required this.label,
+    required this.resume,
     required this.onTap,
   });
 
@@ -673,29 +734,95 @@ class _LiquidActionButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
         child: SizedBox(
-          height: 58,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 24, color: AppColors.goldText),
-              const SizedBox(width: 7),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w900,
+          height: resume.started ? 72 : 58,
+          child: resume.started
+              ? _CompactResumeAction(icon: icon, resume: resume)
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 24, color: AppColors.goldText),
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                color: AppColors.ink,
+                                fontWeight: FontWeight.w900,
+                              ),
+                        ),
+                      ),
                     ),
+                  ],
+                ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _CompactResumeAction extends StatelessWidget {
+  final IconData icon;
+  final _ResumeState resume;
+
+  const _CompactResumeAction({required this.icon, required this.resume});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 17, color: AppColors.goldText),
+            const SizedBox(width: 5),
+            Expanded(
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'continue_reading'.tr,
+                  maxLines: 1,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        FittedBox(
+          alignment: Alignment.centerLeft,
+          fit: BoxFit.scaleDown,
+          child: Text(
+            resume.detail!,
+            key: const ValueKey('story_detail_resume_detail'),
+            maxLines: 1,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.inkSoft,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
-      ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            key: const ValueKey('story_detail_resume_progress'),
+            value: resume.fraction,
+            minHeight: 3,
+            backgroundColor: AppColors.gold.withValues(alpha: .18),
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.gold),
+          ),
+        ),
+      ],
     ),
   );
 }

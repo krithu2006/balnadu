@@ -12,7 +12,6 @@ const String _bahubaliArt = 'assets/images/stories/bahubali';
 
 /// Folder narration lives in — scene_1_en.mp3 .. scene_17_kn.mp3 (51 files).
 const String _bahubaliAudio = 'assets/audio/stories/bahubali';
-const String _parshvanathArt = 'assets/images/comics/Parshvanath';
 
 /// Flip to true once the narration mp3s are actually in the bundle.
 ///
@@ -416,7 +415,9 @@ Story parshvanathStory() {
     title: strings['parsh_prose_story_title']!,
     subtitle: strings['parsh_prose_story_subtitle']!,
     description: strings['parsh_prose_story_subtitle']!,
-    coverImagePath: '$_parshvanathArt/comic_page_7.jpeg',
+    // This is the shared thumbnail source used by Home, Search, and Profile.
+    // The detail screen intentionally uses template/parshvanath/2.png.
+    coverImagePath: 'assets/images/template/parshvanath/1.png',
     readingTimeMinutes: 11,
     comicPageCount: 10,
     characters: const [

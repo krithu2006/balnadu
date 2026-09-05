@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/screens/home_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
@@ -10,6 +12,15 @@ import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 
 void main() {
+  testWidgets('Parshvanath square thumbnail is bundled for shared cards', (
+    tester,
+  ) async {
+    final story = parshvanathStory();
+    expect(story.coverImagePath, 'assets/images/template/parshvanath/1.png');
+    final bytes = await rootBundle.load(story.coverImagePath);
+    expect(bytes.lengthInBytes, greaterThan(0));
+  });
+
   testWidgets('Home story names and captions wrap fully in every locale', (
     tester,
   ) async {

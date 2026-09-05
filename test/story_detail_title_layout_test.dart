@@ -214,4 +214,102 @@ void main() {
       expect(bytes.lengthInBytes, greaterThan(0), reason: storyId);
     }
   });
+
+  testWidgets(
+    'story detail restores compact resume progress without scrolling',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Get.testMode = true;
+      Get.reset();
+      addTearDown(Get.reset);
+      final language = Get.put(LanguageService());
+      final progress = Get.put(ProgressService());
+      Get.put(ParentService());
+
+      for (final viewport in const [
+        Size(320, 640),
+        Size(360, 740),
+        Size(390, 844),
+      ]) {
+        tester.view.physicalSize = viewport;
+        for (final palette in [AppPalette.light, AppPalette.dark]) {
+          for (final locale in LanguageService.supported) {
+            language.currentLocale.value = locale;
+            for (final storyId in [
+              'bahubali',
+              'shravanabelagola',
+              'parshvanath',
+            ]) {
+              final story = storyForId(storyId);
+              progress.readerPositions.clear();
+              progress.comicPositions.clear();
+              await tester.pumpWidget(
+                GetMaterialApp(
+                  translations: AppTranslations(),
+                  locale: locale,
+                  fallbackLocale: LanguageService.english,
+                  theme: AppTheme.forLocale(locale, palette),
+                  home: BahubaliDetailScreen(storyOverride: story),
+                ),
+              );
+              await tester.pumpAndSettle();
+              expect(
+                find.byKey(const ValueKey('story_detail_resume_progress')),
+                findsNothing,
+              );
+              expect(find.text('read_story'.tr), findsOneWidget);
+              expect(find.text('read_comic'.tr), findsOneWidget);
+
+              final storyPosition = story.pages.length > 1 ? 1 : 0;
+              final comicPosition = story.comicPageCount > 1 ? 1 : 0;
+              progress.readerPositions[story.id] = storyPosition;
+              progress.comicPositions[story.id] = comicPosition;
+              await tester.pumpAndSettle();
+
+              final storyPercent =
+                  (((storyPosition + 1) / story.pages.length) * 100).round();
+              final comicPercent =
+                  (((comicPosition + 1) / story.comicPageCount) * 100).round();
+              expect(find.text('continue_reading'.tr), findsNWidgets(2));
+              expect(
+                find.text(
+                  'story_progress_detail'.trParams({
+                    'n': '${story.pages[storyPosition].chapter}',
+                    'percent': '$storyPercent',
+                  }),
+                ),
+                findsOneWidget,
+              );
+              expect(
+                find.text(
+                  'comic_progress_detail'.trParams({
+                    'n': '${comicPosition + 1}',
+                    'percent': '$comicPercent',
+                  }),
+                ),
+                findsOneWidget,
+              );
+              expect(
+                find.byKey(const ValueKey('story_detail_resume_progress')),
+                findsNWidgets(2),
+              );
+              expect(find.byType(Scrollable), findsNothing);
+              for (final key in const [
+                ValueKey('story_detail_read_story'),
+                ValueKey('story_detail_read_comic'),
+              ]) {
+                expect(
+                  tester.getRect(find.byKey(key)).bottom,
+                  lessThanOrEqualTo(viewport.height - 76),
+                );
+              }
+            }
+          }
+        }
+      }
+    },
+  );
 }
