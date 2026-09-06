@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import 'screens/home_screen.dart';
@@ -18,6 +19,10 @@ import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
   // This runs before every child-owned service so it can safely migrate the
   // old one-child preferences into local Profile 1 on first launch.
   await Get.putAsync(() => ProfileService().init());
