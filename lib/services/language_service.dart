@@ -283,6 +283,7 @@ class AppTranslations extends Translations {
       'read_comic': 'Read Comic',
       'read_comic_description':
           'Enjoy the story in comic book style with vivid artwork.',
+      'settings_color_theme': 'Theme',
       'continue_reading': 'Continue Reading',
       'resume_at_scene': 'Scene @n of @total',
       'start_over': 'Start Over',
@@ -898,6 +899,7 @@ class AppTranslations extends Translations {
       'read_comic': 'चित्रकथा पढ़ें',
       'read_comic_description':
           'जीवंत चित्रों के साथ कहानी का आनंद चित्रकथा शैली में लें।',
+      'settings_color_theme': 'रंग थीम',
       'continue_reading': 'पढ़ना जारी रखें',
       'resume_at_scene': '@total में से दृश्य @n',
       'start_over': 'शुरू से पढ़ें',
@@ -1510,6 +1512,7 @@ class AppTranslations extends Translations {
       'read_comic': 'ಚಿತ್ರಕಥೆ ಓದಿ',
       'read_comic_description':
           'ಜೀವಂತ ಚಿತ್ರಗಳೊಂದಿಗೆ ಚಿತ್ರಕಥೆಯ ಶೈಲಿಯಲ್ಲಿ ಕಥೆಯನ್ನು ಆನಂದಿಸಿ.',
+      'settings_color_theme': 'ಬಣ್ಣದ ಥೀಮ್',
       'continue_reading': 'ಓದುವುದನ್ನು ಮುಂದುವರಿಸಿ',
       'resume_at_scene': '@total ರಲ್ಲಿ ದೃಶ್ಯ @n',
       'start_over': 'ಮೊದಲಿನಿಂದ ಓದಿ',

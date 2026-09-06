@@ -1126,6 +1126,9 @@ class StoryReaderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(
+      context,
+    ); // Refresh reader chrome without recreating its controller.
     return Obx(() {
       languageService.currentLocale.value;
       final story = storyForId(storyId);

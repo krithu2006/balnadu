@@ -63,9 +63,7 @@ class MyApp extends StatelessWidget {
     // so the two can never disagree about which theme is on.
     return Obx(() {
       final locale = languageService.currentLocale.value;
-      final palette = themeService.isDark.value
-          ? AppPalette.dark
-          : AppPalette.light;
+      final palette = themeService.activePalette;
 
       return GetMaterialApp(
         title: 'Balnadu',

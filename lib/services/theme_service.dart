@@ -15,12 +15,14 @@ enum AppThemeMode { light, dark, system }
 /// it. The choice is stored in SharedPreferences, so it survives a restart.
 class AppThemeService extends GetxService {
   static const _keyThemeMode = 'settings_theme_mode';
+  static const _keyColorTheme = 'settings_color_theme';
 
   late SharedPreferences _prefs;
   late ProfileService _profiles;
   Worker? _profileWorker;
 
   final Rx<AppThemeMode> mode = AppThemeMode.system.obs;
+  final Rx<AppColorTheme> colorTheme = AppColorTheme.signature.obs;
 
   /// The resolved answer — what [mode] means right now, with [AppThemeMode
   /// .system] already folded into a concrete brightness. Widgets watch this.
@@ -50,6 +52,11 @@ class AppThemeService extends GetxService {
       (m) => m.name == stored,
       orElse: () => AppThemeMode.system,
     );
+    final storedColor = _prefs.getString(_key(_keyColorTheme));
+    colorTheme.value = AppColorTheme.values.firstWhere(
+      (theme) => theme.name == storedColor,
+      orElse: () => AppColorTheme.signature,
+    );
     _apply();
   }
 
@@ -58,8 +65,15 @@ class AppThemeService extends GetxService {
 
   ThemeData get themeData => AppTheme.forLocale(Get.locale, activePalette);
 
-  AppPalette get activePalette =>
-      isDark.value ? AppPalette.dark : AppPalette.light;
+  AppPalette get activePalette => colorTheme.value.palette(isDark.value);
+
+  void setColorTheme(AppColorTheme value) {
+    if (colorTheme.value == value) return;
+    AppColors.palette = value.palette(isDark.value);
+    colorTheme.value = value;
+    _prefs.setString(_key(_keyColorTheme), value.name);
+    _apply();
+  }
 
   void setMode(AppThemeMode value) {
     if (mode.value == value) return;
@@ -77,7 +91,7 @@ class AppThemeService extends GetxService {
 
     // Set the static palette *before* notifying, so any rebuild triggered by
     // `isDark` already reads the new colours.
-    AppColors.palette = dark ? AppPalette.dark : AppPalette.light;
+    AppColors.palette = colorTheme.value.palette(dark);
     isDark.value = dark;
   }
 

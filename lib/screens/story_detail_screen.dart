@@ -157,6 +157,7 @@ class BahubaliDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context); // Rebuild the glass and glow for a new color palette.
     final language = Get.find<LanguageService>();
     final progress = Get.find<ProgressService>();
     return Obx(() {

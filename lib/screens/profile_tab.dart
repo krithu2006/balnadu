@@ -72,6 +72,7 @@ class _ProfileTabState extends State<ProfileTab> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context); // Register color-theme changes for the whole profile.
     final progress = Get.find<ProgressService>();
     final profiles = Get.find<ProfileService>();
     final languageService = Get.find<LanguageService>();

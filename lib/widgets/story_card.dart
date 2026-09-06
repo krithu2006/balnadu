@@ -838,10 +838,10 @@ class LockedStoryCard extends StatelessWidget {
     // Muted green / muted violet, lifted on dark so they still read as
     // text and icons against a charcoal card.
     final accent = title.hashCode.isEven
-        ? (AppColors.isDark ? const Color(0xFF8FBFA8) : const Color(0xFF4E7A67))
+        ? (AppColors.isDark ? UiPigments.sageDark : UiPigments.sageLight)
         : (AppColors.isDark
-              ? const Color(0xFFB69FC9)
-              : const Color(0xFF79618C));
+              ? UiPigments.lavenderDark
+              : UiPigments.lavenderLight);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(

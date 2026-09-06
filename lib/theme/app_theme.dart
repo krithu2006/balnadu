@@ -1,6 +1,104 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+enum AppColorTheme {
+  signature('Balnadu Signature'),
+  emerald('Emerald + Gold'),
+  royal('Royal Blue + Gold'),
+  lotus('Lotus + Deep Green');
+
+  const AppColorTheme(this.label);
+  final String label;
+
+  /// Primary, leaf/lotus secondary, gold, background, surface, dark ground,
+  /// dark surface. Keep the exact source colors together for theme previews.
+  List<Color> get colors => switch (this) {
+    signature => const [
+      Color(0xFF0F5C5E),
+      Color(0xFF5B8A56),
+      Color(0xFFE9AD38),
+      Color(0xFFFFF8E7),
+      Color(0xFFFFFCF3),
+      Color(0xFF091F20),
+      Color(0xFF133233),
+    ],
+    emerald => const [
+      Color(0xFF075E45),
+      Color(0xFF527C43),
+      Color(0xFFE3AF41),
+      Color(0xFFF8F6E8),
+      Color(0xFFFFFDF4),
+      Color(0xFF081F18),
+      Color(0xFF133529),
+    ],
+    royal => const [
+      Color(0xFF2447AB),
+      Color(0xFF506AA3),
+      Color(0xFFE4B343),
+      Color(0xFFFFFDF5),
+      Color(0xFFF7F9FF),
+      Color(0xFF09162F),
+      Color(0xFF142747),
+    ],
+    lotus => const [
+      Color(0xFF245C4A),
+      Color(0xFFD98298),
+      Color(0xFFC9A227),
+      Color(0xFFFFF8EF),
+      Color(0xFFFFFCF7),
+      Color(0xFF0B201A),
+      Color(0xFF19382D),
+    ],
+  };
+
+  AppPalette palette(bool dark) {
+    final c = colors;
+    final legacy = dark ? AppPalette.dark : AppPalette.light;
+    Color mix(Color a, Color b, double amount) => Color.lerp(a, b, amount)!;
+    final ground = c[dark ? 5 : 3];
+    final surface = c[dark ? 6 : 4];
+    final primary = dark ? mix(c[0], Colors.white, .66) : c[0];
+    final secondary = dark ? mix(c[1], Colors.white, .34) : c[1];
+    final gold = dark ? mix(c[2], Colors.white, .22) : c[2];
+    final goldText = dark ? gold : const Color(0xFF795608);
+    return AppPalette(
+      brightness: dark ? Brightness.dark : Brightness.light,
+      saffron: secondary,
+      saffronDeep: primary,
+      maroon: primary,
+      maroonDeep: primary,
+      maroonSurface: c[0],
+      cream: ground,
+      creamCard: surface,
+      creamWarm: mix(surface, c[2], .06),
+      creamTint: mix(ground, c[0], .04),
+      ink: dark ? const Color(0xFFF6F3E9) : const Color(0xFF172D2A),
+      inkSoft: dark ? const Color(0xFFCAD8D2) : const Color(0xFF495D57),
+      inkFaint: dark ? const Color(0xFFAFBFB8) : const Color(0xFF58665F),
+      brightOrange: gold,
+      primaryFill: c[0],
+      gold: gold,
+      goldDeep: gold,
+      goldText: goldText,
+      saffronText: primary,
+      softGreen: secondary,
+      softGreenDeep: dark ? secondary : c[0],
+      softGreenTint: mix(surface, c[1], .10),
+      clay: legacy.clay,
+      clayTint: legacy.clayTint,
+      goldTint: mix(surface, c[2], .18),
+      goldTintSoft: mix(surface, c[2], .10),
+      violet: dark ? secondary : c[0],
+      violetTint: mix(surface, c[1], .10),
+      correctText: legacy.correctText,
+      wrongText: legacy.wrongText,
+      parchment: surface,
+      parchmentDeep: mix(ground, c[2], .08),
+      shadow: dark ? Colors.black : c[0],
+    );
+  }
+}
+
 /// One complete set of colour roles. The app ships two — [AppPalette.light]
 /// and [AppPalette.dark] — and [AppColors] resolves against whichever is
 /// active.
@@ -14,6 +112,16 @@ import 'package:google_fonts/google_fonts.dart';
 @immutable
 class AppPalette {
   final Brightness brightness;
+
+  // Semantic names for new UI. Older storybook names below remain aliases
+  // so existing screens can adopt the palette without layout refactors.
+  Color get background => cream;
+  Color get surface => creamCard;
+  Color get primaryAccent => maroon;
+  Color get secondaryAccent => softGreen;
+  Color get primaryText => ink;
+  Color get secondaryText => inkSoft;
+  Color get glassGlow => gold;
 
   // Core storybook palette
   final Color saffron;
@@ -228,6 +336,7 @@ class AppColors {
   static Color get gold => palette.gold;
   static Color get goldDeep => palette.goldDeep;
   static Color get goldText => palette.goldText;
+  static const onGold = Color(0xFF172D2A);
   static Color get saffronText => palette.saffronText;
 
   /// Foreground for text sitting on a saturated status fill (correct/wrong
@@ -334,17 +443,17 @@ class ComicInk {
   ComicInk._();
 
   /// Night-only stage and chrome values, retained for the dark theme.
-  static const stage = Color(0xFF160C13);
+  static Color get stage => AppColors.cream;
 
   /// Cream used for chrome that has to read against the stage: the app bar
   /// title, page indicator, nav button faces.
-  static const chrome = Color(0xFFFFF8EE);
-  static const chromeAccent = Color(0xFFF4A259);
-  static const chromeAccentDeep = Color(0xFFE87F3C);
-  static const chromeGold = Color(0xFFFFC53D);
-  static const navFace = Color(0xFFFFFDF9);
-  static const navFaceDeep = Color(0xFFF5E7C9);
-  static const navIcon = Color(0xFF7A2E3D);
+  static Color get chrome => AppColors.ink;
+  static Color get chromeAccent => AppColors.saffron;
+  static Color get chromeAccentDeep => AppColors.saffronDeep;
+  static Color get chromeGold => AppColors.gold;
+  static Color get navFace => AppColors.creamCard;
+  static Color get navFaceDeep => AppColors.parchmentDeep;
+  static Color get navIcon => AppColors.ink;
 
   /// Narration boxes and speech bubbles, and the lettering inside them.
   static const captionFill = Color(0xFFFDF6E6);
@@ -554,4 +663,58 @@ class AppTheme {
       ),
     );
   }
+}
+
+/// Fixed optical/art pigments, centralized without changing their values.
+class UiPigments {
+  UiPigments._();
+  static const clear = Color(0x00000000);
+  static Color get comicLeafClear =>
+      AppColors.softGreenTint.withValues(alpha: 0);
+  static Color get comicEdgeClear => AppColors.saffron.withValues(alpha: 0);
+  static const lightShadow = Color(0x12000000);
+  static Color get comicHaloEdge =>
+      AppColors.saffronDeep.withValues(alpha: 0x16 / 255);
+  static const imageScrimMiddle = Color(0x22000000);
+  static Color get comicLeafWash =>
+      AppColors.softGreenDeep.withValues(alpha: 0x2B / 255);
+  static Color get comicPanelHighlight =>
+      AppColors.creamCard.withValues(alpha: 0x30 / 255);
+  static Color get comicHalo => AppColors.gold.withValues(alpha: 0x36 / 255);
+  static Color get comicWarmWash =>
+      AppColors.gold.withValues(alpha: 0x38 / 255);
+  static const iconShadow = Color(0x55000000);
+  static const deepShadow = Color(0x82000000);
+  static const imageBadgeFill = Color(0xB51A1813);
+  static Color get comicEdgeGlow =>
+      AppColors.gold.withValues(alpha: 0xBF / 255);
+  static Color get comicHeaderBottom =>
+      AppColors.cream.withValues(alpha: 0xCF / 255);
+  static Color get comicHeaderMiddle =>
+      AppColors.creamCard.withValues(alpha: 0xD1 / 255);
+  static Color get comicHeaderTop =>
+      AppColors.maroonSurface.withValues(alpha: 0xD9 / 255);
+  static const imageScrimBottom = Color(0xEE090806);
+  static Color get comicStageBottom => AppColors.cream;
+  static Color get comicStageGreen => AppColors.softGreenTint;
+  static Color get quoteDarkBottom => AppColors.cream;
+  static Color get comicPanelBottom => AppColors.cream;
+  static Color get quoteDarkMiddle => AppColors.creamCard;
+  static Color get comicStageMiddle => AppColors.creamCard;
+  static Color get quoteDarkTop => AppColors.creamWarm;
+  static Color get comicPanelTop => AppColors.creamCard;
+  static Color get comicStageTop => AppColors.maroonSurface;
+  static Color get sageLight => AppColors.softGreenDeep;
+  static Color get lavenderLight => AppColors.violet;
+  static Color get sageDark => AppColors.softGreen;
+  static Color get lavenderDark => AppColors.violet;
+  static Color get quoteLightBottom => AppColors.goldTint;
+  static const shareAmber = Color(0xFFF3B77A);
+  static Color get quoteLightMiddle => AppColors.goldTintSoft;
+  static const onImage = Color(0xFFF8EFE1);
+  static const shareGold = Color(0xFFFAD9A8);
+  static Color get comicButtonBottom => AppColors.goldDeep;
+  static Color get comicButtonTop => AppColors.gold;
+  static const sharePaper = Color(0xFFFFF3DF);
+  static Color get quoteLightTop => AppColors.creamWarm;
 }

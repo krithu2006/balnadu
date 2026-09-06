@@ -93,6 +93,7 @@ class SearchTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context); // Refresh the page gradient on color-theme changes.
     final controller = Get.find<SearchTabController>();
     final language = Get.find<LanguageService>();
 
@@ -491,8 +492,8 @@ class _DiscoverStoryCard extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.transparent,
-                        Color(0x22000000),
-                        Color(0xEE090806),
+                        UiPigments.imageScrimMiddle,
+                        UiPigments.imageScrimBottom,
                       ],
                       stops: [0.38, 0.58, 1],
                     ),
@@ -504,7 +505,7 @@ class _DiscoverStoryCard extends StatelessWidget {
                   child: Tooltip(
                     message: 'read_comic'.tr,
                     child: Material(
-                      color: const Color(0xB51A1813),
+                      color: UiPigments.imageBadgeFill,
                       shape: CircleBorder(
                         side: BorderSide(
                           color: AppColors.gold.withValues(alpha: .72),
@@ -556,7 +557,7 @@ class _DiscoverStoryCard extends StatelessWidget {
                         _captionKey.isEmpty ? story.subtitle : _captionKey.tr,
                         softWrap: true,
                         style: const TextStyle(
-                          color: Color(0xFFF8EFE1),
+                          color: UiPigments.onImage,
                           fontSize: 12.25,
                           height: 1.28,
                           fontWeight: FontWeight.w600,

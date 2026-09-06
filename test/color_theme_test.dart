@@ -1,0 +1,264 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:jain_stories_app/data/sample_stories.dart';
+import 'package:jain_stories_app/screens/home_screen.dart';
+import 'package:jain_stories_app/screens/search_tab.dart';
+import 'package:jain_stories_app/screens/story_detail_screen.dart';
+import 'package:jain_stories_app/screens/story_reader_screen.dart';
+import 'package:jain_stories_app/screens/comic_reader_screen.dart';
+import 'package:jain_stories_app/screens/profile_tab.dart';
+import 'package:jain_stories_app/screens/settings_screen.dart';
+import 'package:jain_stories_app/screens/family_dashboard_screen.dart';
+import 'package:jain_stories_app/services/profile_service.dart';
+import 'package:jain_stories_app/services/progress_service.dart';
+import 'package:jain_stories_app/services/parent_service.dart';
+import 'package:jain_stories_app/services/settings_service.dart';
+import 'package:jain_stories_app/services/language_service.dart';
+import 'package:jain_stories_app/services/glossary_service.dart';
+import 'package:jain_stories_app/services/theme_service.dart';
+import 'package:jain_stories_app/theme/app_theme.dart';
+
+double contrast(Color a, Color b) {
+  final x = a.computeLuminance();
+  final y = b.computeLuminance();
+  return (x > y ? x + .05 : y + .05) / (x > y ? y + .05 : x + .05);
+}
+
+Future<AppThemeService> initialize() async {
+  SharedPreferences.setMockInitialValues({'profile_switch_hint_seen_v1': true});
+  Get.testMode = true;
+  Get.reset();
+  await Get.putAsync(() => ProfileService().init());
+  Get.put(LanguageService());
+  await Get.putAsync(() => SettingsService().init());
+  Get.find<SettingsService>().setAudioNarrationEnabled(false);
+  await Get.putAsync(() => ProgressService().init());
+  await Get.putAsync(() => ParentService().init());
+  Get.put(GlossaryService());
+  Get.put(SearchTabController());
+  return Get.putAsync(() => AppThemeService().init());
+}
+
+void main() {
+  tearDown(Get.reset);
+
+  test(
+    'text roles meet AA on theme backgrounds, surfaces, and tinted cards',
+    () {
+      for (final theme in AppColorTheme.values) {
+        for (final dark in [false, true]) {
+          final p = theme.palette(dark);
+          for (final background in [
+            p.cream,
+            p.creamCard,
+            p.creamWarm,
+            p.goldTintSoft,
+          ]) {
+            for (final text in [
+              p.ink,
+              p.inkSoft,
+              p.inkFaint,
+              p.goldText,
+              p.saffronText,
+            ]) {
+              expect(
+                contrast(text, background),
+                greaterThanOrEqualTo(4.5),
+                reason: '${theme.name}/$dark: $text on $background',
+              );
+            }
+          }
+          expect(
+            contrast(Colors.white, p.primaryFill),
+            greaterThanOrEqualTo(4.5),
+          );
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'color and brightness preferences survive restart and profile changes',
+    (tester) async {
+      var theme = await initialize();
+      final profiles = Get.find<ProfileService>();
+      final first = profiles.activeProfileId.value;
+      expect(theme.colorTheme.value, AppColorTheme.signature);
+      theme.setColorTheme(AppColorTheme.royal);
+      theme.setMode(AppThemeMode.dark);
+      final second = await profiles.createProfile(
+        name: 'Second',
+        avatarId: 'lion',
+      );
+      expect(theme.colorTheme.value, AppColorTheme.signature);
+      theme.setColorTheme(AppColorTheme.lotus);
+      theme.setMode(AppThemeMode.light);
+      await profiles.switchProfile(first);
+      expect(theme.colorTheme.value, AppColorTheme.royal);
+      expect(theme.mode.value, AppThemeMode.dark);
+      await Get.delete<AppThemeService>(force: true);
+      theme = await Get.putAsync(() => AppThemeService().init());
+      expect(theme.colorTheme.value, AppColorTheme.royal);
+      expect(theme.isDark.value, isTrue);
+      await profiles.switchProfile(second!.id);
+      expect(theme.colorTheme.value, AppColorTheme.lotus);
+      expect(theme.isDark.value, isFalse);
+      theme.setMode(AppThemeMode.system);
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      expect(theme.isDark.value, isTrue);
+      expect(theme.colorTheme.value, AppColorTheme.lotus);
+      tester.platformDispatcher.clearPlatformBrightnessTestValue();
+    },
+  );
+
+  testWidgets(
+    'eight major screens render in four themes, two modes, three languages',
+    (tester) async {
+      final theme = await initialize();
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final screens = <String, Widget Function()>{
+        'Home': () => HomeScreen(),
+        'Search': () => const Scaffold(body: SearchTab()),
+        'Story Detail': () =>
+            BahubaliDetailScreen(storyOverride: parshvanathStory()),
+        'Story Reader': () => StoryReaderScreen(story: parshvanathStory()),
+        'Comic Reader': () => ComicReaderScreen(story: parshvanathStory()),
+        'Profile': () => const Scaffold(body: ProfileTab()),
+        'Settings': () => const SettingsScreen(),
+        'Parent Zone': () => const FamilyDashboardScreen(),
+      };
+      for (final color in AppColorTheme.values) {
+        theme.setColorTheme(color);
+        for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
+          theme.setMode(mode);
+          for (final locale in LanguageService.supported) {
+            Get.find<LanguageService>().currentLocale.value = locale;
+            Get.locale = locale;
+            for (final entry in screens.entries) {
+              await tester.pumpWidget(
+                GetMaterialApp(
+                  translations: AppTranslations(),
+                  locale: locale,
+                  theme: theme.themeData,
+                  home: Builder(builder: (_) => entry.value()),
+                ),
+              );
+              // Reader controls can have ongoing animations. Advance a fixed
+              // set of frames rather than waiting for those to stop forever.
+              await tester.pump(const Duration(milliseconds: 400));
+              await tester.pump(const Duration(milliseconds: 400));
+              expect(
+                tester.takeException(),
+                isNull,
+                reason:
+                    '${entry.key} ${color.name} ${mode.name} ${locale.languageCode}',
+              );
+              expect(
+                Theme.of(
+                  tester.element(find.byType(Scaffold).first),
+                ).colorScheme.surface,
+                theme.activePalette.creamCard,
+              );
+              await tester.pumpWidget(const SizedBox.shrink());
+              await tester.pumpAndSettle();
+              if (Get.isRegistered<ReaderController>()) {
+                await Get.delete<ReaderController>();
+              }
+              if (Get.isRegistered<ComicController>()) {
+                await Get.delete<ComicController>();
+              }
+            }
+          }
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'Settings picker updates the mounted app immediately and preserves the route',
+    (tester) async {
+      final theme = await initialize();
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        Obx(
+          () => GetMaterialApp(
+            translations: AppTranslations(),
+            locale: LanguageService.english,
+            theme: theme.themeData,
+            home: const SettingsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('settings_color_theme')));
+      await tester.pumpAndSettle();
+      for (final option in AppColorTheme.values) {
+        await tester.tap(find.byKey(ValueKey('color_theme_${option.name}')));
+        await tester.pumpAndSettle();
+        expect(theme.colorTheme.value, option);
+        expect(
+          tester.widget<Scaffold>(find.byType(Scaffold).first).backgroundColor,
+          option.palette(theme.isDark.value).cream,
+        );
+        expect(find.byType(SettingsScreen), findsOneWidget);
+      }
+      Get.back();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('settings_color_theme')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('color_theme_lotus')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'mounted page backgrounds update when only the color choice changes',
+    (tester) async {
+      final theme = await initialize();
+      theme.setMode(AppThemeMode.dark);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final page in <Widget>[
+        const FamilyDashboardScreen(),
+        BahubaliDetailScreen(storyOverride: parshvanathStory()),
+      ]) {
+        await tester.pumpWidget(
+          Obx(
+            () => GetMaterialApp(
+              locale: LanguageService.english,
+              translations: AppTranslations(),
+              theme: theme.themeData,
+              // Reuse the same widget: switching palettes must not require callers
+              // to recreate a route or lose its local/controller state.
+              home: page,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final color in AppColorTheme.values) {
+          theme.setColorTheme(color);
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<Scaffold>(find.byType(Scaffold).first)
+                .backgroundColor,
+            color.palette(true).cream,
+          );
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
+}

@@ -48,14 +48,14 @@ class DailyQuoteCard extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: AppColors.isDark
                       ? [
-                          const Color(0xFF2E2318).withValues(alpha: .54),
-                          const Color(0xFF261D14).withValues(alpha: .48),
-                          const Color(0xFF1F1710).withValues(alpha: .44),
+                          UiPigments.quoteDarkTop.withValues(alpha: .54),
+                          UiPigments.quoteDarkMiddle.withValues(alpha: .48),
+                          UiPigments.quoteDarkBottom.withValues(alpha: .44),
                         ]
                       : [
-                          const Color(0xFFFFF8E8).withValues(alpha: .54),
-                          const Color(0xFFF7E5BF).withValues(alpha: .48),
-                          const Color(0xFFF0D5A2).withValues(alpha: .44),
+                          UiPigments.quoteLightTop.withValues(alpha: .54),
+                          UiPigments.quoteLightMiddle.withValues(alpha: .48),
+                          UiPigments.quoteLightBottom.withValues(alpha: .44),
                         ],
                 ),
                 border: Border.all(color: AppColors.glassBorder, width: 1),

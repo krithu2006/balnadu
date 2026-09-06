@@ -41,7 +41,7 @@ class ComicController extends GetxController {
 
   /// Chapter number of each comic page, indexed like the page list, and how
   /// many chapters there are.
-  List<int> pageChapters = const [];
+  List<int> pageChapters = [];
   int chapterCount = 0;
 
   /// Chapter number whose completion toast is currently showing, or null.
@@ -272,7 +272,7 @@ class ComicReaderScreen extends StatelessWidget {
               ),
             ],
           ),
-          actions: const [
+          actions: [
             Padding(
               padding: EdgeInsets.only(right: 12),
               child: LanguageToggleButton(),
@@ -290,10 +290,10 @@ class ComicReaderScreen extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: isDark
-                        ? const [
-                            Color(0xD95C1F2C),
-                            Color(0xD1321621),
-                            Color(0xCF23171D),
+                        ? [
+                            UiPigments.comicHeaderTop,
+                            UiPigments.comicHeaderMiddle,
+                            UiPigments.comicHeaderBottom,
                           ]
                         : [
                             Color.alphaBlend(
@@ -307,7 +307,7 @@ class ComicReaderScreen extends StatelessWidget {
                   border: Border(
                     bottom: BorderSide(
                       color: isDark
-                          ? const Color(0x38F4A259)
+                          ? UiPigments.comicWarmWash
                           : AppColors.glassBorder,
                     ),
                   ),
@@ -551,11 +551,11 @@ class _ComicReaderBackdrop extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: isDark
-                  ? const [
-                      Color(0xFF431522),
-                      Color(0xFF2A131B),
-                      Color(0xFF13231D),
-                      Color(0xFF0D0A0D),
+                  ? [
+                      UiPigments.comicStageTop,
+                      UiPigments.comicStageMiddle,
+                      UiPigments.comicStageGreen,
+                      UiPigments.comicStageBottom,
                     ]
                   : [
                       AppColors.creamWarm,
@@ -577,10 +577,10 @@ class _ComicReaderBackdrop extends StatelessWidget {
                   gradient: RadialGradient(
                     radius: .72,
                     colors: isDark
-                        ? const [
-                            Color(0x36F4A259),
-                            Color(0x16E87F3C),
-                            Color(0x00000000),
+                        ? [
+                            UiPigments.comicHalo,
+                            UiPigments.comicHaloEdge,
+                            UiPigments.clear,
                           ]
                         : [
                             AppColors.saffron.withValues(alpha: .22),
@@ -605,7 +605,7 @@ class _ComicReaderBackdrop extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: isDark
-                      ? const [Color(0x2B2E7D3A), Color(0x002E7D3A)]
+                      ? [UiPigments.comicLeafWash, UiPigments.comicLeafClear]
                       : [
                           AppColors.saffron.withValues(alpha: .14),
                           AppColors.saffron.withValues(alpha: 0),
@@ -622,10 +622,10 @@ class _ComicReaderBackdrop extends StatelessWidget {
                 gradient: RadialGradient(
                   radius: 1.05,
                   colors: isDark
-                      ? const [
-                          Color(0x00000000),
-                          Color(0x12000000),
-                          Color(0x82000000),
+                      ? [
+                          UiPigments.clear,
+                          UiPigments.lightShadow,
+                          UiPigments.deepShadow,
                         ]
                       : [
                           AppColors.cream.withValues(alpha: 0),
@@ -861,7 +861,10 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: isDark
-                        ? const [Color(0xFFFFB052), Color(0xFFFF7C35)]
+                        ? [
+                            UiPigments.comicButtonTop,
+                            UiPigments.comicButtonBottom,
+                          ]
                         : [AppColors.saffron, AppColors.primaryFill],
                   )
                 : LinearGradient(
@@ -923,12 +926,12 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
                   widget.icon,
                   size: primary ? 34 : 31,
                   color: primary
-                      ? Colors.white
+                      ? (isDark ? AppColors.onGold : Colors.white)
                       : (isDark ? ComicInk.navIcon : AppColors.maroon),
                   shadows: primary
-                      ? const [
+                      ? [
                           Shadow(
-                            color: Color(0x55000000),
+                            color: UiPigments.iconShadow,
                             blurRadius: 5,
                             offset: Offset(0, 2),
                           ),
@@ -1055,7 +1058,7 @@ class _ComicPageLoading extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDark
-              ? const [Color(0xFF3B2026), Color(0xFF23161A)]
+              ? [UiPigments.comicPanelTop, UiPigments.comicPanelBottom]
               : [AppColors.parchment, AppColors.creamTint],
         ),
       ),
@@ -1089,7 +1092,7 @@ class _ComicPageLoading extends StatelessWidget {
                   child: LinearProgressIndicator(
                     minHeight: 4,
                     backgroundColor: isDark
-                        ? const Color(0x30FFF8EE)
+                        ? UiPigments.comicPanelHighlight
                         : AppColors.saffron.withValues(alpha: .22),
                     color: isDark
                         ? ComicInk.chromeAccentDeep
@@ -1539,7 +1542,7 @@ class _ComicPageIndicator extends StatelessWidget {
                       gradient: i == current
                           ? LinearGradient(
                               colors: isDark
-                                  ? const [
+                                  ? [
                                       ComicInk.chromeGold,
                                       ComicInk.chromeAccentDeep,
                                     ]
@@ -1578,7 +1581,10 @@ class _ComicPageIndicator extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: isDark
-                          ? const [Color(0x00F4A259), Color(0xBFF4A259)]
+                          ? [
+                              UiPigments.comicEdgeClear,
+                              UiPigments.comicEdgeGlow,
+                            ]
                           : [
                               AppColors.saffron.withValues(alpha: 0),
                               AppColors.saffronDeep.withValues(alpha: .72),
@@ -1611,7 +1617,10 @@ class _ComicPageIndicator extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: isDark
-                          ? const [Color(0xBFF4A259), Color(0x00F4A259)]
+                          ? [
+                              UiPigments.comicEdgeGlow,
+                              UiPigments.comicEdgeClear,
+                            ]
                           : [
                               AppColors.saffronDeep.withValues(alpha: .72),
                               AppColors.saffron.withValues(alpha: 0),

@@ -78,6 +78,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(
+      context,
+    ); // Repaint palette colors even when brightness is unchanged.
     final tabs = [
       _HomeTab(onTabSelected: controller.changeTab),
       const SearchTab(),

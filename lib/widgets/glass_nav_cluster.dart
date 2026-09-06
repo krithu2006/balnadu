@@ -279,8 +279,8 @@ class _Thumb extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            AppColors.saffron.withValues(alpha: isDark ? .40 : .62),
-            AppColors.saffronDeep.withValues(alpha: isDark ? .32 : .48),
+            AppColors.goldTint.withValues(alpha: isDark ? .40 : .62),
+            AppColors.goldTintSoft.withValues(alpha: isDark ? .32 : .48),
           ],
         ),
         border: Border.all(
@@ -448,10 +448,10 @@ class _SearchButton extends StatelessWidget {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              AppColors.saffron.withValues(
+                              AppColors.goldTint.withValues(
                                 alpha: isDark ? .40 : .62,
                               ),
-                              AppColors.saffronDeep.withValues(
+                              AppColors.goldTintSoft.withValues(
                                 alpha: isDark ? .32 : .48,
                               ),
                             ],

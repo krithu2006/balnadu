@@ -34,6 +34,7 @@ class FamilyDashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context); // Color selection can change without a brightness flip.
     final progress = Get.find<ProgressService>();
     final parent = Get.find<ParentService>();
     final profiles = Get.find<ProfileService>();
