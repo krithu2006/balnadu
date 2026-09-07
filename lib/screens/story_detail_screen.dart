@@ -4,11 +4,11 @@ import 'package:get/get.dart';
 import '../data/sample_stories.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
-import '../services/parent_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/glass_nav_cluster.dart';
+import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
 import 'comic_reader_screen.dart';
 import 'story_reader_screen.dart';
@@ -319,7 +319,9 @@ class _StoryDetailHeader extends StatelessWidget {
         ),
         const Align(
           alignment: Alignment.centerRight,
-          child: _CompactStoryLanguagePicker(),
+          child: LanguageToggleButton(
+            popupKey: ValueKey('story_detail_language_picker'),
+          ),
         ),
       ],
     ),
@@ -349,184 +351,6 @@ class _RoundGlassButton extends StatelessWidget {
         tooltip: tooltip,
         onPressed: onTap,
         icon: Icon(icon, color: AppColors.goldText),
-      ),
-    ),
-  );
-}
-
-class _CompactStoryLanguagePicker extends StatelessWidget {
-  const _CompactStoryLanguagePicker();
-
-  @override
-  Widget build(BuildContext context) {
-    final language = Get.find<LanguageService>();
-    final parent = Get.find<ParentService>();
-    return Obx(() {
-      final current = language.currentLocale.value;
-      final locked = parent.languageLocked.value;
-      return PopupMenuButton<Locale>(
-        key: const ValueKey('story_detail_language_picker'),
-        tooltip: 'Language',
-        enabled: !locked,
-        onSelected: language.setLanguage,
-        offset: const Offset(0, 52),
-        elevation: 0,
-        color: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        padding: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        itemBuilder: (context) => [
-          PopupMenuItem<Locale>(
-            // The panel owns its row taps. Keeping the outer menu item
-            // disabled prevents PopupMenuButton from treating the entire
-            // panel as one selectable row while still retaining its anchored
-            // route and built-in outside-tap dismissal.
-            enabled: false,
-            padding: EdgeInsets.zero,
-            height: 162,
-            child: _StoryLanguagePopupPanel(
-              current: current,
-              onSelected: language.setLanguage,
-            ),
-          ),
-        ],
-        child: GlassSurface.chrome(
-          borderRadius: BorderRadius.circular(24),
-          fill: _storyGlassFill(),
-          border: _storyGoldBorder(),
-          boxShadow: _storyGoldGlow(),
-          child: Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.goldTintSoft.withValues(
-                    alpha: AppColors.isDark ? .18 : .32,
-                  ),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  locked ? Icons.lock_rounded : Icons.language_rounded,
-                  size: 17,
-                  color: AppColors.goldText,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  current.languageCode.toUpperCase(),
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    });
-  }
-}
-
-class _StoryLanguagePopupPanel extends StatelessWidget {
-  final Locale current;
-  final ValueChanged<Locale> onSelected;
-
-  const _StoryLanguagePopupPanel({
-    required this.current,
-    required this.onSelected,
-  });
-
-  static const _names = {'en': 'English', 'hi': 'हिंदी', 'kn': 'ಕನ್ನಡ'};
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 184,
-    child: GlassSurface.overlay(
-      borderRadius: BorderRadius.circular(22),
-      fill: _storyGlassFill(),
-      border: _storyGoldBorder(strong: true),
-      boxShadow: _storyGoldGlow(strong: true),
-      padding: const EdgeInsets.all(6),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final locale in LanguageService.supported) ...[
-            _LanguageMenuRow(
-              label: _names[locale.languageCode]!,
-              selected: locale.languageCode == current.languageCode,
-              onTap: () {
-                Navigator.of(context).pop();
-                // Let the popup route finish its dismissal before the shared
-                // language service rebuilds the app for the new locale.
-                WidgetsBinding.instance.addPostFrameCallback(
-                  (_) => onSelected(locale),
-                );
-              },
-            ),
-            if (locale != LanguageService.supported.last)
-              const SizedBox(height: 5),
-          ],
-        ],
-      ),
-    ),
-  );
-}
-
-class _LanguageMenuRow extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _LanguageMenuRow({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 176,
-    child: GlassSurface.overlay(
-      borderRadius: BorderRadius.circular(14),
-      fill: _storyGlassFill(),
-      border: _storyGoldBorder(),
-      boxShadow: _storyGoldGlow(),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13),
-            child: SizedBox(
-              height: 38,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (selected)
-                    Icon(Icons.check_rounded, color: AppColors.gold, size: 23),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     ),
   );

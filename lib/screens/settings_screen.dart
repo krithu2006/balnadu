@@ -17,6 +17,7 @@ import '../services/settings_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
+import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
 import 'story_reader_screen.dart';
 
@@ -165,20 +166,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       titleKey: 'settings_reading_section',
                       child: Column(
                         children: [
-                          _SegmentedSettingRow(
-                            icon: Icons.language_rounded,
-                            label: 'settings_language'.tr,
-                            labels: [
-                              for (final l in LanguageService.supported)
-                                LanguageService.labels[l.languageCode]!,
-                            ],
-                            selectedIndex: LanguageService.supported.indexWhere(
-                              (l) => l.languageCode == locale.languageCode,
-                            ),
-                            onSelected: (index) => languageService.setLanguage(
-                              LanguageService.supported[index],
-                            ),
-                          ),
+                          const _LanguageSettingRow(),
                           const _CardDivider(),
                           _SegmentedSettingRow(
                             icon: Icons.light_mode_outlined,
@@ -1318,6 +1306,36 @@ class _SegmentedSettingRow extends StatelessWidget {
       },
     );
   }
+}
+
+/// Keeps the Settings row layout while using the same compact picker as the
+/// app headers and readers.
+class _LanguageSettingRow extends StatelessWidget {
+  const _LanguageSettingRow();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Row(
+      children: [
+        Icon(Icons.language_rounded, color: AppColors.saffronDeep, size: 25),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'settings_language'.tr,
+            maxLines: 2,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+              color: AppColors.ink,
+              fontWeight: FontWeight.w600,
+              height: 1.16,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        const LanguageToggleButton(),
+      ],
+    ),
+  );
 }
 
 class _ExpandableRow extends StatelessWidget {
