@@ -285,6 +285,53 @@ AppBar glassAppBar({
   flexibleSpace: const GlassAppBarBackground(),
 );
 
+/// The round liquid-glass back affordance used by full-screen settings and
+/// parent-facing pages. It owns the material only; callers may provide a
+/// route-specific action or keep the standard `maybePop` behaviour.
+class RoundGlassBackButton extends StatelessWidget {
+  final VoidCallback? onTap;
+  final Key? buttonKey;
+  final double size;
+
+  const RoundGlassBackButton({
+    super.key,
+    this.onTap,
+    this.buttonKey,
+    this.size = 62,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size / 2);
+    return Semantics(
+      button: true,
+      label: MaterialLocalizations.of(context).backButtonTooltip,
+      child: GlassSurface.chrome(
+        borderRadius: radius,
+        padding: EdgeInsets.zero,
+        fill: AppColors.creamCard.withValues(alpha: .54),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: buttonKey,
+            borderRadius: radius,
+            onTap: onTap ?? () => Navigator.of(context).maybePop(),
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.saffronDeep,
+                size: size / 2,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The single navigation-bar material shared by Home and Story Detail. The
 /// [floating] variant preserves Home's inset/floating geometry; the full-width
 /// variant preserves Story Detail's existing height while using the same glass

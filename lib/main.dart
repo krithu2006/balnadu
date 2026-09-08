@@ -16,6 +16,7 @@ import 'services/progress_service.dart';
 import 'services/settings_service.dart';
 import 'services/theme_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/quiet_hours_blocker.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,6 +53,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final languageService = Get.find<LanguageService>();
     final themeService = Get.find<AppThemeService>();
+    final parentService = Get.find<ParentService>();
 
     // Rebuilt on locale change so the theme can swap in Kannada-capable fonts
     // (Baloo 2 / Nunito have no Kannada glyphs), and on theme change so the
@@ -64,6 +66,7 @@ class MyApp extends StatelessWidget {
     return Obx(() {
       final locale = languageService.currentLocale.value;
       final palette = themeService.activePalette;
+      final quietHoursActive = parentService.quietHoursActive.value;
 
       return GetMaterialApp(
         title: 'Balnadu',
@@ -73,6 +76,9 @@ class MyApp extends StatelessWidget {
         locale: locale,
         fallbackLocale: LanguageService.english,
         home: HomeScreen(),
+        builder: (context, child) => Stack(
+          children: [?child, if (quietHoursActive) const QuietHoursBlocker()],
+        ),
       );
     });
   }

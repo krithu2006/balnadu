@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/sample_stories.dart';
 import '../data/badges.dart';
-import '../models/badge_def.dart';
+import '../models/story.dart';
 import '../models/story_progress.dart';
 import '../services/glossary_service.dart';
 import '../services/language_service.dart';
@@ -13,12 +14,14 @@ import '../services/profile_service.dart';
 import '../services/progress_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
+import 'story_detail_screen.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/glass.dart';
+import '../widgets/story_image.dart';
 
-/// The two readable stories, in Home/Search order. Kept local to this screen
+/// The readable stories, in Home/Search order. Kept local to this screen
 /// rather than pulled from `allStories()` so the per-story cards have a
 /// fixed, predictable order regardless of how the library is sorted.
 const List<String> _storyIds = ['bahubali', 'shravanabelagola', 'parshvanath'];
@@ -38,29 +41,35 @@ class FamilyDashboardScreen extends StatelessWidget {
     final progress = Get.find<ProgressService>();
     final parent = Get.find<ParentService>();
     final profiles = Get.find<ProfileService>();
-    final glossary = Get.find<GlossaryService>();
     final theme = Get.find<AppThemeService>();
 
     return Obx(() {
       theme.isDark.value; // repaint this screen when the palette flips
       final history = progress.all;
-      final totalMinutes = (progress.totalReadingSeconds.value / 60).floor();
-      final todayMinutes = (progress.todayReadingSeconds.value / 60).floor();
       final limit = parent.dailyLimitMinutes.value;
       final locked = parent.languageLocked.value;
-      final mostRead = progress.mostReadLanguage;
-      final words = progress.wordsLearned.toList();
-      // Touched so this whole Obx rebuilds on anything the new sections read.
+      final quietHoursEnabled = parent.quietHoursEnabled.value;
+      final quietHoursStart = parent.quietHoursStart.value;
+      final quietHoursEnd = parent.quietHoursEnd.value;
+      final pinLockEnabled = parent.pinLockEnabled.value;
+      // Touched so the story breakdown rebuilds when its time changes.
       progress.readingSecondsByStory.length;
-      progress.openedDates.length;
-      progress.earnedBadgeIds.length;
       profiles.activeProfileId.value;
       final allProfiles = profiles.profiles.toList();
       final activeProfile = profiles.activeProfile;
 
       return Scaffold(
         backgroundColor: AppColors.cream,
-        appBar: glassAppBar(title: Text('family_dashboard'.tr)),
+        appBar: glassAppBar(
+          title: Text('family_dashboard'.tr),
+          leading: const Padding(
+            padding: EdgeInsets.all(4),
+            child: RoundGlassBackButton(
+              size: 48,
+              buttonKey: ValueKey('family_dashboard_back_button'),
+            ),
+          ),
+        ),
         body: SafeArea(
           child: ResponsiveContent(
             maxWidth: 900,
@@ -111,105 +120,11 @@ class FamilyDashboardScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
-                _SectionLabel('dash_overview'.tr),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MetricCard(
-                        icon: Icons.schedule_rounded,
-                        value: _formatMinutes(totalMinutes),
-                        label: 'dash_total_reading'.tr,
-                        accent: AppColors.saffronDeep,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _MetricCard(
-                        icon: Icons.menu_book_rounded,
-                        value: '${progress.storiesCompleted}',
-                        label: 'dash_stories_completed'.tr,
-                        accent: AppColors.softGreenDeep,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _MetricCard(
-                        icon: Icons.local_fire_department_rounded,
-                        value: '${progress.currentStreak.value}',
-                        label: 'dash_current_streak'.tr,
-                        accent: AppColors.brightOrange,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _MetricCard(
-                        icon: Icons.emoji_events_rounded,
-                        value: '${progress.longestStreak.value}',
-                        label: 'dash_longest_streak'.tr,
-                        accent: AppColors.goldDeep,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _Panel(
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.translate_rounded,
-                        color: AppColors.maroon,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'dash_most_read_language'.tr,
-                          style: TextStyle(
-                            color: AppColors.inkSoft,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        mostRead == null
-                            ? '—'
-                            : (LanguageService.labels[mostRead] ?? mostRead),
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 22),
-                _SectionLabel('dash_by_story'.tr),
+                const _StoryProgressHeader(),
                 for (final storyId in _storyIds) ...[
-                  _StoryBreakdownCard(storyId: storyId, progress: progress),
+                  _StoryProgressCard(storyId: storyId, progress: progress),
                   if (storyId != _storyIds.last) const SizedBox(height: 10),
                 ],
-
-                const SizedBox(height: 22),
-                _SectionLabel('dash_weekly_activity_title'.tr),
-                _Panel(child: _WeeklyActivityRow(progress: progress)),
-
-                const SizedBox(height: 22),
-                _SectionLabel('dash_quiz_scores'.tr),
-                _Panel(
-                  child: _ScoreBarChart(
-                    results: history.reversed.toList(), // oldest first
-                  ),
-                ),
-
-                const SizedBox(height: 22),
-                _SectionLabel('dash_badges_title'.tr),
-                _Panel(child: _EarnedBadgesList(progress: progress)),
 
                 const SizedBox(height: 22),
                 _SectionLabel('dash_story_history'.tr),
@@ -262,155 +177,48 @@ class FamilyDashboardScreen extends StatelessWidget {
                 ),
 
                 const SizedBox(height: 22),
-                _SectionLabel(
-                  '${'dash_words_learned'.tr} (${words.length}/${glossary.allTerms.length})',
-                ),
-                _Panel(
-                  child: words.isEmpty
-                      ? _EmptyHint('dash_no_words'.tr)
-                      : LayoutBuilder(
-                          builder: (context, constraints) => Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final id in words)
-                                ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxWidth: constraints.maxWidth,
-                                  ),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.saffron.withValues(
-                                        alpha: 0.12,
-                                      ),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: AppColors.saffron.withValues(
-                                          alpha: 0.3,
-                                        ),
-                                      ),
-                                    ),
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        maxWidth: constraints.maxWidth - 24,
-                                      ),
-                                      child: Text(
-                                        glossary.byId(id)?.term ?? id,
-                                        softWrap: true,
-                                        style: TextStyle(
-                                          color: AppColors.saffronText,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                ),
-
-                const SizedBox(height: 22),
                 _SectionLabel('dash_controls'.tr),
                 _Panel(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'dash_daily_limit'.tr,
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        limit == 0
-                            ? 'dash_daily_limit_off'.tr
-                            : 'dash_daily_limit_progress'.trParams({
-                                'done': '$todayMinutes',
-                                'limit': '$limit',
-                              }),
-                        style: TextStyle(
-                          color: AppColors.inkSoft,
-                          fontSize: 12,
-                        ),
-                      ),
-                      if (limit > 0) ...[
-                        const SizedBox(height: 10),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: LinearProgressIndicator(
-                            value: (todayMinutes / limit).clamp(0.0, 1.0),
-                            minHeight: 8,
-                            backgroundColor: _divider,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              todayMinutes >= limit
-                                  ? AppColors.clay
-                                  : AppColors.saffronDeep,
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final m in [0, 10, 15, 20, 30, 45, 60])
-                            _LimitChip(
-                              label: m == 0
-                                  ? 'dash_limit_none'.tr
-                                  : 'dash_limit_minutes'.trParams({'m': '$m'}),
-                              selected: limit == m,
-                              onTap: () => parent.setDailyLimitMinutes(m),
-                            ),
-                        ],
+                      _DailyReadingTarget(
+                        childName: progress.displayName,
+                        limit: limit,
+                        onSelected: parent.setDailyLimitMinutes,
                       ),
                       Divider(height: 28, color: _divider),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.lock_outline_rounded,
-                            color: AppColors.maroon,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'dash_lock_language'.tr,
-                                  style: TextStyle(
-                                    color: AppColors.ink,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'dash_lock_language_hint'.tr,
-                                  style: TextStyle(
-                                    color: AppColors.inkSoft,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            value: locked,
-                            activeThumbColor: AppColors.saffronDeep,
-                            onChanged: parent.setLanguageLocked,
-                          ),
-                        ],
+                      _QuietHoursControl(
+                        enabled: quietHoursEnabled,
+                        startMinutes: quietHoursStart,
+                        endMinutes: quietHoursEnd,
+                        onEnabledChanged: parent.setQuietHoursEnabled,
+                        onEditRange: () => _pickQuietHours(context, parent),
+                      ),
+                      Divider(height: 28, color: _divider),
+                      _ParentControlRow(
+                        icon: Icons.lock_outline_rounded,
+                        title: 'parent_pin_lock_title'.tr,
+                        subtitle: 'parent_pin_lock_subtitle'.tr,
+                        value: pinLockEnabled,
+                        onChanged: (enabled) async {
+                          if (!enabled) {
+                            await parent.setPinLockEnabled(false);
+                            return;
+                          }
+                          final pin = await _promptForPin(context);
+                          if (pin == null) return;
+                          await parent.setPin(pin);
+                          await parent.setPinLockEnabled(true);
+                        },
+                      ),
+                      Divider(height: 28, color: _divider),
+                      _ParentControlRow(
+                        icon: Icons.translate_rounded,
+                        title: 'dash_lock_language'.tr,
+                        subtitle: 'dash_lock_language_hint'.tr,
+                        value: locked,
+                        onChanged: parent.setLanguageLocked,
                       ),
                     ],
                   ),
@@ -431,6 +239,70 @@ class FamilyDashboardScreen extends StatelessWidget {
         ),
       );
     });
+  }
+
+  static Future<void> _pickQuietHours(
+    BuildContext context,
+    ParentService parent,
+  ) async {
+    final start = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: parent.quietHoursStart.value ~/ 60,
+        minute: parent.quietHoursStart.value % 60,
+      ),
+      helpText: 'quiet_hours_start_picker'.tr,
+    );
+    if (start == null || !context.mounted) return;
+    final end = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: parent.quietHoursEnd.value ~/ 60,
+        minute: parent.quietHoursEnd.value % 60,
+      ),
+      helpText: 'quiet_hours_end_picker'.tr,
+    );
+    if (end == null) return;
+    await parent.setQuietHoursRange(
+      start: start.hour * 60 + start.minute,
+      end: end.hour * 60 + end.minute,
+    );
+  }
+
+  static Future<String?> _promptForPin(BuildContext context) async {
+    final controller = TextEditingController();
+    final result = await Get.dialog<String>(
+      AlertDialog(
+        backgroundColor: AppColors.creamCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('parent_pin_create_title'.tr),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          maxLength: 4,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(
+            labelText: 'pin_new_label'.tr,
+            counterText: '',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: Text('cancel'.tr)),
+          ElevatedButton(
+            onPressed: () {
+              final pin = controller.text;
+              if (pin.length != 4) return;
+              Get.back(result: pin);
+            },
+            child: Text('pin_set_button'.tr),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
   }
 
   static Color get _divider =>
@@ -566,6 +438,22 @@ class FamilyDashboardScreen extends StatelessWidget {
       progress.hasResumePoint(storyId) ||
       progress.hasComicResumePoint(storyId) ||
       progress.readingSecondsFor(storyId) > 0;
+
+  /// Progress is based on the same persisted prose-reader position used for
+  /// resume. A saved final quiz means the story has been completed, while an
+  /// untouched story remains at zero. Comic-reader progress intentionally
+  /// remains separate from this story-reading measure.
+  static double storyProgressFraction(
+    ProgressService progress,
+    String storyId,
+  ) {
+    final story = storyForId(storyId);
+    if (_resultFor(progress.all, storyId) != null) return 1;
+
+    final savedPosition = progress.readerPositions[storyId] ?? 0;
+    if (savedPosition <= 0 || story.pages.isEmpty) return 0;
+    return ((savedPosition + 1) / story.pages.length).clamp(0.0, 0.99);
+  }
 }
 
 /// Section header, styled with the app's own display font rather than a
@@ -609,52 +497,6 @@ class _Panel extends StatelessWidget {
   }
 }
 
-class _MetricCard extends StatelessWidget {
-  final IconData icon;
-  final String value;
-  final String label;
-  final Color accent;
-
-  const _MetricCard({
-    required this.icon,
-    required this.value,
-    required this.label,
-    required this.accent,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassSurface(
-      borderRadius: BorderRadius.circular(16),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent.withValues(alpha: AppColors.isDark ? 0.24 : 0.14),
-            ),
-            child: Icon(icon, size: 17, color: accent),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: TextStyle(
-              color: AppColors.ink,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(label, style: TextStyle(color: AppColors.inkSoft, fontSize: 12)),
-        ],
-      ),
-    );
-  }
-}
-
 class _EmptyHint extends StatelessWidget {
   final String text;
   const _EmptyHint(this.text);
@@ -667,6 +509,215 @@ class _EmptyHint extends StatelessWidget {
         text,
         style: TextStyle(color: AppColors.inkSoft, fontSize: 13),
       ),
+    );
+  }
+}
+
+class _DailyReadingTarget extends StatelessWidget {
+  final String childName;
+  final int limit;
+  final ValueChanged<int> onSelected;
+
+  const _DailyReadingTarget({
+    required this.childName,
+    required this.limit,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.primaryFill.withValues(
+                alpha: AppColors.isDark ? .26 : .14,
+              ),
+            ),
+            child: Icon(
+              Icons.track_changes_rounded,
+              color: AppColors.primaryFill,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'dash_daily_limit'.tr,
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'dash_daily_target_subtitle'.trParams({'name': childName}),
+                  style: TextStyle(color: AppColors.inkSoft, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: Row(
+          children: [
+            for (final m in [0, 10, 15, 20, 30, 45, 60]) ...[
+              _LimitChip(
+                label: m == 0
+                    ? 'dash_limit_none'.tr
+                    : 'dash_limit_minutes'.trParams({'m': '$m'}),
+                selected: limit == m,
+                onTap: () => onSelected(m),
+              ),
+              if (m != 60) const SizedBox(width: 8),
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _QuietHoursControl extends StatelessWidget {
+  final bool enabled;
+  final int startMinutes;
+  final int endMinutes;
+  final ValueChanged<bool> onEnabledChanged;
+  final VoidCallback onEditRange;
+
+  const _QuietHoursControl({
+    required this.enabled,
+    required this.startMinutes,
+    required this.endMinutes,
+    required this.onEnabledChanged,
+    required this.onEditRange,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = MaterialLocalizations.of(context);
+    final start = localizations.formatTimeOfDay(
+      TimeOfDay(hour: startMinutes ~/ 60, minute: startMinutes % 60),
+    );
+    final end = localizations.formatTimeOfDay(
+      TimeOfDay(hour: endMinutes ~/ 60, minute: endMinutes % 60),
+    );
+    return _ParentControlRow(
+      icon: Icons.nightlight_round,
+      title: 'quiet_hours_title'.tr,
+      subtitle: 'quiet_hours_subtitle'.tr,
+      value: enabled,
+      onChanged: onEnabledChanged,
+      trailingBeforeSwitch: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onEditRange,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppColors.primaryFill.withValues(
+                alpha: AppColors.isDark ? .20 : .10,
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AppColors.primaryFill.withValues(alpha: .45),
+              ),
+            ),
+            child: Text(
+              '$start – $end',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ParentControlRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final Widget? trailingBeforeSwitch;
+
+  const _ParentControlRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+    this.trailingBeforeSwitch,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.primaryFill.withValues(
+              alpha: AppColors.isDark ? .26 : .14,
+            ),
+          ),
+          child: Icon(icon, color: AppColors.primaryFill, size: 21),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(color: AppColors.inkSoft, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        if (trailingBeforeSwitch != null) ...[
+          const SizedBox(width: 8),
+          trailingBeforeSwitch!,
+        ],
+        Switch.adaptive(
+          value: value,
+          activeTrackColor: AppColors.primaryFill,
+          activeThumbColor: Colors.white,
+          onChanged: onChanged,
+        ),
+      ],
     );
   }
 }
@@ -690,14 +741,14 @@ class _LimitChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
           decoration: BoxDecoration(
             color: selected ? AppColors.primaryFill : AppColors.cream,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(22),
             border: Border.all(
               color: selected
                   ? AppColors.primaryFill
-                  : AppColors.saffron.withValues(alpha: 0.4),
+                  : AppColors.primaryFill.withValues(alpha: 0.32),
             ),
           ),
           child: Text(
@@ -714,90 +765,61 @@ class _LimitChip extends StatelessWidget {
   }
 }
 
-/// One story's reading time, completion status and chapter-quiz coverage —
-/// broken out from the combined totals above so a parent can tell the two
-/// stories apart at a glance.
-class _StoryBreakdownCard extends StatelessWidget {
-  final String storyId;
-  final ProgressService progress;
-
-  const _StoryBreakdownCard({required this.storyId, required this.progress});
+class _StoryProgressHeader extends StatelessWidget {
+  const _StoryProgressHeader();
 
   @override
   Widget build(BuildContext context) {
-    final story = storyForId(storyId);
-    final result = FamilyDashboardScreen._resultFor(progress.all, storyId);
-    final started = FamilyDashboardScreen._storyStarted(progress, storyId);
-    final minutes = (progress.readingSecondsFor(storyId) / 60).floor();
-
-    final Color statusColor;
-    final String statusText;
-    if (result != null) {
-      statusColor = AppColors.softGreenDeep;
-      statusText = 'dash_status_completed'.tr;
-    } else if (started) {
-      statusColor = AppColors.goldDeep;
-      statusText = 'dash_status_in_progress'.tr;
-    } else {
-      statusColor = AppColors.inkFaint;
-      statusText = 'dash_status_not_started'.tr;
-    }
-
-    return _Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, right: 2, bottom: 10, top: 2),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  story.title,
-                  style: AppFonts.display(
-                    Get.locale,
-                    base: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
+          Icon(Icons.auto_stories_rounded, size: 19, color: AppColors.goldText),
+          const SizedBox(width: 8),
+          Text(
+            'dash_story_progress'.tr.toUpperCase(),
+            style: AppFonts.display(
+              Get.locale,
+              base: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.4,
+                color: AppColors.goldText,
+              ),
+            ),
+          ),
+          const Spacer(),
+          Semantics(
+            button: true,
+            label: 'dash_see_all'.tr,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              // TODO: Link this to a dedicated all-stories screen when one
+              // exists. Search is currently the closest full story browser.
+              onTap: () {},
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'dash_see_all'.tr,
+                      style: TextStyle(
+                        color: AppColors.primaryFill,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 19,
+                      color: AppColors.primaryFill,
+                    ),
+                  ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  statusText,
-                  style: TextStyle(
-                    color: statusColor,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _StoryStatRow(
-            icon: Icons.schedule_rounded,
-            label: 'dash_reading_time'.tr,
-            value: FamilyDashboardScreen._formatMinutes(minutes),
-          ),
-          const SizedBox(height: 8),
-          _StoryStatRow(
-            icon: Icons.quiz_rounded,
-            label: 'dash_final_quiz_label'.tr,
-            value: result != null
-                ? '${result.score}/${result.total}'
-                : 'dash_final_quiz_not_taken'.tr,
-            trailing: result != null
-                ? StarRating(stars: result.stars, size: 13)
-                : null,
+            ),
           ),
         ],
       ),
@@ -805,72 +827,119 @@ class _StoryBreakdownCard extends StatelessWidget {
   }
 }
 
-class _StoryStatRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final Widget? trailing;
+/// A compact, tappable summary of the data already stored for one story.
+/// It only presents existing reader position, final quiz, and time data.
+class _StoryProgressCard extends StatelessWidget {
+  final String storyId;
+  final ProgressService progress;
 
-  const _StoryStatRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.trailing,
-  });
+  const _StoryProgressCard({required this.storyId, required this.progress});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: AppColors.maroon),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            label,
-            style: TextStyle(color: AppColors.inkSoft, fontSize: 13),
-          ),
+    final story = storyForId(storyId);
+    final result = FamilyDashboardScreen._resultFor(progress.all, storyId);
+    final minutes = (progress.readingSecondsFor(storyId) / 60).floor();
+    final fraction = FamilyDashboardScreen.storyProgressFraction(
+      progress,
+      storyId,
+    );
+    final percent = (fraction * 100).round();
+    final score = result?.score ?? 0;
+    final total = result?.total ?? 100;
+
+    return _Panel(
+      child: InkWell(
+        key: ValueKey('family_story_progress_$storyId'),
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Get.to(() => BahubaliDetailScreen(storyOverride: story)),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 560;
+            final thumbnailSize = compact ? 68.0 : 88.0;
+            final summary = _StoryQuizSummary(
+              score: score,
+              total: total,
+              minutes: minutes,
+              compact: compact,
+            );
+
+            return compact
+                ? _CompactStoryProgressLayout(
+                    story: story,
+                    thumbnailSize: thumbnailSize,
+                    percent: percent,
+                    fraction: fraction,
+                    summary: summary,
+                  )
+                : _WideStoryProgressLayout(
+                    story: story,
+                    thumbnailSize: thumbnailSize,
+                    percent: percent,
+                    fraction: fraction,
+                    summary: summary,
+                  );
+          },
         ),
-        Text(
-          value,
-          style: TextStyle(
-            color: AppColors.ink,
-            fontWeight: FontWeight.w700,
-            fontSize: 13,
-          ),
-        ),
-        if (trailing != null) ...[const SizedBox(width: 6), trailing!],
-      ],
+      ),
     );
   }
 }
 
-/// Seven-dot row for "did the child open the app today, and on each of the
-/// last six days" — a reading-consistency glance rather than the exact
-/// streak count already shown above.
-class _WeeklyActivityRow extends StatelessWidget {
-  final ProgressService progress;
-  const _WeeklyActivityRow({required this.progress});
+class _StoryProgressCore extends StatelessWidget {
+  final String title;
+  final double fraction;
+  final int percent;
+
+  const _StoryProgressCore({
+    required this.title,
+    required this.fraction,
+    required this.percent,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final days = progress.weeklyActivity();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'dash_weekly_activity_hint'.tr,
-          style: TextStyle(color: AppColors.inkSoft, fontSize: 12),
+          title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: AppFonts.display(
+            Get.locale,
+            base: TextStyle(
+              color: AppColors.ink,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              height: 1.1,
+            ),
+          ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            for (var i = 0; i < days.length; i++)
-              _DayDot(
-                date: days[i].key,
-                opened: days[i].value,
-                isToday: i == days.length - 1,
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: fraction,
+                  minHeight: 7,
+                  color: AppColors.primaryFill,
+                  backgroundColor: AppColors.ink.withValues(alpha: 0.16),
+                ),
               ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '$percent%',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ],
         ),
       ],
@@ -878,267 +947,171 @@ class _WeeklyActivityRow extends StatelessWidget {
   }
 }
 
-class _DayDot extends StatelessWidget {
-  final DateTime date;
-  final bool opened;
-  final bool isToday;
+class _StoryThumbnail extends StatelessWidget {
+  final String imagePath;
+  final double size;
 
-  const _DayDot({
-    required this.date,
-    required this.opened,
-    required this.isToday,
+  const _StoryThumbnail({required this.imagePath, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: StoryImage(
+        imagePath: imagePath,
+        borderRadius: BorderRadius.circular(14),
+      ),
+    );
+  }
+}
+
+class _WideStoryProgressLayout extends StatelessWidget {
+  final Story story;
+  final double thumbnailSize;
+  final int percent;
+  final double fraction;
+  final Widget summary;
+
+  const _WideStoryProgressLayout({
+    required this.story,
+    required this.thumbnailSize,
+    required this.percent,
+    required this.fraction,
+    required this.summary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _StoryThumbnail(imagePath: story.coverImagePath, size: thumbnailSize),
+        const SizedBox(width: 14),
+        Expanded(
+          child: _StoryProgressCore(
+            title: story.title,
+            fraction: fraction,
+            percent: percent,
+          ),
+        ),
+        Container(
+          height: thumbnailSize,
+          width: 1,
+          margin: const EdgeInsets.symmetric(horizontal: 14),
+          color: AppColors.ink.withValues(alpha: 0.14),
+        ),
+        SizedBox(width: 118, child: summary),
+        const SizedBox(width: 4),
+        Icon(Icons.chevron_right_rounded, color: AppColors.goldText, size: 26),
+      ],
+    );
+  }
+}
+
+class _CompactStoryProgressLayout extends StatelessWidget {
+  final Story story;
+  final double thumbnailSize;
+  final int percent;
+  final double fraction;
+  final Widget summary;
+
+  const _CompactStoryProgressLayout({
+    required this.story,
+    required this.thumbnailSize,
+    required this.percent,
+    required this.fraction,
+    required this.summary,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          width: 26,
-          height: 26,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: opened ? AppColors.saffronDeep : Colors.transparent,
-            border: Border.all(
-              color: opened
-                  ? AppColors.saffronDeep
-                  : AppColors.ink.withValues(alpha: 0.20),
-              width: isToday ? 2 : 1.4,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _StoryThumbnail(
+              imagePath: story.coverImagePath,
+              size: thumbnailSize,
             ),
-          ),
-          child: opened
-              ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
-              : null,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'day_short_${date.weekday}'.tr,
-          style: TextStyle(
-            color: isToday ? AppColors.maroon : AppColors.inkFaint,
-            fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
-            fontSize: 11,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Aggregate view across both stories' chapter quizzes (3 questions each) —
-/// distinct from the final 10-question story quiz shown above.
-class _EarnedBadgesList extends StatelessWidget {
-  final ProgressService progress;
-  const _EarnedBadgesList({required this.progress});
-
-  @override
-  Widget build(BuildContext context) {
-    final earned = allBadges
-        .where((b) => progress.earnedBadgeIds.contains(b.id))
-        .toList();
-    if (earned.isEmpty) return _EmptyHint('dash_badges_none'.tr);
-
-    return Column(
-      children: [
-        for (var i = 0; i < earned.length; i++) ...[
-          if (i > 0) Divider(height: 20, color: FamilyDashboardScreen._divider),
-          _BadgeRow(def: earned[i], progress: progress),
-        ],
-      ],
-    );
-  }
-}
-
-class _BadgeRow extends StatelessWidget {
-  final BadgeDef def;
-  final ProgressService progress;
-  const _BadgeRow({required this.def, required this.progress});
-
-  @override
-  Widget build(BuildContext context) {
-    final iso = progress.badgeEarnedAt[def.id];
-    final dateLabel = iso == null
-        ? 'dash_badge_earned_unknown'.tr
-        : 'dash_badge_earned_on'.trParams({
-            'date': FamilyDashboardScreen._formatDate(DateTime.parse(iso)),
-          });
-
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.gold, AppColors.saffronDeep],
-            ),
-          ),
-          child: Icon(def.icon, size: 18, color: Colors.white),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            def.titleKey.tr,
-            style: TextStyle(
-              color: AppColors.ink,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
-          ),
-        ),
-        Text(
-          dateLabel,
-          style: TextStyle(color: AppColors.inkSoft, fontSize: 11),
-        ),
-      ],
-    );
-  }
-}
-
-/// Scrollable vertical bar chart of quiz scores over time, oldest to newest.
-/// Each attempt owns a fixed-width lane so a growing history never compresses
-/// the bars or their date labels into slivers.
-class _ScoreBarChart extends StatelessWidget {
-  final List results;
-
-  const _ScoreBarChart({required this.results});
-
-  @override
-  Widget build(BuildContext context) {
-    if (results.isEmpty) {
-      return SizedBox(
-        height: 150,
-        child: Center(child: _EmptyHint('dash_no_quizzes'.tr)),
-      );
-    }
-
-    final total = results.first.total as int;
-    return SizedBox(
-      height: 166,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Y axis: 0 and max, enough to read the bars against.
-          Padding(
-            padding: const EdgeInsets.only(right: 8, bottom: 22),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '$total',
-                  style: TextStyle(color: AppColors.inkSoft, fontSize: 10),
-                ),
-                Text(
-                  '0',
-                  style: TextStyle(color: AppColors.inkSoft, fontSize: 10),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                const laneWidth = 60.0;
-                final contentWidth = (results.length * laneWidth).clamp(
-                  constraints.maxWidth,
-                  double.infinity,
-                );
-                final labelStride = results.length <= 10
-                    ? 1
-                    : (results.length / 8).ceil();
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: SizedBox(
-                    width: contentWidth,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var index = 0; index < results.length; index++)
-                          SizedBox(
-                            width: laneWidth,
-                            child: _ScoreBarLane(
-                              result: results[index],
-                              showDate:
-                                  index == results.length - 1 ||
-                                  index % labelStride == 0,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ScoreBarLane extends StatelessWidget {
-  final dynamic result;
-  final bool showDate;
-
-  const _ScoreBarLane({required this.result, required this.showDate});
-
-  @override
-  Widget build(BuildContext context) {
-    final total = result.total as int;
-    final ratio = total <= 0 ? 0.02 : (result.score / total).clamp(0.02, 1.0);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 7),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Text(
-            '${result.score}',
-            style: TextStyle(
-              color: AppColors.ink,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Expanded(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                widthFactor: 1,
-                heightFactor: ratio,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [AppColors.saffronDeep, AppColors.gold],
-                    ),
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(4),
-                    ),
-                  ),
-                ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _StoryProgressCore(
+                title: story.title,
+                fraction: fraction,
+                percent: percent,
               ),
             ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.goldText,
+              size: 25,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Container(height: 1, color: AppColors.ink.withValues(alpha: 0.12)),
+        const SizedBox(height: 8),
+        Align(alignment: Alignment.centerRight, child: summary),
+      ],
+    );
+  }
+}
+
+class _StoryQuizSummary extends StatelessWidget {
+  final int score;
+  final int total;
+  final int minutes;
+  final bool compact;
+
+  const _StoryQuizSummary({
+    required this.score,
+    required this.total,
+    required this.minutes,
+    required this.compact,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final stars = total == 0 ? 0 : ((score / total) * 3).round().clamp(0, 3);
+    return Column(
+      crossAxisAlignment: compact
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'dash_quiz_score'.tr,
+          style: TextStyle(color: AppColors.inkSoft, fontSize: 11),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          '$score/$total',
+          style: TextStyle(
+            color: AppColors.ink,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
           ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 12,
-            child: showDate
-                ? Text(
-                    '${result.completedAt.day}/${result.completedAt.month}',
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.clip,
-                    style: TextStyle(color: AppColors.inkSoft, fontSize: 9),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 3),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            StarRating(stars: stars, size: 15),
+            const SizedBox(width: 10),
+            Icon(Icons.schedule_rounded, size: 16, color: AppColors.inkSoft),
+            const SizedBox(width: 3),
+            Text(
+              FamilyDashboardScreen._formatMinutes(minutes),
+              style: TextStyle(
+                color: AppColors.inkSoft,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../services/parent_service.dart';
-import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import 'family_dashboard_screen.dart';
@@ -23,7 +22,19 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
   final TextEditingController _confirmController = TextEditingController();
 
   String? _error;
-  late bool _isSettingUp = !_parent.isPinSet;
+  late final bool _isSettingUp = !_parent.isPinSet;
+
+  @override
+  void initState() {
+    super.initState();
+    // Parent Controls are only gated after the parent explicitly enables the
+    // in-dashboard PIN Lock control.
+    if (!_parent.pinLockEnabled.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _enterDashboard();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -83,17 +94,30 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
     );
     if (confirmed != true) return;
 
-    // Resetting progress is the price of clearing the PIN — otherwise
-    // "Forgot PIN" would just be an unlocked back door.
-    await Get.find<ProgressService>().resetProgress();
-    await _parent.clearPin();
+    final finalConfirmation = await Get.dialog<bool>(
+      AlertDialog(
+        backgroundColor: AppColors.creamCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('pin_forgot_final_title'.tr),
+        content: Text('pin_forgot_final_message'.tr),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: Text('cancel'.tr),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.clay),
+            onPressed: () => Get.back(result: true),
+            child: Text('pin_forgot_confirm'.tr),
+          ),
+        ],
+      ),
+    );
+    if (finalConfirmation != true) return;
+
+    await _parent.resetPinLock();
     if (!mounted) return;
-    setState(() {
-      _isSettingUp = true;
-      _error = null;
-      _pinController.clear();
-      _confirmController.clear();
-    });
+    _enterDashboard();
   }
 
   @override

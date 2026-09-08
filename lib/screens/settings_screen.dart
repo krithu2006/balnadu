@@ -1118,31 +1118,8 @@ class _SettingsHeader extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: Semantics(
-              button: true,
-              label: MaterialLocalizations.of(context).backButtonTooltip,
-              child: GlassSurface.chrome(
-                borderRadius: BorderRadius.circular(31),
-                padding: EdgeInsets.zero,
-                fill: AppColors.creamCard.withValues(alpha: .54),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    key: const ValueKey('settings_back_button'),
-                    borderRadius: BorderRadius.circular(31),
-                    onTap: () => Navigator.of(context).maybePop(),
-                    child: SizedBox(
-                      width: 62,
-                      height: 62,
-                      child: Icon(
-                        Icons.arrow_back_rounded,
-                        color: AppColors.saffronDeep,
-                        size: 31,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            child: const RoundGlassBackButton(
+              buttonKey: ValueKey('settings_back_button'),
             ),
           ),
           Padding(
