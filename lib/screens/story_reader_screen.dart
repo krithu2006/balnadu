@@ -196,6 +196,7 @@ class ReaderController extends GetxController {
       Get.find<ProgressService>().addReadingTime(
         DateTime.now().difference(opened),
         storyId: storyId,
+        kind: ReadingTimeKind.story,
       );
     }
     super.onClose();

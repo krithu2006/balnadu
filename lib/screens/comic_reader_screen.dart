@@ -110,6 +110,7 @@ class ComicController extends GetxController {
       Get.find<ProgressService>().addReadingTime(
         DateTime.now().difference(opened),
         storyId: storyId,
+        kind: ReadingTimeKind.comic,
       );
     }
     super.onClose();

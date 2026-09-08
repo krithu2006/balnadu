@@ -10,6 +10,8 @@ import 'local_notification_service.dart';
 import 'profile_service.dart';
 import '../widgets/badge_unlock_dialog.dart';
 
+enum ReadingTimeKind { story, comic }
+
 /// Tracks everything about a child's progress: quiz history, points,
 /// reading streak, badges, and profile identity (name/avatar). Backed by
 /// SharedPreferences so it survives an app restart.
@@ -53,6 +55,10 @@ class ProgressService extends GetxService {
       _profiles.scopedKey('progress_comic_positions');
   String get _keyReadingSecondsByStory =>
       _profiles.scopedKey('progress_reading_seconds_by_story');
+  String get _keyStoryReadingSecondsByStory =>
+      _profiles.scopedKey('progress_story_reading_seconds_by_story');
+  String get _keyComicReadingSecondsByStory =>
+      _profiles.scopedKey('progress_comic_reading_seconds_by_story');
   String get _keyOpenedDates => _profiles.scopedKey('progress_opened_dates');
   String get _keyBadgeEarnedAt =>
       _profiles.scopedKey('progress_badge_earned_at');
@@ -116,6 +122,8 @@ class ProgressService extends GetxService {
   /// 'shravanabelagola'), so the Family Dashboard can break "total reading"
   /// down by story instead of only showing the combined figure.
   final RxMap<String, int> readingSecondsByStory = <String, int>{}.obs;
+  final RxMap<String, int> storyReadingSecondsByStory = <String, int>{}.obs;
+  final RxMap<String, int> comicReadingSecondsByStory = <String, int>{}.obs;
 
   /// Calendar days (as 'yyyy-mm-dd') the app has been opened on, for the
   /// Family Dashboard's weekly activity view. Trimmed to a rolling window so
@@ -381,7 +389,11 @@ class ProgressService extends GetxService {
   /// — when [storyId] is given — to that story's own running total, so the
   /// Family Dashboard can show reading time per story rather than only
   /// combined.
-  void addReadingTime(Duration elapsed, {String? storyId}) {
+  void addReadingTime(
+    Duration elapsed, {
+    String? storyId,
+    ReadingTimeKind? kind,
+  }) {
     final seconds = elapsed.inSeconds;
     // Guard against a bogus session (clock change, instant close).
     if (seconds <= 0 || seconds > 6 * 60 * 60) return;
@@ -401,12 +413,26 @@ class ProgressService extends GetxService {
         _keyReadingSecondsByStory,
         jsonEncode(readingSecondsByStory),
       );
+      final destination = kind == ReadingTimeKind.comic
+          ? comicReadingSecondsByStory
+          : storyReadingSecondsByStory;
+      final destinationKey = kind == ReadingTimeKind.comic
+          ? _keyComicReadingSecondsByStory
+          : _keyStoryReadingSecondsByStory;
+      destination[storyId] = (destination[storyId] ?? 0) + seconds;
+      _prefs.setString(destinationKey, jsonEncode(destination));
     }
   }
 
   /// Cumulative reading seconds spent on [storyId] across the Story and
   /// Comic readers.
   int readingSecondsFor(String storyId) => readingSecondsByStory[storyId] ?? 0;
+
+  int storyReadingSecondsFor(String storyId) =>
+      storyReadingSecondsByStory[storyId] ?? 0;
+
+  int comicReadingSecondsFor(String storyId) =>
+      comicReadingSecondsByStory[storyId] ?? 0;
 
   /// 0-based scene to resume [storyId] at, or 0 if it isn't part-read.
   int readerPosition(String storyId) => readerPositions[storyId] ?? 0;
@@ -591,6 +617,8 @@ class ProgressService extends GetxService {
     readerPositions.clear();
     comicPositions.clear();
     readingSecondsByStory.clear();
+    storyReadingSecondsByStory.clear();
+    comicReadingSecondsByStory.clear();
     openedDates.clear();
     badgeEarnedAt.clear();
     readingDates.clear();
@@ -616,6 +644,8 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyReaderPositions),
       _prefs.remove(_keyComicPositions),
       _prefs.remove(_keyReadingSecondsByStory),
+      _prefs.remove(_keyStoryReadingSecondsByStory),
+      _prefs.remove(_keyComicReadingSecondsByStory),
       _prefs.remove(_keyOpenedDates),
       _prefs.remove(_keyBadgeEarnedAt),
       _prefs.remove(_keyReadingDates),
@@ -646,6 +676,8 @@ class ProgressService extends GetxService {
     readerPositions.clear();
     comicPositions.clear();
     readingSecondsByStory.clear();
+    storyReadingSecondsByStory.clear();
+    comicReadingSecondsByStory.clear();
     openedDates.clear();
     badgeEarnedAt.clear();
     readingDates.clear();
@@ -725,6 +757,26 @@ class ProgressService extends GetxService {
     if (rawReadingByStory != null) {
       readingSecondsByStory.addAll(
         (jsonDecode(rawReadingByStory) as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, v as int),
+        ),
+      );
+    }
+    final rawStoryReadingByStory = _prefs.getString(
+      _keyStoryReadingSecondsByStory,
+    );
+    if (rawStoryReadingByStory != null) {
+      storyReadingSecondsByStory.addAll(
+        (jsonDecode(rawStoryReadingByStory) as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, v as int),
+        ),
+      );
+    }
+    final rawComicReadingByStory = _prefs.getString(
+      _keyComicReadingSecondsByStory,
+    );
+    if (rawComicReadingByStory != null) {
+      comicReadingSecondsByStory.addAll(
+        (jsonDecode(rawComicReadingByStory) as Map<String, dynamic>).map(
           (k, v) => MapEntry(k, v as int),
         ),
       );

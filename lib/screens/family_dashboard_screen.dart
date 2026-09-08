@@ -55,25 +55,19 @@ class FamilyDashboardScreen extends StatelessWidget {
       profiles.activeProfileId.value;
       final allProfiles = profiles.profiles.toList();
       final activeProfile = profiles.activeProfile;
+      final startedStoryIds = _storyIds
+          .where((storyId) => _storyStarted(progress, storyId))
+          .toList();
 
       return Scaffold(
         backgroundColor: AppColors.cream,
-        appBar: glassAppBar(
-          title: Text('family_dashboard'.tr),
-          leading: const Padding(
-            padding: EdgeInsets.all(4),
-            child: RoundGlassBackButton(
-              size: 48,
-              buttonKey: ValueKey('family_dashboard_back_button'),
-            ),
-          ),
-        ),
         body: SafeArea(
           child: ResponsiveContent(
             maxWidth: 900,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
+                const _FamilyDashboardTopBar(),
                 _Panel(
                   child: Row(
                     children: [
@@ -118,11 +112,15 @@ class FamilyDashboardScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
-                const _StoryProgressHeader(),
-                for (final storyId in _storyIds) ...[
-                  _StoryProgressCard(storyId: storyId, progress: progress),
-                  if (storyId != _storyIds.last) const SizedBox(height: 10),
-                ],
+                _StoryProgressHeader(progress: progress),
+                if (startedStoryIds.isEmpty)
+                  _StoryProgressEmptyState()
+                else
+                  for (final storyId in startedStoryIds) ...[
+                    _StoryProgressCard(storyId: storyId, progress: progress),
+                    if (storyId != startedStoryIds.last)
+                      const SizedBox(height: 10),
+                  ],
 
                 const SizedBox(height: 22),
                 _SectionLabel('dash_controls'.tr),
@@ -418,6 +416,46 @@ class _SectionLabel extends StatelessWidget {
             color: AppColors.maroon,
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Transparent, in-flow header matching Profile's floating top-bar pattern.
+/// It sits directly in the scrollable content instead of reserving an opaque
+/// Scaffold app-bar band.
+class _FamilyDashboardTopBar extends StatelessWidget {
+  const _FamilyDashboardTopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 66,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: RoundGlassBackButton(
+              size: 52,
+              buttonKey: ValueKey('family_dashboard_back_button'),
+            ),
+          ),
+          Text(
+            'family_dashboard'.tr,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppFonts.display(
+              Get.locale,
+              base: TextStyle(
+                color: AppColors.maroonDeep,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -727,7 +765,9 @@ class _LimitChip extends StatelessWidget {
 }
 
 class _StoryProgressHeader extends StatelessWidget {
-  const _StoryProgressHeader();
+  final ProgressService progress;
+
+  const _StoryProgressHeader({required this.progress});
 
   @override
   Widget build(BuildContext context) {
@@ -759,9 +799,8 @@ class _StoryProgressHeader extends StatelessWidget {
             label: 'dash_see_all'.tr,
             child: InkWell(
               borderRadius: BorderRadius.circular(12),
-              // TODO: Link this to a dedicated all-stories screen when one
-              // exists. Search is currently the closest full story browser.
-              onTap: () {},
+              onTap: () =>
+                  Get.to(() => _AllStoryProgressScreen(progress: progress)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 child: Row(
@@ -792,6 +831,68 @@ class _StoryProgressHeader extends StatelessWidget {
   }
 }
 
+class _StoryProgressEmptyState extends StatelessWidget {
+  const _StoryProgressEmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return _Panel(
+      child: Row(
+        children: [
+          Icon(
+            Icons.auto_stories_outlined,
+            color: AppColors.goldText,
+            size: 22,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'dash_no_stories_started'.tr,
+              style: TextStyle(color: AppColors.inkSoft, fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Minimal destination for the header's See all action. It deliberately uses
+/// the same row widget as the dashboard, including unstarted stories at 0%.
+class _AllStoryProgressScreen extends StatelessWidget {
+  final ProgressService progress;
+
+  const _AllStoryProgressScreen({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.cream,
+      appBar: glassAppBar(
+        title: Text('dash_story_progress'.tr),
+        leading: const Padding(
+          padding: EdgeInsets.all(4),
+          child: RoundGlassBackButton(size: 48),
+        ),
+      ),
+      body: SafeArea(
+        child: ResponsiveContent(
+          maxWidth: 900,
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            itemCount: _storyIds.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (_, index) => _StoryProgressCard(
+              storyId: _storyIds[index],
+              progress: progress,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A compact, tappable summary of the data already stored for one story.
 /// It only presents existing reader position, final quiz, and time data.
 class _StoryProgressCard extends StatelessWidget {
@@ -804,7 +905,10 @@ class _StoryProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final story = storyForId(storyId);
     final result = FamilyDashboardScreen._resultFor(progress.all, storyId);
-    final minutes = (progress.readingSecondsFor(storyId) / 60).floor();
+    final storyMinutes = (progress.storyReadingSecondsFor(storyId) / 60)
+        .floor();
+    final comicMinutes = (progress.comicReadingSecondsFor(storyId) / 60)
+        .floor();
     final fraction = FamilyDashboardScreen.storyProgressFraction(
       progress,
       storyId,
@@ -825,7 +929,8 @@ class _StoryProgressCard extends StatelessWidget {
             final summary = _StoryQuizSummary(
               score: score,
               total: total,
-              minutes: minutes,
+              storyMinutes: storyMinutes,
+              comicMinutes: comicMinutes,
               compact: compact,
             );
 
@@ -1026,13 +1131,15 @@ class _CompactStoryProgressLayout extends StatelessWidget {
 class _StoryQuizSummary extends StatelessWidget {
   final int score;
   final int total;
-  final int minutes;
+  final int storyMinutes;
+  final int comicMinutes;
   final bool compact;
 
   const _StoryQuizSummary({
     required this.score,
     required this.total,
-    required this.minutes,
+    required this.storyMinutes,
+    required this.comicMinutes,
     required this.compact,
   });
 
@@ -1059,24 +1166,42 @@ class _StoryQuizSummary extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        StarRating(stars: stars, size: 15),
+        const SizedBox(height: 3),
+        Wrap(
+          spacing: 8,
+          runSpacing: 2,
+          alignment: compact ? WrapAlignment.end : WrapAlignment.start,
           children: [
-            StarRating(stars: stars, size: 15),
-            const SizedBox(width: 10),
-            Icon(Icons.schedule_rounded, size: 16, color: AppColors.inkSoft),
-            const SizedBox(width: 3),
-            Text(
-              FamilyDashboardScreen._formatMinutes(minutes),
-              style: TextStyle(
-                color: AppColors.inkSoft,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            _TimeLabel(icon: Icons.menu_book_rounded, minutes: storyMinutes),
+            _TimeLabel(icon: Icons.auto_stories_rounded, minutes: comicMinutes),
           ],
         ),
       ],
     );
   }
+}
+
+class _TimeLabel extends StatelessWidget {
+  final IconData icon;
+  final int minutes;
+
+  const _TimeLabel({required this.icon, required this.minutes});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 14, color: AppColors.inkSoft),
+      const SizedBox(width: 2),
+      Text(
+        FamilyDashboardScreen._formatMinutes(minutes),
+        style: TextStyle(
+          color: AppColors.inkSoft,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ],
+  );
 }
