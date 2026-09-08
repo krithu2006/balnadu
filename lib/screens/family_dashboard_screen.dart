@@ -45,9 +45,7 @@ class FamilyDashboardScreen extends StatelessWidget {
 
     return Obx(() {
       theme.isDark.value; // repaint this screen when the palette flips
-      final history = progress.all;
       final limit = parent.dailyLimitMinutes.value;
-      final locked = parent.languageLocked.value;
       final quietHoursEnabled = parent.quietHoursEnabled.value;
       final quietHoursStart = parent.quietHoursStart.value;
       final quietHoursEnd = parent.quietHoursEnd.value;
@@ -127,56 +125,6 @@ class FamilyDashboardScreen extends StatelessWidget {
                 ],
 
                 const SizedBox(height: 22),
-                _SectionLabel('dash_story_history'.tr),
-                _Panel(
-                  child: history.isEmpty
-                      ? _EmptyHint('dash_no_stories'.tr)
-                      : Column(
-                          children: [
-                            for (var i = 0; i < history.length; i++) ...[
-                              if (i > 0) Divider(height: 20, color: _divider),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          history[i].storyTitle,
-                                          style: TextStyle(
-                                            color: AppColors.ink,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          _formatDate(history[i].completedAt),
-                                          style: TextStyle(
-                                            color: AppColors.inkSoft,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Text(
-                                    '${history[i].score}/${history[i].total}',
-                                    style: TextStyle(
-                                      color: AppColors.saffronText,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ],
-                        ),
-                ),
-
-                const SizedBox(height: 22),
                 _SectionLabel('dash_controls'.tr),
                 _Panel(
                   child: Column(
@@ -211,14 +159,6 @@ class FamilyDashboardScreen extends StatelessWidget {
                           await parent.setPin(pin);
                           await parent.setPinLockEnabled(true);
                         },
-                      ),
-                      Divider(height: 28, color: _divider),
-                      _ParentControlRow(
-                        icon: Icons.translate_rounded,
-                        title: 'dash_lock_language'.tr,
-                        subtitle: 'dash_lock_language_hint'.tr,
-                        value: locked,
-                        onChanged: parent.setLanguageLocked,
                       ),
                     ],
                   ),
@@ -497,22 +437,6 @@ class _Panel extends StatelessWidget {
   }
 }
 
-class _EmptyHint extends StatelessWidget {
-  final String text;
-  const _EmptyHint(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(
-        text,
-        style: TextStyle(color: AppColors.inkSoft, fontSize: 13),
-      ),
-    );
-  }
-}
-
 class _DailyReadingTarget extends StatelessWidget {
   final String childName;
   final int limit;
@@ -672,10 +596,11 @@ class _ParentControlRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked =
+            trailingBeforeSwitch != null && constraints.maxWidth < 340;
+        final iconWidget = Container(
           width: 40,
           height: 40,
           decoration: BoxDecoration(
@@ -685,39 +610,75 @@ class _ParentControlRow extends StatelessWidget {
             ),
           ),
           child: Icon(icon, color: AppColors.primaryFill, size: 21),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: TextStyle(color: AppColors.inkSoft, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-        if (trailingBeforeSwitch != null) ...[
-          const SizedBox(width: 8),
-          trailingBeforeSwitch!,
-        ],
-        Switch.adaptive(
+        );
+        final toggle = Switch.adaptive(
           value: value,
           activeTrackColor: AppColors.primaryFill,
           activeThumbColor: Colors.white,
           onChanged: onChanged,
-        ),
-      ],
+        );
+        final titleWidget = Text(
+          title,
+          softWrap: true,
+          style: TextStyle(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 14,
+          ),
+        );
+        final subtitleWidget = Text(
+          subtitle,
+          softWrap: true,
+          style: TextStyle(color: AppColors.inkSoft, fontSize: 12),
+        );
+
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  iconWidget,
+                  const SizedBox(width: 12),
+                  Expanded(child: titleWidget),
+                  toggle,
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 52, top: 2),
+                child: subtitleWidget,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 52, top: 8),
+                child: trailingBeforeSwitch,
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            iconWidget,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  titleWidget,
+                  const SizedBox(height: 2),
+                  subtitleWidget,
+                ],
+              ),
+            ),
+            if (trailingBeforeSwitch != null) ...[
+              const SizedBox(width: 8),
+              trailingBeforeSwitch!,
+            ],
+            toggle,
+          ],
+        );
+      },
     );
   }
 }
@@ -776,15 +737,19 @@ class _StoryProgressHeader extends StatelessWidget {
         children: [
           Icon(Icons.auto_stories_rounded, size: 19, color: AppColors.goldText),
           const SizedBox(width: 8),
-          Text(
-            'dash_story_progress'.tr.toUpperCase(),
-            style: AppFonts.display(
-              Get.locale,
-              base: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.4,
-                color: AppColors.goldText,
+          Expanded(
+            child: Text(
+              'dash_story_progress'.tr.toUpperCase(),
+              softWrap: true,
+              maxLines: 2,
+              style: AppFonts.display(
+                Get.locale,
+                base: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.4,
+                  color: AppColors.goldText,
+                ),
               ),
             ),
           ),
@@ -988,7 +953,7 @@ class _WideStoryProgressLayout extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: _StoryProgressCore(
-            title: story.title,
+            title: storyDetailDisplayTitle(story),
             fraction: fraction,
             percent: percent,
           ),
@@ -1036,7 +1001,7 @@ class _CompactStoryProgressLayout extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: _StoryProgressCore(
-                title: story.title,
+                title: storyDetailDisplayTitle(story),
                 fraction: fraction,
                 percent: percent,
               ),
