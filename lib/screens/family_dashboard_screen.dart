@@ -914,6 +914,11 @@ class _StoryProgressCard extends StatelessWidget {
       storyId,
     );
     final percent = (fraction * 100).round();
+    final comicPosition = progress.comicPositions[storyId] ?? 0;
+    final comicFraction = story.comicPageCount <= 0 || comicPosition <= 0
+        ? 0.0
+        : ((comicPosition + 1) / story.comicPageCount).clamp(0.0, 0.99);
+    final comicPercent = (comicFraction * 100).round();
     final score = result?.score ?? 0;
     final total = result?.total ?? 100;
 
@@ -940,6 +945,8 @@ class _StoryProgressCard extends StatelessWidget {
                     thumbnailSize: thumbnailSize,
                     percent: percent,
                     fraction: fraction,
+                    comicPercent: comicPercent,
+                    comicFraction: comicFraction,
                     summary: summary,
                   )
                 : _WideStoryProgressLayout(
@@ -947,6 +954,8 @@ class _StoryProgressCard extends StatelessWidget {
                     thumbnailSize: thumbnailSize,
                     percent: percent,
                     fraction: fraction,
+                    comicPercent: comicPercent,
+                    comicFraction: comicFraction,
                     summary: summary,
                   );
           },
@@ -960,11 +969,15 @@ class _StoryProgressCore extends StatelessWidget {
   final String title;
   final double fraction;
   final int percent;
+  final double comicFraction;
+  final int comicPercent;
 
   const _StoryProgressCore({
     required this.title,
     required this.fraction,
     required this.percent,
+    required this.comicFraction,
+    required this.comicPercent,
   });
 
   @override
@@ -988,29 +1001,73 @@ class _StoryProgressCore extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  value: fraction,
-                  minHeight: 7,
-                  color: AppColors.primaryFill,
-                  backgroundColor: AppColors.ink.withValues(alpha: 0.16),
-                ),
-              ),
+        _ProgressBar(
+          icon: Icons.menu_book_rounded,
+          label: 'dash_story_progress_story'.tr,
+          fraction: fraction,
+          percent: percent,
+        ),
+        const SizedBox(height: 6),
+        _ProgressBar(
+          icon: Icons.auto_stories_rounded,
+          label: 'dash_story_progress_comic'.tr,
+          fraction: comicFraction,
+          percent: comicPercent,
+        ),
+      ],
+    );
+  }
+}
+
+class _ProgressBar extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final double fraction;
+  final int percent;
+
+  const _ProgressBar({
+    required this.icon,
+    required this.label,
+    required this.fraction,
+    required this.percent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: AppColors.primaryFill),
+        const SizedBox(width: 4),
+        SizedBox(
+          width: 39,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: AppColors.inkSoft,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(width: 8),
-            Text(
-              '$percent%',
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
+          ),
+        ),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: fraction,
+              minHeight: 7,
+              color: AppColors.primaryFill,
+              backgroundColor: AppColors.ink.withValues(alpha: 0.16),
             ),
-          ],
+          ),
+        ),
+        const SizedBox(width: 7),
+        Text(
+          '$percent%',
+          style: TextStyle(
+            color: AppColors.ink,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ],
     );
@@ -1040,6 +1097,8 @@ class _WideStoryProgressLayout extends StatelessWidget {
   final double thumbnailSize;
   final int percent;
   final double fraction;
+  final int comicPercent;
+  final double comicFraction;
   final Widget summary;
 
   const _WideStoryProgressLayout({
@@ -1047,6 +1106,8 @@ class _WideStoryProgressLayout extends StatelessWidget {
     required this.thumbnailSize,
     required this.percent,
     required this.fraction,
+    required this.comicPercent,
+    required this.comicFraction,
     required this.summary,
   });
 
@@ -1057,19 +1118,21 @@ class _WideStoryProgressLayout extends StatelessWidget {
         _StoryThumbnail(imagePath: story.coverImagePath, size: thumbnailSize),
         const SizedBox(width: 14),
         Expanded(
-          child: _StoryProgressCore(
-            title: storyDetailDisplayTitle(story),
-            fraction: fraction,
-            percent: percent,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _StoryProgressCore(
+                title: storyDetailDisplayTitle(story),
+                fraction: fraction,
+                percent: percent,
+                comicFraction: comicFraction,
+                comicPercent: comicPercent,
+              ),
+              const SizedBox(height: 9),
+              summary,
+            ],
           ),
         ),
-        Container(
-          height: thumbnailSize,
-          width: 1,
-          margin: const EdgeInsets.symmetric(horizontal: 14),
-          color: AppColors.ink.withValues(alpha: 0.14),
-        ),
-        SizedBox(width: 118, child: summary),
         const SizedBox(width: 4),
         Icon(Icons.chevron_right_rounded, color: AppColors.goldText, size: 26),
       ],
@@ -1082,6 +1145,8 @@ class _CompactStoryProgressLayout extends StatelessWidget {
   final double thumbnailSize;
   final int percent;
   final double fraction;
+  final int comicPercent;
+  final double comicFraction;
   final Widget summary;
 
   const _CompactStoryProgressLayout({
@@ -1089,6 +1154,8 @@ class _CompactStoryProgressLayout extends StatelessWidget {
     required this.thumbnailSize,
     required this.percent,
     required this.fraction,
+    required this.comicPercent,
+    required this.comicFraction,
     required this.summary,
   });
 
@@ -1109,6 +1176,8 @@ class _CompactStoryProgressLayout extends StatelessWidget {
                 title: storyDetailDisplayTitle(story),
                 fraction: fraction,
                 percent: percent,
+                comicFraction: comicFraction,
+                comicPercent: comicPercent,
               ),
             ),
             const SizedBox(width: 4),
