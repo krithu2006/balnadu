@@ -50,8 +50,9 @@ void main() {
   tearDown(Get.reset);
 
   test(
-    'text roles meet AA on theme backgrounds, surfaces, and tinted cards',
+    'text roles meet AA across all sixteen palette and appearance combinations',
     () {
+      expect(AppColorTheme.values, hasLength(8));
       for (final theme in AppColorTheme.values) {
         for (final dark in [false, true]) {
           final p = theme.palette(dark);
@@ -161,7 +162,7 @@ void main() {
   });
 
   test(
-    'missing or unknown themes fall back; old labels retain their identity',
+    'legacy mappings stay fixed while every current theme restores itself',
     () {
       expect(AppColorTheme.fromStored(null), AppColorTheme.signature);
       expect(AppColorTheme.fromStored('unknown'), AppColorTheme.signature);
@@ -178,6 +179,10 @@ void main() {
         AppColorTheme.fromStored('Lotus + Deep Green'),
         AppColorTheme.lotus,
       );
+      for (final theme in AppColorTheme.values) {
+        expect(AppColorTheme.fromStored(theme.name), theme);
+        expect(AppColorTheme.fromStored(theme.label), theme);
+      }
     },
   );
 
@@ -216,7 +221,7 @@ void main() {
   );
 
   testWidgets(
-    'eight major screens render in four themes, two modes, three languages',
+    'eight major screens render in eight themes, two modes, three languages',
     (tester) async {
       final theme = await initialize();
       tester.view.devicePixelRatio = 1;

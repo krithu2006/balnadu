@@ -259,74 +259,32 @@ class _ThemePreview extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: p.surface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: p.secondaryText.withValues(alpha: .18),
+                  Row(
+                    children: [
+                      _ColorSwatch(
+                        color: p.background,
+                        label: 'Background',
+                        borderColor: p.secondaryText.withValues(alpha: .36),
                       ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: p.softGreenTint,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(
-                              Icons.auto_stories_rounded,
-                              color: p.secondaryAccent,
-                              size: 24,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'theme_preview_story'.tr,
-                          style: text.titleMedium?.copyWith(
-                            color: p.primaryText,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'theme_preview_description'.tr,
-                          style: text.bodyMedium?.copyWith(
-                            color: p.secondaryText,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        // A visual sample, not a second interactive control.
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: p.buttonFill,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'read'.tr,
-                            textAlign: TextAlign.center,
-                            style: text.labelLarge?.copyWith(color: p.onButton),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        LinearProgressIndicator(
-                          value: .6,
-                          minHeight: 6,
-                          borderRadius: BorderRadius.circular(6),
-                          color: p.highlight,
-                          backgroundColor: p.goldTint,
-                        ),
-                      ],
-                    ),
+                      const SizedBox(width: 8),
+                      _ColorSwatch(
+                        color: p.surface,
+                        label: 'Surface',
+                        borderColor: p.secondaryText.withValues(alpha: .36),
+                      ),
+                      const SizedBox(width: 8),
+                      _ColorSwatch(
+                        color: p.highlight,
+                        label: 'Highlight',
+                        borderColor: p.onHighlight.withValues(alpha: .36),
+                      ),
+                      const SizedBox(width: 8),
+                      _ColorSwatch(
+                        color: p.buttonFill,
+                        label: 'Button',
+                        borderColor: p.onButton.withValues(alpha: .36),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -336,4 +294,34 @@ class _ThemePreview extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ColorSwatch extends StatelessWidget {
+  const _ColorSwatch({
+    required this.color,
+    required this.label,
+    required this.borderColor,
+  });
+
+  final Color color;
+  final String label;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Semantics(
+      label: '$label color',
+      child: ExcludeSemantics(
+        child: Container(
+          key: ValueKey('theme_swatch_${label.toLowerCase()}'),
+          height: 28,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: borderColor),
+          ),
+        ),
+      ),
+    ),
+  );
 }

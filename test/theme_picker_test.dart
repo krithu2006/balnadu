@@ -120,6 +120,29 @@ void main() {
     expect(service.colorTheme.value, AppColorTheme.lotus);
   });
 
+  testWidgets('compact previews show exactly four palette swatches', (
+    tester,
+  ) async {
+    await openPicker(tester, size: const Size(390, 844));
+    expect(find.text('Story of kindness'), findsNothing);
+    expect(find.text('Read'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    for (final option in AppColorTheme.values) {
+      final card = find.byKey(ValueKey('theme_preview_${option.name}'));
+      expect(card, findsOneWidget);
+      expect(tester.getSize(card).height, lessThan(150));
+      for (final role in ['background', 'surface', 'highlight', 'button']) {
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.byKey(ValueKey('theme_swatch_$role')),
+          ),
+          findsOneWidget,
+        );
+      }
+    }
+  });
+
   for (final locale in LanguageService.supported) {
     for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
       testWidgets(
