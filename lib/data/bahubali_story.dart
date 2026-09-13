@@ -241,6 +241,38 @@ String _bahubaliLocalized(String key) {
   return strings[key] ?? bahubaliEnglish[key] ?? key;
 }
 
+/// Emotional shape of each scene, read off the prose rather than guessed, so
+/// the reader's per-page wash and motif track what is actually happening:
+/// the court and the conquest are majestic, the contests are tense, the
+/// meditation is still, and every turn where Bahubali sees through his own
+/// pride is an epiphany.
+const Map<int, SceneMood> _bahubaliMoods = {
+  1: SceneMood.majestic, // Rishabhadeva, first Tirthankara of Ayodhya
+  2: SceneMood.majestic, // the royal children introduced
+  3: SceneMood.joyful, // Neelanjana's dance delights the court
+  4: SceneMood.tense, // her lifespan ends mid-dance
+  5: SceneMood.epiphany, // Rishabhadeva sees impermanence
+  6: SceneMood.stillness, // he divides the kingdom and takes the monk's path
+  7: SceneMood.majestic, // the Chakraratna appears; conquest begins
+  8: SceneMood.tense, // the chakra halts — the victory is incomplete
+  9: SceneMood.tense, // Bahubali refuses to bow under force
+  10: SceneMood.tense, // two armies face each other
+  11: SceneMood.tense, // the staring contest
+  12: SceneMood.playful, // the water contest
+  13: SceneMood.tense, // the wrestling; Bharata lifted off the ground
+  14: SceneMood.epiphany, // "What am I doing?" — Bharata set down gently
+  15: SceneMood.tense, // the Chakraratna hurled, circling and returning
+  16: SceneMood.stillness, // Bharata asks forgiveness; the conflict ends
+  17: SceneMood.stillness, // the warrior becomes a seeker
+  18: SceneMood.stillness, // Kayotsarga, vines and anthills
+  19: SceneMood.tense, // the last trace of pride blocks the way
+  20: SceneMood.playful, // "Brother, come down from the elephant"
+  21: SceneMood.epiphany, // the meaning lands; pride melts
+  22: SceneMood.epiphany, // he bows to all and attains Kevala Jnana
+  23: SceneMood.epiphany, // the slipped ring teaches Bharata impermanence
+  24: SceneMood.joyful, // Bharata attains Moksha; the moral closes the story
+};
+
 StoryPage _bahubaliPage(int number) {
   final illustrated = bahubaliIllustratedPages.contains(number);
   return StoryPage(
@@ -250,6 +282,7 @@ StoryPage _bahubaliPage(int number) {
     title: _bahubaliLocalized('bahubali_p${number}_title'),
     text: _bahubaliLocalized('bahubali_p${number}_text'),
     sceneDescription: _bahubaliLocalized('bahubali_p${number}_title'),
+    mood: _bahubaliMoods[number] ?? SceneMood.majestic,
     layoutType: illustrated
         ? StoryPageLayout.illustrated
         : StoryPageLayout.textOnly,

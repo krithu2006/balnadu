@@ -274,12 +274,15 @@ void main() {
               final comicPercent =
                   (((comicPosition + 1) / story.comicPageCount) * 100).round();
               expect(find.text('continue_reading'.tr), findsNWidgets(2));
+              // Prose is chapterless, so the story line names the scene
+              // reached rather than a chapter that is always 1. The comic
+              // line below still uses its own chapter-free page wording.
               expect(
                 find.text(
-                  'story_progress_detail'.trParams({
-                    'n': '${story.pages[storyPosition].chapter}',
-                    'percent': '$storyPercent',
-                  }),
+                  '${'resume_at_scene'.trParams({
+                        'n': '${storyPosition + 1}',
+                        'total': '${story.pages.length}',
+                      })} • $storyPercent%',
                 ),
                 findsOneWidget,
               );

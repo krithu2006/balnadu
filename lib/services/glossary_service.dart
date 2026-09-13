@@ -318,6 +318,10 @@ class GlossaryService extends GetxService {
     return out;
   }
 
+  /// Devanagari and Kannada code blocks. Used to decide how a term is
+  /// allowed to end — see [findMatches].
+  static final RegExp _indicScript = RegExp(r'[\u0900-\u097F\u0C80-\u0CFF]');
+
   /// Finds glossary terms in [text]. Matching is case-insensitive and only
   /// hits whole words, so "Ahimsa" in "Ahimsawala" is not a match. Returns
   /// non-overlapping matches in reading order.
@@ -326,11 +330,25 @@ class GlossaryService extends GetxService {
     final taken = List<bool>.filled(text.length, false);
 
     for (final candidate in _matchable) {
+      // Hindi and Kannada are agglutinative: the prose writes
+      // "ತೀರ್ಥಂಕರರು" (honorific) where the glossary lists "ತೀರ್ಥಂಕರ", and
+      // Devanagari does the same with case endings. Requiring a non-letter
+      // *after* the term means a glossary entry silently stops underlining
+      // itself the moment the sentence inflects it — which is most of the
+      // time. So Indic spellings may carry a suffix, while Latin ones keep
+      // the strict whole-word rule that stops "Ahimsa" matching inside
+      // "Ahimsawala".
+      //
+      // Over-matching is held in check by [_matchable] being longest-first
+      // and by the overlap check below, so a longer entry always claims the
+      // text before a shorter one can attach itself to a prefix of it.
+      final indic = _indicScript.hasMatch(candidate.pattern);
+      final trailingGuard = indic ? '' : '(?![\\p{L}\\p{N}])';
       final pattern = RegExp(
         // \b is ASCII-only in Dart, so it can't be used for Devanagari or
         // Kannada. Guard with explicit "not a letter/digit" lookarounds that
         // work across scripts instead.
-        '(?<![\\p{L}\\p{N}])${RegExp.escape(candidate.pattern)}(?![\\p{L}\\p{N}])',
+        '(?<![\\p{L}\\p{N}])${RegExp.escape(candidate.pattern)}$trailingGuard',
         caseSensitive: false,
         unicode: true,
       );

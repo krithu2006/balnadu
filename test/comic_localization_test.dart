@@ -9,6 +9,7 @@ import 'package:jain_stories_app/data/bahubali_comic_text.dart';
 import 'package:jain_stories_app/data/bahubali_comic_translations.dart';
 import 'package:jain_stories_app/data/sample_comic.dart';
 import 'package:jain_stories_app/models/comic_page.dart';
+import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 
 void main() {
@@ -61,6 +62,9 @@ void main() {
         'progress_comic_languages_completed': ['en', 'hi', 'kn'],
         'progress_comic_positions': jsonEncode(<String, int>{}),
       });
+      // Initialising the profile registry first also migrates the legacy,
+      // unscoped keys seeded above into the active profile's namespace.
+      await Get.putAsync(() => ProfileService().init());
       final progress = await ProgressService().init();
 
       expect(progress.comicLanguagesCompleted, {'en', 'hi', 'kn'});

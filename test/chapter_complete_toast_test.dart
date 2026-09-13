@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jain_stories_app/data/badges.dart';
 import 'package:jain_stories_app/data/sample_comic.dart';
 import 'package:jain_stories_app/data/sample_quiz.dart';
-import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
 import 'package:jain_stories_app/services/audio_player_service.dart';
@@ -14,10 +13,10 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
-import 'package:jain_stories_app/widgets/chapter_complete_toast.dart';
 
-/// Covers the chapter transition after the blocking "Chapter Complete" card
-/// was replaced by a non-blocking toast plus auto-continue.
+/// Covers the Comic Reader's chapter transition — the blocking "Chapter
+/// Complete" card replaced by a non-blocking toast plus auto-continue — and
+/// the parts of the Story Reader's flow that outlived prose chapters.
 ///
 /// Drives the reader controllers directly rather than through the widget
 /// tree: `flutter_test`'s `AutomatedTestWidgetsFlutterBinding` throws an
@@ -32,14 +31,17 @@ Future<void> _initServices() async {
   Get.reset();
   Get.testMode = true;
   await Get.putAsync(() => ProfileService().init());
+  // ReaderController watches the active locale so narration stops when the
+  // language changes, so the service has to be registered. It is `put` and
+  // not `init`ed on purpose: `init()` is what trips the binding assertion
+  // described above, while `currentLocale` is initialised inline and is all
+  // the controller actually reads here.
+  Get.put(LanguageService());
   Get.locale = const Locale('en', 'US');
   await Get.putAsync(() => SettingsService().init());
   await Get.putAsync(() => ProgressService().init());
   await Get.putAsync(() => AudioPlayerService().init());
 }
-
-List<int> _bahubaliChapters() =>
-    bahubaliStory().pages.map((p) => p.chapter).toList(growable: false);
 
 /// Indices where the chapter changes on the next page, found the same way
 /// the reader does rather than hard-coded against content that can shift.
@@ -49,150 +51,55 @@ List<int> _boundaries(List<int> chapters) => [
 ];
 
 void main() {
-  tearDown(Get.reset);
+  // `onPageChanged` kicks off narration work that outlives the test body.
+  // Resetting GetX the instant the body returns pulls SettingsService out
+  // from under that still-running continuation, which then throws into an
+  // unawaited future and fails the test for a reason unrelated to what it
+  // asserts. Draining the event queue first lets the work finish.
+  tearDown(() async {
+    await pumpEventQueue();
+    Get.reset();
+  });
 
-  test('crossing a chapter boundary announces the chapter just finished', () async {
+  // The prose stories are chapterless by design — they read straight
+  // through, with no chapter indicator and no completion toast — so the
+  // announcement tests that used to live here have been retired along with
+  // the feature. What survives is the part of the reading flow that never
+  // depended on chapters: finishing, and backing out mid-read. The Comic
+  // Reader keeps its own chapters and is still covered at the end of this
+  // file.
+
+  test('finishing the story hands off to the quiz and clears resume', () async {
     await _initServices();
-    final chapters = _bahubaliChapters();
     final controller = Get.put(ReaderController('bahubali'));
-    controller.pageChapters = chapters;
 
-    final endOfChapter1 = _boundaries(chapters).first;
-    controller.currentPage.value = endOfChapter1;
-    expect(controller.chapterCompleteToast.value, isNull);
+    var finished = 0;
+    controller.onStoryFinished = () => finished++;
 
-    // The page turn itself is what fires the announcement — there is no
-    // gate to clear first, and the reader is already on the next chapter.
-    controller.onPageChanged(endOfChapter1 + 1);
+    controller.onPageChanged(3);
+    controller.finishStory();
 
+    expect(finished, 1, reason: 'hands off to the final quiz');
     expect(
-      controller.chapterCompleteToast.value,
-      chapters[endOfChapter1],
-      reason: 'names the chapter left behind, not the one just entered',
-    );
-    expect(controller.currentPage.value, endOfChapter1 + 1);
-  });
-
-  test('the toast clears itself with no interaction', () async {
-    await _initServices();
-    final chapters = _bahubaliChapters();
-    final controller = Get.put(ReaderController('bahubali'));
-    controller.pageChapters = chapters;
-
-    final endOfChapter1 = _boundaries(chapters).first;
-    controller.currentPage.value = endOfChapter1;
-    controller.onPageChanged(endOfChapter1 + 1);
-    expect(controller.chapterCompleteToast.value, isNotNull);
-
-    await Future<void>.delayed(
-      ChapterCompleteToast.visibleDuration + const Duration(milliseconds: 250),
-    );
-    expect(controller.chapterCompleteToast.value, isNull);
-  });
-
-  test('turning pages inside a chapter announces nothing', () async {
-    await _initServices();
-    final chapters = _bahubaliChapters();
-    final controller = Get.put(ReaderController('bahubali'));
-    controller.pageChapters = chapters;
-
-    // Chapter 1 spans more than one scene, so this stays inside it.
-    expect(chapters[0], chapters[1]);
-    controller.currentPage.value = 0;
-    controller.onPageChanged(1);
-    expect(controller.chapterCompleteToast.value, isNull);
-  });
-
-  test('reading backwards over a boundary announces nothing', () async {
-    await _initServices();
-    final chapters = _bahubaliChapters();
-    final controller = Get.put(ReaderController('bahubali'));
-    controller.pageChapters = chapters;
-
-    final endOfChapter1 = _boundaries(chapters).first;
-    controller.currentPage.value = endOfChapter1 + 1;
-    controller.onPageChanged(endOfChapter1);
-    expect(
-      controller.chapterCompleteToast.value,
-      isNull,
-      reason: 'going back to re-read is not finishing a chapter',
+      Get.find<ProgressService>().hasResumePoint('bahubali'),
+      isFalse,
+      reason: 'a finished story stops offering a resume point',
     );
   });
 
-  test('re-crossing the same boundary does not re-announce', () async {
+  test('leaving mid-read keeps the reading position', () async {
     await _initServices();
-    final chapters = _bahubaliChapters();
     final controller = Get.put(ReaderController('bahubali'));
-    controller.pageChapters = chapters;
 
-    final endOfChapter1 = _boundaries(chapters).first;
-    controller.currentPage.value = endOfChapter1;
-    controller.onPageChanged(endOfChapter1 + 1);
-    expect(controller.chapterCompleteToast.value, isNotNull);
-    controller.chapterCompleteToast.value = null;
+    controller.onPageChanged(5);
 
-    // Flip back, then forward across the same boundary again.
-    controller.onPageChanged(endOfChapter1);
-    controller.onPageChanged(endOfChapter1 + 1);
-    expect(controller.chapterCompleteToast.value, isNull);
-  });
-
-  test(
-    'finishing the story goes to the quiz without a lingering toast',
-    () async {
-      await _initServices();
-      final chapters = _bahubaliChapters();
-      final controller = Get.put(ReaderController('bahubali'));
-      controller.pageChapters = chapters;
-
-      var finished = 0;
-      controller.onStoryFinished = () => finished++;
-
-      // Land on the last scene the way a reader would, having just been
-      // told the previous chapter ended.
-      final lastBoundary = _boundaries(chapters).last;
-      controller.currentPage.value = lastBoundary;
-      controller.onPageChanged(lastBoundary + 1);
-      expect(controller.chapterCompleteToast.value, isNotNull);
-
-      controller.finishStory();
-
-      expect(finished, 1, reason: 'hands off to the final quiz');
-      expect(
-        controller.chapterCompleteToast.value,
-        isNull,
-        reason: 'no toast should follow the reader into the quiz',
-      );
-      expect(
-        Get.find<ProgressService>().hasResumePoint('bahubali'),
-        isFalse,
-        reason: 'a finished story stops offering a resume point',
-      );
-    },
-  );
-
-  test('leaving mid-transition keeps the reading position', () async {
-    await _initServices();
-    final chapters = _bahubaliChapters();
-    final controller = Get.put(ReaderController('bahubali'));
-    controller.pageChapters = chapters;
-
-    final endOfChapter1 = _boundaries(chapters).first;
-    controller.currentPage.value = endOfChapter1;
-    controller.onPageChanged(endOfChapter1 + 1);
-    expect(controller.chapterCompleteToast.value, isNotNull);
-
-    // Backing out while the toast is still up (what the back button does)
-    // must not cost the page just reached.
-    expect(
-      Get.find<ProgressService>().readerPosition('bahubali'),
-      endOfChapter1 + 1,
-    );
+    // Backing out (what the back button does) must not cost the page just
+    // reached.
+    expect(Get.find<ProgressService>().readerPosition('bahubali'), 5);
 
     Get.delete<ReaderController>();
     final resumed = Get.put(ReaderController('bahubali'));
-    resumed.pageChapters = chapters;
-    expect(resumed.initialPage, endOfChapter1 + 1);
+    expect(resumed.initialPage, 5);
   });
 
   test('the removed chapter-quiz badge is gone from the catalog', () {

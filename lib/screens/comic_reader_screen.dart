@@ -136,12 +136,26 @@ String comicChapterTitleFor(Story story, int chapterNumber) {
     if (chapter.number == chapterNumber) return chapter.title;
   }
 
+  // The prose rewrite left these Story objects chapterless — the prose now
+  // reads straight through — but the *comics* are still cut into chapters,
+  // and their completion toast still needs a name. Without this fallback the
+  // Bahubali and Shravanabelagola comics announce a finished chapter with a
+  // blank title. The localized keys have carried these titles all along.
   if (story.id == 'parshvanath') {
     final strings = parshvanathTextFor(Get.locale?.languageCode ?? 'en');
     return strings['parsh_comic_chapter${chapterNumber}_title'] ?? '';
   }
 
-  return '';
+  final key = switch (story.id) {
+    'bahubali' => 'chapter${chapterNumber}_title',
+    'shravanabelagola' => 'shravanabelagola_chapter${chapterNumber}_title',
+    _ => null,
+  };
+  if (key == null) return '';
+  // An unknown key comes back from `.tr` as the key itself; a chapter that
+  // genuinely has no title should stay empty rather than show 'chapter9_title'.
+  final title = key.tr;
+  return title == key ? '' : title;
 }
 
 class ComicReaderScreen extends StatelessWidget {

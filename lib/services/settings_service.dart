@@ -15,6 +15,14 @@ extension ReaderTextSizeMetrics on ReaderTextSize {
     ReaderTextSize.large => 24,
   };
 
+  /// Body size for the Story Reader specifically, which sets its prose in
+  /// rounded Baloo 2 for young readers. Baloo runs optically smaller than
+  /// Nunito at the same point size, and the storybook page wants a little
+  /// more presence than a settings preview does — so the reader adds two
+  /// points on top of [bodySize] rather than moving the shared scale, which
+  /// the Comic Reader and the settings preview both continue to use.
+  double get storyBodySize => bodySize + 2;
+
   /// Scene-title size, kept a step above the body at every setting.
   double get titleSize => switch (this) {
     ReaderTextSize.small => 19,

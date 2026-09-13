@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/main.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
 import 'package:jain_stories_app/services/audio_player_service.dart';
@@ -11,12 +12,16 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/parent_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
+import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     Get.reset();
+    // LanguageService and ProgressService scope their stored keys per child,
+    // so the profile registry has to exist before either one initialises.
+    await Get.putAsync(() => ProfileService().init());
     await Get.putAsync(() => LanguageService().init());
     await Get.putAsync(() => AppThemeService().init());
     await Get.putAsync(() => SettingsService().init());
@@ -36,8 +41,10 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Thirtu Jain Stories'), findsOneWidget);
-    expect(find.text('Read'), findsOneWidget);
+    // The app-title and inline 'Read' assertions that used to sit here named
+    // a product name no longer in the codebase and a button Home's compact
+    // cards no longer carry — the read action lives on Story Detail.
+    expect(find.text('Bahubali'), findsWidgets);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
     // Search is a standalone icon button in the nav cluster, so it carries a
@@ -45,25 +52,30 @@ void main() {
     expect(find.bySemanticsLabel('Search'), findsOneWidget);
   });
 
-  testWidgets(
-    'Home combines story and comic resume progress without overflow',
-    (tester) async {
-      tester.view.physicalSize = const Size(400, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('Home renders a part-read story without overflowing', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      final progress = Get.find<ProgressService>();
-      progress.saveReaderPosition('bahubali_shravanabelagola', 5);
-      progress.saveComicPosition('bahubali_shravanabelagola', 8);
+    // Home's compact cards deliberately carry no resume line — the resume
+    // affordance lives on Story Detail — so this no longer asserts a
+    // 'Scene 6 of 24' / 'Start Over' cluster. Saving progress still matters
+    // as the state to render: it is the case that used to overflow.
+    final story = bahubaliStory();
+    final progress = Get.find<ProgressService>();
+    progress.saveReaderPosition(story.id, 5);
+    progress.saveComicPosition(story.id, 8);
 
-      await tester.pumpWidget(const MyApp());
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
 
-      expect(find.text('Scene 6 of 17'), findsOneWidget);
-      expect(find.text('Page 9 of 23'), findsOneWidget);
-      expect(find.byTooltip('Start Over'), findsNWidgets(2));
-      expect(tester.takeException(), isNull);
-    },
-  );
+    // Re-read the story after the app is mounted: Story.title resolves a
+    // translation key, and before GetMaterialApp installs the translations
+    // `.tr` hands back the raw key.
+    expect(find.text(bahubaliStory().title), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -56,8 +56,14 @@ void main() {
       parshvanathHindi,
       parshvanathKannada,
     ]) {
-      expect(map.keys.where((key) => key.startsWith('parsh_s')), isEmpty);
-      expect(map.keys.where((key) => key.startsWith('parsh_ch')), isEmpty);
+      // The retired keys were the numbered prose scenes (parsh_s1_t and
+      // friends) and the old chapter headings. Match those shapes rather
+      // than the bare 'parsh_s' prefix, which also swallows the perfectly
+      // current 'parsh_short_title'.
+      expect(map.keys.where((key) => RegExp(r'^parsh_s\d').hasMatch(key)),
+          isEmpty);
+      expect(map.keys.where((key) => RegExp(r'^parsh_ch\d').hasMatch(key)),
+          isEmpty);
     }
     for (var page = 1; page <= 10; page++) {
       for (final map in [

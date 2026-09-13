@@ -114,11 +114,21 @@ _ResumeState _storyResumeState(Story story, int savedPosition) {
     return const _ResumeState.notStarted();
   }
   final index = savedPosition.clamp(0, story.pages.length - 1);
+  // Prose stories are chapterless. This line used to be built from a
+  // "Chapter @n • @percent%" string, which left it pinned to "Chapter 1"
+  // for the whole story in every language; that key has since been deleted.
+  // 'resume_at_scene' says where the child actually is and is already
+  // translated in all three languages — note Hindi and Kannada put the
+  // total first, so the whole phrase has to come from trParams rather than
+  // being assembled from pieces here. Only the " • @percent%" tail is
+  // composed, and that much is spelled identically in every locale.
+  final scene = 'resume_at_scene'.trParams({
+    'n': '${index + 1}',
+    'total': '${story.pages.length}',
+  });
+  final percent = (((index + 1) / story.pages.length) * 100).round();
   return _ResumeState.inProgress(
-    detail: 'story_progress_detail'.trParams({
-      'n': '${story.pages[index].chapter}',
-      'percent': '${(((index + 1) / story.pages.length) * 100).round()}',
-    }),
+    detail: '$scene • $percent%',
     fraction: ((index + 1) / story.pages.length).clamp(.01, .99),
   );
 }

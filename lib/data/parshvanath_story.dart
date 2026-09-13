@@ -10,6 +10,27 @@ String _localized(String key) {
   return strings[key] ?? parshvanathEnglish[key] ?? key;
 }
 
+/// Emotional shape of each scene, read off the prose. The forest opens
+/// playful, Kamatha's anger and the storm are tense, the Naga canopy is
+/// majestic, and the meditation scenes are still.
+const Map<int, SceneMood> _parshvanathMoods = {
+  1: SceneMood.playful, // two brothers walking through the forest
+  2: SceneMood.tense, // "Please do not cut that log" — Kamatha strikes anyway
+  3: SceneMood.tense, // the injured snakes revealed inside the wood
+  4: SceneMood.stillness, // the Namokar Mantra recited over them
+  5: SceneMood.tense, // anger hardens into hatred that outlives him
+  6: SceneMood.stillness, // Parshvanath renounces and enters deep meditation
+  7: SceneMood.tense, // thunder, lightning and the storm Kamatha sends
+  8: SceneMood.tense, // the tremor in the Naga realm; Padmavati remembers
+  9: SceneMood.majestic, // Dharanendra spreads his hoods as a canopy
+  10: SceneMood.majestic, // Padmavati raises the silver umbrella
+  11: SceneMood.epiphany, // hatred is powerless; Kamatha asks forgiveness
+  12: SceneMood.epiphany, // Kevala Jnana and the Samavasarana
+  13: SceneMood.majestic, // Dharanendra and Padmavati as Yaksha and Yakshi
+  14: SceneMood.stillness, // Padmavati remembered as a compassionate guardian
+  15: SceneMood.joyful, // the victory of ahimsa closes the story
+};
+
 StoryPage _page({
   required int number,
   required String title,
@@ -24,6 +45,7 @@ StoryPage _page({
     title: title,
     text: text,
     sceneDescription: title,
+    mood: _parshvanathMoods[number] ?? SceneMood.majestic,
     layoutType: layoutType,
   );
 }

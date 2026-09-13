@@ -241,7 +241,6 @@ class AppTranslations extends Translations {
       'comic_zoom_close': 'Close comic magnifier',
       'comic_zoom_in': 'Zoom in',
       'comic_zoom_out': 'Zoom out',
-      'story_progress_detail': 'Chapter @n • @percent%',
       'comic_progress_detail': 'Page @n • @percent%',
       'virtue_ahimsa': 'Ahimsa',
       'virtue_humility': 'Humility',
@@ -823,7 +822,6 @@ class AppTranslations extends Translations {
       'comic_zoom_close': 'चित्रकथा आवर्धक बंद करें',
       'comic_zoom_in': 'ज़ूम बढ़ाएँ',
       'comic_zoom_out': 'ज़ूम घटाएँ',
-      'story_progress_detail': 'अध्याय @n • @percent%',
       'comic_progress_detail': 'पृष्ठ @n • @percent%',
       'virtue_ahimsa': 'अहिंसा',
       'virtue_humility': 'विनम्रता',
@@ -1403,7 +1401,6 @@ class AppTranslations extends Translations {
       'comic_zoom_close': 'ಚಿತ್ರಕಥೆ ವರ್ಧಕವನ್ನು ಮುಚ್ಚಿರಿ',
       'comic_zoom_in': 'ಹೆಚ್ಚಿಸಿ ನೋಡಿ',
       'comic_zoom_out': 'ಕಡಿಮೆ ಮಾಡಿ ನೋಡಿ',
-      'story_progress_detail': 'ಅಧ್ಯಾಯ @n • @percent%',
       'comic_progress_detail': 'ಪುಟ @n • @percent%',
       'virtue_ahimsa': 'ಅಹಿಂಸೆ',
       'virtue_humility': 'ವಿನಮ್ರತೆ',
@@ -1946,7 +1943,32 @@ class LanguageService extends GetxService {
     } else {
       currentLocale.value = english;
     }
-    Get.updateLocale(currentLocale.value);
+    _applyLocale(currentLocale.value);
+  }
+
+  /// Publishes [locale] to GetX, rebuilding the app only when that is both
+  /// necessary and possible.
+  ///
+  /// `Get.updateLocale` is `Get.locale = ...` followed by a full-app
+  /// reassemble. Two cases make that reassemble pointless:
+  ///
+  ///  * the locale has not actually moved — this runs on every init and
+  ///    every profile switch, so the common paths (a fresh launch, or two
+  ///    children who read in the same language) were rebuilding the whole
+  ///    tree to arrive at the locale already in use; and
+  ///  * no app is mounted yet, where there is nothing to rebuild. Assigning
+  ///    the locale is enough: the first build reads it. This is also what
+  ///    trips `'inTest': is not true` when a service is initialised from
+  ///    `setUp` rather than inside a widget-test body, because reassembling
+  ///    schedules a warm-up frame the automated binding refuses outside a
+  ///    running test.
+  void _applyLocale(Locale locale) {
+    if (Get.locale == locale) return;
+    if (Get.context == null) {
+      Get.locale = locale;
+      return;
+    }
+    Get.updateLocale(locale);
   }
 
   bool get isHindi => currentLocale.value.languageCode == 'hi';
@@ -1968,7 +1990,7 @@ class LanguageService extends GetxService {
 
   void setLanguage(Locale locale) {
     currentLocale.value = locale;
-    Get.updateLocale(locale);
+    _applyLocale(locale);
     _prefs.setString(_key(_keyLocaleCode), locale.languageCode);
   }
 

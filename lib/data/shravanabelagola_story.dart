@@ -170,6 +170,28 @@ String _shravanabelagolaLocalized(String key) {
   return strings[key] ?? shravanabelagolaEnglish[key] ?? key;
 }
 
+/// Emotional shape of each scene, read off the prose. The hill, the arrow
+/// and the carving are majestic; the stalled abhisheka is tense; and
+/// Gullakayajji's small pot is the quiet turn the whole story rests on.
+const Map<int, SceneMood> _shravanabelagolaMoods = {
+  1: SceneMood.majestic, // tenth-century Karnataka; Chavundaraya the general
+  2: SceneMood.stillness, // Kalaladevi's devotion and her one wish
+  3: SceneMood.majestic, // Chandragiri and Vindhyagiri rise into view
+  4: SceneMood.epiphany, // Padmavati Devi appears in the dream
+  5: SceneMood.majestic, // the golden arrow strikes the great rock
+  6: SceneMood.majestic, // sculptors free the form from the stone
+  7: SceneMood.majestic, // no crown, no jewellery — the statue completed
+  8: SceneMood.joyful, // fifty-seven feet of peace; mother and son overjoyed
+  9: SceneMood.majestic, // the grand abhisheka begins
+  10: SceneMood.tense, // however much milk is poured, it will not reach
+  11: SceneMood.stillness, // Gullakayajji arrives with a small pot
+  12: SceneMood.joyful, // the little milk flows all the way to the feet
+  13: SceneMood.epiphany, // Chavundaraya recognises his own pride and bows
+  14: SceneMood.stillness, // Gommateshwara standing quietly to this day
+  15: SceneMood.joyful, // the Mahamastakabhisheka festival
+  16: SceneMood.epiphany, // the lesson of the small offering
+};
+
 StoryPage _shravanabelagolaPage(int number) {
   final illustrated = shravanabelagolaIllustratedPages.contains(number);
   return StoryPage(
@@ -181,6 +203,7 @@ StoryPage _shravanabelagolaPage(int number) {
     sceneDescription: _shravanabelagolaLocalized(
       'shravanabelagola_p${number}_title',
     ),
+    mood: _shravanabelagolaMoods[number] ?? SceneMood.majestic,
     layoutType: illustrated
         ? StoryPageLayout.illustrated
         : StoryPageLayout.textOnly,

@@ -9,18 +9,17 @@ import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
 import '../models/story.dart';
-import '../models/story_chapter.dart';
 import '../models/story_page.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
-import '../widgets/chapter_complete_toast.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glossary_text.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
+import '../widgets/scene_decor.dart';
 import '../widgets/story_image.dart';
 import 'quiz_intro_screen.dart';
 
@@ -32,21 +31,13 @@ class ReaderController extends GetxController {
   final PageFlipViewController flipController = PageFlipViewController();
   final RxInt currentPage = 0.obs;
 
-  /// Chapter number of each page, indexed like [Story.pages], and how many
-  /// chapters there are. Chapter *numbers*
-  /// are locale-independent, so this survives a language toggle unchanged.
-  List<int> pageChapters = const [];
-  int chapterCount = 0;
-
-  /// Chapter number whose completion toast is currently showing, or null.
-  /// Purely an announcement — nothing in the reading flow waits on it.
-  final RxnInt chapterCompleteToast = RxnInt();
-
-  /// Chapters already announced this session, so flipping back and forth
-  /// across a boundary doesn't re-fire the same toast.
-  final Set<int> _announcedChapters = {};
-
-  Timer? _toastTimer;
+  /// How many scenes the story has. Set by the screen from the active
+  /// locale's page list, which is the same length in every language.
+  ///
+  /// Prose stories are deliberately chapterless: they read straight through,
+  /// with no chapter indicator and no completion toast. The Comic Reader
+  /// keeps its own chapter structure — see [ComicController].
+  int pageCount = 0;
 
   /// Scene the reader opens on — the furthest one previously reached.
   late final int initialPage;
@@ -106,36 +97,9 @@ class ReaderController extends GetxController {
     _ => 'en-US',
   };
 
-  int get pageCount => pageChapters.length;
-
-  /// Announces the chapter left behind when a page turn crosses a chapter
-  /// boundary. Called after the turn, so the toast rides in over the first
-  /// scene of the *next* chapter rather than gating the way into it.
-  ///
-  /// Deliberately compares the chapter either side of the move rather than
-  /// assuming a single-page step, and stays quiet when the reader is going
-  /// backwards to re-read.
-  void _maybeAnnounceChapterComplete(int from, int to) {
-    if (to <= from) return;
-    if (from < 0 || to >= pageChapters.length) return;
-    final completed = pageChapters[from];
-    if (completed == pageChapters[to]) return;
-    if (!_announcedChapters.add(completed)) return;
-
-    chapterCompleteToast.value = completed;
-    _toastTimer?.cancel();
-    _toastTimer = Timer(ChapterCompleteToast.visibleDuration, () {
-      chapterCompleteToast.value = null;
-    });
-  }
-
   /// The story has been read through — drop the resume point so the Home
-  /// card offers a fresh read again, then move on to the final quiz. The
-  /// last chapter deliberately gets no completion toast: the quiz is the
-  /// transition, and a toast would flash past on the way out.
+  /// card offers a fresh read again, then move on to the final quiz.
   void finishStory() {
-    _toastTimer?.cancel();
-    chapterCompleteToast.value = null;
     _progress.clearReaderPosition(storyId);
     onStoryFinished?.call();
   }
@@ -187,7 +151,6 @@ class ReaderController extends GetxController {
 
   @override
   void onClose() {
-    _toastTimer?.cancel();
     _narrationWorker?.dispose();
     _languageWorker?.dispose();
     unawaited(stopNarration());
@@ -203,12 +166,10 @@ class ReaderController extends GetxController {
   }
 
   void onPageChanged(int index) {
-    final previous = currentPage.value;
     currentPage.value = index;
     narrationHighlight.value = null;
     _progress.saveReaderPosition(storyId, index);
     unawaited(_restartNarrationForPage());
-    _maybeAnnounceChapterComplete(previous, index);
   }
 
   Future<void> _restartNarrationForPage() async {
@@ -1134,38 +1095,20 @@ class StoryReaderScreen extends StatelessWidget {
       languageService.currentLocale.value;
       final story = storyForId(storyId);
       final pageCount = story.pages.length;
-      controller.pageChapters = story.pages
-          .map((p) => p.chapter)
-          .toList(growable: false);
-      controller.chapterCount = story.chapters.length;
+      controller.pageCount = pageCount;
       controller.onStoryFinished = _goToQuiz;
+
+      final mood = story.pages[controller.currentPage.value].mood;
+      final scene = SceneTheme.of(mood);
 
       return Scaffold(
         backgroundColor: AppColors.cream,
-        appBar: glassAppBar(
-          // Keep the reader's exit affordance visually consistent with its
-          // book navigation controls instead of falling back to a bare icon.
-          leading: const RoundGlassBackButton(size: 56),
-          title: Text(
-            story.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          actions: const [
-            Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: LanguageToggleButton(),
-            ),
-          ],
-        ),
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [AppColors.cream, AppColors.parchmentDeep],
-            ),
-          ),
+        // No AppBar. The back affordance, the title and the language toggle
+        // float independently over the atmosphere, each on its own pane of
+        // glass, so the reader opens on a storybook page rather than on a
+        // rectangular bar of chrome.
+        body: _ReaderAtmosphere(
+          mood: mood,
           child: SafeArea(
             child: Stack(
               children: [
@@ -1173,56 +1116,65 @@ class StoryReaderScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+                        // Top inset clears the floating chrome above.
+                        padding: const EdgeInsets.fromLTRB(18, 76, 18, 8),
                         child: Align(
                           alignment: Alignment.topCenter,
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 720),
+                            constraints: const BoxConstraints(maxWidth: 960),
                             child: _BookStack(
                               story: story,
                               controller: controller,
                               pageCount: pageCount,
+                              scene: scene,
                             ),
                           ),
                         ),
                       ),
                     ),
-                    Obx(
-                      () => _PageIndicator(
-                        story: story,
-                        current: controller.currentPage.value,
-                        total: pageCount,
-                      ),
-                    ),
                     const SizedBox(height: 10),
                   ],
                 ),
-                // Rides above the book without blocking it: the page has
-                // already turned into the next chapter by the time this
-                // shows, and it dismisses itself.
+                // Floating chrome. Laid out in a Stack rather than a Row so
+                // the title centres on the *screen* and stays centred no
+                // matter how wide the language pill grows in Kannada.
                 Positioned(
                   top: 8,
-                  left: 18,
-                  right: 18,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: Obx(() {
-                      final chapter = controller.chapterCompleteToast.value;
-                      return ChapterCompleteToast(
-                        chapterTitle: chapter == null
-                            ? null
-                            : story.chapters
-                                  .firstWhere(
-                                    (c) => c.number == chapter,
-                                    orElse: () => StoryChapter(
-                                      number: chapter,
-                                      title: '',
-                                    ),
-                                  )
-                                  .title,
-                      );
-                    }),
+                  left: 14,
+                  right: 14,
+                  child: SizedBox(
+                    height: 52,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        _FloatingTitle(title: story.title),
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: RoundGlassBackButton(size: 44),
+                        ),
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: LanguageToggleButton(),
+                        ),
+                      ],
+                    ),
                   ),
+                ),
+                // The narration bubble rides over the page like an assistant
+                // bubble, well clear of both the chrome and the page arrows.
+                Obx(
+                  () => Get.find<SettingsService>().audioNarrationEnabled.value
+                      ? Align(
+                          alignment: const Alignment(1, .28),
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: _NarrationBubble(
+                              isReading: controller.isNarrating.value,
+                              onTap: controller.toggleNarration,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
               ],
             ),
@@ -1233,18 +1185,19 @@ class StoryReaderScreen extends StatelessWidget {
   }
 }
 
-/// The book: a couple of offset "pages" peeking out behind for depth, the
-/// live [PageFlipView], and the prev/next controls layered above so their
-/// taps win the hit-test against the drag detector.
+/// One glass reading surface and a separate navigation rail. Controls stay
+/// outside the swipe target and never cover prose or illustrations.
 class _BookStack extends StatefulWidget {
   final Story story;
   final ReaderController controller;
   final int pageCount;
+  final SceneTheme scene;
 
   const _BookStack({
     required this.story,
     required this.controller,
     required this.pageCount,
+    required this.scene,
   });
 
   @override
@@ -1254,11 +1207,9 @@ class _BookStack extends StatefulWidget {
 class _BookStackState extends State<_BookStack> {
   /// How many scenes either side of the current one to keep decoded.
   static const _precacheRadius = 2;
-  static const _narrationBubbleSize = 54.0;
 
   final Set<int> _precached = {};
   Worker? _pageWorker;
-  Offset? _narrationBubblePosition;
 
   @override
   void initState() {
@@ -1281,9 +1232,8 @@ class _BookStackState extends State<_BookStack> {
     _precacheWindow();
   }
 
-  /// Warms the illustrations around the current scene so a page turn never
-  /// waits on a decode. Deliberately a window rather than all 17 at once —
-  /// full-size scene art decoded 17-deep would dominate the image cache.
+  /// Warms only nearby illustrations to keep page turns smooth without
+  /// decoding an entire story into the image cache.
   void _precacheWindow() {
     final pages = widget.story.pages;
     final current = widget.controller.currentPage.value;
@@ -1305,544 +1255,333 @@ class _BookStackState extends State<_BookStack> {
     final story = widget.story;
     final controller = widget.controller;
     final pageCount = widget.pageCount;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final size = constraints.biggest;
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              top: 12,
-              left: 12,
-              right: -6,
-              bottom: -6,
-              child: _pageEdgeLayer(0.45),
+    final scene = widget.scene;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const navBand = 84.0;
+    return Stack(
+      children: [
+        Positioned.fill(
+          bottom: navBand,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeInOut,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(30),
+              // A whisper of the scene's accent around the card's rim, so
+              // the page itself shifts colour with the story and not just
+              // the background behind it.
+              boxShadow: [
+                BoxShadow(
+                  color: scene.accent.withValues(alpha: isDark ? .30 : .18),
+                  blurRadius: 26,
+                  offset: const Offset(0, 10),
+                ),
+              ],
             ),
-            Positioned(
-              top: 6,
-              left: 6,
-              right: -3,
-              bottom: -3,
-              child: _pageEdgeLayer(0.7),
-            ),
-            Positioned.fill(
-              child: PageFlipView(
-                controller: controller.flipController,
-                onPageChanged: controller.onPageChanged,
-                onPastLastPage: controller.finishStory,
-                initialPage: controller.initialPage,
-                pages: story.pages
-                    .asMap()
-                    .entries
-                    .map<Widget>(
-                      (entry) => _BookPageContent(
-                        page: entry.value,
-                        pageIndex: entry.key,
+            child: GlassSurface(
+              blurSigma: 24,
+              borderRadius: BorderRadius.circular(30),
+              fill: Color.alphaBlend(
+                scene.accent.withValues(alpha: isDark ? .10 : .07),
+                AppColors.creamCard.withValues(alpha: .88),
+              ),
+              border: Border.all(
+                color: scene.accent.withValues(alpha: isDark ? .38 : .30),
+                width: 1.4,
+              ),
+              boxShadow: const [],
+              child: Stack(
+                children: [
+                  // Illustration-style shapes sit under the prose, inside
+                  // the card's own rounded clip.
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(30),
+                        child: CustomPaint(
+                          painter: StoryCardDecorPainter(
+                            accent: scene.accent,
+                            isDark: isDark,
+                          ),
+                        ),
                       ),
-                    )
-                    .toList(),
+                    ),
+                  ),
+                  PageFlipView(
+                    controller: controller.flipController,
+                    onPageChanged: controller.onPageChanged,
+                    onPastLastPage: controller.finishStory,
+                    initialPage: controller.initialPage,
+                    pages: story.pages
+                        .asMap()
+                        .entries
+                        .map<Widget>(
+                          (entry) => _BookPageContent(
+                            page: entry.value,
+                            pageIndex: entry.key,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
               ),
             ),
-            Positioned(
-              left: -6,
-              bottom: 14,
-              child: Obx(
-                () => AnimatedOpacity(
-                  opacity: controller.currentPage.value > 0 ? 1 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: IgnorePointer(
-                    ignoring: controller.currentPage.value == 0,
+          ),
+        ),
+        // Page navigation is the primary control on this screen: big, warm
+        // and gradient-filled, deliberately unlike the small neutral glass
+        // back button floating at the top-left.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 6,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Obx(
+                () => IgnorePointer(
+                  ignoring: controller.currentPage.value == 0,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 220),
+                    opacity: controller.currentPage.value == 0 ? .25 : 1,
                     child: ReaderArrowButton(
                       icon: Icons.chevron_left_rounded,
-                      onTap: controller.flipController.flipPrevious,
                       isPrimary: false,
                       semanticLabel: 'previous'.tr,
+                      onTap: controller.flipController.flipPrevious,
                     ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              right: -6,
-              bottom: 14,
-              child: Obx(() {
-                final isLast = controller.currentPage.value == pageCount - 1;
-                return ReaderArrowButton(
-                  // Always goes through flipNext, including on the final scene,
-                  // where it falls through to onPastLastPage and the quiz.
-                  icon: isLast
-                      ? Icons.auto_awesome_rounded
-                      : Icons.chevron_right_rounded,
-                  onTap: controller.flipController.flipNext,
-                  isPrimary: true,
-                  semanticLabel: isLast ? 'take_quiz'.tr : 'next'.tr,
-                );
-              }),
-            ),
-            Obx(() {
-              final settings = Get.find<SettingsService>();
-              if (!settings.audioNarrationEnabled.value) {
-                return const SizedBox.shrink();
-              }
-              final page = story.pages[controller.currentPage.value];
-              final position = _clampNarrationBubble(
-                _narrationBubblePosition ?? _defaultNarrationBubble(page, size),
-                size,
-              );
-              return Positioned(
-                left: position.dx,
-                top: position.dy,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onPanUpdate: (details) {
-                    setState(() {
-                      _narrationBubblePosition = _clampNarrationBubble(
-                        position + details.delta,
-                        size,
-                      );
-                    });
-                  },
-                  child: _NarrationButton(
-                    isReading: controller.isNarrating.value,
-                    onTap: controller.toggleNarration,
+              Expanded(
+                child: Obx(
+                  () => _PageIndicator(
+                    current: controller.currentPage.value,
+                    total: pageCount,
+                    accent: scene.accent,
                   ),
                 ),
-              );
-            }),
+              ),
+              Obx(
+                () => ReaderArrowButton(
+                  icon: controller.currentPage.value == pageCount - 1
+                      ? Icons.auto_awesome_rounded
+                      : Icons.chevron_right_rounded,
+                  isPrimary: true,
+                  semanticLabel: controller.currentPage.value == pageCount - 1
+                      ? 'take_quiz'.tr
+                      : 'next'.tr,
+                  onTap: controller.flipController.flipNext,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReaderAtmosphere extends StatelessWidget {
+  final SceneMood mood;
+  final Widget child;
+  const _ReaderAtmosphere({required this.mood, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Same resolver the reading card uses, so the wash behind the page and
+    // the page itself are always the same colour story.
+    final accent = SceneTheme.of(mood).accent;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 700),
+      curve: Curves.easeInOut,
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(.8, -.8),
+          radius: 1.45,
+          colors: [
+            Color.alphaBlend(
+              accent.withValues(alpha: dark ? .20 : .10),
+              AppColors.cream,
+            ),
+            AppColors.cream,
+            Color.alphaBlend(
+              SceneTheme.calmTeal.withValues(alpha: dark ? .16 : .06),
+              AppColors.cream,
+            ),
+          ],
+          stops: const [0, .58, 1],
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// One reading surface shared by all stories and layouts.
+class _BookPageContent extends StatelessWidget {
+  final StoryPage page;
+  final int pageIndex;
+  const _BookPageContent({required this.page, required this.pageIndex});
+
+  @override
+  Widget build(BuildContext context) {
+    final illustrated =
+        page.layoutType != StoryPageLayout.textOnly &&
+        page.imagePath.isNotEmpty;
+    if (!illustrated) {
+      return _ProseText(
+        page: page,
+        pageIndex: pageIndex,
+        centerWhenShort: true,
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final art = _ReaderIllustration(imagePath: page.imagePath);
+        final prose = _ProseText(page: page, pageIndex: pageIndex);
+        // Landscape and tablet spreads give the artwork its own column. On
+        // phones the art is bounded by the available height so large type can
+        // always scroll within a usable text viewport.
+        if (constraints.maxWidth >= 640) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 4, child: art),
+              Expanded(flex: 6, child: prose),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            Expanded(flex: 4, child: art),
+            Expanded(flex: 6, child: prose),
           ],
         );
       },
     );
   }
+}
 
-  Offset _defaultNarrationBubble(StoryPage page, Size size) {
-    final x = size.width - _narrationBubbleSize - 12;
-    return switch (page.layoutType) {
-      StoryPageLayout.textOnly => Offset(x, 12),
-      StoryPageLayout.illustrated => Offset(
-        x - 10,
-        (size.height * 4 / 11) - _narrationBubbleSize - 14,
+class _ReaderIllustration extends StatelessWidget {
+  final String imagePath;
+  const _ReaderIllustration({required this.imagePath});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white, Colors.white, Colors.transparent],
+          stops: [0, .83, 1],
+        ).createShader(bounds),
+        child: StoryImage(imagePath: imagePath, fit: BoxFit.contain),
       ),
-      StoryPageLayout.legacy => Offset(
-        x,
-        (size.height * 11 / 20) - _narrationBubbleSize - 10,
-      ),
-    };
-  }
-
-  Offset _clampNarrationBubble(Offset position, Size size) => Offset(
-    position.dx.clamp(8.0, size.width - _narrationBubbleSize - 8.0),
-    position.dy.clamp(8.0, size.height - _narrationBubbleSize - 8.0),
-  );
-
-  Widget _pageEdgeLayer(double opacity) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: AppColors.creamCard.withValues(alpha: opacity),
-      borderRadius: BorderRadius.circular(24),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.shadow.withValues(
-            alpha: AppColors.isDark ? 0.32 : 0.1,
-          ),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
-        ),
-      ],
     ),
   );
 }
 
-/// One book page: illustration on top ~60%, then the scene title and body
-/// text on a parchment-textured lower half, inside a decorative frame.
-class _BookPageContent extends StatelessWidget {
-  final StoryPage page;
-  final int pageIndex;
-
-  const _BookPageContent({required this.page, required this.pageIndex});
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = Get.locale;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.parchment,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? 0.6 : 0.2,
-            ),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      // Outer decorative frame: a warm rule inset from the page edge, the way
-      // a storybook page is ruled.
-      child: Padding(
-        padding: const EdgeInsets.all(7),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(
-              color: AppColors.saffronDeep.withValues(alpha: 0.35),
-              width: 1.4,
-            ),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: switch (page.layoutType) {
-              StoryPageLayout.illustrated => _IllustratedBookPage(
-                page: page,
-                pageIndex: pageIndex,
-              ),
-              StoryPageLayout.textOnly => _TextOnlyBookPage(
-                page: page,
-                pageIndex: pageIndex,
-              ),
-              StoryPageLayout.legacy => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    flex: 11,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [StoryImage(imagePath: page.imagePath)],
-                    ),
-                  ),
-                  _ChapterDivider(),
-                  // 11:9 rather than a strict 60/40 — at bedtime-story text size
-                  // the longest scene needs the extra room to fit without
-                  // scrolling.
-                  Expanded(
-                    flex: 9,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Positioned.fill(
-                          child: ColoredBox(color: AppColors.parchment),
-                        ),
-                        const Positioned.fill(
-                          child: IgnorePointer(
-                            child: CustomPaint(painter: ParchmentPainter()),
-                          ),
-                        ),
-                        Padding(
-                          // Generous bottom inset so the body text never runs
-                          // underneath the corner page arrows.
-                          padding: const EdgeInsets.fromLTRB(22, 12, 22, 46),
-                          // Obx, so changing Reader Text Size in Settings
-                          // restyles the open page live. Reading textSize.value
-                          // from a plain build() registers no subscription and
-                          // the page never rebuilds.
-                          child: Obx(() {
-                            final settings = Get.find<SettingsService>();
-                            final size = settings.textSize.value;
-                            // Kannada glyphs are taller and its translations run
-                            // longer, so ease both down a step to keep a scene
-                            // on one screen.
-                            final k = AppFonts.isKannada(locale) ? 0.86 : 1.0;
-                            return _NarrationScrollView(
-                              text: page.text,
-                              pageIndex: pageIndex,
-                              highlight: _highlightForPage(pageIndex),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    page.title,
-                                    textAlign: TextAlign.center,
-                                    style: AppFonts.display(
-                                      locale,
-                                      base: TextStyle(
-                                        fontSize: size.titleSize * k,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.maroon,
-                                        height: 1.2,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  GlossaryText(
-                                    text: page.text,
-                                    highlightSentenceStart: _highlightForPage(
-                                      pageIndex,
-                                    )?.sentenceStart,
-                                    highlightSentenceEnd: _highlightForPage(
-                                      pageIndex,
-                                    )?.sentenceEnd,
-                                    highlightWordStart: _highlightForPage(
-                                      pageIndex,
-                                    )?.wordStart,
-                                    highlightWordEnd: _highlightForPage(
-                                      pageIndex,
-                                    )?.wordEnd,
-                                    textAlign: TextAlign.center,
-                                    style: AppFonts.body(
-                                      locale,
-                                      dyslexic:
-                                          settings.dyslexiaFriendlyFont.value,
-                                      base: TextStyle(
-                                        fontSize: size.bodySize * k,
-                                        height: settings
-                                            .lineSpacing
-                                            .value
-                                            .heightMultiplier,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.ink,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Text-forward page with a deliberately smaller illustration. Wide readers
-/// place the inset art beside the prose; narrow readers stack it above the
-/// prose so neither the image nor the type becomes cramped.
-class _IllustratedBookPage extends StatelessWidget {
-  final StoryPage page;
-  final int pageIndex;
-
-  const _IllustratedBookPage({required this.page, required this.pageIndex});
-
-  @override
-  Widget build(BuildContext context) {
-    return _ParchmentPageBackground(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= 520) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  flex: 4,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: AspectRatio(
-                      aspectRatio: _illustrationAspectRatio(page.imagePath),
-                      child: _InsetIllustration(imagePath: page.imagePath),
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  margin: const EdgeInsets.symmetric(vertical: 28),
-                  color: AppColors.saffronDeep.withValues(alpha: .28),
-                ),
-                Expanded(
-                  flex: 6,
-                  child: _ProseText(page: page, pageIndex: pageIndex),
-                ),
-              ],
-            );
-          }
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AspectRatio(
-                aspectRatio: _illustrationAspectRatio(page.imagePath),
-                child: _InsetIllustration(imagePath: page.imagePath),
-              ),
-              _ChapterDivider(),
-              Expanded(
-                flex: 7,
-                child: _ProseText(page: page, pageIndex: pageIndex),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Image-free prose page. The existing lotus divider becomes the opening
-/// motif and the text receives the complete reading surface.
-class _TextOnlyBookPage extends StatelessWidget {
-  final StoryPage page;
-  final int pageIndex;
-
-  const _TextOnlyBookPage({required this.page, required this.pageIndex});
-
-  @override
-  Widget build(BuildContext context) {
-    return _ParchmentPageBackground(
-      child: Padding(
-        padding: const EdgeInsets.only(top: 22),
-        child: Column(
-          children: [
-            _ChapterDivider(),
-            const SizedBox(height: 8),
-            Expanded(
-              child: _ProseText(
-                page: page,
-                pageIndex: pageIndex,
-                showTitle: false,
-                centerWhenShort: true,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InsetIllustration extends StatelessWidget {
-  final String imagePath;
-
-  const _InsetIllustration({required this.imagePath});
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.saffronDeep.withValues(alpha: .34)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? .34 : .12,
-            ),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
-        child: StoryImage(imagePath: imagePath, fit: BoxFit.contain),
-      ),
-    );
-  }
-}
-
-double _illustrationAspectRatio(String imagePath) {
-  // Page 9 is the sole delivered 4:3 illustration; the other eight are
-  // 1600x900. Matching the slot to the source avoids both cropping and the
-  // empty bands produced when contain is placed in an arbitrary flex height.
-  if (imagePath.endsWith('/page_09.jpg')) {
-    return 4 / 3;
-  }
-  return 16 / 9;
-}
-
-class _ParchmentPageBackground extends StatelessWidget {
-  final Widget child;
-
-  const _ParchmentPageBackground({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: AppColors.parchment),
-        const IgnorePointer(child: CustomPaint(painter: ParchmentPainter())),
-        child,
-      ],
-    );
-  }
+/// The reading face for story prose.
+///
+/// Young readers get rounded Baloo 2 rather than the app's Nunito body — it
+/// is the display face already used for headings, and at prose size it reads
+/// as a storybook rather than a document. Two deliberate exceptions:
+///
+///  * Hindi and Kannada keep [AppFonts.body], whose Devanagari and Kannada
+///    coverage is the known-good one; and
+///  * the dyslexia-friendly setting still wins outright, since Atkinson
+///    Hyperlegible is chosen for legibility, not for charm.
+TextStyle _proseStyle(
+  Locale? locale, {
+  required bool dyslexic,
+  required double fontSize,
+  required double height,
+}) {
+  final base = TextStyle(
+    fontSize: fontSize,
+    height: height,
+    // Baloo runs light at prose weight; w500 gives it the ink of a printed
+    // children's book without tipping into bold.
+    fontWeight: FontWeight.w500,
+    color: AppColors.ink,
+  );
+  final isEnglish = locale == null || locale.languageCode == 'en';
+  if (isEnglish && !dyslexic) return AppFonts.display(locale, base: base);
+  return AppFonts.body(locale, dyslexic: dyslexic, base: base);
 }
 
 class _ProseText extends StatelessWidget {
   final StoryPage page;
   final int pageIndex;
-  final bool showTitle;
   final bool centerWhenShort;
 
   const _ProseText({
     required this.page,
     required this.pageIndex,
-    this.showTitle = true,
     this.centerWhenShort = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final locale = Get.locale;
-    // Bahubali and Shravanabelagola use localized page numbers as internal
-    // data labels. The reader already presents progress below the book, so
-    // those labels should not masquerade as scene headings. Real titles such
-    // as Parshvanath's narrative headings remain visible.
-    final displayTitle = showTitle && !_isGeneratedPageTitle(page.title);
     return Padding(
-      // The bottom inset keeps prose clear of the page-turn arrows.
-      padding: const EdgeInsets.fromLTRB(22, 14, 22, 48),
+      // Navigation sits outside the card, leaving balanced reading margins.
+      // Tighter than it looks: prose is now set two points larger in Baloo,
+      // which is a wide face, so the old 28/24 margins pushed even a short
+      // opening page into scrolling on a 390pt phone. The decorative washes
+      // give the page its air now, so the text can have the room back.
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
       child: Obx(() {
         final settings = Get.find<SettingsService>();
         final size = settings.textSize.value;
         final k = AppFonts.isKannada(locale) ? .86 : 1.0;
+        final scene = SceneTheme.of(page.mood);
         return _NarrationScrollView(
           text: page.text,
           pageIndex: pageIndex,
           highlight: _highlightForPage(pageIndex),
           centerWhenShort: centerWhenShort,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (displayTitle) ...[
-                Text(
-                  page.title,
-                  textAlign: TextAlign.center,
-                  style: AppFonts.display(
-                    locale,
-                    base: TextStyle(
-                      fontSize: size.titleSize * k,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.maroon,
-                      height: 1.2,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 580),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SceneMotif(kind: scene.motif, accent: scene.accent),
+                  const SizedBox(height: 22),
+                  GlossaryText(
+                    text: page.text,
+                    textAlign: TextAlign.start,
+                    highlightSentenceStart: _highlightForPage(
+                      pageIndex,
+                    )?.sentenceStart,
+                    highlightSentenceEnd: _highlightForPage(
+                      pageIndex,
+                    )?.sentenceEnd,
+                    highlightWordStart: _highlightForPage(pageIndex)?.wordStart,
+                    highlightWordEnd: _highlightForPage(pageIndex)?.wordEnd,
+                    style: _proseStyle(
+                      locale,
+                      dyslexic: settings.dyslexiaFriendlyFont.value,
+                      fontSize: size.storyBodySize * k,
+                      height: settings.lineSpacing.value.heightMultiplier + .15,
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              GlossaryText(
-                text: page.text,
-                textAlign: TextAlign.start,
-                highlightSentenceStart: _highlightForPage(
-                  pageIndex,
-                )?.sentenceStart,
-                highlightSentenceEnd: _highlightForPage(pageIndex)?.sentenceEnd,
-                highlightWordStart: _highlightForPage(pageIndex)?.wordStart,
-                highlightWordEnd: _highlightForPage(pageIndex)?.wordEnd,
-                style: AppFonts.body(
-                  locale,
-                  dyslexic: settings.dyslexiaFriendlyFont.value,
-                  base: TextStyle(
-                    fontSize: size.bodySize * k,
-                    height: settings.lineSpacing.value.heightMultiplier,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.ink,
-                  ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       }),
     );
   }
 }
-
-bool _isGeneratedPageTitle(String title) =>
-    RegExp(r'^(?:Page|पृष्ठ|ಪುಟ)\s+\d+$').hasMatch(title.trim());
 
 /// Follows the active sentence only when the reader has not recently scrolled.
 /// The proportional motion is deliberately gentle so narration never fights
@@ -1933,99 +1672,63 @@ class _NarrationScrollViewState extends State<_NarrationScrollView> {
   }
 }
 
-/// Little ornamental rule between the illustration and the text.
-class _ChapterDivider extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 16,
-      color: AppColors.parchment,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _rule(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: LotusIcon(
-              size: 11,
-              color: AppColors.saffronDeep.withValues(alpha: 0.75),
-            ),
-          ),
-          _rule(),
-        ],
-      ),
-    );
-  }
-
-  Widget _rule() => Container(
-    width: 46,
-    height: 1.2,
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        colors: [
-          AppColors.saffronDeep.withValues(alpha: 0.0),
-          AppColors.saffronDeep.withValues(alpha: 0.55),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Quiet dots + text, so it reads as status rather than a tappable control.
-///
-/// The dots cover the *current chapter* rather than all 17 scenes — a row of
-/// seventeen is unreadable at this size, and a chapter is the unit a child is
-/// actually working through. The line underneath gives the wider position.
+/// The page dots, sized and coloured for a child rather than for a settings
+/// screen: fat dots, a scene-tinted active dot that bounces as it lands, and
+/// the "Page 3 / 16" label tucked into a small glass pill so the whole
+/// cluster reads as one object between the two arrows.
 class _PageIndicator extends StatelessWidget {
-  final Story story;
   final int current; // 0-based
   final int total;
+  final Color accent;
 
   const _PageIndicator({
-    required this.story,
     required this.current,
     required this.total,
+    required this.accent,
   });
+
+  /// How many dots fit without crowding a small phone. Each dot is wide
+  /// enough now that six is the comfortable maximum.
+  static const _window = 6;
 
   @override
   Widget build(BuildContext context) {
-    final chapter = story.chapterAt(current);
-    final indices = <int>[
-      for (var i = 0; i < story.pages.length; i++)
-        if (chapter == null || story.pages[i].chapter == chapter.number) i,
+    // A moving window over the whole story. This used to window over the
+    // current *chapter*, but prose stories read straight through with no
+    // chapters at all, which made the filter a no-op that still had to be
+    // reasoned about.
+    final windowStart = (current - 3).clamp(0, (total - _window).clamp(0, total));
+    final visible = [
+      for (var i = windowStart; i < total && i < windowStart + _window; i++) i,
     ];
-
     final label = '${'page_label'.tr} ${current + 1} / $total';
 
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            for (final i in indices)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOut,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                height: 7,
-                width: i == current ? 20 : 7,
-                decoration: BoxDecoration(
-                  color: i == current
-                      ? AppColors.saffronDeep
-                      : AppColors.maroon.withValues(alpha: 0.20),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
+            for (final i in visible)
+              _PageDot(key: ValueKey(i), active: i == current, accent: accent),
           ],
         ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: AppColors.inkSoft,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.3,
+        const SizedBox(height: 8),
+        GlassSurface(
+          borderRadius: BorderRadius.circular(12),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          sheen: false,
+          boxShadow: const [],
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: AppColors.inkSoft,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+            ),
           ),
         ),
       ],
@@ -2033,18 +1736,112 @@ class _PageIndicator extends StatelessWidget {
   }
 }
 
-class _NarrationButton extends StatefulWidget {
+/// One pagination dot. The active dot grows a white core and plays a short
+/// elastic bounce as the page lands on it; inactive dots carry the scene
+/// accent at low alpha rather than a flat grey.
+class _PageDot extends StatefulWidget {
+  final bool active;
+  final Color accent;
+
+  const _PageDot({super.key, required this.active, required this.accent});
+
+  @override
+  State<_PageDot> createState() => _PageDotState();
+}
+
+class _PageDotState extends State<_PageDot> with SingleTickerProviderStateMixin {
+  late final AnimationController _bounce = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(covariant _PageDot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Only the dot being *arrived at* bounces — leaving one is silent.
+    if (widget.active && !oldWidget.active) _bounce.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _bounce.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.active;
+    return ScaleTransition(
+      scale: Tween<double>(begin: .6, end: 1).animate(
+        CurvedAnimation(parent: _bounce, curve: Curves.elasticOut),
+      ),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+        margin: const EdgeInsets.symmetric(horizontal: 3.5),
+        height: active ? 14 : 9,
+        width: active ? 14 : 9,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: active
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.gold, widget.accent],
+                )
+              : null,
+          color: active ? null : widget.accent.withValues(alpha: .26),
+          boxShadow: active
+              ? [
+                  BoxShadow(
+                    color: widget.accent.withValues(alpha: .45),
+                    blurRadius: 8,
+                  ),
+                ]
+              : null,
+        ),
+        child: active
+            ? Container(
+                width: 4.5,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.creamCard.withValues(alpha: .92),
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// The floating narration bubble.
+///
+/// Positioned like an Android assistant bubble — hugging the right edge, a
+/// little below centre — rather than docked in a bar, so it reads as
+/// something resting *on* the story that a child can reach with a thumb. It
+/// keeps the app's frosted glass and gold accent, and drives the same
+/// `toggleNarration` the old app-bar icon did.
+class _NarrationBubble extends StatefulWidget {
   final bool isReading;
   final VoidCallback onTap;
 
-  const _NarrationButton({required this.isReading, required this.onTap});
+  const _NarrationBubble({required this.isReading, required this.onTap});
 
   @override
-  State<_NarrationButton> createState() => _NarrationButtonState();
+  State<_NarrationBubble> createState() => _NarrationBubbleState();
 }
 
-class _NarrationButtonState extends State<_NarrationButton>
+class _NarrationBubbleState extends State<_NarrationBubble>
     with SingleTickerProviderStateMixin {
+  /// One controller drives both states: a slow idle breath so the bubble is
+  /// noticeable at rest, and a faster pulse while speech is running.
+  /// Runs only while speech is actually playing. The bubble deliberately
+  /// does *not* idle-animate: a permanently repeating controller never lets
+  /// the screen reach a settled frame, and the gold rim plus the drop shadow
+  /// already make it read as floating while it sits there quietly.
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1050),
@@ -2057,7 +1854,7 @@ class _NarrationButtonState extends State<_NarrationButton>
   }
 
   @override
-  void didUpdateWidget(covariant _NarrationButton oldWidget) {
+  void didUpdateWidget(covariant _NarrationBubble oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isReading == oldWidget.isReading) return;
     if (widget.isReading) {
@@ -2081,41 +1878,49 @@ class _NarrationButtonState extends State<_NarrationButton>
     // Match the Comic Reader magnifier's proven dark/light contrast rather
     // than using creamCard, which is itself a dark surface in dark mode.
     final accent = isDark ? ComicInk.chromeAccent : AppColors.saffronDeep;
+    const size = 62.0;
     return AnimatedBuilder(
       animation: _pulse,
       builder: (context, child) {
-        final glow = widget.isReading ? .18 + (_pulse.value * .22) : .08;
+        final reading = widget.isReading;
+        final glow = reading ? .20 + (_pulse.value * .26) : .12;
         return Transform.scale(
-          scale: widget.isReading ? 1 + (_pulse.value * .055) : 1,
+          scale: reading ? 1 + (_pulse.value * .06) : 1,
           child: Semantics(
             key: const ValueKey('story_narration_button'),
             button: true,
-            toggled: widget.isReading,
-            label: widget.isReading
-                ? 'narration_stop'.tr
-                : 'narration_start'.tr,
+            toggled: reading,
+            label: reading ? 'narration_stop'.tr : 'narration_start'.tr,
             child: Tooltip(
-              message: widget.isReading
-                  ? 'narration_stop'.tr
-                  : 'narration_start'.tr,
+              message: reading ? 'narration_stop'.tr : 'narration_start'.tr,
               child: GlassSurface.overlay(
-                borderRadius: BorderRadius.circular(27),
-                fill: AppColors.glassFill,
+                borderRadius: BorderRadius.circular(size / 2),
+                padding: EdgeInsets.zero,
+                fill: AppColors.glassFillStrong,
                 border: Border.all(
-                  color: widget.isReading
-                      ? accent.withValues(alpha: .62)
-                      : AppColors.glassBorder,
-                  width: widget.isReading ? 1.4 : 1,
+                  color: reading
+                      ? accent.withValues(alpha: .72)
+                      : AppColors.gold.withValues(alpha: .55),
+                  width: reading ? 1.8 : 1.4,
                 ),
                 boxShadow: [
+                  // The bubble has to read as floating above the card, so it
+                  // carries a real drop shadow as well as the accent glow.
+                  BoxShadow(
+                    color: AppColors.shadow.withValues(
+                      alpha: isDark ? .48 : .20,
+                    ),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
                   BoxShadow(
                     color: accent.withValues(alpha: glow),
-                    blurRadius: widget.isReading ? 20 : 10,
-                    spreadRadius: widget.isReading ? 2 : 0,
+                    blurRadius: reading ? 26 : 16,
+                    spreadRadius: reading ? 3 : 1,
                   ),
                 ],
                 child: SizedBox.square(
-                  dimension: _BookStackState._narrationBubbleSize,
+                  dimension: size,
                   child: Material(
                     color: Colors.transparent,
                     shape: const CircleBorder(),
@@ -2123,13 +1928,13 @@ class _NarrationButtonState extends State<_NarrationButton>
                       customBorder: const CircleBorder(),
                       onTap: widget.onTap,
                       child: Icon(
-                        widget.isReading
+                        reading
                             ? Icons.graphic_eq_rounded
                             : Icons.volume_up_rounded,
-                        color: widget.isReading
+                        color: reading
                             ? accent
                             : (isDark ? ComicInk.chrome : AppColors.maroonDeep),
-                        size: 27,
+                        size: 32,
                       ),
                     ),
                   ),
@@ -2139,6 +1944,50 @@ class _NarrationButtonState extends State<_NarrationButton>
           ),
         );
       },
+    );
+  }
+}
+
+/// The story title, floating on its own pane of glass between the back
+/// button and the language toggle.
+///
+/// Long titles are the whole reason this is a widget: "Shravanabelagola" used
+/// to wrap to two cramped lines inside a fixed app-bar slot. Here the type
+/// steps down as the title gets longer so it stays on one comfortable line,
+/// and the pill grows only to the width it actually needs.
+class _FloatingTitle extends StatelessWidget {
+  final String title;
+
+  const _FloatingTitle({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final length = title.characters.length;
+    final fontSize = length <= 12
+        ? 22.0
+        : length <= 18
+        ? 19.0
+        : 17.0;
+
+    return GlassSurface.chrome(
+      borderRadius: BorderRadius.circular(20),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      fill: AppColors.glassFillStrong,
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: AppFonts.display(
+          Get.locale,
+          base: TextStyle(
+            fontSize: fontSize,
+            height: 1.22,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
+        ),
+      ),
     );
   }
 }

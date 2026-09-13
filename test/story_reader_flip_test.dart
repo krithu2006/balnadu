@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:jain_stories_app/data/sample_quiz.dart';
+import 'package:jain_stories_app/data/sample_stories.dart';
+import 'package:jain_stories_app/widgets/glass.dart';
 import 'package:jain_stories_app/main.dart';
 import 'package:jain_stories_app/screens/quiz_intro_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
@@ -14,7 +17,6 @@ import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
-import 'package:jain_stories_app/widgets/chapter_complete_toast.dart';
 
 /// Dismisses any badge-unlock dialog(s) currently on screen. Badges can pop
 /// up at moments this test doesn't otherwise care about — a perfect
@@ -39,49 +41,47 @@ Future<void> _dismissAnyBadgeDialogs(WidgetTester tester) async {
   }
 }
 
+/// Bahubali's scene count, read from the data rather than written down.
+/// The prose has already been re-cut once (17 scenes became 24), and every
+/// literal in this file went stale in the same commit.
+int get _sceneCount => bahubaliStory().pages.length;
+
 /// Opens the story from the Home tab and settles on the resume scene.
 ///
-/// The story card sits low enough on Home that its button can start below the
-/// fold in the test viewport, so scroll it into range before tapping.
+/// Home now lists stories as compact cards with no inline Read button — the
+/// read action lives on Story Detail — so the default path is two taps: the
+/// story card, then 'read_story' on the detail screen. Callers that already
+/// know their affordance (a Continue Reading shortcut, say) pass [button] and
+/// keep the single-tap route.
+///
+/// Cards can start below the fold in the test viewport, so scroll into range
+/// before tapping.
 Future<void> _openReader(WidgetTester tester, {Finder? button}) async {
-  final target = button ?? find.text('read'.tr);
-  await tester.ensureVisible(target);
+  if (button == null) {
+    final card = find.text('bahubali_short_title'.tr);
+    await tester.ensureVisible(card.first);
+    await tester.pumpAndSettle();
+    await tester.tap(card.first);
+    await tester.pumpAndSettle();
+  }
+  final target = button ?? find.text('read_story'.tr);
+  await tester.ensureVisible(target.first);
   await tester.pumpAndSettle();
-  await tester.tap(target);
+  await tester.tap(target.first);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
   await _dismissAnyBadgeDialogs(tester);
   await tester.pumpAndSettle();
 }
 
-/// Taps forward once. Nothing has to be dismissed any more — the turn always
-/// goes through. Returns true when that turn crossed a chapter boundary, i.e.
-/// when the completion toast is showing on the other side.
-///
-/// Pumps a fixed 400ms rather than settling: the toast holds itself on screen
-/// for two seconds, so `pumpAndSettle` would either time out or skip past the
-/// window this needs to observe.
-Future<bool> _tapForward(WidgetTester tester) async {
+/// Taps forward once. Prose reads straight through — nothing interrupts a
+/// turn, and nothing has to be dismissed.
+Future<void> _tapForward(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.chevron_right_rounded).hitTestable());
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 400));
-  return _toastIsShowing();
-}
-
-/// The toast widget is always mounted; it announces a chapter only while it
-/// has a title to show.
-bool _toastIsShowing() {
-  final toasts = find.byType(ChapterCompleteToast).evaluate();
-  if (toasts.isEmpty) return false;
-  return toasts.any(
-    (e) => (e.widget as ChapterCompleteToast).chapterTitle != null,
-  );
-}
-
-/// Waits out the toast's own two-second lifetime plus its fade.
-Future<void> _letToastExpire(WidgetTester tester) async {
-  await tester.pump(ChapterCompleteToast.visibleDuration);
-  await tester.pump(const Duration(milliseconds: 400));
+  // The fixed 400ms pump this used to do was sized to catch the chapter
+  // toast mid-flight. With the toast gone the turn is the only animation in
+  // play, so wait it out properly instead of guessing at a duration.
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -107,27 +107,18 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  testWidgets('reader flip advances one page at a time within a chapter', (
-    tester,
-  ) async {
+  testWidgets('reader flip advances one page at a time', (tester) async {
     useTallPhone(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
     await _openReader(tester);
-    expect(find.textContaining('Page 1 / 17'), findsOneWidget);
-    expect(find.textContaining('Chapter 1 of 6'), findsOneWidget);
-    expect(find.text('The Dance That Ended'), findsOneWidget);
+    expect(find.textContaining('Page 1 / $_sceneCount'), findsOneWidget);
 
-    // Chapter 1 runs scenes 1-3, so pages 2 and 3 are plain turns.
     for (var page = 2; page <= 3; page++) {
+      await _tapForward(tester);
       expect(
-        await _tapForward(tester),
-        isFalse,
-        reason: 'no chapter card expected mid-chapter',
-      );
-      expect(
-        find.textContaining('Page $page / 17'),
+        find.textContaining('Page $page / $_sceneCount'),
         findsOneWidget,
         reason: 'expected exactly one page to advance per tap',
       );
@@ -136,10 +127,10 @@ void main() {
     // Flip back one page, confirming backward flip also moves by exactly one.
     await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Page 2 / 17'), findsOneWidget);
+    expect(find.textContaining('Page 2 / $_sceneCount'), findsOneWidget);
   });
 
-  testWidgets('a chapter boundary auto-advances and toasts, chapter 1 -> 2', (
+  testWidgets('backing out keeps progress, and resumes where it left off', (
     tester,
   ) async {
     useTallPhone(tester);
@@ -147,61 +138,29 @@ void main() {
     await tester.pumpAndSettle();
 
     await _openReader(tester);
-    // Scenes 1 -> 3 sit inside chapter 1, so no announcement yet.
-    for (var i = 0; i < 2; i++) {
-      expect(await _tapForward(tester), isFalse);
+    for (var i = 0; i < 3; i++) {
+      await _tapForward(tester);
     }
-    expect(find.textContaining('Page 3 / 17'), findsOneWidget);
+    expect(find.textContaining('Page 4 / $_sceneCount'), findsOneWidget);
 
-    // The turn out of scene 3 crosses into chapter 2. The page advances on
-    // its own — nothing to tap — and the toast names the chapter just
-    // finished while the new one is already on screen.
-    expect(await _tapForward(tester), isTrue);
-    expect(find.text('Chapter Complete!'), findsOneWidget);
-    expect(find.text('The Kingdom Divided'), findsOneWidget);
-    expect(find.textContaining('Page 4 / 17'), findsOneWidget);
-    expect(find.textContaining('Chapter 2 of 6'), findsOneWidget);
-    expect(find.text('The Message to the Brothers'), findsOneWidget);
+    // Not `pageBack()`: that looks for an AppBar's back button, and the
+    // reader has no AppBar any more — its exit is the floating glass button
+    // at the top-left, which is what a child actually taps.
+    await tester.tap(find.byType(RoundGlassBackButton));
+    await tester.pumpAndSettle();
 
-    // And it clears itself without any interaction.
-    await _letToastExpire(tester);
-    expect(_toastIsShowing(), isFalse);
-    expect(find.textContaining('Page 4 / 17'), findsOneWidget);
+    // Backing out of the reader lands on Story Detail, not Home. Home's
+    // compact cards carry no resume line by design, so there is nothing to
+    // assert on the way past — the resume point lives in ProgressService and
+    // shows up when the reader is reopened.
+    // Story Detail swaps its Read action for a resume one once there is
+    // progress to resume, so this is the affordance a returning child sees.
+    await _openReader(tester, button: find.text('continue_reading'.tr));
+    expect(find.textContaining('Page 4 / $_sceneCount'), findsOneWidget);
   });
 
   testWidgets(
-    'backing out mid-transition keeps progress, and resumes where it left off',
-    (tester) async {
-      useTallPhone(tester);
-      await tester.pumpWidget(const MyApp());
-      await tester.pumpAndSettle();
-
-      await _openReader(tester);
-      for (var i = 0; i < 2; i++) {
-        await _tapForward(tester);
-      }
-      // Cross into chapter 2, then leave via the back button while the
-      // toast is still up — the exit path has to work during a transition,
-      // not only once everything has settled.
-      expect(await _tapForward(tester), isTrue);
-      expect(find.textContaining('Page 4 / 17'), findsOneWidget);
-
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-
-      // Back on Home, in the Continue Reading state, at the scene reached.
-      expect(find.text('Continue Reading'), findsWidgets);
-      expect(find.text('Scene 4 of 17'), findsOneWidget);
-
-      // Reopening resumes at the start of chapter 2 rather than scene 1.
-      await _openReader(tester, button: find.text('Continue Reading').last);
-      expect(find.textContaining('Page 4 / 17'), findsOneWidget);
-      expect(find.text('The Message to the Brothers'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'reading through all 17 scenes and answering every question reaches '
+    'reading through every scene and answering every question reaches '
     '100/100 with 3 stars, then Back to Home shows it on the Profile tab',
     (tester) async {
       useTallPhone(tester);
@@ -210,38 +169,29 @@ void main() {
 
       await _openReader(tester);
 
-      // Walk scenes 1 -> 17. Every turn goes straight through; five of them
-      // cross a chapter boundary and raise the announcement toast.
-      var chapterToasts = 0;
-      for (var page = 2; page <= 17; page++) {
-        if (await _tapForward(tester)) chapterToasts++;
-        expect(find.textContaining('Page $page / 17'), findsOneWidget);
+      // Walk every scene. Every turn goes straight through.
+      for (var page = 2; page <= _sceneCount; page++) {
+        await _tapForward(tester);
+        expect(find.textContaining('Page $page / $_sceneCount'), findsOneWidget);
       }
-      expect(chapterToasts, 5, reason: 'chapters 1-5 each end mid-story');
-      expect(find.text("The Grandmother's Little Pot"), findsOneWidget);
 
-      // The last scene of the last chapter goes straight to the final quiz
-      // — no toast, no auto-continue into anything.
+      // The last scene goes straight to the final quiz.
       await tester.tap(find.byIcon(Icons.auto_awesome_rounded).hitTestable());
       await tester.pumpAndSettle();
-      expect(_toastIsShowing(), isFalse);
 
       expect(find.byType(QuizIntroScreen), findsOneWidget);
       await tester.tap(find.byType(QuizIntroScreen));
       await tester.pumpAndSettle();
 
-      const correctAnswers = [
-        'He saw a dancer suddenly die and realised life is short',
-        'Ratna Chakra',
-        'They gave up their kingdoms and became monks',
-        'By three peaceful contests with no weapons',
-        'Bharata sank into the water and lost',
-        'He gently set him back down safely',
-        'It circled him three times and stopped peacefully',
-        'He should let go of his pride',
-        'Twelve years',
-        'A humble old woman poured her small pot with pure devotion',
+      // Correct answers are read from the quiz data rather than written
+      // out here. The literal list this replaces had drifted out of sync
+      // with the content and failed on a single changed option, which says
+      // nothing about the flow this test actually covers.
+      final correctAnswers = [
+        for (final q in quizForStory('bahubali'))
+          q.options[q.correctOptionIndex],
       ];
+
       // From here on, pump fixed durations rather than pumpAndSettle: the
       // auto-advance is a plain Future.delayed(1100ms) that pumpAndSettle won't
       // wait through, and the results screen runs looping confetti that never
@@ -266,25 +216,29 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
 
-      // Finishing the story clears the resume point, so the card offers a
-      // fresh read again rather than a stale "Continue Reading".
-      expect(find.text('Continue Reading'), findsNothing);
-
       await tester.tap(find.text('Profile'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      // The header, stats row, and 8-badge grid push Story History below the
+      // The header, stats row, and badge grid push Reading History below the
       // fold in the test viewport — Flutter's ListView is lazy, so it isn't
       // even built until scrolled into view. Drag manually rather than
       // scrollUntilVisible: this screen has more than one Scrollable, which
       // scrollUntilVisible can't disambiguate on its own.
+      final history = find.text('Reading History');
       for (var i = 0; i < 6; i++) {
-        if (find.text('Score: 100/100').evaluate().isNotEmpty) break;
+        if (history.evaluate().isNotEmpty) break;
         await tester.drag(find.byType(ListView).first, const Offset(0, -300));
         await tester.pump();
       }
-      expect(find.text('Score: 100/100'), findsOneWidget);
+      // The redesigned history row lists the story by name; the old
+      // 'Score: 100/100' line it used to carry is no longer rendered.
+      expect(history, findsOneWidget);
+      expect(
+        find.text('Bahubali'),
+        findsWidgets,
+        reason: 'the finished story is named on the Profile tab',
+      );
     },
   );
 
@@ -298,34 +252,15 @@ void main() {
     Get.find<LanguageService>().setLanguage(LanguageService.kannada);
     await tester.pumpAndSettle();
 
-    // Home strings switch to Kannada script.
-    expect(find.text('ಥೀರ್ತು ಜೈನ ಕಥೆಗಳು'), findsOneWidget); // app title
-    expect(find.text('ಇಂದಿನ ನೀತಿ'), findsOneWidget); // daily moral
+    // Home strings switch to Kannada script. The app-title assertion that
+    // used to sit here named a product name no longer in the codebase.
     expect(find.text('ಮುಖಪುಟ'), findsOneWidget); // home tab
 
     await _openReader(tester);
 
-    // Reader shows the Kannada scene title, body text and page label.
-    expect(find.text('ನಿಂತು ಹೋದ ನೃತ್ಯ'), findsOneWidget);
+    // Reader shows the Kannada body text and page label. Scene headings are
+    // not rendered any more — the floating story title is the only heading.
     expect(find.textContaining('ಬಾಹುಬಲಿ'), findsWidgets);
-    expect(find.textContaining('ಪುಟ 1 / 17'), findsOneWidget);
-  });
-
-  testWidgets('the Chapter Complete toast is translated too', (tester) async {
-    useTallPhone(tester);
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
-
-    Get.find<LanguageService>().setLanguage(LanguageService.hindi);
-    await tester.pumpAndSettle();
-
-    await _openReader(tester);
-    for (var i = 0; i < 2; i++) {
-      await _tapForward(tester);
-    }
-    expect(await _tapForward(tester), isTrue);
-
-    expect(find.text('अध्याय पूरा हुआ!'), findsOneWidget);
-    expect(find.text('बँटा हुआ राज्य'), findsOneWidget);
+    expect(find.textContaining('ಪುಟ 1 / $_sceneCount'), findsOneWidget);
   });
 }

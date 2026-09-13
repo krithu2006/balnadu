@@ -4,8 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/data/sample_quiz.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
+import 'package:jain_stories_app/models/story_page.dart';
 import 'package:jain_stories_app/models/story_progress.dart';
 import 'package:jain_stories_app/screens/quiz_screen.dart';
+import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
@@ -18,6 +20,8 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       Get.reset();
+      // LanguageService scopes its stored locale per child profile.
+      await Get.putAsync(() => ProfileService().init());
       await Get.putAsync(() => LanguageService().init());
       // GetMaterialApp normally installs these; without a widget tree, `.tr`
       // would otherwise hand back the raw key and every content check would
@@ -86,29 +90,40 @@ void main() {
     });
 
     // The glossary is independent of the stories, so these pin down that the
-    // terms it knows actually fire against the shipped Bahubali text — in
-    // every language, including the ones where the term is spelled in its own
-    // script. Scene 2 introduces Tirthankara, scene 17 Mahamastakabhisheka.
+    // terms it knows actually fire against the shipped prose — in every
+    // language, including the ones where the term is spelled in its own
+    // script.
+    //
+    // These deliberately search the whole story rather than pinning a scene
+    // index. The prose has been re-authored more than once (Bahubali grew
+    // from 17 scenes to 24, and Mahamastakabhisheka now belongs to the
+    // Shravanabelagola story), and an index frozen into the test only ever
+    // reports that the content moved — never that the glossary broke, which
+    // is what this is here to catch.
     group('finds terms in the real story text', () {
+      Iterable<String> termsIn(List<StoryPage> pages) =>
+          pages.expand((page) => glossary.findMatches(page.text)).map(
+                (m) => m.termId,
+              );
+
       for (final locale in LanguageService.supported) {
         final code = locale.languageCode;
 
-        test('Tirthankara is underlined in scene 2 ($code)', () {
+        test('Tirthankara is underlined somewhere in Bahubali ($code)', () {
           Get.find<LanguageService>().setLanguage(locale);
-          final matches =
-              glossary.findMatches(bahubaliStory().pages[1].text);
-          expect(matches.map((m) => m.termId), contains('Tirthankara'));
+          expect(termsIn(bahubaliStory().pages), contains('Tirthankara'));
         });
 
-        test('Mahamastakabhisheka is underlined in scene 17 ($code)', () {
-          Get.find<LanguageService>().setLanguage(locale);
-          final matches =
-              glossary.findMatches(bahubaliStory().pages[16].text);
-          expect(
-            matches.map((m) => m.termId),
-            contains('Mahamastakabhisheka'),
-          );
-        });
+        test(
+          'Mahamastakabhisheka is underlined in Shravanabelagola ($code)',
+          () {
+            Get.find<LanguageService>().setLanguage(locale);
+            expect(
+              termsIn(shravanabelagolaStory().pages),
+              contains('Mahamastakabhisheka'),
+            );
+          },
+        );
       }
 
       test('every match resolves to a term with a definition', () {
@@ -131,6 +146,8 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       Get.reset();
+      // LanguageService scopes its stored locale per child profile.
+      await Get.putAsync(() => ProfileService().init());
       await Get.putAsync(() => LanguageService().init());
       // GetMaterialApp normally installs these; without a widget tree, `.tr`
       // would otherwise hand back the raw key and every content check would
@@ -138,19 +155,27 @@ void main() {
       Get.addTranslations(AppTranslations().keys);
     });
 
-    test('has 17 scenes across 6 chapters, mapped as documented', () {
+    test('runs as 24 chapterless scenes', () {
       final story = bahubaliStory();
-      expect(story.pages, hasLength(17));
-      expect(story.chapters, hasLength(6));
-      // Chapter → scenes: 1:1-3, 2:4-5, 3:6-8, 4:9-10, 5:11-13, 6:14-17.
+      expect(story.pages, hasLength(24));
+      // The rewritten prose is deliberately one continuous read rather than
+      // the retired 6-chapter cut, so nothing should announce a chapter
+      // boundary part-way through it.
+      expect(story.chapters, isEmpty);
+      expect(story.pages.map((p) => p.chapter).toSet(), {1});
       expect(
-        story.pages.map((p) => p.chapter),
-        [1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 6],
+        [for (var i = 0; i < story.pages.length; i++) i]
+            .where(story.isChapterEnd),
+        isEmpty,
       );
-      expect(
-        [for (var i = 0; i < 17; i++) i].where(story.isChapterEnd),
-        [2, 4, 7, 9, 12, 16],
-      );
+    });
+
+    test('every scene carries an authored mood', () {
+      // Mood drives the reader's per-page wash and motif. A page left on the
+      // default would quietly render as generic gold, so assert the set is
+      // actually varied rather than that each value is non-null.
+      final moods = bahubaliStory().pages.map((p) => p.mood).toSet();
+      expect(moods.length, greaterThan(3));
     });
 
     test('every scene has a title and body in all 3 languages', () {
@@ -173,14 +198,26 @@ void main() {
       }
     });
 
-    test('every scene points at its own illustration', () {
+    test('illustrated scenes point at their own art, text scenes at none', () {
+      // Only some scenes are illustrated now — the rest are text-only and
+      // must carry no image path at all, or the reader would reserve an art
+      // column for a picture that does not exist.
       final story = bahubaliStory();
+      var illustrated = 0;
       for (var i = 0; i < story.pages.length; i++) {
-        expect(
-          story.pages[i].imagePath,
-          'assets/images/stories/bahubali/scene_${i + 1}.jpg',
-        );
+        final page = story.pages[i];
+        final number = (i + 1).toString().padLeft(2, '0');
+        if (page.layoutType == StoryPageLayout.textOnly) {
+          expect(page.imagePath, isEmpty, reason: 'scene ${i + 1}');
+        } else {
+          illustrated++;
+          expect(
+            page.imagePath,
+            'assets/images/stories/bahubali/page_$number.png',
+          );
+        }
       }
+      expect(illustrated, greaterThan(0));
     });
   });
 
@@ -188,6 +225,8 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       Get.reset();
+      // LanguageService scopes its stored locale per child profile.
+      await Get.putAsync(() => ProfileService().init());
       await Get.putAsync(() => LanguageService().init());
       // GetMaterialApp normally installs these; without a widget tree, `.tr`
       // would otherwise hand back the raw key and every content check would
@@ -230,9 +269,11 @@ void main() {
   });
 
   group('Reader position', () {
-    setUp(() {
+    setUp(() async {
       SharedPreferences.setMockInitialValues({});
       Get.reset();
+      // ProgressService reads through the active profile's scoped keys.
+      await Get.putAsync(() => ProfileService().init());
     });
 
     test('only moves forward, and survives a service restart', () async {
@@ -257,9 +298,11 @@ void main() {
   });
 
   group('Reader text size', () {
-    setUp(() {
+    setUp(() async {
       SharedPreferences.setMockInitialValues({});
       Get.reset();
+      // SettingsService stores its preferences per child profile.
+      await Get.putAsync(() => ProfileService().init());
     });
 
     test('sizes are meaningfully different between steps', () {

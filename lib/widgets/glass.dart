@@ -292,12 +292,16 @@ class RoundGlassBackButton extends StatelessWidget {
   final VoidCallback? onTap;
   final Key? buttonKey;
   final double size;
+  final IconData icon;
+  final String? semanticLabel;
 
   const RoundGlassBackButton({
     super.key,
     this.onTap,
     this.buttonKey,
     this.size = 62,
+    this.icon = Icons.arrow_back_rounded,
+    this.semanticLabel,
   });
 
   @override
@@ -305,7 +309,8 @@ class RoundGlassBackButton extends StatelessWidget {
     final radius = BorderRadius.circular(size / 2);
     return Semantics(
       button: true,
-      label: MaterialLocalizations.of(context).backButtonTooltip,
+      label:
+          semanticLabel ?? MaterialLocalizations.of(context).backButtonTooltip,
       child: GlassSurface.chrome(
         borderRadius: radius,
         padding: EdgeInsets.zero,
@@ -319,11 +324,7 @@ class RoundGlassBackButton extends StatelessWidget {
             child: SizedBox(
               width: size,
               height: size,
-              child: Icon(
-                Icons.arrow_back_rounded,
-                color: AppColors.saffronDeep,
-                size: size / 2,
-              ),
+              child: Icon(icon, color: AppColors.saffronDeep, size: size / 2),
             ),
           ),
         ),
