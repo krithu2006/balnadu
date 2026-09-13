@@ -1143,6 +1143,9 @@ class StoryReaderScreen extends StatelessWidget {
       return Scaffold(
         backgroundColor: AppColors.cream,
         appBar: glassAppBar(
+          // Keep the reader's exit affordance visually consistent with its
+          // book navigation controls instead of falling back to a bare icon.
+          leading: const RoundGlassBackButton(size: 56),
           title: Text(
             story.title,
             maxLines: 1,
@@ -1687,7 +1690,12 @@ class _TextOnlyBookPage extends StatelessWidget {
             _ChapterDivider(),
             const SizedBox(height: 8),
             Expanded(
-              child: _ProseText(page: page, pageIndex: pageIndex),
+              child: _ProseText(
+                page: page,
+                pageIndex: pageIndex,
+                showTitle: false,
+                centerWhenShort: true,
+              ),
             ),
           ],
         ),
@@ -1756,12 +1764,24 @@ class _ParchmentPageBackground extends StatelessWidget {
 class _ProseText extends StatelessWidget {
   final StoryPage page;
   final int pageIndex;
+  final bool showTitle;
+  final bool centerWhenShort;
 
-  const _ProseText({required this.page, required this.pageIndex});
+  const _ProseText({
+    required this.page,
+    required this.pageIndex,
+    this.showTitle = true,
+    this.centerWhenShort = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final locale = Get.locale;
+    // Bahubali and Shravanabelagola use localized page numbers as internal
+    // data labels. The reader already presents progress below the book, so
+    // those labels should not masquerade as scene headings. Real titles such
+    // as Parshvanath's narrative headings remain visible.
+    final displayTitle = showTitle && !_isGeneratedPageTitle(page.title);
     return Padding(
       // The bottom inset keeps prose clear of the page-turn arrows.
       padding: const EdgeInsets.fromLTRB(22, 14, 22, 48),
@@ -1773,22 +1793,26 @@ class _ProseText extends StatelessWidget {
           text: page.text,
           pageIndex: pageIndex,
           highlight: _highlightForPage(pageIndex),
+          centerWhenShort: centerWhenShort,
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                page.title,
-                textAlign: TextAlign.center,
-                style: AppFonts.display(
-                  locale,
-                  base: TextStyle(
-                    fontSize: size.titleSize * k,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.maroon,
-                    height: 1.2,
+              if (displayTitle) ...[
+                Text(
+                  page.title,
+                  textAlign: TextAlign.center,
+                  style: AppFonts.display(
+                    locale,
+                    base: TextStyle(
+                      fontSize: size.titleSize * k,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.maroon,
+                      height: 1.2,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
+              ],
               GlossaryText(
                 text: page.text,
                 textAlign: TextAlign.start,
@@ -1817,6 +1841,9 @@ class _ProseText extends StatelessWidget {
   }
 }
 
+bool _isGeneratedPageTitle(String title) =>
+    RegExp(r'^(?:Page|पृष्ठ|ಪುಟ)\s+\d+$').hasMatch(title.trim());
+
 /// Follows the active sentence only when the reader has not recently scrolled.
 /// The proportional motion is deliberately gentle so narration never fights
 /// the user's own position on a long page.
@@ -1825,12 +1852,14 @@ class _NarrationScrollView extends StatefulWidget {
   final int pageIndex;
   final NarrationHighlight? highlight;
   final Widget child;
+  final bool centerWhenShort;
 
   const _NarrationScrollView({
     required this.text,
     required this.pageIndex,
     required this.highlight,
     required this.child,
+    this.centerWhenShort = false,
   });
 
   @override
@@ -1885,9 +1914,20 @@ class _NarrationScrollViewState extends State<_NarrationScrollView> {
         }
         return false;
       },
-      child: SingleChildScrollView(
-        controller: _scrollController,
-        child: widget.child,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          controller: _scrollController,
+          child: ConstrainedBox(
+            // Long prose continues to scroll normally. Short, text-only
+            // scenes get the same intentional vertical balance as an
+            // illustrated spread rather than sitting at the top of a tall
+            // page card.
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: widget.centerWhenShort
+                ? Center(child: widget.child)
+                : widget.child,
+          ),
+        ),
       ),
     );
   }
