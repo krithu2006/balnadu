@@ -26,8 +26,13 @@ double contrast(Color a, Color b) {
   return (x > y ? x + .05 : y + .05) / (x > y ? y + .05 : x + .05);
 }
 
-Future<AppThemeService> initialize() async {
-  SharedPreferences.setMockInitialValues({'profile_switch_hint_seen_v1': true});
+Future<AppThemeService> initialize([
+  Map<String, Object> stored = const {},
+]) async {
+  SharedPreferences.setMockInitialValues({
+    'profile_switch_hint_seen_v1': true,
+    ...stored,
+  });
   Get.testMode = true;
   Get.reset();
   await Get.putAsync(() => ProfileService().init());
@@ -55,6 +60,12 @@ void main() {
             p.creamCard,
             p.creamWarm,
             p.goldTintSoft,
+            p.goldTint,
+            p.softGreenTint,
+            p.violetTint,
+            p.creamTint,
+            p.parchment,
+            p.parchmentDeep,
           ]) {
             for (final text in [
               p.ink,
@@ -71,11 +82,102 @@ void main() {
             }
           }
           expect(
-            contrast(Colors.white, p.primaryFill),
+            contrast(p.onButton, p.buttonFill),
             greaterThanOrEqualTo(4.5),
+            reason: '${theme.name}/$dark: button label',
+          );
+          expect(
+            contrast(p.onHighlight, p.highlight),
+            greaterThanOrEqualTo(4.5),
+            reason: '${theme.name}/$dark: highlight label',
+          );
+          expect(
+            contrast(p.secondaryAccent, p.softGreenTint),
+            greaterThanOrEqualTo(3),
+            reason: '${theme.name}/$dark: preview story icon',
           );
         }
       }
+    },
+  );
+
+  for (final entry in {
+    'signature': AppColorTheme.signature,
+    'emerald': AppColorTheme.forest,
+    'royal': AppColorTheme.peacock,
+    'lotus': AppColorTheme.lotus,
+  }.entries) {
+    testWidgets('migrates saved ${entry.key} without changing appearance', (
+      tester,
+    ) async {
+      final key = ProfileService.scopedKeyFor(
+        'profile_1',
+        'settings_color_theme',
+      );
+      final modeKey = ProfileService.scopedKeyFor(
+        'profile_1',
+        'settings_theme_mode',
+      );
+      var service = await initialize({key: entry.key, modeKey: 'dark'});
+      final profiles = Get.find<ProfileService>();
+      final first = profiles.activeProfileId.value;
+      final prefs = await SharedPreferences.getInstance();
+      expect(service.colorTheme.value, entry.value);
+      expect(service.mode.value, AppThemeMode.dark);
+      expect(prefs.getString(key), entry.value.name);
+      final second = await profiles.createProfile(
+        name: 'Second',
+        avatarId: 'lion',
+      );
+      final secondKey = ProfileService.scopedKeyFor(
+        second!.id,
+        'settings_color_theme',
+      );
+      await prefs.setString(secondKey, 'lotus');
+      await profiles.switchProfile(first);
+      expect(service.colorTheme.value, entry.value);
+      expect(prefs.getString(secondKey), 'lotus');
+      await Get.delete<AppThemeService>(force: true);
+      service = await Get.putAsync(() => AppThemeService().init());
+      expect(service.colorTheme.value, entry.value);
+      expect(service.mode.value, AppThemeMode.dark);
+      await profiles.switchProfile(second.id);
+      expect(service.colorTheme.value, AppColorTheme.lotus);
+    });
+  }
+
+  testWidgets('migrates a legacy single-profile color preference', (
+    tester,
+  ) async {
+    final service = await initialize({'settings_color_theme': 'royal'});
+    expect(service.colorTheme.value, AppColorTheme.peacock);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getString(
+        Get.find<ProfileService>().scopedKey('settings_color_theme'),
+      ),
+      'peacock',
+    );
+  });
+
+  test(
+    'missing or unknown themes fall back; old labels retain their identity',
+    () {
+      expect(AppColorTheme.fromStored(null), AppColorTheme.signature);
+      expect(AppColorTheme.fromStored('unknown'), AppColorTheme.signature);
+      expect(
+        AppColorTheme.fromStored('Balnadu Signature'),
+        AppColorTheme.signature,
+      );
+      expect(AppColorTheme.fromStored('Emerald + Gold'), AppColorTheme.forest);
+      expect(
+        AppColorTheme.fromStored('Royal Blue + Gold'),
+        AppColorTheme.peacock,
+      );
+      expect(
+        AppColorTheme.fromStored('Lotus + Deep Green'),
+        AppColorTheme.lotus,
+      );
     },
   );
 
@@ -86,7 +188,7 @@ void main() {
       final profiles = Get.find<ProfileService>();
       final first = profiles.activeProfileId.value;
       expect(theme.colorTheme.value, AppColorTheme.signature);
-      theme.setColorTheme(AppColorTheme.royal);
+      theme.setColorTheme(AppColorTheme.peacock);
       theme.setMode(AppThemeMode.dark);
       final second = await profiles.createProfile(
         name: 'Second',
@@ -96,11 +198,11 @@ void main() {
       theme.setColorTheme(AppColorTheme.lotus);
       theme.setMode(AppThemeMode.light);
       await profiles.switchProfile(first);
-      expect(theme.colorTheme.value, AppColorTheme.royal);
+      expect(theme.colorTheme.value, AppColorTheme.peacock);
       expect(theme.mode.value, AppThemeMode.dark);
       await Get.delete<AppThemeService>(force: true);
       theme = await Get.putAsync(() => AppThemeService().init());
-      expect(theme.colorTheme.value, AppColorTheme.royal);
+      expect(theme.colorTheme.value, AppColorTheme.peacock);
       expect(theme.isDark.value, isTrue);
       await profiles.switchProfile(second!.id);
       expect(theme.colorTheme.value, AppColorTheme.lotus);
@@ -147,6 +249,13 @@ void main() {
                   theme: theme.themeData,
                   home: Builder(builder: (_) => entry.value()),
                 ),
+              );
+              final scheme = Theme.of(
+                tester.element(find.byType(Scaffold).first),
+              ).colorScheme;
+              expect(
+                contrast(scheme.onPrimary, scheme.primary),
+                greaterThanOrEqualTo(4.5),
               );
               // Reader controls can have ongoing animations. Advance a fixed
               // set of frames rather than waiting for those to stop forever.
@@ -201,6 +310,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('settings_color_theme')));
       await tester.pumpAndSettle();
       for (final option in AppColorTheme.values) {
+        await tester.ensureVisible(
+          find.byKey(ValueKey('color_theme_${option.name}')),
+        );
         await tester.tap(find.byKey(ValueKey('color_theme_${option.name}')));
         await tester.pumpAndSettle();
         expect(theme.colorTheme.value, option);
@@ -261,5 +373,4 @@ void main() {
       }
     },
   );
-
 }

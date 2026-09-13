@@ -1,114 +1,204 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Stable theme identities. Legacy persisted names are resolved on load.
 enum AppColorTheme {
   signature('Balnadu Signature'),
-  emerald('Emerald + Gold'),
-  royal('Royal Blue + Gold'),
-  lotus('Lotus + Deep Green');
+  peacock('Peacock'),
+  forest('Forest'),
+  lotus('Lotus');
 
   const AppColorTheme(this.label);
   final String label;
+  String get moodKey => 'theme_mood_$name';
 
-  /// Primary, leaf/lotus secondary, gold, background, surface, dark ground,
-  /// dark surface. Keep the exact source colors together for theme previews.
-  List<Color> get colors => switch (this) {
-    signature => const [
-      Color(0xFF0F5C5E),
-      Color(0xFF5B8A56),
-      Color(0xFFE9AD38),
-      Color(0xFFFFF8E7),
-      Color(0xFFFFFCF3),
-      Color(0xFF091F20),
-      Color(0xFF133233),
-    ],
-    emerald => const [
-      Color(0xFF075E45),
-      Color(0xFF527C43),
-      Color(0xFFE3AF41),
-      Color(0xFFF8F6E8),
-      Color(0xFFFFFDF4),
-      Color(0xFF081F18),
-      Color(0xFF133529),
-    ],
-    royal => const [
-      Color(0xFF2447AB),
-      Color(0xFF506AA3),
-      Color(0xFFE4B343),
-      Color(0xFFFFFDF5),
-      Color(0xFFF7F9FF),
-      Color(0xFF09162F),
-      Color(0xFF142747),
-    ],
-    lotus => const [
-      Color(0xFF245C4A),
-      Color(0xFFD98298),
-      Color(0xFFC9A227),
-      Color(0xFFFFF8EF),
-      Color(0xFFFFFCF7),
-      Color(0xFF0B201A),
-      Color(0xFF19382D),
-    ],
+  static AppColorTheme fromStored(String? value) => switch (value) {
+    'signature' || 'Balnadu Signature' => signature,
+    'royal' || 'Royal Blue + Gold' || 'peacock' => peacock,
+    'emerald' || 'Emerald + Gold' || 'forest' => forest,
+    'lotus' || 'Lotus + Deep Green' => lotus,
+    _ => signature,
   };
 
+  /// Each brightness has authored foregrounds and fills. Only subtle surface
+  /// washes are mixed; foreground accents never use a shared whitening rule.
   AppPalette palette(bool dark) {
-    final c = colors;
-    final legacy = dark ? AppPalette.dark : AppPalette.light;
-    Color mix(Color a, Color b, double amount) => Color.lerp(a, b, amount)!;
-    final ground = c[dark ? 5 : 3];
-    final surface = c[dark ? 6 : 4];
-    final primary = dark ? mix(c[0], Colors.white, .66) : c[0];
-    final secondary = dark ? mix(c[1], Colors.white, .34) : c[1];
-    final gold = dark ? mix(c[2], Colors.white, .22) : c[2];
-    final goldText = dark ? gold : const Color(0xFF795608);
+    final c = switch ((this, dark)) {
+      (signature, false) => const _ThemeTones(
+        background: 0xFFFFF6E5,
+        surface: 0xFFFFFCF5,
+        text: 0xFF38251E,
+        muted: 0xFF6C5145,
+        faint: 0xFF765D4E,
+        button: 0xFF813E32,
+        primary: 0xFF813E32,
+        secondary: 0xFF87611D,
+        accent: 0xFFE8AC35,
+        accentText: 0xFF795308,
+        onAccent: 0xFF38251E,
+      ),
+      (signature, true) => const _ThemeTones(
+        background: 0xFF281B16,
+        surface: 0xFF3B2921,
+        text: 0xFFFFF0D8,
+        muted: 0xFFE0C5AC,
+        faint: 0xFFD5BBA3,
+        button: 0xFF914838,
+        primary: 0xFFF0AD96,
+        secondary: 0xFFF2CC85,
+        accent: 0xFFF4C45E,
+        accentText: 0xFFF4C45E,
+        onAccent: 0xFF38251E,
+      ),
+      (peacock, false) => const _ThemeTones(
+        background: 0xFFEDF3FF,
+        surface: 0xFFF8FAFF,
+        text: 0xFF192B50,
+        muted: 0xFF475979,
+        faint: 0xFF556383,
+        button: 0xFF3346A0,
+        primary: 0xFF3346A0,
+        secondary: 0xFF7260AE,
+        accent: 0xFF087F83,
+        accentText: 0xFF07676C,
+        onAccent: 0xFFFFFFFF,
+      ),
+      (peacock, true) => const _ThemeTones(
+        background: 0xFF141F46,
+        surface: 0xFF22325C,
+        text: 0xFFEEF3FF,
+        muted: 0xFFCCD8F4,
+        faint: 0xFFB1C2E4,
+        button: 0xFF4054B4,
+        primary: 0xFFACBCFF,
+        secondary: 0xFFBDAAFF,
+        accent: 0xFF64DDD0,
+        accentText: 0xFF64DDD0,
+        onAccent: 0xFF192B50,
+      ),
+      (forest, false) => const _ThemeTones(
+        background: 0xFFEEF4E7,
+        surface: 0xFFF9FCF3,
+        text: 0xFF223C2D,
+        muted: 0xFF4F6554,
+        faint: 0xFF50634C,
+        button: 0xFF286047,
+        primary: 0xFF286047,
+        secondary: 0xFF627A37,
+        accent: 0xFFB95132,
+        accentText: 0xFF984025,
+        onAccent: 0xFFFFFFFF,
+      ),
+      (forest, true) => const _ThemeTones(
+        background: 0xFF172D24,
+        surface: 0xFF284236,
+        text: 0xFFF0F5E6,
+        muted: 0xFFD2E0C6,
+        faint: 0xFFBDCCAE,
+        button: 0xFF32664C,
+        primary: 0xFFA6DDB9,
+        secondary: 0xFFBAD78A,
+        accent: 0xFFFFB38A,
+        accentText: 0xFFFFC6A7,
+        onAccent: 0xFF223C2D,
+      ),
+      (lotus, false) => const _ThemeTones(
+        background: 0xFFFFF0E8,
+        surface: 0xFFFFFAF5,
+        text: 0xFF4A2B32,
+        muted: 0xFF79545D,
+        faint: 0xFF77535C,
+        button: 0xFFA44754,
+        primary: 0xFF963C49,
+        secondary: 0xFF825477,
+        accent: 0xFFB54824,
+        accentText: 0xFF9C3C20,
+        onAccent: 0xFFFFFFFF,
+      ),
+      (lotus, true) => const _ThemeTones(
+        background: 0xFF38202F,
+        surface: 0xFF503044,
+        text: 0xFFFFF0ED,
+        muted: 0xFFF0CCD7,
+        faint: 0xFFE7C3D0,
+        button: 0xFFA44754,
+        primary: 0xFFFFBDCD,
+        secondary: 0xFFE3B0CE,
+        accent: 0xFFFFB59E,
+        accentText: 0xFFFFB59E,
+        onAccent: 0xFF4A2B32,
+      ),
+    };
+    final ground = Color(c.background);
+    final surface = Color(c.surface);
+    final primary = Color(c.primary);
+    final secondary = Color(c.secondary);
+    final accent = Color(c.accent);
+    final status = dark ? AppPalette.dark : AppPalette.light;
+    Color wash(Color color, double amount) =>
+        Color.lerp(surface, color, amount)!;
     return AppPalette(
       brightness: dark ? Brightness.dark : Brightness.light,
       saffron: secondary,
       saffronDeep: primary,
       maroon: primary,
       maroonDeep: primary,
-      maroonSurface: c[0],
+      maroonSurface: Color(c.button),
       cream: ground,
       creamCard: surface,
-      creamWarm: mix(surface, c[2], .06),
-      creamTint: mix(ground, c[0], .04),
-      ink: dark ? const Color(0xFFF6F3E9) : const Color(0xFF172D2A),
-      inkSoft: dark ? const Color(0xFFCAD8D2) : const Color(0xFF495D57),
-      inkFaint: dark ? const Color(0xFFAFBFB8) : const Color(0xFF58665F),
-      brightOrange: gold,
-      primaryFill: c[0],
-      gold: gold,
-      goldDeep: gold,
-      goldText: goldText,
+      creamWarm: wash(accent, .06),
+      creamTint: Color.lerp(ground, primary, .04)!,
+      ink: Color(c.text),
+      inkSoft: Color(c.muted),
+      inkFaint: Color(c.faint),
+      brightOrange: accent,
+      primaryFill: Color(c.button),
+      gold: accent,
+      goldDeep: accent,
+      goldText: Color(c.accentText),
+      onHighlight: Color(c.onAccent),
       saffronText: primary,
       softGreen: secondary,
-      softGreenDeep: dark ? secondary : c[0],
-      softGreenTint: mix(surface, c[1], .10),
-      clay: legacy.clay,
-      clayTint: legacy.clayTint,
-      goldTint: mix(surface, c[2], .18),
-      goldTintSoft: mix(surface, c[2], .10),
-      violet: dark ? secondary : c[0],
-      violetTint: mix(surface, c[1], .10),
-      correctText: legacy.correctText,
-      wrongText: legacy.wrongText,
+      softGreenDeep: primary,
+      softGreenTint: wash(secondary, .10),
+      clay: status.clay,
+      clayTint: status.clayTint,
+      goldTint: wash(accent, .18),
+      goldTintSoft: wash(accent, .10),
+      violet: secondary,
+      violetTint: wash(secondary, .10),
+      correctText: status.correctText,
+      wrongText: status.wrongText,
       parchment: surface,
-      parchmentDeep: mix(ground, c[2], .08),
-      shadow: dark ? Colors.black : c[0],
+      parchmentDeep: Color.lerp(ground, accent, .08)!,
+      shadow: dark ? Colors.black : Color(c.button),
     );
   }
 }
 
-/// One complete set of colour roles. The app ships two — [AppPalette.light]
-/// and [AppPalette.dark] — and [AppColors] resolves against whichever is
-/// active.
-///
-/// The dark palette is not an inversion of the light one. It keeps the same
-/// warm saffron/maroon identity: warm near-black grounds instead of cream,
-/// muted maroon and charcoal surfaces, saffron and amber accents that have
-/// been lifted so they read against a dark ground, and warm-white text in
-/// place of ink. Every foreground/background pair below is checked against
-/// WCAG AA (4.5:1 for text, 3:1 for large button labels).
+/// Named source roles prevent positional swatch values from leaking into UI.
+class _ThemeTones {
+  final int background, surface, text, muted, faint;
+  final int button, primary, secondary, accent, accentText, onAccent;
+
+  const _ThemeTones({
+    required this.background,
+    required this.surface,
+    required this.text,
+    required this.muted,
+    required this.faint,
+    required this.button,
+    required this.primary,
+    required this.secondary,
+    required this.accent,
+    required this.accentText,
+    required this.onAccent,
+  });
+}
+
+/// Complete semantic palette, with storybook aliases for existing screens.
+/// The static light/dark palettes remain fallbacks for standalone callers;
+/// the app uses the selected family's explicitly authored light/dark pair.
 @immutable
 class AppPalette {
   final Brightness brightness;
@@ -122,6 +212,11 @@ class AppPalette {
   Color get primaryText => ink;
   Color get secondaryText => inkSoft;
   Color get glassGlow => gold;
+  Color get highlight => gold;
+  Color get highlightText => goldText;
+  Color get buttonFill => primaryFill;
+  Color get onButton => const Color(0xFFFFFFFF);
+  final Color onHighlight;
 
   // Core storybook palette
   final Color saffron;
@@ -194,6 +289,7 @@ class AppPalette {
 
   const AppPalette({
     required this.brightness,
+    this.onHighlight = const Color(0xFF172D2A),
     required this.saffron,
     required this.saffronDeep,
     required this.maroon,
@@ -336,7 +432,7 @@ class AppColors {
   static Color get gold => palette.gold;
   static Color get goldDeep => palette.goldDeep;
   static Color get goldText => palette.goldText;
-  static const onGold = Color(0xFF172D2A);
+  static Color get onGold => palette.onHighlight;
   static Color get saffronText => palette.saffronText;
 
   /// Foreground for text sitting on a saturated status fill (correct/wrong
@@ -538,8 +634,10 @@ class AppTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: p.saffron,
         brightness: p.brightness,
-        primary: p.saffronDeep,
-        secondary: p.maroon,
+        primary: p.buttonFill,
+        onPrimary: p.onButton,
+        secondary: p.highlight,
+        onSecondary: p.onHighlight,
         surface: p.creamCard,
         onSurface: p.ink,
         error: p.clay,

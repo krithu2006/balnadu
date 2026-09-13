@@ -59,7 +59,7 @@ class HomeController extends GetxController {
           'days': '${progress.currentStreak.value}',
         }),
         snackPosition: SnackPosition.TOP,
-        backgroundColor: AppColors.brightOrange,
+        backgroundColor: AppColors.primaryFill,
         colorText: Colors.white,
         icon: const Icon(
           Icons.local_fire_department_rounded,

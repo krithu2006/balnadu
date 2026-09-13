@@ -19,93 +19,8 @@ import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
+import '../widgets/theme_picker.dart';
 import 'story_reader_screen.dart';
-
-class _ColorThemePicker extends StatelessWidget {
-  const _ColorThemePicker();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Get.find<AppThemeService>();
-    return Obx(() {
-      final active = theme.colorTheme.value;
-      final dark = theme.isDark.value;
-      return SafeArea(
-        child: GlassSurface.overlay(
-          padding: const EdgeInsets.all(20),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'settings_color_theme'.tr,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(color: AppColors.ink),
-                ),
-                const SizedBox(height: 12),
-                for (final option in AppColorTheme.values)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: GlassSurface(
-                      fill: option.palette(dark).creamCard,
-                      border: Border.all(color: option.palette(dark).gold),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: ListTile(
-                          key: ValueKey('color_theme_${option.name}'),
-                          title: Text(
-                            option.label,
-                            style: TextStyle(color: option.palette(dark).ink),
-                          ),
-                          subtitle: Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Wrap(
-                              spacing: 6,
-                              children: [
-                                for (final color in [
-                                  option.colors[0],
-                                  option.colors[1],
-                                  option.colors[2],
-                                  option.palette(dark).cream,
-                                ])
-                                  Container(
-                                    width: 22,
-                                    height: 22,
-                                    decoration: BoxDecoration(
-                                      color: color,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: option
-                                            .palette(dark)
-                                            .inkSoft
-                                            .withValues(alpha: .4),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          trailing: active == option
-                              ? Icon(
-                                  Icons.check_rounded,
-                                  color: option.palette(dark).goldText,
-                                )
-                              : null,
-                          onTap: () => theme.setColorTheme(option),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
-    });
-  }
-}
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -196,8 +111,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onTap: () => showModalBottomSheet<void>(
                                 context: context,
                                 isScrollControlled: true,
+                                constraints: const BoxConstraints(
+                                  maxWidth: 760,
+                                ),
                                 backgroundColor: Colors.transparent,
-                                builder: (_) => const _ColorThemePicker(),
+                                builder: (_) => const ThemePicker(),
                               ),
                             ),
                           ),

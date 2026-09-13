@@ -53,10 +53,13 @@ class AppThemeService extends GetxService {
       orElse: () => AppThemeMode.system,
     );
     final storedColor = _prefs.getString(_key(_keyColorTheme));
-    colorTheme.value = AppColorTheme.values.firstWhere(
-      (theme) => theme.name == storedColor,
-      orElse: () => AppColorTheme.signature,
-    );
+    final restored = AppColorTheme.fromStored(storedColor);
+    colorTheme.value = restored;
+    // Migrate each profile when loaded. Keep brightness and other profiles'
+    // choices intact, and persist the canonical name for subsequent launches.
+    if (storedColor != null && storedColor != restored.name) {
+      _prefs.setString(_key(_keyColorTheme), restored.name);
+    }
     _apply();
   }
 

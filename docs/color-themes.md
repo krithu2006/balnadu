@@ -1,49 +1,107 @@
 # Color themes
 
-## Centralization first
+Four theme families each have an authored light and dark palette. Appearance
+(Light / Dark / System) remains an independent, per-profile preference.
+`lib/theme/app_theme.dart` is the source of truth. `_ThemeTones` names each role;
+foregrounds and button fills are explicit, with no blanket whitening formula.
 
-The existing `AppPalette` / `AppColors` in `lib/theme/app_theme.dart` already supplied most screens. The first pass moved remaining explicit hexadecimal UI colors into that same file (the `UiPigments` group), preserving their exact values:
+## Palette identities
 
-- `lib/screens/comic_reader_screen.dart`: stage, header, panels, edge lighting and buttons.
-- `lib/screens/search_tab.dart`: image scrims, cover badge and image text.
-- `lib/widgets/story_card.dart`: muted accent colors.
-- `lib/widgets/daily_quote_card.dart`: quote card gradients.
-- `lib/widgets/share_card.dart`: exported artwork gradient.
+- **Balnadu Signature — Warm & golden:** sandalwood cream, maroon, saffron gold;
+  cocoa surfaces in dark mode.
+- **Peacock — Cool & curious:** blue paper or indigo, turquoise and lavender.
+- **Forest — Calm & earthy:** sage paper or leafy green, terracotta/peach accents.
+- **Lotus — Soft & sunny:** peach cream and rose, with berry/plum dark surfaces.
 
-The first pass passed `flutter analyze` before new palettes were added. Color values were identical by construction; no baseline screenshot comparison was performed, so this is not a claim of visually verified pixel parity. Optical white/black/transparent effects remain fixed. Image scrims, comic speech-bubble lettering, quiz success/error roles, and exported achievement-card art retain contrast-safe fixed colors rather than being indiscriminately recolored.
+| Theme | Mode | Background | Surface | Main text | Button fill | Highlight |
+|---|---|---|---|---|---|---|
+| Balnadu Signature | Light | #FFF6E5 | #FFFCF5 | #38251E | #813E32 | #E8AC35 |
+| Balnadu Signature | Dark | #281B16 | #3B2921 | #FFF0D8 | #914838 | #F4C45E |
+| Peacock | Light | #EDF3FF | #F8FAFF | #192B50 | #3346A0 | #087F83 |
+| Peacock | Dark | #141F46 | #22325C | #EEF3FF | #4054B4 | #64DDD0 |
+| Forest | Light | #EEF4E7 | #F9FCF3 | #223C2D | #286047 | #B95132 |
+| Forest | Dark | #172D24 | #284236 | #F0F5E6 | #32664C | #FFB38A |
+| Lotus | Light | #FFF0E8 | #FFFAF5 | #4A2B32 | #A44754 | #B54824 |
+| Lotus | Dark | #38202F | #503044 | #FFF0ED | #A44754 | #FFB59E |
 
-## Palette values
+White labels sit on every primary button. Small colored text uses dedicated
+contrast-safe foregrounds rather than decorative highlights. Surface washes
+remain derived: warm 6% highlight, subtle highlight 10%, stronger highlight 18%,
+secondary wash 10%; page tint 4% primary foreground and paper depth 8% highlight.
+Legacy role getters (`gold`, `maroon`, `cream`, etc.) resolve to the selected
+family so existing screens change throughout. `gold` now means the family's
+highlight, including turquoise, peach, and terracotta. Material primary/onPrimary
+and secondary/onSecondary pairs are explicit. Legacy static AppPalette.light/dark
+remain standalone fallbacks; the running app uses AppColorTheme.palette.
+Quiz success/error colors and artwork pigments keep their separate meanings.
 
-All values below are opaque sRGB hex. Gold also supplies the glass glow/rim hue. Existing glass blur radii, alpha multipliers, clipping, spacing and shadow geometry remain in place. Dark accents are intentionally lifted for foreground contrast; solid primary buttons keep the unlifted primary seed in both modes and use white text.
+## Saved preference migration
 
-| Theme | Mode | Background | Surface | Primary accent | Secondary accent | Gold / glow | Main text | Secondary text |
-|---|---|---|---|---|---|---|---|---|
-| Balnadu Signature | Light | #FFF8E7 | #FFFCF3 | #0F5C5E | #5B8A56 | #E9AD38 | #172D2A | #495D57 |
-| Balnadu Signature | Dark | #091F20 | #133233 | #ADC8C8 | #93B28F | #EEBF64 | #F6F3E9 | #CAD8D2 |
-| Emerald + Gold | Light | #F8F6E8 | #FFFDF4 | #075E45 | #527C43 | #E3AF41 | #172D2A | #495D57 |
-| Emerald + Gold | Dark | #081F18 | #133529 | #ABC8C0 | #8DA983 | #E9C16B | #F6F3E9 | #CAD8D2 |
-| Royal Blue + Gold | Light | #FFFDF5 | #F7F9FF | #2447AB | #506AA3 | #E4B343 | #172D2A | #495D57 |
-| Royal Blue + Gold | Dark | #09162F | #142747 | #B5C0E2 | #8C9DC2 | #EAC46C | #F6F3E9 | #CAD8D2 |
-| Lotus + Deep Green | Light | #FFF8EF | #FFFCF7 | #245C4A | #D98298 | #C9A227 | #172D2A | #495D57 |
-| Lotus + Deep Green | Dark | #0B201A | #19382D | #B5C8C1 | #E6ADBB | #D5B657 | #F6F3E9 | #CAD8D2 |
+| Previously stored identity | Replacement / canonical stored value |
+|---|---|
+| signature / Balnadu Signature | Balnadu Signature / signature |
+| emerald / Emerald + Gold | Forest / forest |
+| royal / Royal Blue + Gold | Peacock / peacock |
+| lotus / Lotus + Deep Green | Lotus / lotus |
 
-Light gold text is #795608 (the decorative gold is too bright for small text on cream). Dark gold text equals the lifted gold in the table. Faint text is #58665F / #AFBFB8. Gold-backed Comic Reader controls use #172D2A for their dark-mode icon to avoid white-on-gold contrast loss. Selected navigation fills use the palette's subtle gold-tinted surface roles.
+AppThemeService resolves aliases on profile load and writes the canonical value
+to that profile's `settings_color_theme` key. Other profiles migrate when loaded;
+brightness is untouched. First-time conversion from single-profile storage also
+copies `settings_color_theme`. Missing/unknown values fall back to Signature.
+Tests exercise every old enum value, canonical persistence after restart,
+profile isolation, and the earlier single-profile storage path.
 
-Derived roles use `Color.lerp` in `AppColorTheme.palette`: warm surface = surface→gold seed 6%; page tint = background→primary seed 4%; secondary tint = surface→secondary seed 10%; gold tint = surface→gold seed 18%; soft gold tint = surface→gold seed 10%; deep paper = background→gold seed 8%. The exact source of all roles is `lib/theme/app_theme.dart`; legacy storybook role names remain available alongside semantic background/surface/accent/text/glow aliases.
+## Preview gallery
 
-## Persistence and updates
+Settings opens ThemePicker as a scrollable sheet. Wide layouts use two columns;
+phones and enlarged text use one. Each opaque preview shows the actual candidate
+background, surface, text, secondary icon, primary button, and highlight progress
+bar. Glass translucency cannot blend candidate palettes into the active theme.
 
-`AppThemeService.colorTheme` defaults to Signature, stored at `ProfileService.scopedKey('settings_color_theme')`. Missing or unknown stored values fall back to Signature. The existing `settings_theme_mode` remains independent and supports Light, Dark and System. Profile changes reload both choices. The root app observes the resolved palette and updates ThemeData. Major page roots register inherited theme changes so a color change with unchanged brightness repaints their existing page rather than recreating navigation or reader state.
+A selected preview has a thick primary-colored outline, filled check circle,
+Selected badge, and mutually exclusive selected accessibility semantics. The
+sample Read button is decorative: the entire preview is one selection target.
+Selection applies immediately without closing the sheet; Done dismisses it.
+Light/Dark preview controls are local state initialized from resolved appearance
+and never change the saved appearance preference. Header and controls scroll with
+the gallery so large text cannot squeeze the options out of the viewport; Done
+stays reachable. Copy is localized in English, Hindi and Kannada.
 
-Settings → READING → Theme opens a glass sheet with four named swatch cards and an active checkmark. Selecting applies immediately and leaves the sheet open for comparison; outside tap/back dismisses it. The Theme label is localized in English, Hindi and Kannada; collection names remain the supplied proper names.
+## Contrast and validation
 
-## Validation and limitations
+Ratios below use sRGB relative luminance: `(lighter + .05) / (darker + .05)`.
+AA is checked at **4.5:1 even for button labels**. The final column is the lowest
+ratio across main, secondary, faint, primary-accent and highlight-text foregrounds
+on page, card, warm card, both highlight washes, secondary/violet washes, page tint,
+and both paper surfaces. It includes stricter combinations than background alone.
 
-`test/color_theme_test.dart` covers:
+| Theme | Mode | Main text / page | Main text / card | White / button | Lowest tested text pair |
+|---|---|---|---|---|---|
+| Balnadu Signature | Light | 13.48:1 | 14.12:1 | 7.87:1 | 5.20:1 |
+| Balnadu Signature | Dark | 14.86:1 | 12.27:1 | 6.59:1 | 4.75:1 |
+| Peacock | Light | 12.55:1 | 13.38:1 | 8.32:1 | 4.53:1 |
+| Peacock | Dark | 14.38:1 | 11.26:1 | 6.68:1 | 4.51:1 |
+| Forest | Light | 10.69:1 | 11.55:1 | 7.36:1 | 4.79:1 |
+| Forest | Dark | 13.16:1 | 9.83:1 | 6.69:1 | 4.50:1 |
+| Lotus | Light | 11.22:1 | 12.03:1 | 5.82:1 | 4.84:1 |
+| Lotus | Dark | 13.38:1 | 10.25:1 | 5.82:1 | 4.52:1 |
 
-- 8 screens × 4 palettes × 2 modes × 3 languages = 192 render combinations, at 390×844 logical pixels: Home, Search, Story Detail, Story Reader, Comic Reader, Profile, Settings and Parent Zone (Family Dashboard). This matrix uses the Parshvanath reader/detail content and default profile state.
-- Primary, secondary, faint, gold and primary-accent text at ≥4.5:1 on background, surface, warm surface and soft-gold surface; white primary-button text at ≥4.5:1.
-- Default choice, per-profile isolation, reload persistence, System brightness changes, picker selection and immediate mounted Settings updates.
+The darker Lotus light accent-text role and adjusted faint text/highlight text
+in several variants keep tinted-card combinations above AA without changing
+the approved core backgrounds or button fills.
 
-Existing Home/Search/Profile/Story Detail/Settings/nav regression suites were also run. No failed core text-role contrast combinations were found. These are automated widget and mathematical contrast checks, not a manual device screenshot audit of every image or reading page. Blur over arbitrary art and font rasterization on devices still need visual review; no blanket claim is made that every possible text/background overlay meets AA.
+`test/color_theme_test.dart` checks these pairs using Flutter's
+`Color.computeLuminance`, highlight labels, preview icon contrast at 3:1, Material
+button pairs, migration, persistence and mounted updates. Its rendering matrix
+covers 8 screens × 4 themes × 2 modes × 3 languages (192 combinations).
+`test/theme_picker_test.dart` checks accurate preview fills, appearance isolation,
+selection semantics, immediate apply/Done, two columns, and 320px layouts at 1.6×
+text scale in all three languages and both modes.
 
+These checks cover the specified solid and tinted palette roles. Artwork and
+translucent overlays over arbitrary images require their own contextual review.
+
+Validation for this redesign: `flutter analyze` reported no issues; the full
+`flutter test` suite passed all 128 tests. A live Flutter web review confirmed
+the light/dark preview colors, two-column layout, immediate Lotus selection,
+and Done returning to Settings with System appearance unchanged.

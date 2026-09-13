@@ -65,6 +65,7 @@ class ProfileService extends GetxService {
     'notifications_scheduled_streak_ids',
     'settings_locale_code',
     'settings_theme_mode',
+    'settings_color_theme',
     'parent_daily_limit_minutes',
     'parent_language_locked',
   };
