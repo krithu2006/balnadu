@@ -62,59 +62,6 @@ class AppTranslations extends Translations {
       'chapter6_title': 'The Giant of Shravanabelagola',
       'shravanabelagola_chapter1_title': 'The Dream and the Hill',
       'shravanabelagola_chapter2_title': 'The Milk Miracle',
-      // Scene titles
-      'scene1_title': 'The Dance That Ended',
-      'scene2_title': "A Father's Farewell",
-      'scene3_title': 'The Wheel That Stopped',
-      'scene4_title': 'The Message to the Brothers',
-      'scene5_title': "Bahubali's Answer",
-      'scene6_title': 'A Wiser Way — The Staring Contest',
-      'scene7_title': 'The Water Fight',
-      'scene8_title': 'The Wrestling Match',
-      'scene9_title': '"What Am I Doing?"',
-      'scene10_title': 'The Chakra That Would Not Strike',
-      'scene11_title': 'A Year of Stillness',
-      'scene12_title': 'Step Down from the Elephant',
-      'scene13_title': "Bharata's Ring",
-      'scene14_title': "Chavundaraya's Search",
-      'scene15_title': 'The Arrow and the Hill',
-      'scene16_title': 'Twelve Years of Carving',
-      'scene17_title': "The Grandmother's Little Pot",
-      // Scene text
-      'bahubali_scene1':
-          'Long ago in the city of Ayodhya, there lived a great king named Rishabhadeva. One day he invited a famous dancer named Neelanjana to perform in his court. She danced beautifully — but suddenly, in the middle of her dance, she fell down and died. The king sat very still. "If life can end so quickly," he thought, "then what am I really holding on to?"',
-      'bahubali_scene2':
-          'King Rishabhadeva decided to give up his throne and become a monk. He became Rishabhanatha, the very first Tirthankara of Jainism. Before leaving, he divided his kingdom among his children. His eldest son Bharata received Ayodhya in the north. His strong son Bahubali received Podanapura in the south. His other ninety-eight sons each received smaller lands. His daughters, Brahmi and Sundari, chose to follow their father\'s path.',
-      'bahubali_scene3':
-          'Bharata was a brave warrior, but he wanted more and more. One day a magical spinning wheel called the Ratna Chakra appeared in his armoury. Whichever king Bharata pointed it at, that king was defeated. Bharata conquered land after land until he was the greatest emperor of all. But when he returned home in victory, the Chakra suddenly stopped at his palace gate and refused to enter.',
-      'bahubali_scene4':
-          'The ministers explained, "Great King, you are not yet a complete emperor. Your own brothers still rule their own lands." So Bharata sent a message to all his brothers: "Bow to me and accept me as your king — or prepare for war." Ninety-eight brothers read the message and felt sad. They thought, "Why fight our own brother for a kingdom that will not last?" They gave up their lands and went to join their father as monks.',
-      'bahubali_scene5':
-          'The same message reached Bahubali in Podanapura. He read it and stood tall. "If my brother had asked me with love, I would have given him my whole kingdom happily," he said. "But he asks with pride, not love. If he says bow down or fight — then I am ready to fight." Soon two great armies stood facing each other, ready for battle.',
-      'bahubali_scene6':
-          'The ministers of both kingdoms met and worried. "If these two mighty brothers fight, thousands of innocent soldiers will die for nothing." So they made a wise plan: three contests between the brothers alone, with no weapons at all. The winner would win everything. The first was Drishti Yuddha — a staring contest. They stared into each other\'s eyes without blinking. Bahubali\'s gaze never wavered, and Bharata blinked first.',
-      'bahubali_scene7':
-          "Next came Jala Yuddha — the water fight. Standing deep in a lake, each brother splashed water at the other's face. Whoever gave up first would lose. The water Bharata threw only reached Bahubali's chest and hardly touched his face. But when Bahubali splashed, the water came with such force that Bharata sank down into the lake. Bahubali had won again.",
-      'bahubali_scene8':
-          "The last contest was Malla Yuddha — wrestling. At first the two brothers were evenly matched. But then Bahubali remembered how his ninety-eight brothers had lost their kingdoms because of Bharata's pride, and he fought with all his might. Bharata grew tired. Bahubali lifted his elder brother high above his head with both arms. The watching crowd gasped — surely this was the end for Bharata.",
-      'bahubali_scene9':
-          'Holding his brother in the air, a thought suddenly struck Bahubali. What am I doing? He thought: "My father gave up this kingdom willingly. My brothers gave it up too. And I am about to kill my own elder brother — for land that none of them even wanted." Filled with sorrow, Bahubali gently lowered Bharata safely to the ground. Then he stood completely still, lost in thought.',
-      'bahubali_scene10':
-          'Bharata felt ashamed and angry at losing in front of everyone. Breaking the rule of no weapons, he hurled his magical Ratna Chakra at Bahubali, who was still lost in thought. But the Chakra could never harm someone of its master\'s own blood. It circled Bahubali three times and came to rest quietly beside him. Bharata finally understood his mistake and apologised. Bahubali said, "I do not want this worldly life any more." He gave his kingdom to Bharata, removed his royal clothes, and walked into the forest.',
-      'bahubali_scene11':
-          'Bahubali wanted to reach true wisdom. But he did not go to his father\'s ashram, because there he would have to bow to his ninety-eight younger brothers, who had become monks before him. That thought sat quietly inside him. So he stood alone in one place and meditated. He stood so still, for a whole year, that creepers grew up around his legs and anthills rose around his feet. Still, true wisdom did not come.',
-      'bahubali_scene12':
-          'Rishabhanatha saw all this from far away and sent Bahubali\'s sisters, Brahmi and Sundari. They came and said gently, "Brother, step down from the elephant, and wisdom will come to you." Bahubali opened his eyes and looked down to see what elephant he stood upon. Then he understood. The elephant was his own pride — his refusal to bow to his younger brothers, and his belief that he stood on Bharata\'s land. The moment he let that pride go, pure wisdom filled him at last.',
-      'bahubali_scene13':
-          'Bharata ruled as emperor for many years. One day, while dressing in his room, a ring slipped from his finger. He looked at that bare finger and thought it looked plain and ugly. So he removed his ornaments one by one — and saw his own ageing body underneath. He realised that it was only the jewels that had made him look beautiful, and that his body was slowly fading like everything else. Bharata too gave up his kingdom, became a monk, and found peace.',
-      'bahubali_scene14':
-          'Thousands of years later, in Karnataka, there lived a minister named Chavundaraya. One day his mother Kalaladevi heard a monk tell Bahubali\'s story, and how a great golden statue of him once stood in Podanapura. She longed to see such a statue with her own eyes. To honour his mother\'s wish, Chavundaraya set out to find it, and one night he camped at a place called Shravanabelagola.',
-      'bahubali_scene15':
-          'That night, both mother and son had the same dream. The Jain goddess Padmavati appeared and told Chavundaraya, "Shoot an arrow from where you stand. Where it lands, you will find Bahubali." In the morning he shot his arrow. It flew across the valley and struck the great hill of Vindhyagiri — and in that moment, Chavundaraya saw a vision of Bahubali standing tall in the rock itself.',
-      'bahubali_scene16':
-          'Chavundaraya began the great work at once. Under a master sculptor named Arishtanemi, many skilled artists carved the hill for twelve long years. In the year 981, the statue was finished — fifty-seven feet tall, carved from a single stone, standing peacefully with vines curling around its legs. But when Chavundaraya saw the beautiful statue he had built, his heart filled with pride.',
-      'bahubali_scene17':
-          'A grand ceremony called Mahamastakabhisheka began. Priests poured pot after pot of milk over the statue — but not a drop flowed past Bahubali\'s waist. Then a poor old grandmother named Gullakayajji stepped forward with one tiny pot of milk. People laughed at her. But when she poured it, the milk flowed all the way down and bathed Bahubali\'s feet. Chavundaraya understood at once: it was his pride that had blocked the milk. Even today, this great ceremony is held once every twelve years.',
       // Comic Reader captions & dialogue — English only for now. Hindi and
       // Kannada can be added later by populating those locale maps with
       // these same keys; until then `.tr` falls back to English here.
@@ -841,59 +788,6 @@ class AppTranslations extends Translations {
       'chapter6_title': 'श्रवणबेलगोला का विशाल रूप',
       'shravanabelagola_chapter1_title': 'सपना और पहाड़ी',
       'shravanabelagola_chapter2_title': 'दूध का चमत्कार',
-      // Scene titles
-      'scene1_title': 'जो नृत्य थम गया',
-      'scene2_title': 'पिता की विदाई',
-      'scene3_title': 'जो चक्र रुक गया',
-      'scene4_title': 'भाइयों को संदेश',
-      'scene5_title': 'बाहुबली का उत्तर',
-      'scene6_title': 'समझदार रास्ता — दृष्टि युद्ध',
-      'scene7_title': 'जल युद्ध',
-      'scene8_title': 'मल्ल युद्ध',
-      'scene9_title': '"मैं यह क्या कर रहा हूँ?"',
-      'scene10_title': 'जो चक्र वार न कर सका',
-      'scene11_title': 'एक साल की स्थिरता',
-      'scene12_title': 'हाथी से नीचे उतरो',
-      'scene13_title': 'भरत की अंगूठी',
-      'scene14_title': 'चामुंडराय की खोज',
-      'scene15_title': 'तीर और पहाड़ी',
-      'scene16_title': 'बारह साल की तराशी',
-      'scene17_title': 'दादी की छोटी गिंडी',
-      // Scene text
-      'bahubali_scene1':
-          'बहुत समय पहले अयोध्या नगरी में ऋषभदेव नाम के एक महान राजा रहते थे। एक दिन उन्होंने अपने दरबार में नीलांजना नाम की एक सुंदर नर्तकी को नृत्य के लिए बुलाया। वह बहुत सुंदर नाच रही थी, तभी अचानक नाचते-नाचते वह गिर पड़ी और उसकी मृत्यु हो गई। राजा चुपचाप बैठे रह गए। उन्होंने सोचा, "अगर जीवन इतनी जल्दी खत्म हो सकता है, तो मैं आखिर किस चीज़ को पकड़कर बैठा हूँ?"',
-      'bahubali_scene2':
-          'राजा ऋषभदेव ने अपना सिंहासन छोड़कर मुनि बनने का फैसला किया। वे जैन धर्म के सबसे पहले तीर्थंकर, ऋषभनाथ बने। जाने से पहले उन्होंने अपना राज्य अपने बच्चों में बाँट दिया। उनके सबसे बड़े बेटे भरत को उत्तर की अयोध्या मिली। उनके बलशाली बेटे बाहुबली को दक्षिण का पोदनपुर मिला। बाकी अट्ठानवे बेटों को छोटे-छोटे राज्य मिले। उनकी बेटियाँ ब्राह्मी और सुंदरी ने भी अपने पिता का रास्ता चुना।',
-      'bahubali_scene3':
-          'भरत एक वीर योद्धा थे, लेकिन उनकी इच्छाएँ बढ़ती ही जा रही थीं। एक दिन उनके शस्त्रागार में रत्न चक्र नाम का एक जादुई चक्र प्रकट हुआ। भरत जिस भी राजा की ओर उसे भेजते, वह राजा हार जाता। भरत एक के बाद एक राज्य जीतते चले गए और सबसे बड़े सम्राट बन गए। लेकिन जब वे विजय के बाद घर लौटे, तो चक्र अचानक महल के दरवाज़े पर रुक गया और अंदर जाने से मना कर दिया।',
-      'bahubali_scene4':
-          'मंत्रियों ने समझाया, "महाराज, आप अभी पूर्ण सम्राट नहीं बने हैं। आपके अपने भाई आज भी अपने राज्यों पर राज कर रहे हैं।" तब भरत ने अपने सभी भाइयों को संदेश भेजा: "मुझे अपना राजा मानकर झुक जाओ — नहीं तो युद्ध के लिए तैयार हो जाओ।" अट्ठानवे भाइयों ने यह संदेश पढ़ा और दुखी हो गए। उन्होंने सोचा, "जो राज्य टिकने वाला ही नहीं, उसके लिए अपने ही भाई से क्यों लड़ें?" उन्होंने अपने राज्य छोड़ दिए और अपने पिता के पास जाकर मुनि बन गए।',
-      'bahubali_scene5':
-          'वही संदेश पोदनपुर में बाहुबली तक पहुँचा। उन्होंने उसे पढ़ा और सीना तानकर खड़े हो गए। उन्होंने कहा, "अगर मेरे भाई ने प्यार से माँगा होता, तो मैं खुशी-खुशी उन्हें अपना पूरा राज्य दे देता। लेकिन वे प्यार से नहीं, घमंड से माँग रहे हैं। अगर वे कहते हैं कि झुको या लड़ो — तो मैं लड़ने के लिए तैयार हूँ।" जल्द ही दो विशाल सेनाएँ आमने-सामने युद्ध के लिए खड़ी हो गईं।',
-      'bahubali_scene6':
-          'दोनों राज्यों के मंत्री मिले और चिंतित हुए। "अगर ये दो बलशाली भाई लड़े, तो हज़ारों निर्दोष सैनिक बेवजह मारे जाएँगे।" इसलिए उन्होंने एक समझदारी भरी योजना बनाई: सिर्फ़ दोनों भाइयों के बीच तीन प्रतियोगिताएँ, बिना किसी हथियार के। जो जीतेगा, सब कुछ उसी का। पहली थी दृष्टि युद्ध — घूरने की प्रतियोगिता। दोनों बिना पलक झपकाए एक-दूसरे की आँखों में देखते रहे। बाहुबली की नज़र ज़रा भी नहीं हिली, और भरत ने पहले पलक झपका दी।',
-      'bahubali_scene7':
-          'इसके बाद आया जल युद्ध — पानी की लड़ाई। झील में गहरे खड़े होकर, दोनों भाई एक-दूसरे के चेहरे पर पानी उछालने लगे। जो पहले हार मान लेता, वह हार जाता। भरत का उछाला पानी बाहुबली की छाती तक ही पहुँचता था और उनके चेहरे को मुश्किल से छू पाता था। लेकिन जब बाहुबली ने पानी उछाला, तो वह इतने ज़ोर से आया कि भरत झील में ही बैठ गए। बाहुबली फिर से जीत गए।',
-      'bahubali_scene8':
-          'आखिरी प्रतियोगिता थी मल्ल युद्ध — कुश्ती। शुरुआत में दोनों भाइयों की बराबर की टक्कर थी। लेकिन फिर बाहुबली को याद आया कि भरत के घमंड की वजह से उनके अट्ठानवे भाइयों को अपने राज्य छोड़ने पड़े थे, और वे पूरी ताकत से लड़ने लगे। भरत थकने लगे। बाहुबली ने अपने बड़े भाई को दोनों हाथों से सिर के ऊपर उठा लिया। देख रही भीड़ की साँस थम गई — अब तो भरत का अंत निश्चित था।',
-      'bahubali_scene9':
-          'अपने भाई को हवा में उठाए हुए, अचानक बाहुबली के मन में एक विचार आया। मैं यह क्या कर रहा हूँ? उन्होंने सोचा, "मेरे पिता ने यह राज्य खुशी से छोड़ दिया। मेरे भाइयों ने भी छोड़ दिया। और मैं अपने ही बड़े भाई को मारने जा रहा हूँ — उस ज़मीन के लिए जो किसी को चाहिए ही नहीं थी।" गहरे दुख से भरकर, बाहुबली ने भरत को धीरे से सुरक्षित नीचे उतार दिया। फिर वे बिल्कुल चुपचाप, गहरी सोच में खड़े रह गए।',
-      'bahubali_scene10':
-          'सबके सामने हारने से भरत शर्मिंदा और गुस्से में थे। हथियार न चलाने का नियम तोड़कर, उन्होंने सोच में डूबे बाहुबली पर अपना जादुई रत्न चक्र फेंक दिया। लेकिन वह चक्र अपने मालिक के ही खून के किसी व्यक्ति को कभी नुकसान नहीं पहुँचा सकता था। उसने बाहुबली के तीन चक्कर लगाए और चुपचाप उनके पास आकर रुक गया। भरत को आखिरकार अपनी गलती समझ आ गई और उन्होंने माफी माँगी। बाहुबली ने कहा, "अब मुझे यह सांसारिक जीवन नहीं चाहिए।" उन्होंने अपना राज्य भरत को दे दिया, अपने राजसी कपड़े उतार दिए, और जंगल की ओर चल पड़े।',
-      'bahubali_scene11':
-          'बाहुबली सच्चा ज्ञान पाना चाहते थे। लेकिन वे अपने पिता के आश्रम नहीं गए, क्योंकि वहाँ उन्हें अपने उन अट्ठानवे छोटे भाइयों के सामने झुकना पड़ता जो उनसे पहले मुनि बन चुके थे। यह विचार चुपचाप उनके भीतर बैठा रहा। इसलिए वे अकेले एक ही जगह खड़े होकर ध्यान करने लगे। वे पूरे एक साल तक इतने स्थिर खड़े रहे कि उनके पैरों के चारों ओर लताएँ उग आईं और चींटियों ने बाँबियाँ बना लीं। फिर भी सच्चा ज्ञान नहीं आया।',
-      'bahubali_scene12':
-          'ऋषभनाथ ने यह सब दूर से देखा और बाहुबली की बहनों ब्राह्मी और सुंदरी को भेजा। उन्होंने आकर प्यार से कहा, "भैया, हाथी से नीचे उतर जाओ, तुम्हें ज्ञान मिल जाएगा।" बाहुबली ने आँखें खोलीं और नीचे देखा कि वे किस हाथी पर खड़े हैं। तब उन्हें समझ आया। वह हाथी उनका अपना घमंड था — छोटे भाइयों के सामने न झुकने की ज़िद, और यह सोच कि वे भरत की ज़मीन पर खड़े हैं। जिस पल उन्होंने वह घमंड छोड़ा, उसी पल उन्हें सच्चा ज्ञान प्राप्त हो गया।',
-      'bahubali_scene13':
-          'भरत ने कई सालों तक सम्राट बनकर राज किया। एक दिन अपने कमरे में तैयार होते समय उनकी उँगली से एक अंगूठी गिर गई। उन्होंने उस खाली उँगली को देखा और वह उन्हें फीकी और भद्दी लगी। तब उन्होंने एक-एक करके अपने सारे गहने उतार दिए — और नीचे अपना ढलता हुआ शरीर देखा। उन्हें समझ आया कि उन्हें सुंदर तो गहनों ने बनाया था, और उनका शरीर भी बाकी सब चीज़ों की तरह धीरे-धीरे ढल रहा है। भरत ने भी अपना राज्य छोड़ दिया, मुनि बन गए, और शांति पा ली।',
-      'bahubali_scene14':
-          'हज़ारों साल बाद, कर्नाटक में चामुंडराय नाम के एक मंत्री रहते थे। एक दिन उनकी माँ कलालादेवी ने एक मुनि से बाहुबली की कहानी सुनी, और यह भी कि कभी पोदनपुर में उनकी एक विशाल स्वर्ण प्रतिमा खड़ी थी। उनके मन में ऐसी प्रतिमा को अपनी आँखों से देखने की गहरी इच्छा जागी। माँ की इच्छा पूरी करने के लिए चामुंडराय उसे खोजने निकल पड़े, और एक रात वे श्रवणबेलगोला नाम की जगह पर रुके।',
-      'bahubali_scene15':
-          'उस रात माँ और बेटे दोनों ने एक ही सपना देखा। जैन देवी पद्मावती प्रकट हुईं और चामुंडराय से बोलीं, "जहाँ तुम खड़े हो, वहीं से एक तीर चलाओ। वह जहाँ गिरेगा, वहाँ तुम्हें बाहुबली मिलेंगे।" सुबह उन्होंने अपना तीर चलाया। वह घाटी के पार उड़ता हुआ विंध्यगिरि की विशाल पहाड़ी से जा टकराया — और उसी पल चामुंडराय को उस चट्टान में ही बाहुबली की भव्य छवि दिखाई दी।',
-      'bahubali_scene16':
-          'चामुंडराय ने तुरंत यह महान काम शुरू करवाया। अरिष्टनेमि नाम के एक कुशल शिल्पी के मार्गदर्शन में, कई निपुण कारीगरों ने पूरे बारह साल तक उस पहाड़ी को तराशा। सन् 981 में मूर्ति पूरी हुई — सत्तावन फुट ऊँची, एक ही पत्थर से बनी, शांत खड़ी, जिसके पैरों पर लताएँ लिपटी हुई थीं। लेकिन जब चामुंडराय ने अपनी बनवाई यह सुंदर मूर्ति देखी, तो उनका मन घमंड से भर गया।',
-      'bahubali_scene17':
-          'महामस्तकाभिषेक नाम का एक भव्य समारोह शुरू हुआ। पुजारियों ने मूर्ति पर घड़े-पर-घड़े दूध चढ़ाया — लेकिन एक बूँद भी बाहुबली की कमर से नीचे नहीं बही। तभी गुल्लकायज्जी नाम की एक गरीब बूढ़ी दादी एक छोटी-सी गिंडी में दूध लेकर आगे आईं। लोग उन पर हँसे। लेकिन जैसे ही उन्होंने वह दूध चढ़ाया, दूध नीचे तक बहता चला गया और बाहुबली के चरणों को नहला दिया। चामुंडराय तुरंत समझ गए: दूध को रोकने वाला उनका अपना घमंड ही था। आज भी यह भव्य समारोह हर बारह साल में एक बार होता है।',
       // Story Reader
       'page_label': 'पृष्ठ',
       'chapter_complete_title': 'अध्याय पूरा हुआ!',
@@ -1474,59 +1368,6 @@ class AppTranslations extends Translations {
       'chapter6_title': 'ಶ್ರವಣಬೆಳಗೊಳದ ಬೃಹತ್ ಮೂರ್ತಿ',
       'shravanabelagola_chapter1_title': 'ಕನಸು ಮತ್ತು ಬೆಟ್ಟ',
       'shravanabelagola_chapter2_title': 'ಹಾಲಿನ ಅದ್ಭುತ',
-      // Scene titles
-      'scene1_title': 'ನಿಂತು ಹೋದ ನೃತ್ಯ',
-      'scene2_title': 'ತಂದೆಯ ವಿದಾಯ',
-      'scene3_title': 'ನಿಂತು ಹೋದ ಚಕ್ರ',
-      'scene4_title': 'ಸಹೋದರರಿಗೆ ಸಂದೇಶ',
-      'scene5_title': 'ಬಾಹುಬಲಿಯ ಉತ್ತರ',
-      'scene6_title': 'ಜಾಣ ದಾರಿ — ದೃಷ್ಟಿ ಯುದ್ಧ',
-      'scene7_title': 'ಜಲ ಯುದ್ಧ',
-      'scene8_title': 'ಮಲ್ಲ ಯುದ್ಧ',
-      'scene9_title': '"ನಾನೇನು ಮಾಡುತ್ತಿದ್ದೇನೆ?"',
-      'scene10_title': 'ಹೊಡೆಯದ ಚಕ್ರ',
-      'scene11_title': 'ಒಂದು ವರ್ಷದ ನಿಶ್ಚಲತೆ',
-      'scene12_title': 'ಆನೆಯಿಂದ ಕೆಳಗಿಳಿ',
-      'scene13_title': 'ಭರತನ ಉಂಗುರ',
-      'scene14_title': 'ಚಾವುಂಡರಾಯರ ಹುಡುಕಾಟ',
-      'scene15_title': 'ಬಾಣ ಮತ್ತು ಬೆಟ್ಟ',
-      'scene16_title': 'ಹನ್ನೆರಡು ವರ್ಷಗಳ ಕೆತ್ತನೆ',
-      'scene17_title': 'ಅಜ್ಜಿಯ ಪುಟ್ಟ ಗಿಂಡಿ',
-      // Scene text
-      'bahubali_scene1':
-          'ಬಹಳ ಹಿಂದೆ ಅಯೋಧ್ಯೆ ನಗರದಲ್ಲಿ ಋಷಭದೇವ ಎಂಬ ಮಹಾನ್ ರಾಜ ಇದ್ದರು. ಒಂದು ದಿನ ಅವರು ತಮ್ಮ ಆಸ್ಥಾನದಲ್ಲಿ ನೀಲಾಂಜನೆ ಎಂಬ ಸುಂದರ ನೃತ್ಯಗಾರ್ತಿಯನ್ನು ನೃತ್ಯಕ್ಕೆ ಕರೆದರು. ಅವಳು ಬಹಳ ಸುಂದರವಾಗಿ ನೃತ್ಯ ಮಾಡುತ್ತಿದ್ದಳು, ಆದರೆ ಇದ್ದಕ್ಕಿದ್ದಂತೆ ಕುಸಿದು ಬಿದ್ದು ಸಾವನ್ನಪ್ಪಿದಳು. ರಾಜರು ಮೌನವಾಗಿ ಕುಳಿತರು. "ಬದುಕು ಇಷ್ಟು ಬೇಗ ಮುಗಿದು ಹೋಗುವುದಾದರೆ, ನಾನು ಯಾವುದನ್ನು ಹಿಡಿದುಕೊಂಡಿದ್ದೇನೆ?" ಎಂದು ಯೋಚಿಸಿದರು.',
-      'bahubali_scene2':
-          'ರಾಜ ಋಷಭದೇವರು ತಮ್ಮ ಸಿಂಹಾಸನವನ್ನು ತ್ಯಜಿಸಿ ಮುನಿಯಾಗಲು ನಿರ್ಧರಿಸಿದರು. ಅವರೇ ಜೈನ ಧರ್ಮದ ಮೊದಲ ತೀರ್ಥಂಕರ ಋಷಭನಾಥರು. ಹೋಗುವ ಮೊದಲು ಅವರು ತಮ್ಮ ರಾಜ್ಯವನ್ನು ಮಕ್ಕಳಿಗೆ ಹಂಚಿದರು. ಹಿರಿಯ ಮಗ ಭರತನಿಗೆ ಉತ್ತರದ ಅಯೋಧ್ಯೆ ಸಿಕ್ಕಿತು. ಬಲಿಷ್ಠನಾದ ಬಾಹುಬಲಿಗೆ ದಕ್ಷಿಣದ ಪೌದನಪುರ ಸಿಕ್ಕಿತು. ಉಳಿದ ತೊಂಬತ್ತೆಂಟು ಮಕ್ಕಳಿಗೆ ಸಣ್ಣ ರಾಜ್ಯಗಳು ಸಿಕ್ಕವು. ಪುತ್ರಿಯರಾದ ಬ್ರಾಹ್ಮಿ ಮತ್ತು ಸುಂದರಿ ತಮ್ಮ ತಂದೆಯ ದಾರಿಯನ್ನೇ ಆರಿಸಿಕೊಂಡರು.',
-      'bahubali_scene3':
-          'ಭರತ ಶೂರ ಯೋಧನಾಗಿದ್ದರೂ ಅವನ ಆಸೆ ಬೆಳೆಯುತ್ತಲೇ ಇತ್ತು. ಒಂದು ದಿನ ಅವನ ಶಸ್ತ್ರಾಗಾರದಲ್ಲಿ ರತ್ನ ಚಕ್ರ ಎಂಬ ಮಾಂತ್ರಿಕ ಚಕ್ರ ಪ್ರತ್ಯಕ್ಷವಾಯಿತು. ಭರತ ಯಾವ ರಾಜನ ಕಡೆಗೆ ಅದನ್ನು ಕಳುಹಿಸಿದರೂ ಆ ರಾಜ ಸೋಲುತ್ತಿದ್ದ. ಭರತ ಒಂದಾದ ಮೇಲೊಂದು ರಾಜ್ಯವನ್ನು ಗೆದ್ದು ಮಹಾ ಚಕ್ರವರ್ತಿಯಾದ. ಆದರೆ ಗೆಲುವಿನೊಂದಿಗೆ ಮನೆಗೆ ಮರಳಿದಾಗ, ಚಕ್ರ ಇದ್ದಕ್ಕಿದ್ದಂತೆ ಅರಮನೆಯ ಬಾಗಿಲಲ್ಲಿ ನಿಂತು ಒಳಗೆ ಬರಲು ನಿರಾಕರಿಸಿತು.',
-      'bahubali_scene4':
-          'ಮಂತ್ರಿಗಳು ವಿವರಿಸಿದರು, "ಮಹಾರಾಜ, ನೀವು ಇನ್ನೂ ಸಂಪೂರ್ಣ ಚಕ್ರವರ್ತಿಯಾಗಿಲ್ಲ. ನಿಮ್ಮ ಸ್ವಂತ ಸಹೋದರರು ಇಂದಿಗೂ ತಮ್ಮ ರಾಜ್ಯಗಳನ್ನು ಆಳುತ್ತಿದ್ದಾರೆ." ಆಗ ಭರತ ತನ್ನ ಎಲ್ಲಾ ಸಹೋದರರಿಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿದ: "ನನ್ನನ್ನು ರಾಜನೆಂದು ಒಪ್ಪಿ ತಲೆಬಾಗಿ — ಇಲ್ಲದಿದ್ದರೆ ಯುದ್ಧಕ್ಕೆ ಸಿದ್ಧರಾಗಿ." ತೊಂಬತ್ತೆಂಟು ಸಹೋದರರು ಈ ಸಂದೇಶವನ್ನು ಓದಿ ದುಃಖಿತರಾದರು. "ಶಾಶ್ವತವಲ್ಲದ ರಾಜ್ಯಕ್ಕಾಗಿ ನಮ್ಮ ಸ್ವಂತ ಅಣ್ಣನೊಂದಿಗೆ ಏಕೆ ಹೋರಾಡಬೇಕು?" ಎಂದು ಯೋಚಿಸಿ ತಮ್ಮ ರಾಜ್ಯಗಳನ್ನು ಬಿಟ್ಟು ತಂದೆಯ ಬಳಿ ಹೋಗಿ ಮುನಿಗಳಾದರು.',
-      'bahubali_scene5':
-          'ಅದೇ ಸಂದೇಶ ಪೌದನಪುರದಲ್ಲಿದ್ದ ಬಾಹುಬಲಿಗೂ ತಲುಪಿತು. ಅವನು ಅದನ್ನು ಓದಿ ನೆಟ್ಟಗೆ ನಿಂತ. "ನನ್ನ ಅಣ್ಣ ಪ್ರೀತಿಯಿಂದ ಕೇಳಿದ್ದರೆ ನನ್ನ ಇಡೀ ರಾಜ್ಯವನ್ನೇ ಸಂತೋಷದಿಂದ ಕೊಟ್ಟುಬಿಡುತ್ತಿದ್ದೆ," ಎಂದ. "ಆದರೆ ಅವನು ಪ್ರೀತಿಯಿಂದಲ್ಲ, ಅಹಂಕಾರದಿಂದ ಕೇಳುತ್ತಿದ್ದಾನೆ. ತಲೆಬಾಗು ಇಲ್ಲವೇ ಹೋರಾಡು ಎಂದು ಹೇಳಿದರೆ — ನಾನು ಹೋರಾಡಲು ಸಿದ್ಧ." ಶೀಘ್ರದಲ್ಲೇ ಎರಡು ಬೃಹತ್ ಸೈನ್ಯಗಳು ಯುದ್ಧಕ್ಕೆ ಮುಖಾಮುಖಿಯಾಗಿ ನಿಂತವು.',
-      'bahubali_scene6':
-          'ಎರಡೂ ರಾಜ್ಯಗಳ ಮಂತ್ರಿಗಳು ಸೇರಿ ಚಿಂತಿತರಾದರು. "ಈ ಇಬ್ಬರು ಬಲಿಷ್ಠ ಸಹೋದರರು ಹೋರಾಡಿದರೆ, ಸಾವಿರಾರು ನಿರಪರಾಧಿ ಸೈನಿಕರು ವ್ಯರ್ಥವಾಗಿ ಸಾಯುತ್ತಾರೆ." ಆದ್ದರಿಂದ ಅವರು ಒಂದು ಜಾಣ ಯೋಜನೆ ಮಾಡಿದರು: ಸಹೋದರರ ನಡುವೆ ಮಾತ್ರ ಮೂರು ಸ್ಪರ್ಧೆಗಳು, ಯಾವುದೇ ಆಯುಧವಿಲ್ಲದೆ. ಗೆದ್ದವನಿಗೇ ಎಲ್ಲವೂ. ಮೊದಲನೆಯದು ದೃಷ್ಟಿ ಯುದ್ಧ — ಕಣ್ಣು ಮಿಟುಕಿಸದೆ ನೋಡುವ ಸ್ಪರ್ಧೆ. ಇಬ್ಬರೂ ಒಬ್ಬರ ಕಣ್ಣಲ್ಲಿ ಒಬ್ಬರು ದೃಷ್ಟಿ ನೆಟ್ಟರು. ಬಾಹುಬಲಿಯ ದೃಷ್ಟಿ ಸ್ವಲ್ಪವೂ ಅಲುಗಾಡಲಿಲ್ಲ, ಭರತ ಮೊದಲು ಕಣ್ಣು ಮಿಟುಕಿಸಿದ.',
-      'bahubali_scene7':
-          'ನಂತರ ಬಂದದ್ದು ಜಲ ಯುದ್ಧ — ನೀರಿನ ಹೋರಾಟ. ಸರೋವರದಲ್ಲಿ ಆಳವಾಗಿ ನಿಂತು, ಇಬ್ಬರೂ ಸಹೋದರರು ಒಬ್ಬರ ಮುಖಕ್ಕೆ ಒಬ್ಬರು ನೀರು ಎರಚಿದರು. ಮೊದಲು ಸೋತು ಕೈಬಿಟ್ಟವನೇ ಸೋತವನು. ಭರತ ಎರಚಿದ ನೀರು ಬಾಹುಬಲಿಯ ಎದೆಯವರೆಗೆ ಮಾತ್ರ ತಲುಪುತ್ತಿತ್ತು, ಮುಖವನ್ನು ಮುಟ್ಟುತ್ತಲೇ ಇರಲಿಲ್ಲ. ಆದರೆ ಬಾಹುಬಲಿ ಎರಚಿದಾಗ, ನೀರು ಎಷ್ಟು ರಭಸದಿಂದ ಬಂತೆಂದರೆ ಭರತ ಸರೋವರದಲ್ಲೇ ಕುಸಿದು ಕುಳಿತ. ಬಾಹುಬಲಿ ಮತ್ತೆ ಗೆದ್ದ.',
-      'bahubali_scene8':
-          'ಕೊನೆಯ ಸ್ಪರ್ಧೆ ಮಲ್ಲ ಯುದ್ಧ — ಕುಸ್ತಿ. ಮೊದಲಿಗೆ ಇಬ್ಬರೂ ಸಹೋದರರು ಸಮಬಲರಾಗಿದ್ದರು. ಆದರೆ ಭರತನ ಅಹಂಕಾರದಿಂದಾಗಿ ತನ್ನ ತೊಂಬತ್ತೆಂಟು ಸಹೋದರರು ರಾಜ್ಯ ಕಳೆದುಕೊಂಡದ್ದು ಬಾಹುಬಲಿಗೆ ನೆನಪಾಯಿತು, ಅವನು ಪೂರ್ಣ ಶಕ್ತಿಯಿಂದ ಹೋರಾಡಿದ. ಭರತ ಸುಸ್ತಾದ. ಬಾಹುಬಲಿ ತನ್ನ ಅಣ್ಣನನ್ನು ಎರಡೂ ಕೈಗಳಿಂದ ತಲೆಯ ಮೇಲಕ್ಕೆ ಎತ್ತಿ ಹಿಡಿದ. ನೋಡುತ್ತಿದ್ದ ಜನರ ಉಸಿರು ನಿಂತಿತು — ಇನ್ನು ಭರತನ ಕಥೆ ಮುಗಿಯಿತು ಎಂದುಕೊಂಡರು.',
-      'bahubali_scene9':
-          'ಅಣ್ಣನನ್ನು ಗಾಳಿಯಲ್ಲಿ ಎತ್ತಿ ಹಿಡಿದಿದ್ದಾಗ, ಇದ್ದಕ್ಕಿದ್ದಂತೆ ಬಾಹುಬಲಿಗೆ ಒಂದು ಆಲೋಚನೆ ಬಂತು. ನಾನೇನು ಮಾಡುತ್ತಿದ್ದೇನೆ? ಅವನು ಯೋಚಿಸಿದ: "ನನ್ನ ತಂದೆ ಈ ರಾಜ್ಯವನ್ನು ಮನಃಪೂರ್ವಕವಾಗಿ ತ್ಯಜಿಸಿದರು. ನನ್ನ ಸಹೋದರರೂ ತ್ಯಜಿಸಿದರು. ಆದರೆ ನಾನು ನನ್ನ ಸ್ವಂತ ಅಣ್ಣನನ್ನೇ ಕೊಲ್ಲಲು ಹೊರಟಿದ್ದೇನೆ — ಯಾರಿಗೂ ಬೇಡವಾದ ಭೂಮಿಗಾಗಿ." ದುಃಖದಿಂದ ತುಂಬಿದ ಬಾಹುಬಲಿ ಭರತನನ್ನು ಮೆಲ್ಲನೆ ಸುರಕ್ಷಿತವಾಗಿ ಕೆಳಗಿಳಿಸಿದ. ನಂತರ ಸಂಪೂರ್ಣ ಮೌನವಾಗಿ, ಆಳವಾದ ಚಿಂತನೆಯಲ್ಲಿ ನಿಂತುಬಿಟ್ಟ.',
-      'bahubali_scene10':
-          'ಎಲ್ಲರ ಮುಂದೆ ಸೋತದ್ದಕ್ಕೆ ಭರತನಿಗೆ ನಾಚಿಕೆ ಮತ್ತು ಕೋಪ ಬಂತು. ಆಯುಧ ಬಳಸಬಾರದೆಂಬ ನಿಯಮವನ್ನು ಮುರಿದು, ಚಿಂತನೆಯಲ್ಲಿ ಮಗ್ನನಾಗಿದ್ದ ಬಾಹುಬಲಿಯ ಮೇಲೆ ತನ್ನ ಮಾಂತ್ರಿಕ ರತ್ನ ಚಕ್ರವನ್ನು ಪ್ರಯೋಗಿಸಿದ. ಆದರೆ ಆ ಚಕ್ರ ತನ್ನ ಒಡೆಯನ ಸ್ವಂತ ರಕ್ತಸಂಬಂಧಿಗೆ ಎಂದಿಗೂ ಹಾನಿ ಮಾಡುತ್ತಿರಲಿಲ್ಲ. ಅದು ಬಾಹುಬಲಿಗೆ ಮೂರು ಸುತ್ತು ಬಂದು ಅವನ ಪಕ್ಕದಲ್ಲಿ ಶಾಂತವಾಗಿ ನಿಂತಿತು. ಭರತನಿಗೆ ಕೊನೆಗೂ ತನ್ನ ತಪ್ಪಿನ ಅರಿವಾಗಿ ಕ್ಷಮೆ ಕೇಳಿದ. ಬಾಹುಬಲಿ ಹೇಳಿದ, "ಇನ್ನು ಮೇಲೆ ನನಗೆ ಈ ಲೌಕಿಕ ಜೀವನ ಬೇಡ." ತನ್ನ ರಾಜ್ಯವನ್ನು ಭರತನಿಗೆ ಕೊಟ್ಟು, ರಾಜವಸ್ತ್ರಗಳನ್ನು ತ್ಯಜಿಸಿ, ಕಾಡಿನ ಕಡೆಗೆ ನಡೆದ.',
-      'bahubali_scene11':
-          'ಬಾಹುಬಲಿ ನಿಜವಾದ ಜ್ಞಾನವನ್ನು ಪಡೆಯಲು ಬಯಸಿದ. ಆದರೆ ತಂದೆಯ ಆಶ್ರಮಕ್ಕೆ ಹೋಗಲಿಲ್ಲ, ಏಕೆಂದರೆ ಅಲ್ಲಿ ತನಗಿಂತ ಮೊದಲು ಮುನಿಗಳಾಗಿದ್ದ ತೊಂಬತ್ತೆಂಟು ತಮ್ಮಂದಿರ ಮುಂದೆ ತಲೆಬಾಗಬೇಕಾಗುತ್ತಿತ್ತು. ಆ ಆಲೋಚನೆ ಅವನೊಳಗೆ ಸದ್ದಿಲ್ಲದೆ ಕುಳಿತಿತ್ತು. ಆದ್ದರಿಂದ ಅವನು ಒಂದೇ ಸ್ಥಳದಲ್ಲಿ ಒಬ್ಬಂಟಿಯಾಗಿ ನಿಂತು ಧ್ಯಾನ ಮಾಡಿದ. ಪೂರ್ತಿ ಒಂದು ವರ್ಷ ಅಷ್ಟು ಸ್ಥಿರವಾಗಿ ನಿಂತನೆಂದರೆ ಅವನ ಕಾಲುಗಳ ಸುತ್ತ ಬಳ್ಳಿಗಳು ಬೆಳೆದವು, ಪಾದಗಳ ಬಳಿ ಹುತ್ತಗಳು ಎದ್ದವು. ಆದರೂ ನಿಜವಾದ ಜ್ಞಾನ ಬರಲಿಲ್ಲ.',
-      'bahubali_scene12':
-          'ಋಷಭನಾಥರು ಇದೆಲ್ಲವನ್ನೂ ದೂರದಿಂದ ನೋಡಿ ಬಾಹುಬಲಿಯ ಸಹೋದರಿಯರಾದ ಬ್ರಾಹ್ಮಿ ಮತ್ತು ಸುಂದರಿಯನ್ನು ಕಳುಹಿಸಿದರು. ಅವರು ಬಂದು ಪ್ರೀತಿಯಿಂದ ಹೇಳಿದರು, "ಅಣ್ಣಾ, ಆನೆಯಿಂದ ಕೆಳಗಿಳಿ, ನಿನಗೆ ಜ್ಞಾನ ಸಿಗುತ್ತದೆ." ಬಾಹುಬಲಿ ಕಣ್ಣು ತೆರೆದು ತಾನು ಯಾವ ಆನೆಯ ಮೇಲೆ ನಿಂತಿದ್ದೇನೆ ಎಂದು ಕೆಳಗೆ ನೋಡಿದ. ಆಗ ಅವನಿಗೆ ಅರ್ಥವಾಯಿತು. ಆ ಆನೆ ಅವನ ಸ್ವಂತ ಅಹಂಕಾರವಾಗಿತ್ತು — ತಮ್ಮಂದಿರ ಮುಂದೆ ತಲೆಬಾಗದ ಹಠ, ಮತ್ತು ತಾನು ಭರತನ ನೆಲದಲ್ಲಿ ನಿಂತಿದ್ದೇನೆ ಎಂಬ ಭಾವನೆ. ಆ ಅಹಂಕಾರವನ್ನು ಬಿಟ್ಟ ಕ್ಷಣವೇ, ಅವನಿಗೆ ಶುದ್ಧ ಜ್ಞಾನ ಪ್ರಾಪ್ತವಾಯಿತು.',
-      'bahubali_scene13':
-          'ಭರತ ಹಲವು ವರ್ಷಗಳ ಕಾಲ ಚಕ್ರವರ್ತಿಯಾಗಿ ಆಳಿದ. ಒಂದು ದಿನ ತನ್ನ ಕೋಣೆಯಲ್ಲಿ ಅಲಂಕಾರ ಮಾಡಿಕೊಳ್ಳುವಾಗ ಬೆರಳಿನಿಂದ ಒಂದು ಉಂಗುರ ಜಾರಿ ಬಿತ್ತು. ಆ ಬರಿಯ ಬೆರಳನ್ನು ನೋಡಿ ಅದು ಸಪ್ಪೆಯಾಗಿ ಕಾಣಿಸಿತು. ಆಗ ಅವನು ಒಂದೊಂದಾಗಿ ತನ್ನ ಆಭರಣಗಳನ್ನು ತೆಗೆದ — ಮತ್ತು ಕೆಳಗೆ ವಯಸ್ಸಾಗುತ್ತಿರುವ ತನ್ನ ದೇಹವನ್ನು ಕಂಡ. ತನ್ನನ್ನು ಸುಂದರವಾಗಿ ಕಾಣಿಸಿದ್ದು ಆಭರಣಗಳೇ, ತನ್ನ ದೇಹವೂ ಉಳಿದೆಲ್ಲದರಂತೆ ನಿಧಾನವಾಗಿ ಮಾಸುತ್ತಿದೆ ಎಂದು ಅರಿತ. ಭರತ ಕೂಡ ತನ್ನ ರಾಜ್ಯವನ್ನು ತ್ಯಜಿಸಿ, ಮುನಿಯಾಗಿ, ಶಾಂತಿಯನ್ನು ಕಂಡುಕೊಂಡ.',
-      'bahubali_scene14':
-          'ಸಾವಿರಾರು ವರ್ಷಗಳ ನಂತರ, ಕರ್ನಾಟಕದಲ್ಲಿ ಚಾವುಂಡರಾಯ ಎಂಬ ಮಂತ್ರಿ ಇದ್ದರು. ಒಂದು ದಿನ ಅವರ ತಾಯಿ ಕಲಾಲದೇವಿ ಒಬ್ಬ ಮುನಿಗಳಿಂದ ಬಾಹುಬಲಿಯ ಕಥೆಯನ್ನು ಕೇಳಿದರು, ಮತ್ತು ಒಮ್ಮೆ ಪೌದನಪುರದಲ್ಲಿ ಅವನ ಬೃಹತ್ ಚಿನ್ನದ ಪ್ರತಿಮೆ ನಿಂತಿತ್ತು ಎಂಬುದನ್ನೂ ಕೇಳಿದರು. ಅಂತಹ ಪ್ರತಿಮೆಯನ್ನು ತಮ್ಮ ಕಣ್ಣಿಂದ ನೋಡಬೇಕೆಂಬ ಆಸೆ ಅವರಿಗೆ ಹುಟ್ಟಿತು. ತಾಯಿಯ ಆಸೆಯನ್ನು ಪೂರೈಸಲು ಚಾವುಂಡರಾಯ ಅದನ್ನು ಹುಡುಕಿಕೊಂಡು ಹೊರಟರು, ಒಂದು ರಾತ್ರಿ ಶ್ರವಣಬೆಳಗೊಳ ಎಂಬ ಸ್ಥಳದಲ್ಲಿ ತಂಗಿದರು.',
-      'bahubali_scene15':
-          'ಆ ರಾತ್ರಿ ತಾಯಿ ಮತ್ತು ಮಗ ಇಬ್ಬರಿಗೂ ಒಂದೇ ಕನಸು ಬಿತ್ತು. ಜೈನ ದೇವಿ ಪದ್ಮಾವತಿ ಪ್ರತ್ಯಕ್ಷಳಾಗಿ ಚಾವುಂಡರಾಯರಿಗೆ ಹೇಳಿದಳು, "ನೀನು ನಿಂತ ಸ್ಥಳದಿಂದಲೇ ಒಂದು ಬಾಣ ಬಿಡು. ಅದು ಎಲ್ಲಿ ಬೀಳುತ್ತದೋ ಅಲ್ಲಿ ನಿನಗೆ ಬಾಹುಬಲಿ ಸಿಗುತ್ತಾನೆ." ಬೆಳಿಗ್ಗೆ ಅವರು ಬಾಣ ಬಿಟ್ಟರು. ಅದು ಕಣಿವೆಯನ್ನು ದಾಟಿ ವಿಂಧ್ಯಗಿರಿ ಎಂಬ ದೊಡ್ಡ ಬೆಟ್ಟಕ್ಕೆ ಬಡಿಯಿತು — ಆ ಕ್ಷಣದಲ್ಲೇ ಚಾವುಂಡರಾಯರಿಗೆ ಆ ಬಂಡೆಯಲ್ಲೇ ಎತ್ತರವಾಗಿ ನಿಂತ ಬಾಹುಬಲಿಯ ದರ್ಶನವಾಯಿತು.',
-      'bahubali_scene16':
-          'ಚಾವುಂಡರಾಯ ತಕ್ಷಣವೇ ಈ ಮಹಾ ಕಾರ್ಯವನ್ನು ಆರಂಭಿಸಿದರು. ಅರಿಷ್ಟನೇಮಿ ಎಂಬ ಶ್ರೇಷ್ಠ ಶಿಲ್ಪಿಯ ಮಾರ್ಗದರ್ಶನದಲ್ಲಿ, ಅನೇಕ ನುರಿತ ಶಿಲ್ಪಿಗಳು ಹನ್ನೆರಡು ವರ್ಷಗಳ ಕಾಲ ಆ ಬೆಟ್ಟವನ್ನು ಕೆತ್ತಿದರು. ಕ್ರಿ.ಶ. 981ರಲ್ಲಿ ಮೂರ್ತಿ ಪೂರ್ಣಗೊಂಡಿತು — ಐವತ್ತೇಳು ಅಡಿ ಎತ್ತರ, ಒಂದೇ ಶಿಲೆಯಿಂದ ಕೆತ್ತಿದ್ದು, ಕಾಲುಗಳ ಸುತ್ತ ಬಳ್ಳಿಗಳು ಸುತ್ತಿಕೊಂಡು ಶಾಂತವಾಗಿ ನಿಂತಿತ್ತು. ಆದರೆ ತಾನು ಕಟ್ಟಿಸಿದ ಈ ಸುಂದರ ಮೂರ್ತಿಯನ್ನು ನೋಡಿದ ಚಾವುಂಡರಾಯರ ಮನಸ್ಸು ಅಹಂಕಾರದಿಂದ ತುಂಬಿತು.',
-      'bahubali_scene17':
-          'ಮಹಾಮಸ್ತಕಾಭಿಷೇಕ ಎಂಬ ಭವ್ಯ ಸಮಾರಂಭ ಆರಂಭವಾಯಿತು. ಅರ್ಚಕರು ಮೂರ್ತಿಯ ಮೇಲೆ ಕೊಡ ಕೊಡ ಹಾಲನ್ನು ಸುರಿದರು — ಆದರೆ ಒಂದು ಹನಿಯೂ ಬಾಹುಬಲಿಯ ಸೊಂಟವನ್ನು ದಾಟಿ ಹರಿಯಲಿಲ್ಲ. ಆಗ ಗುಳ್ಳಕಾಯಜ್ಜಿ ಎಂಬ ಬಡ ಅಜ್ಜಿ ಒಂದು ಸಣ್ಣ ಗಿಂಡಿಯಲ್ಲಿ ಹಾಲು ಹಿಡಿದು ಮುಂದೆ ಬಂದರು. ಜನ ಅವರನ್ನು ನೋಡಿ ನಕ್ಕರು. ಆದರೆ ಅವರು ಹಾಲನ್ನು ಸುರಿದ ಕೂಡಲೇ, ಹಾಲು ಕೆಳಗಿನವರೆಗೂ ಹರಿದು ಬಾಹುಬಲಿಯ ಪಾದಗಳನ್ನು ತೊಳೆಯಿತು. ಚಾವುಂಡರಾಯರಿಗೆ ತಕ್ಷಣ ಅರ್ಥವಾಯಿತು: ಹಾಲನ್ನು ತಡೆದಿದ್ದು ಅವರ ಸ್ವಂತ ಅಹಂಕಾರವೇ. ಇಂದಿಗೂ ಈ ಭವ್ಯ ಸಮಾರಂಭ ಹನ್ನೆರಡು ವರ್ಷಗಳಿಗೊಮ್ಮೆ ನಡೆಯುತ್ತದೆ.',
       // Story Reader
       'page_label': 'ಪುಟ',
       'chapter_complete_title': 'ಅಧ್ಯಾಯ ಮುಗಿಯಿತು!',
