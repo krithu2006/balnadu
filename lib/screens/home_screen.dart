@@ -6,6 +6,8 @@ import '../models/story.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/adaptive_title.dart';
+import '../widgets/balnadu_wordmark.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glass.dart';
 import '../widgets/glass_nav_cluster.dart';
@@ -113,10 +115,13 @@ class HomeScreen extends StatelessWidget {
 
       return Scaffold(
         backgroundColor: AppColors.cream,
-        // The nav bar is glass, so content is meant to pass behind it.
+        // Both the nav cluster and the Home chrome are glass, so content is
+        // meant to pass behind them.
         extendBody: true,
-        // Search and Profile draw their own headers inside their tabs.
-        appBar: selectedTab == 0 ? _BalnaduHeader(streak: streak) : null,
+        // No AppBar. Home's wordmark and streak float as separate glass
+        // pills over the content — see _HomeChrome — the same way the Story
+        // Reader's chrome does. Search and Profile draw their own headers
+        // inside their tabs.
         body: Stack(
           children: [
             Positioned.fill(
@@ -153,6 +158,16 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         Positioned.fill(child: tabs[selectedTab]),
+                        // Sits over the tab content only: nesting it here
+                        // rather than in the outer Stack keeps it clear of
+                        // the desktop NavigationRail beside it.
+                        if (selectedTab == 0)
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            child: _HomeChrome(streak: streak),
+                          ),
                       ],
                     ),
                   ),
@@ -179,100 +194,119 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// The Home header keeps the prominent wordmark on the left and the streak
-/// counter on the right. The language toggle remains available on the other
-/// app tabs and in readers.
-class _BalnaduHeader extends StatelessWidget implements PreferredSizeWidget {
+/// Home's floating chrome: the wordmark and the streak counter, each on its
+/// own pane of glass.
+///
+/// This replaces a full-width `AppBar` with a `GlassAppBarBackground`. That
+/// bar *was* frosted, but spanning edge to edge with a hairline bottom rim it
+/// read as a flat header rather than as chrome hovering over the page. Two
+/// inset pills with content scrolling behind them is the same language the
+/// Story Reader uses, and it lets the artwork and cards run to the top of the
+/// screen.
+class _HomeChrome extends StatelessWidget {
+  /// Height of the pills, and the inset above them. `_HomeTab` reserves
+  /// [reservedHeight] at the top of its scroll view to match.
+  static const double pillHeight = 46;
+  static const double topInset = 8;
+  static const double sideInset = 14;
+
+  /// Top padding a Home scroll view needs so its first item clears the
+  /// chrome. Excludes the system inset, which each tab's own SafeArea owns.
+  static const double reservedHeight = topInset + pillHeight + 18;
+
   final int streak;
 
-  const _BalnaduHeader({required this.streak});
-
-  @override
-  Size get preferredSize => const Size.fromHeight(100);
+  const _HomeChrome({required this.streak});
 
   @override
   Widget build(BuildContext context) {
-    return AppBar(
-      toolbarHeight: 100,
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      shadowColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      flexibleSpace: const GlassAppBarBackground(),
-      centerTitle: false,
-      titleSpacing: 18,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            key: const ValueKey('home_header_wordmark'),
-            width: 190,
-            height: 70,
-            child: Image.asset(
-              'assets/logo/name.png',
-              fit: BoxFit.contain,
-              alignment: Alignment.centerLeft,
-              filterQuality: FilterQuality.high,
-              semanticLabel: 'Balnadu',
-            ),
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(sideInset, topInset, sideInset, 0),
+        child: SizedBox(
+          height: pillHeight,
+          // Neither string here is fixed: the mark is set in a wide serif,
+          // and 'streak_label' is "लगातार दिन" in Hindi against "Streak" in
+          // English. At their intrinsic widths the pair overflowed a 360pt
+          // phone by up to 85pt.
+          //
+          // The 2:1 flex caps each pill's share of the row without forcing
+          // it to fill that share — a loose Flexible still shrinks to its
+          // natural size when it fits. An even split shrank the mark even on
+          // screens with room to spare, and leaving the streak pill
+          // unconstrained let Hindi's long label squeeze the mark to
+          // two-thirds of its English size.
+          child: Row(
+            children: [
+              Flexible(
+                flex: 2,
+                child: GlassSurface.chrome(
+                  key: const ValueKey('home_header_wordmark'),
+                  borderRadius: BorderRadius.circular(pillHeight / 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  fill: AppColors.glassFillStrong,
+                  child: const Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: BalnaduWordmark(),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Flexible(child: _StreakPill(days: streak)),
+            ],
           ),
-        ],
-      ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 14),
-          child: _StreakCard(days: streak),
         ),
-      ],
+      ),
     );
   }
 }
 
-class _StreakCard extends StatelessWidget {
+/// The streak counter, as a pill that matches the wordmark's height.
+///
+/// Was a 72×48 two-line block, which read as a small card rather than as a
+/// sibling of the wordmark. One row of fire + count + label sits at the same
+/// height and the same corner radius, so the two float as a pair.
+class _StreakPill extends StatelessWidget {
   final int days;
 
-  const _StreakCard({required this.days});
+  const _StreakPill({required this.days});
 
   @override
   Widget build(BuildContext context) {
-    return GlassSurface(
-      borderRadius: BorderRadius.circular(18),
-      sheen: false,
-      child: SizedBox(
-        width: 72,
-        height: 48,
+    return GlassSurface.chrome(
+      borderRadius: BorderRadius.circular(_HomeChrome.pillHeight / 2),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      fill: AppColors.glassFillStrong,
+      child: Center(
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Column(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.local_fire_department_rounded,
-                    color: AppColors.saffronDeep,
-                    size: 14,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '$days',
-                    style: AppFonts.display(
-                      Get.locale,
-                      base: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
+              Icon(
+                Icons.local_fire_department_rounded,
+                color: AppColors.saffronDeep,
+                size: 17,
               ),
+              const SizedBox(width: 5),
+              Text(
+                '$days',
+                style: AppFonts.display(
+                  Get.locale,
+                  base: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
               Text(
                 'streak_label'.tr,
+                maxLines: 1,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: AppColors.inkSoft,
                   fontWeight: FontWeight.w700,
@@ -318,23 +352,15 @@ class _HomeTab extends StatelessWidget {
                   // the floating glass instead of stopping above it.
                   padding: const EdgeInsets.fromLTRB(
                     20,
-                    18,
+                    // Clears the floating chrome, which no longer reserves
+                    // layout space of its own.
+                    _HomeChrome.reservedHeight,
                     20,
                     kGlassNavContentUnderlapPadding,
                   ),
                   children: [
-                    Text(
-                      'stories_section'.tr,
-                      style: AppFonts.display(
-                        Get.locale,
-                        base: TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 13),
+                    const _SectionHeader(),
+                    const SizedBox(height: 16),
                     if (useGrid)
                       Builder(
                         builder: (context) {
@@ -397,7 +423,7 @@ class _HomeTab extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (story != stories.last) const SizedBox(height: 14),
+                        if (story != stories.last) const SizedBox(height: 16),
                       ],
                   ],
                 );
@@ -407,6 +433,49 @@ class _HomeTab extends StatelessWidget {
         ),
       );
     });
+  }
+}
+
+/// The "Stories" heading, paired with a short gold rule.
+///
+/// The heading carried no hierarchy of its own before — it was a bare line of
+/// text the same warm colour as everything under it. The rule echoes the
+/// hairlines either side of the Story Reader's scene motif, so the two
+/// screens share an ornament rather than each inventing one.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(
+          'stories_section'.tr,
+          style: AppFonts.display(
+            Get.locale,
+            base: TextStyle(
+              color: AppColors.ink,
+              fontSize: 25,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Container(
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.gold.withValues(alpha: .55),
+                  AppColors.gold.withValues(alpha: 0),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -440,14 +509,34 @@ class _CompactStoryCard extends StatelessWidget {
         final narrowCard =
             MediaQuery.sizeOf(context).width >= ResponsiveLayout.tablet &&
             constraints.maxWidth < 320;
-        final title = Text(
-          _titleKey.isEmpty ? story.title : _titleKey.tr,
-          softWrap: true,
+        // The row layout left the title barely 107-147pt beside a 92pt
+        // cover, which squeezed "Shravanabelagola" down to an 8-12pt font —
+        // technically one line, but not something a six-year-old can read.
+        // Trimming the cover on phone-width cards (which is every common
+        // phone: a 360pt screen yields a 320pt card) buys the title back
+        // ~25pt and keeps it legible. Tablet grid cards are wider than this
+        // and keep the full-size cover.
+        final tightRow = constraints.maxWidth < 340;
+        final coverSize = tightRow ? 68.0 : 76.0;
+        final titleText = _titleKey.isEmpty ? story.title : _titleKey.tr;
+        // "Shravanabelagola" has nowhere to break, so a wrapping Text split
+        // it mid-word ("Shravanabel / agola") in the narrow column left
+        // beside the cover. Step the size down by length first, then let
+        // OneLineTitle measure what actually renders and shrink any
+        // remaining overflow — which is what keeps the wide Kannada and
+        // Hindi titles honest, since their grapheme counts are low.
+        final title = OneLineTitle(
+          text: titleText,
           style: AppFonts.display(
             Get.locale,
             base: TextStyle(
               color: AppColors.ink,
-              fontSize: narrowCard ? 18 : 21,
+              fontSize: adaptiveTitleFontSize(
+                titleText,
+                base: narrowCard ? 18 : 21,
+                medium: narrowCard ? 16 : 19,
+                small: narrowCard ? 15 : 17,
+              ),
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -461,21 +550,15 @@ class _CompactStoryCard extends StatelessWidget {
             height: 1.25,
           ),
         );
-        final action = Container(
-          width: narrowCard ? 40 : 48,
-          height: narrowCard ? 40 : 48,
-          decoration: BoxDecoration(
-            color: AppColors.creamCard,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.goldDeep.withValues(alpha: .24),
-            ),
-          ),
-          child: Icon(
-            Icons.arrow_forward_rounded,
-            size: narrowCard ? 20 : 24,
-            color: AppColors.maroonDeep,
-          ),
+        // A filled, bordered 48px disc on a card that is already entirely
+        // tappable was redundant affordance competing with the cover art.
+        // A plain chevron still says "there is more inside" and hands ~20px
+        // of width back to the title column, which is most of what made the
+        // long titles break in the first place.
+        final action = Icon(
+          Icons.chevron_right_rounded,
+          size: narrowCard ? 26 : 30,
+          color: AppColors.inkFaint,
         );
 
         final content = narrowCard
@@ -501,28 +584,40 @@ class _CompactStoryCard extends StatelessWidget {
                   Align(alignment: Alignment.centerRight, child: action),
                 ],
               )
-            : Row(
+            // The title gets its own full-width line above the cover row.
+            //
+            // This is not cosmetic. Once a title has to be scaled to fit, its
+            // rendered size is decided entirely by the width available to it
+            // — the font size picked beforehand cancels out. Beside a 92pt
+            // cover and a chevron the title had ~173pt on a 360pt phone,
+            // which rendered "Shravanabelagola" at 10.7pt however the base
+            // size was chosen (8.2pt on a 320pt phone). It needs ~259pt to
+            // hold 16pt, and only the full card width supplies that. On its
+            // own line it lands at 18pt, with every shorter title untouched
+            // at its full size.
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Image.asset(
-                      story.coverImagePath,
-                      width: 92,
-                      height: 92,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                    ),
+                  title,
+                  const SizedBox(height: 9),
+                  Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.asset(
+                          story.coverImagePath,
+                          width: coverSize,
+                          height: coverSize,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                        ),
+                      ),
+                      SizedBox(width: tightRow ? 11 : 14),
+                      Expanded(child: caption),
+                      SizedBox(width: tightRow ? 4 : 9),
+                      action,
+                    ],
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [title, const SizedBox(height: 4), caption],
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  action,
                 ],
               );
 
@@ -535,7 +630,7 @@ class _CompactStoryCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(24),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 122),
-                padding: EdgeInsets.all(narrowCard ? 12 : 13),
+                padding: EdgeInsets.all(narrowCard ? 13 : 14),
                 child: content,
               ),
             ),

@@ -4,12 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:jain_stories_app/widgets/balnadu_wordmark.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/screens/home_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
+
+/// Mirrors `_HomeChrome.pillHeight`, which is private to the screen.
+const _homeChromePillHeight = 46.0;
 
 void main() {
   testWidgets('Parshvanath square thumbnail is bundled for shared cards', (
@@ -85,37 +89,48 @@ void main() {
           Get.updateLocale(locale);
           await tester.pumpAndSettle();
 
-          final wordmarkFinder = find.descendant(
-            of: find.byKey(const ValueKey('home_header_wordmark')),
-            matching: find.byType(Image),
-          );
-          expect(wordmarkFinder, findsOneWidget);
-          final wordmark = tester.widget<Image>(wordmarkFinder);
-          expect(
-            (wordmark.image as AssetImage).assetName,
-            'assets/logo/name.png',
-          );
-          expect(wordmark.fit, BoxFit.contain);
+          // The wordmark is type now, not a ~1 MB PNG scaled into a
+          // 190x70 box, so the old assertions about the Image, its asset
+          // name and that box are gone with it.
+          expect(find.byType(BalnaduWordmark), findsOneWidget);
+          expect(find.byType(Image), findsNWidgets(3)); // story covers only
           expect(find.byKey(const ValueKey('home_header_logo')), findsNothing);
           expect(find.text('Jain Stories • Wisdom • Heritage'), findsNothing);
-          final wordmarkBox = tester.getSize(
-            find.byKey(const ValueKey('home_header_wordmark')),
-          );
-          final wordmarkRect = tester.getRect(
-            find.byKey(const ValueKey('home_header_wordmark')),
-          );
-          expect(wordmarkRect.left, lessThan(40));
-          expect(wordmarkBox.width, greaterThanOrEqualTo(190));
-          expect(wordmarkBox.height, greaterThanOrEqualTo(70));
-          expect(find.text('streak_label'.tr), findsOneWidget);
 
-          for (final value in expected[locale]!) {
-            final finder = find.text(value);
+          // It floats as its own inset glass pill rather than filling a
+          // full-width header bar, with the streak pill beside it.
+          final pill = tester.getRect(
+            find.byKey(const ValueKey('home_header_wordmark')),
+          );
+          expect(pill.left, greaterThan(0), reason: 'inset from the edge');
+          expect(pill.left, lessThan(40));
+          expect(pill.height, _homeChromePillHeight);
+          expect(find.text('streak_label'.tr), findsOneWidget);
+          final streak = tester.getRect(find.text('streak_label'.tr));
+          expect(
+            streak.left,
+            greaterThan(pill.right),
+            reason: 'two separate pills, wordmark then streak',
+          );
+
+          // `expected` alternates story name, caption. They now behave
+          // differently on purpose, so check them differently.
+          final values = expected[locale]!;
+          for (var i = 0; i < values.length; i++) {
+            final finder = find.text(values[i]);
             expect(finder, findsOneWidget);
             final text = tester.widget<Text>(finder);
-            expect(text.maxLines, isNull);
-            expect(text.overflow, isNull);
-            expect(text.softWrap, isTrue);
+            if (i.isEven) {
+              // Titles are pinned to one line and shrink to fit rather than
+              // wrapping: "Shravanabelagola" has no break opportunity, so a
+              // wrapping Text split it mid-word as "Shravanabel / agola".
+              expect(text.maxLines, 1, reason: values[i]);
+              expect(text.softWrap, isFalse, reason: values[i]);
+            } else {
+              // Captions are ordinary prose and still wrap freely.
+              expect(text.maxLines, isNull, reason: values[i]);
+              expect(text.softWrap, isTrue, reason: values[i]);
+            }
           }
 
           expect(

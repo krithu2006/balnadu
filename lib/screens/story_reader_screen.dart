@@ -15,6 +15,7 @@ import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
+import '../widgets/adaptive_title.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glossary_text.dart';
 import '../widgets/language_toggle_button.dart';
@@ -1962,12 +1963,13 @@ class _FloatingTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final length = title.characters.length;
-    final fontSize = length <= 12
-        ? 22.0
-        : length <= 18
-        ? 19.0
-        : 17.0;
+    // Shared with the Home cards, which had the same long-title problem.
+    final fontSize = adaptiveTitleFontSize(
+      title,
+      base: 22,
+      medium: 19,
+      small: 17,
+    );
 
     return GlassSurface.chrome(
       borderRadius: BorderRadius.circular(20),

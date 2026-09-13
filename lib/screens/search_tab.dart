@@ -9,6 +9,7 @@ import '../models/story.dart';
 import '../services/language_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/decorations.dart';
+import '../widgets/balnadu_wordmark.dart';
 import '../widgets/glass.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/language_toggle_button.dart';
@@ -204,30 +205,20 @@ class _DiscoverHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 72,
+      height: 56,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final languageWidth = math.min(112.0, constraints.maxWidth * .27);
-          final logoWidth = math.min(
-            205.0,
-            constraints.maxWidth - languageWidth - 18,
-          );
           return Row(
             children: [
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: SizedBox(
+                  child: FittedBox(
                     key: const ValueKey('discover_wordmark'),
-                    width: logoWidth,
-                    height: 68,
-                    child: Image.asset(
-                      'assets/logo/name.png',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.centerLeft,
-                      filterQuality: FilterQuality.high,
-                      semanticLabel: 'Balnadu',
-                    ),
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: const BalnaduWordmark(),
                   ),
                 ),
               ),

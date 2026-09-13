@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:jain_stories_app/widgets/balnadu_wordmark.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
@@ -85,14 +86,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final wordmarkFinder = find.descendant(
-          of: find.byKey(const ValueKey('discover_wordmark')),
-          matching: find.byType(Image),
-        );
-        expect(wordmarkFinder, findsOneWidget);
+        // Discover shares Home's type-set wordmark now, rather than each
+        // screen scaling its own copy of the retired name.png.
         expect(
-          (tester.widget<Image>(wordmarkFinder).image as AssetImage).assetName,
-          'assets/logo/name.png',
+          find.descendant(
+            of: find.byKey(const ValueKey('discover_wordmark')),
+            matching: find.byType(BalnaduWordmark),
+          ),
+          findsOneWidget,
         );
         final wordmarkRect = tester.getRect(
           find.byKey(const ValueKey('discover_wordmark')),
