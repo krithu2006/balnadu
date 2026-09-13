@@ -205,7 +205,7 @@ class _DiscoverHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 56,
+      height: 62,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final languageWidth = math.min(112.0, constraints.maxWidth * .27);

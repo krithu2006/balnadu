@@ -13,7 +13,7 @@ import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 
 /// Mirrors `_HomeChrome.pillHeight`, which is private to the screen.
-const _homeChromePillHeight = 46.0;
+const _homeChromePillHeight = 66.0;
 
 void main() {
   testWidgets('Parshvanath square thumbnail is bundled for shared cards', (
@@ -89,22 +89,40 @@ void main() {
           Get.updateLocale(locale);
           await tester.pumpAndSettle();
 
-          // The wordmark is type now, not a ~1 MB PNG scaled into a
-          // 190x70 box, so the old assertions about the Image, its asset
-          // name and that box are gone with it.
-          expect(find.byType(BalnaduWordmark), findsOneWidget);
-          expect(find.byType(Image), findsNWidgets(3)); // story covers only
+          // The wordmark is the cursive artwork, as it has always been.
+          final wordmarkFinder = find.descendant(
+            of: find.byType(BalnaduWordmark),
+            matching: find.byType(Image),
+          );
+          expect(wordmarkFinder, findsOneWidget);
+          final wordmark = tester.widget<Image>(wordmarkFinder);
+          expect(
+            (wordmark.image as AssetImage).assetName,
+            'assets/logo/name.png',
+          );
+          expect(wordmark.fit, BoxFit.contain);
           expect(find.byKey(const ValueKey('home_header_logo')), findsNothing);
           expect(find.text('Jain Stories • Wisdom • Heritage'), findsNothing);
 
-          // It floats as its own inset glass pill rather than filling a
+          // Scaled well down from the 190x70 box it used to fill, and now
+          // floating in its own inset glass pill rather than spanning a
           // full-width header bar, with the streak pill beside it.
+          final mark = tester.getRect(find.byType(BalnaduWordmark));
+          expect(mark.width, lessThan(190));
+          expect(mark.height, lessThan(70));
+          expect(mark.height, BalnaduWordmark.defaultHeight);
+
           final pill = tester.getRect(
             find.byKey(const ValueKey('home_header_wordmark')),
           );
           expect(pill.left, greaterThan(0), reason: 'inset from the edge');
           expect(pill.left, lessThan(40));
           expect(pill.height, _homeChromePillHeight);
+          expect(
+            pill.height,
+            greaterThan(mark.height),
+            reason: 'the mark sits inside the pill, not flush to its edges',
+          );
           expect(find.text('streak_label'.tr), findsOneWidget);
           final streak = tester.getRect(find.text('streak_label'.tr));
           expect(

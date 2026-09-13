@@ -86,15 +86,20 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Discover shares Home's type-set wordmark now, rather than each
-        // screen scaling its own copy of the retired name.png.
-        expect(
-          find.descendant(
-            of: find.byKey(const ValueKey('discover_wordmark')),
-            matching: find.byType(BalnaduWordmark),
-          ),
-          findsOneWidget,
+        // Discover shares Home's wordmark widget, so both screens render the
+        // same artwork at the same size instead of each scaling its own copy.
+        final wordmarkFinder = find.descendant(
+          of: find.byKey(const ValueKey('discover_wordmark')),
+          matching: find.byType(Image),
         );
+        expect(wordmarkFinder, findsOneWidget);
+        expect(
+          (tester.widget<Image>(wordmarkFinder).image as AssetImage).assetName,
+          'assets/logo/name.png',
+        );
+        final markRect = tester.getRect(find.byType(BalnaduWordmark));
+        expect(markRect.height, BalnaduWordmark.defaultHeight);
+        expect(markRect.height, lessThan(68), reason: 'smaller than before');
         final wordmarkRect = tester.getRect(
           find.byKey(const ValueKey('discover_wordmark')),
         );

@@ -206,7 +206,10 @@ class HomeScreen extends StatelessWidget {
 class _HomeChrome extends StatelessWidget {
   /// Height of the pills, and the inset above them. `_HomeTab` reserves
   /// [reservedHeight] at the top of its scroll view to match.
-  static const double pillHeight = 46;
+  // Tall enough to hold the wordmark artwork with real breathing room:
+  // the mark is 42 high, so anything near 46 clamped it to a sliver of
+  // padding top and bottom.
+  static const double pillHeight = 66;
   static const double topInset = 8;
   static const double sideInset = 14;
 

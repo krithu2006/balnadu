@@ -1,54 +1,47 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import '../theme/app_theme.dart';
-
-/// The Balnadu brand mark, set as text rather than artwork.
+/// The Balnadu brand mark: the cursive gold artwork, shared by Home and
+/// Discover so the two can never drift apart.
 ///
-/// This replaces `assets/logo/name.png` — a 1942×809, ~1 MB PNG that was
-/// scaled down into a 190×70 box on Home and a 68px-tall box on Discover.
-/// Rendering it as type costs nothing in the bundle, stays crisp at any
-/// density, and lets the mark follow the theme instead of being a fixed
-/// gold bitmap that had to work on both cream and charcoal.
+/// The mark is deliberately the original `assets/logo/name.png` rather than
+/// type set in one of the app's font families. The cursive form is the brand,
+/// and regenerating it in Lora — even a well-behaved serif already in the
+/// type system — produced a different mark rather than a smaller one.
 ///
-/// Lora is chosen deliberately from the app's existing type system. Baloo 2
-/// ([AppFonts.display]) already carries the section headers, every card
-/// title and the reader's prose; setting the wordmark in it too would make
-/// the brand read as one more heading. Lora is the serif already used for
-/// quotes, so the mark keeps its own voice without introducing a new family.
+/// What *did* need fixing was its scale. It used to be poured into a 190×70
+/// box on Home, rendering ~168×70 and dominating the top of the screen. Here
+/// it is bounded by [height] with [BoxFit.contain], landing at 120×50 —
+/// about 29% down on both axes, with room to sit beside the streak counter
+/// in every language.
 ///
-/// [AppColors.goldText] rather than [AppColors.gold]: it is the
-/// contrast-tuned gold in both palettes — deep bronze on cream, bright gold
-/// on charcoal — where flat `gold` would wash out on a light background.
+/// To resize it, change [defaultHeight] alone: width follows from the
+/// artwork's aspect ratio, so the mark can never be stretched. Note that a
+/// 140-wide mark would need to be 58 tall at this aspect, not 50.
 class BalnaduWordmark extends StatelessWidget {
-  /// Size of the mark. The default is tuned to sit as chrome beside a
-  /// streak pill without dominating the screen: Lora is a wide face, and at
-  /// 28 the word alone measured ~197pt, which left no room for the streak
-  /// pill next to it on a 360pt phone.
-  final double fontSize;
+  /// Height of the box the mark is fitted into. Width follows from the
+  /// artwork's aspect ratio rather than being set independently.
+  static const double defaultHeight = 50;
 
-  const BalnaduWordmark({super.key, this.fontSize = 24});
+  /// The artwork's own aspect ratio (1942×809). Sizing the box to it means
+  /// [BoxFit.contain] fills the box exactly, so the mark never sits in a
+  /// pool of dead space that widens the pill around it.
+  static const double _aspect = 1942 / 809;
+
+  final double height;
+
+  const BalnaduWordmark({super.key, this.height = defaultHeight});
 
   @override
   Widget build(BuildContext context) {
-    // Depend on the inherited theme so the mark repaints when Light/Dark
-    // changes, even though the colour itself resolves through AppColors.
-    Theme.of(context);
-    return Text(
-      'Balnadu',
-      maxLines: 1,
-      softWrap: false,
-      semanticsLabel: 'Balnadu',
-      style: GoogleFonts.lora(
-        textStyle: TextStyle(
-          fontSize: fontSize,
-          // Semi-bold: enough weight to read as a mark, short of the heavy
-          // script it replaces.
-          fontWeight: FontWeight.w600,
-          color: AppColors.goldText,
-          height: 1.1,
-          letterSpacing: 0.2,
-        ),
+    return SizedBox(
+      height: height,
+      width: height * _aspect,
+      child: Image.asset(
+        'assets/logo/name.png',
+        fit: BoxFit.contain,
+        alignment: Alignment.centerLeft,
+        filterQuality: FilterQuality.high,
+        semanticLabel: 'Balnadu',
       ),
     );
   }
