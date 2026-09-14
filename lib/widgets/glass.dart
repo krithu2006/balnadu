@@ -104,10 +104,9 @@ class GlassSurface extends StatelessWidget {
     final surfaceFill = isDark
         ? requestedFill.withValues(alpha: requestedFill.a * .46)
         : requestedFill;
-    // Cards also need real optical separation in dark mode. A moderate blur
-    // gives them the soft, translucent depth of liquid glass without the
-    // chalky white wash caused by a heavy opaque fill.
-    final effectiveBlur = blurSigma > 0 ? blurSigma : (isDark ? 16.0 : 0.0);
+    // Honor the documented zero-blur card path in both appearances. Chrome
+    // and overlays opt into a backdrop filter through their constructors.
+    final effectiveBlur = blurSigma;
     // Flutter requires a rounded Border to use one colour on every side.
     // Keep the rim uniform here; the brighter top-edge specular sheen is
     // painted by the gradient immediately inside it.

@@ -262,10 +262,12 @@ void main() {
                 contrast(scheme.onPrimary, scheme.primary),
                 greaterThanOrEqualTo(4.5),
               );
-              // Reader controls can have ongoing animations. Advance a fixed
-              // set of frames rather than waiting for those to stop forever.
-              await tester.pump(const Duration(milliseconds: 400));
-              await tester.pump(const Duration(milliseconds: 400));
+              // Reader controls can have ongoing animations. Advance two
+              // real frame intervals rather than waiting for them to settle;
+              // long simulated delays multiplied across all 384 combinations
+              // can exceed the test harness's ten-minute timeout.
+              await tester.pump(const Duration(milliseconds: 16));
+              await tester.pump(const Duration(milliseconds: 16));
               expect(
                 tester.takeException(),
                 isNull,

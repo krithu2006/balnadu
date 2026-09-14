@@ -167,6 +167,7 @@ class ProgressService extends GetxService {
 
   int get totalPoints => _results.values.fold(0, (sum, r) => sum + r.score);
   int get storiesCompleted => _results.length;
+  DateTime? get lastOpenedDate => _lastOpenedDate;
 
   /// Pins or unpins an earned badge for the Profile's featured shelf.
   /// Returns false only when the badge is locked or all three slots are full.

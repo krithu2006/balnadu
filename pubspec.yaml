@@ -46,6 +46,7 @@ dependencies:
 
   # Friendly, rounded typography
   google_fonts: ^6.2.1
+  flutter_secure_storage: ^11.1.1
   shared_preferences: ^2.5.5
   share_plus: ^13.3.0
   path_provider: ^2.1.6

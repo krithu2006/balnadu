@@ -1,5 +1,6 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -9,9 +10,11 @@ import '../models/story.dart';
 import '../models/story_progress.dart';
 import '../services/glossary_service.dart';
 import '../services/language_service.dart';
+import '../services/local_notification_service.dart';
 import '../services/parent_service.dart';
 import '../services/profile_service.dart';
 import '../services/progress_service.dart';
+import '../services/settings_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
 import 'story_detail_screen.dart';
@@ -20,6 +23,7 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/glass.dart';
 import '../widgets/story_image.dart';
+import 'parent_gate_screen.dart';
 
 /// The readable stories, in Home/Search order. Kept local to this screen
 /// rather than pulled from `allStories()` so the per-story cards have a
@@ -42,6 +46,7 @@ class FamilyDashboardScreen extends StatelessWidget {
     final parent = Get.find<ParentService>();
     final profiles = Get.find<ProfileService>();
     final theme = Get.find<AppThemeService>();
+    final settings = Get.find<SettingsService>();
 
     return Obx(() {
       theme.isDark.value; // repaint this screen when the palette flips
@@ -50,6 +55,8 @@ class FamilyDashboardScreen extends StatelessWidget {
       final quietHoursStart = parent.quietHoursStart.value;
       final quietHoursEnd = parent.quietHoursEnd.value;
       final pinLockEnabled = parent.pinLockEnabled.value;
+      final weeklyScreenTimeHours = parent.weeklyScreenTimeHours.value;
+      final dailyReminderEnabled = settings.dailyReminderEnabled.value;
       // Touched so the story breakdown rebuilds when its time changes.
       progress.readingSecondsByStory.length;
       profiles.activeProfileId.value;
@@ -61,117 +68,161 @@ class FamilyDashboardScreen extends StatelessWidget {
 
       return Scaffold(
         backgroundColor: AppColors.cream,
-        body: SafeArea(
-          child: ResponsiveContent(
-            maxWidth: 900,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                const _FamilyDashboardTopBar(),
-                _Panel(
-                  child: Row(
-                    children: [
-                      ProfileAvatar(
-                        avatarId: activeProfile.avatarId,
-                        photoPath: activeProfile.avatarPhotoPath,
-                        radius: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: activeProfile.id,
-                            isExpanded: true,
-                            icon: Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: AppColors.maroon,
-                            ),
-                            items: [
-                              for (final profile in allProfiles)
-                                DropdownMenuItem(
-                                  value: profile.id,
-                                  child: Text(
-                                    profile.name.trim().isEmpty
-                                        ? 'default_child_name'.tr
-                                        : profile.name,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: AppColors.ink,
-                                      fontWeight: FontWeight.w700,
+        body: _DashboardAtmosphere(
+          child: SafeArea(
+            child: ResponsiveContent(
+              maxWidth: 900,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  const _FamilyDashboardTopBar(),
+                  _Panel(
+                    child: Row(
+                      children: [
+                        ProfileAvatar(
+                          avatarId: activeProfile.avatarId,
+                          photoPath: activeProfile.avatarPhotoPath,
+                          radius: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: activeProfile.id,
+                              isExpanded: true,
+                              icon: Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: AppColors.maroon,
+                              ),
+                              items: [
+                                for (final profile in allProfiles)
+                                  DropdownMenuItem(
+                                    value: profile.id,
+                                    child: Text(
+                                      profile.name.trim().isEmpty
+                                          ? 'default_child_name'.tr
+                                          : profile.name,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: AppColors.ink,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
-                                ),
-                            ],
-                            onChanged: (id) {
-                              if (id != null) profiles.switchProfile(id);
-                            },
+                              ],
+                              onChanged: (id) {
+                                if (id != null) profiles.switchProfile(id);
+                              },
+                            ),
                           ),
                         ),
-                      ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  _WeeklySummary(progress: progress),
+                  const SizedBox(height: 22),
+                  _StoryProgressHeader(progress: progress),
+                  if (startedStoryIds.isEmpty)
+                    _StoryProgressEmptyState()
+                  else
+                    for (final storyId in startedStoryIds) ...[
+                      _StoryProgressCard(storyId: storyId, progress: progress),
+                      if (storyId != startedStoryIds.last)
+                        const SizedBox(height: 10),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                _StoryProgressHeader(progress: progress),
-                if (startedStoryIds.isEmpty)
-                  _StoryProgressEmptyState()
-                else
-                  for (final storyId in startedStoryIds) ...[
-                    _StoryProgressCard(storyId: storyId, progress: progress),
-                    if (storyId != startedStoryIds.last)
-                      const SizedBox(height: 10),
-                  ],
 
-                const SizedBox(height: 22),
-                _SectionLabel('dash_controls'.tr),
-                _Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _DailyReadingTarget(
-                        childName: progress.displayName,
-                        limit: limit,
-                        onSelected: parent.setDailyLimitMinutes,
-                      ),
-                      Divider(height: 28, color: _divider),
-                      _QuietHoursControl(
-                        enabled: quietHoursEnabled,
-                        startMinutes: quietHoursStart,
-                        endMinutes: quietHoursEnd,
-                        onEnabledChanged: parent.setQuietHoursEnabled,
-                        onEditRange: () => _pickQuietHours(context, parent),
-                      ),
-                      Divider(height: 28, color: _divider),
-                      _ParentControlRow(
-                        icon: Icons.lock_outline_rounded,
-                        title: 'parent_pin_lock_title'.tr,
-                        subtitle: 'parent_pin_lock_subtitle'.tr,
-                        value: pinLockEnabled,
-                        onChanged: (enabled) async {
-                          if (!enabled) {
-                            await parent.setPinLockEnabled(false);
-                            return;
-                          }
-                          final pin = await _promptForPin(context);
-                          if (pin == null) return;
-                          await parent.setPin(pin);
-                          await parent.setPinLockEnabled(true);
-                        },
-                      ),
-                    ],
+                  const SizedBox(height: 22),
+                  _SectionLabel('dash_controls'.tr),
+                  _Panel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _DailyReadingTarget(
+                          childName: progress.displayName,
+                          limit: limit,
+                          onSelected: parent.setDailyLimitMinutes,
+                        ),
+                        Divider(height: 28, color: _divider),
+                        _WeeklyScreenTimeControl(
+                          selectedHours: weeklyScreenTimeHours,
+                          onSelected: parent.setWeeklyScreenTimeHours,
+                        ),
+                        Divider(height: 28, color: _divider),
+                        _QuietHoursControl(
+                          enabled: quietHoursEnabled,
+                          startMinutes: quietHoursStart,
+                          endMinutes: quietHoursEnd,
+                          onEnabledChanged: parent.setQuietHoursEnabled,
+                          onEditRange: () => _pickQuietHours(context, parent),
+                        ),
+                        Divider(height: 28, color: _divider),
+                        _ParentControlRow(
+                          icon: Icons.lock_outline_rounded,
+                          title: 'parent_pin_lock_title'.tr,
+                          subtitle: 'parent_pin_lock_subtitle'.tr,
+                          value: pinLockEnabled,
+                          onChanged: (enabled) async {
+                            if (!enabled) {
+                              await parent.setPinLockEnabled(false);
+                              return;
+                            }
+                            await Get.to<bool>(
+                              () => const PinSetupScreen(enableLock: true),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 26),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _shareProgressReport(progress),
-                    icon: const Icon(Icons.ios_share_rounded, size: 19),
-                    label: Text('dash_share_report_button'.tr),
+                  const SizedBox(height: 22),
+                  _SectionLabel('dash_activity'.tr),
+                  _ActivityTimeCard(progress: progress),
+                  const SizedBox(height: 12),
+                  _RecentActivityCard(progress: progress),
+                  const SizedBox(height: 22),
+                  _StayInformedCard(
+                    childName: progress.displayName,
+                    enabled: dailyReminderEnabled,
+                    hour: settings.dailyReminderHour.value,
+                    minute: settings.dailyReminderMinute.value,
+                    onChanged: (enabled) =>
+                        _setDailyReminder(context, settings, enabled),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _shareProgressReport(progress),
+                      icon: const Icon(Icons.ios_share_rounded, size: 19),
+                      label: Text('dash_share_report_button'.tr),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Center(
+                    child: TextButton.icon(
+                      key: const ValueKey('family_reset_progress'),
+                      onPressed: () =>
+                          _resetProgress(context, progress, parent),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      label: Text(
+                        'dash_reset_progress'.trParams({
+                          'name': progress.displayName,
+                        }),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.clay,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'dash_reset_progress_hint'.tr,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.inkFaint, fontSize: 11),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -207,40 +258,71 @@ class FamilyDashboardScreen extends StatelessWidget {
     );
   }
 
-  static Future<String?> _promptForPin(BuildContext context) async {
-    final controller = TextEditingController();
-    final result = await Get.dialog<String>(
+  static Future<void> _setDailyReminder(
+    BuildContext context,
+    SettingsService settings,
+    bool enabled,
+  ) async {
+    final notifications = Get.isRegistered<LocalNotificationService>()
+        ? Get.find<LocalNotificationService>()
+        : null;
+    if (!enabled) {
+      settings.setDailyReminderEnabled(false);
+      await notifications?.cancelDailyReminder();
+      return;
+    }
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: settings.dailyReminderHour.value,
+        minute: settings.dailyReminderMinute.value,
+      ),
+    );
+    if (selected == null) return;
+    final permission = await notifications?.requestPermission(
+      needsScheduling: true,
+    );
+    if (permission != NotificationPermissionResult.granted) return;
+    settings.setDailyReminderTime(hour: selected.hour, minute: selected.minute);
+    settings.setDailyReminderEnabled(true);
+    final scheduled = await notifications?.scheduleDailyReminder() ?? false;
+    if (!scheduled) settings.setDailyReminderEnabled(false);
+  }
+
+  static Future<void> _resetProgress(
+    BuildContext context,
+    ProgressService progress,
+    ParentService parent,
+  ) async {
+    if (parent.isPinSet) {
+      final verified = await Get.to<bool>(
+        () => PinUnlockScreen(onUnlocked: () => Get.back(result: true)),
+      );
+      if (verified != true) return;
+    }
+    if (!context.mounted) return;
+    final confirmed = await Get.dialog<bool>(
       AlertDialog(
         backgroundColor: AppColors.creamCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('parent_pin_create_title'.tr),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          obscureText: true,
-          keyboardType: TextInputType.number,
-          maxLength: 4,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(
-            labelText: 'pin_new_label'.tr,
-            counterText: '',
-          ),
+        title: Text('dash_reset_confirm_title'.tr),
+        content: Text(
+          'dash_reset_confirm_message'.trParams({'name': progress.displayName}),
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: Text('cancel'.tr)),
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: Text('cancel'.tr),
+          ),
           ElevatedButton(
-            onPressed: () {
-              final pin = controller.text;
-              if (pin.length != 4) return;
-              Get.back(result: pin);
-            },
-            child: Text('pin_set_button'.tr),
+            onPressed: () => Get.back(result: true),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.clay),
+            child: Text('dash_reset_confirm_action'.tr),
           ),
         ],
       ),
     );
-    controller.dispose();
-    return result;
+    if (confirmed == true) await progress.resetProgress();
   }
 
   static Color get _divider =>
@@ -394,6 +476,670 @@ class FamilyDashboardScreen extends StatelessWidget {
   }
 }
 
+class _DashboardAtmosphere extends StatelessWidget {
+  final Widget child;
+
+  const _DashboardAtmosphere({required this.child});
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      ColoredBox(color: AppColors.cream),
+      Positioned(
+        top: -90,
+        left: -90,
+        child: _DashboardBloom(color: AppColors.gold, size: 330),
+      ),
+      Positioned(
+        top: 330,
+        right: -120,
+        child: _DashboardBloom(color: AppColors.clay, size: 350),
+      ),
+      Positioned(
+        bottom: -100,
+        left: -80,
+        child: _DashboardBloom(color: AppColors.maroon, size: 330),
+      ),
+      child,
+    ],
+  );
+}
+
+class _DashboardBloom extends StatelessWidget {
+  final Color color;
+  final double size;
+
+  const _DashboardBloom({required this.color, required this.size});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [color.withValues(alpha: .16), Colors.transparent],
+        ),
+      ),
+    ),
+  );
+}
+
+class _WeeklySummary extends StatelessWidget {
+  final ProgressService progress;
+
+  const _WeeklySummary({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final days = progress.weeklyReadingDays();
+    final totalMinutes = progress.totalReadingSeconds.value ~/ 60;
+    final favorite = _favoriteStory(progress);
+    return _Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('dash_this_week'.tr.toUpperCase(), style: _dashboardLabel()),
+              Text(
+                _weekRange(days),
+                style: TextStyle(color: AppColors.inkFaint, fontSize: 11),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _BigMetric(
+                  value: FamilyDashboardScreen._formatMinutes(totalMinutes),
+                  label: 'dash_recorded_reading_time'.tr,
+                ),
+              ),
+              Expanded(
+                child: _BigMetric(
+                  value: '${progress.currentStreak.value} ${'dash_days'.tr}',
+                  label: 'dash_current_streak'.tr,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final day in days)
+                _WeekDayDot(day: day.key, active: day.value),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              _SummaryChip(
+                icon: Icons.auto_stories_rounded,
+                label: 'dash_finished_stories'.trParams({
+                  'count': '${progress.storiesCompleted}',
+                }),
+              ),
+              _SummaryChip(
+                icon: Icons.menu_book_rounded,
+                label: 'dash_finished_comics'.trParams({
+                  'count': '${progress.comicsCompleted.value}',
+                }),
+              ),
+              if (favorite != null)
+                _SummaryChip(
+                  icon: Icons.star_rounded,
+                  label: 'dash_favorite_story'.trParams({
+                    'story': favorite.title,
+                  }),
+                ),
+              _SummaryChip(
+                icon: Icons.schedule_rounded,
+                label: 'dash_active_time_unavailable'.tr,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  static Story? _favoriteStory(ProgressService progress) {
+    final entries = progress.readingSecondsByStory.entries
+        .where((entry) => entry.value > 0)
+        .toList();
+    if (entries.isEmpty) return null;
+    entries.sort((a, b) => b.value.compareTo(a.value));
+    return storyForId(entries.first.key);
+  }
+
+  static String _weekRange(List<MapEntry<DateTime, bool>> days) {
+    if (days.isEmpty) return '';
+    final first = days.first.key;
+    final last = days.last.key;
+    return '${first.day}/${first.month}–${last.day}/${last.month}';
+  }
+}
+
+class _BigMetric extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _BigMetric({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        value,
+        style: AppFonts.display(
+          Get.locale,
+          base: TextStyle(
+            color: AppColors.ink,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+      Text(label, style: TextStyle(color: AppColors.inkFaint, fontSize: 11)),
+    ],
+  );
+}
+
+class _WeekDayDot extends StatelessWidget {
+  final DateTime day;
+  final bool active;
+
+  const _WeekDayDot({required this.day, required this.active});
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = MaterialLocalizations.of(context).narrowWeekdays;
+    return Column(
+      children: [
+        Container(
+          width: 25,
+          height: 34,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(7),
+            color: active
+                ? AppColors.gold.withValues(alpha: .72)
+                : AppColors.glassFillStrong,
+            border: Border.all(color: AppColors.glassBorder),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: AppColors.gold.withValues(alpha: .28),
+                      blurRadius: 9,
+                    ),
+                  ]
+                : null,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          labels[day.weekday % 7],
+          style: TextStyle(color: AppColors.inkFaint, fontSize: 10),
+        ),
+      ],
+    );
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _SummaryChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxWidth: MediaQuery.sizeOf(context).width - 68,
+    ),
+    child: GlassSurface(
+      borderRadius: BorderRadius.circular(99),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: AppColors.goldText),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.inkSoft, fontSize: 11),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _WeeklyScreenTimeControl extends StatelessWidget {
+  final int selectedHours;
+  final ValueChanged<int> onSelected;
+
+  const _WeeklyScreenTimeControl({
+    required this.selectedHours,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _ControlIcon(icon: Icons.calendar_today_rounded),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'dash_screen_time_week'.tr,
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'dash_screen_time_tracking_pending'.tr,
+                  style: TextStyle(color: AppColors.inkSoft, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final hours in const [0, 2, 4, 7])
+            _LimitChip(
+              label: hours == 0
+                  ? 'dash_limit_none'.tr
+                  : 'dash_hours'.trParams({'count': '$hours'}),
+              selected: selectedHours == hours,
+              onTap: () => onSelected(hours),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+class _ControlIcon extends StatelessWidget {
+  final IconData icon;
+
+  const _ControlIcon({required this.icon});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(13),
+      color: AppColors.gold.withValues(alpha: .14),
+      border: Border.all(color: AppColors.glassBorder),
+    ),
+    child: Icon(icon, color: AppColors.goldText, size: 20),
+  );
+}
+
+class _ActivityTimeCard extends StatelessWidget {
+  final ProgressService progress;
+
+  const _ActivityTimeCard({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final stories = progress.storyReadingSecondsByStory.values.fold<int>(
+      0,
+      (sum, seconds) => sum + seconds,
+    );
+    final comics = progress.comicReadingSecondsByStory.values.fold<int>(
+      0,
+      (sum, seconds) => sum + seconds,
+    );
+    final total = stories + comics;
+    return _Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'dash_recorded_time'.tr.toUpperCase(),
+                style: _dashboardLabel(),
+              ),
+              Text(
+                FamilyDashboardScreen._formatMinutes(total ~/ 60),
+                style: TextStyle(color: AppColors.inkFaint, fontSize: 11),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              SizedBox.square(
+                dimension: 112,
+                child: CustomPaint(
+                  painter: _TimeDonutPainter(
+                    storySeconds: stories,
+                    comicSeconds: comics,
+                  ),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${total ~/ 60}m',
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 17,
+                          ),
+                        ),
+                        Text(
+                          'dash_total'.tr.toUpperCase(),
+                          style: TextStyle(
+                            color: AppColors.inkFaint,
+                            fontSize: 9,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  children: [
+                    _LegendRow(
+                      color: AppColors.gold,
+                      label: 'dash_stories'.tr,
+                      minutes: stories ~/ 60,
+                    ),
+                    const SizedBox(height: 10),
+                    _LegendRow(
+                      color: AppColors.clay,
+                      label: 'dash_comics'.tr,
+                      minutes: comics ~/ 60,
+                    ),
+                    const SizedBox(height: 10),
+                    _LegendRow(
+                      color: AppColors.maroon,
+                      label: 'dash_quizzes'.tr,
+                      minutes: null,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'dash_activity_data_note'.tr,
+            style: TextStyle(color: AppColors.inkFaint, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TimeDonutPainter extends CustomPainter {
+  final int storySeconds;
+  final int comicSeconds;
+
+  const _TimeDonutPainter({
+    required this.storySeconds,
+    required this.comicSeconds,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final stroke = size.width * .18;
+    final bounds = rect.deflate(stroke / 2);
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = AppColors.glassBorder;
+    canvas.drawArc(bounds, 0, math.pi * 2, false, base);
+    final total = storySeconds + comicSeconds;
+    if (total <= 0) return;
+    const start = -math.pi / 2;
+    final storySweep = math.pi * 2 * storySeconds / total;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.butt
+      ..strokeWidth = stroke;
+    paint.color = AppColors.gold;
+    canvas.drawArc(bounds, start, storySweep, false, paint);
+    paint.color = AppColors.clay;
+    canvas.drawArc(
+      bounds,
+      start + storySweep,
+      math.pi * 2 - storySweep,
+      false,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _TimeDonutPainter oldDelegate) =>
+      oldDelegate.storySeconds != storySeconds ||
+      oldDelegate.comicSeconds != comicSeconds;
+}
+
+class _LegendRow extends StatelessWidget {
+  final Color color;
+  final String label;
+  final int? minutes;
+
+  const _LegendRow({
+    required this.color,
+    required this.label,
+    required this.minutes,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 9,
+        height: 9,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(label, style: TextStyle(color: AppColors.ink)),
+      ),
+      Text(
+        minutes == null ? '—' : '${minutes}m',
+        style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
+      ),
+    ],
+  );
+}
+
+class _RecentActivityCard extends StatelessWidget {
+  final ProgressService progress;
+
+  const _RecentActivityCard({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final results = progress.all.take(4).toList();
+    return _Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'dash_recent_activity'.tr.toUpperCase(),
+            style: _dashboardLabel(),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'dash_last_opened'.trParams({
+              'date': _dateOnly(progress.lastOpenedDate),
+            }),
+            style: TextStyle(color: AppColors.inkFaint, fontSize: 11),
+          ),
+          const SizedBox(height: 10),
+          if (results.isEmpty)
+            Text(
+              'dash_no_timed_activity'.tr,
+              style: TextStyle(color: AppColors.inkSoft),
+            )
+          else
+            for (var i = 0; i < results.length; i++) ...[
+              _ActivityRow(result: results[i]),
+              if (i != results.length - 1)
+                Divider(height: 1, color: FamilyDashboardScreen._divider),
+            ],
+        ],
+      ),
+    );
+  }
+
+  static String _dateOnly(DateTime? date) {
+    if (date == null) return 'dash_never'.tr;
+    return '${date.day}/${date.month}/${date.year}';
+  }
+}
+
+class _ActivityRow extends StatelessWidget {
+  final StoryProgress result;
+
+  const _ActivityRow({required this.result});
+
+  @override
+  Widget build(BuildContext context) {
+    final time = MaterialLocalizations.of(
+      context,
+    ).formatTimeOfDay(TimeOfDay.fromDateTime(result.completedAt));
+    final date = '${result.completedAt.day}/${result.completedAt.month}';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          const _ControlIcon(icon: Icons.quiz_rounded),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'dash_completed_quiz'.trParams({'story': result.storyTitle}),
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  '$date, $time · ${result.score}/${result.total} · ${result.stars}★',
+                  style: TextStyle(color: AppColors.inkFaint, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StayInformedCard extends StatelessWidget {
+  final String childName;
+  final bool enabled;
+  final int hour;
+  final int minute;
+  final ValueChanged<bool> onChanged;
+
+  const _StayInformedCard({
+    required this.childName,
+    required this.enabled,
+    required this.hour,
+    required this.minute,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final time = MaterialLocalizations.of(
+      context,
+    ).formatTimeOfDay(TimeOfDay(hour: hour, minute: minute));
+    return _Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('dash_stay_informed'.tr.toUpperCase(), style: _dashboardLabel()),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'dash_daily_reminder_for'.trParams({'name': childName}),
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'dash_daily_reminder_at'.trParams({'time': time}),
+                      style: TextStyle(color: AppColors.inkFaint, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              Switch.adaptive(
+                value: enabled,
+                activeTrackColor: AppColors.gold,
+                onChanged: onChanged,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+TextStyle _dashboardLabel() => TextStyle(
+  color: AppColors.goldText,
+  fontSize: 11,
+  fontWeight: FontWeight.w800,
+  letterSpacing: 1.25,
+);
+
 /// Section header, styled with the app's own display font rather than a
 /// default Material caption — warm, weighted, and coloured with the app's
 /// maroon rather than a flat grey.
@@ -467,9 +1213,15 @@ class _Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Dashboard cards scroll with their background, so use the standard
+    // glass recipe here. It retains the translucent fill, sheen, lit rim and
+    // shadows without stacking costly backdrop filters down the whole page.
     return GlassSurface(
-      borderRadius: BorderRadius.circular(18),
-      padding: const EdgeInsets.all(16),
+      borderRadius: BorderRadius.circular(28),
+      padding: const EdgeInsets.all(18),
+      fill: AppColors.glassFillStrong,
+      border: Border.all(color: AppColors.glassBorder, width: 1.1),
+      boxShadow: AppColors.glassShadow,
       child: SizedBox(width: double.infinity, child: child),
     );
   }
