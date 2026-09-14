@@ -359,6 +359,8 @@ class AppTranslations extends Translations {
       'profile_badge_pin_limit':
           'Three badges are already pinned. Unpin one first.',
       'profile_badge_pinned': 'Pinned',
+      'profile_badge_pin': 'Pin',
+      'profile_badge_unpin': 'Unpin',
       'profile_badge_tap_to_pin': 'Tap to pin',
       'profile_badge_locked': 'Locked',
       'profile_badge_empty_slot': 'Choose badge',
@@ -963,6 +965,8 @@ class AppTranslations extends Translations {
       'profile_badge_pin_limit':
           'तीन बैज पहले से पिन हैं। पहले एक को अनपिन करें।',
       'profile_badge_pinned': 'पिन किया',
+      'profile_badge_pin': 'पिन करें',
+      'profile_badge_unpin': 'पिन हटाएँ',
       'profile_badge_tap_to_pin': 'पिन करने के लिए टैप करें',
       'profile_badge_locked': 'लॉक',
       'profile_badge_empty_slot': 'बैज चुनें',
@@ -1571,6 +1575,8 @@ class AppTranslations extends Translations {
       'profile_badge_pin_limit':
           'ಮೂರು ಬ್ಯಾಡ್ಜ್‌ಗಳು ಈಗಾಗಲೇ ಪಿನ್ ಆಗಿವೆ. ಮೊದಲು ಒಂದನ್ನು ಅನ್‌ಪಿನ್ ಮಾಡಿ.',
       'profile_badge_pinned': 'ಪಿನ್ ಮಾಡಲಾಗಿದೆ',
+      'profile_badge_pin': 'ಪಿನ್ ಮಾಡಿ',
+      'profile_badge_unpin': 'ಅನ್‌ಪಿನ್ ಮಾಡಿ',
       'profile_badge_tap_to_pin': 'ಪಿನ್ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
       'profile_badge_locked': 'ಲಾಕ್ ಆಗಿದೆ',
       'profile_badge_empty_slot': 'ಬ್ಯಾಡ್ಜ್ ಆಯ್ಕೆ',

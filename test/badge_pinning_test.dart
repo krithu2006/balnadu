@@ -136,5 +136,24 @@ void main() {
 
     await tapBadge('first_story');
     expect(progress.pinnedBadgeIds, ['perfect_score', 'streak_3']);
+
+    await tester.longPress(
+      find.byKey(const ValueKey('all_badges_tile_perfect_score')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('badge_detail_glass')), findsOneWidget);
+    expect(find.byKey(const ValueKey('badge_detail_unpin')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('badge_detail_unpin')));
+    await tester.pumpAndSettle();
+    expect(progress.pinnedBadgeIds, ['streak_3']);
+    expect(find.byKey(const ValueKey('badge_detail_pin')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('badge_detail_pin')));
+    await tester.pumpAndSettle();
+    expect(progress.pinnedBadgeIds, ['streak_3', 'perfect_score']);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
   });
 }

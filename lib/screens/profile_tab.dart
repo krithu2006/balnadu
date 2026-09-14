@@ -169,7 +169,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     pinned: pinned,
                     onViewAll: () => _showAllBadgesSheet(context, progress),
                     onBadgeTap: (def, isEarned) =>
-                        _showBadgeDetail(context, def, isEarned),
+                        _showBadgeDetail(context, progress, def, isEarned),
                   ),
                   const SizedBox(height: 14),
                   ProfileFeatureList(
@@ -696,7 +696,7 @@ void _showAllBadgesSheet(BuildContext context, ProgressService progress) {
                         pinned: isPinned,
                         onTap: () {
                           if (!isEarned) {
-                            _showBadgeDetail(context, def, false);
+                            _showBadgeDetail(context, progress, def, false);
                             return;
                           }
                           final changed = progress.togglePinnedBadge(def.id);
@@ -710,7 +710,7 @@ void _showAllBadgesSheet(BuildContext context, ProgressService progress) {
                           }
                         },
                         onLongPress: () =>
-                            _showBadgeDetail(context, def, isEarned),
+                            _showBadgeDetail(context, progress, def, isEarned),
                       );
                     },
                   );
@@ -790,27 +790,101 @@ class _BadgeTile extends StatelessWidget {
   }
 }
 
-void _showBadgeDetail(BuildContext context, BadgeDef def, bool earned) {
-  showDialog(
+void _showBadgeDetail(
+  BuildContext context,
+  ProgressService progress,
+  BadgeDef def,
+  bool earned,
+) {
+  showDialog<void>(
     context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: AppColors.creamCard,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Row(
-        children: [
-          MedalBadge(badge: def, earned: earned, size: 48),
-          const SizedBox(width: 10),
-          Expanded(child: Text(def.titleKey.tr)),
-        ],
-      ),
-      content: Text(def.descriptionKey.tr),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text('close'.tr),
+    builder: (context) => Obx(() {
+      final pinned = progress.pinnedBadgeIds.contains(def.id);
+      final hasOpenSlot =
+          progress.pinnedBadgeIds.length < ProgressService.maxPinnedBadges;
+      final showPinAction = earned && (pinned || hasOpenSlot);
+
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: GlassSurface.overlay(
+            key: const ValueKey('badge_detail_glass'),
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
+            fill: AppColors.glassFillStrong,
+            boxShadow: AppColors.glassShadowLifted,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    MedalBadge(
+                      badge: def,
+                      earned: earned,
+                      pinned: pinned,
+                      size: 58,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        def.titleKey.tr,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  def.descriptionKey.tr,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.inkSoft,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text('close'.tr),
+                      ),
+                      if (showPinAction)
+                        FilledButton.tonalIcon(
+                          key: ValueKey(
+                            pinned ? 'badge_detail_unpin' : 'badge_detail_pin',
+                          ),
+                          onPressed: () => progress.togglePinnedBadge(def.id),
+                          icon: Icon(
+                            pinned
+                                ? Icons.push_pin_outlined
+                                : Icons.push_pin_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            pinned
+                                ? 'profile_badge_unpin'.tr
+                                : 'profile_badge_pin'.tr,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ],
-    ),
+      );
+    }),
   );
 }
 
