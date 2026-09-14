@@ -350,9 +350,18 @@ class AppTranslations extends Translations {
       'goal_five_stories': 'Read five stories',
       'goal_all_badges': 'Collect every badge',
       'goal_all_done': 'Every goal complete — wonderful!',
-      'profile_badge_shelf_title': 'Badge Shelf',
-      'profile_badge_shelf_subtitle':
-          'Collect badges and show your achievements!',
+      'profile_badge_shelf_title': 'Featured Badges',
+      'profile_badge_shelf_subtitle': 'Your favorite achievements.',
+      'profile_badge_pin_hint': 'Choose up to 3 favorites from All Badges.',
+      'profile_badge_sheet_hint':
+          'Tap an earned badge to pin or unpin it. Hold for details.',
+      'profile_badge_pinned_count': '@count/@total pinned',
+      'profile_badge_pin_limit':
+          'Three badges are already pinned. Unpin one first.',
+      'profile_badge_pinned': 'Pinned',
+      'profile_badge_tap_to_pin': 'Tap to pin',
+      'profile_badge_locked': 'Locked',
+      'profile_badge_empty_slot': 'Choose badge',
       'profile_badges_more': '+@count more',
       'view_all': 'View All',
       'profile_level': 'Level @level',
@@ -945,9 +954,18 @@ class AppTranslations extends Translations {
       'goal_five_stories': 'पाँच कहानियाँ पढ़ें',
       'goal_all_badges': 'सभी बैज इकट्ठा करें',
       'goal_all_done': 'सभी लक्ष्य पूरे — शानदार!',
-      'profile_badge_shelf_title': 'बैज शेल्फ',
-      'profile_badge_shelf_subtitle':
-          'बैज इकट्ठा करें और अपनी उपलब्धियाँ दिखाएँ!',
+      'profile_badge_shelf_title': 'चुने हुए बैज',
+      'profile_badge_shelf_subtitle': 'आपकी पसंदीदा उपलब्धियाँ।',
+      'profile_badge_pin_hint': 'सभी बैज में से अधिकतम 3 पसंदीदा चुनें।',
+      'profile_badge_sheet_hint':
+          'मिले हुए बैज को पिन या अनपिन करने के लिए टैप करें। जानकारी के लिए दबाकर रखें।',
+      'profile_badge_pinned_count': '@total में से @count पिन किए',
+      'profile_badge_pin_limit':
+          'तीन बैज पहले से पिन हैं। पहले एक को अनपिन करें।',
+      'profile_badge_pinned': 'पिन किया',
+      'profile_badge_tap_to_pin': 'पिन करने के लिए टैप करें',
+      'profile_badge_locked': 'लॉक',
+      'profile_badge_empty_slot': 'बैज चुनें',
       'profile_badges_more': '+@count और',
       'view_all': 'सभी देखें',
       'profile_level': 'स्तर @level',
@@ -1543,9 +1561,19 @@ class AppTranslations extends Translations {
       'goal_five_stories': 'ಐದು ಕಥೆಗಳನ್ನು ಓದಿ',
       'goal_all_badges': 'ಎಲ್ಲಾ ಬ್ಯಾಡ್ಜ್‌ಗಳನ್ನು ಸಂಗ್ರಹಿಸಿ',
       'goal_all_done': 'ಎಲ್ಲಾ ಗುರಿಗಳು ಪೂರ್ಣ — ಅದ್ಭುತ!',
-      'profile_badge_shelf_title': 'ಬ್ಯಾಡ್ಜ್ ಶೆಲ್ಫ್',
-      'profile_badge_shelf_subtitle':
-          'ಬ್ಯಾಡ್ಜ್‌ಗಳನ್ನು ಸಂಗ್ರಹಿಸಿ ನಿಮ್ಮ ಸಾಧನೆ ತೋರಿಸಿ!',
+      'profile_badge_shelf_title': 'ಆಯ್ದ ಬ್ಯಾಡ್ಜ್‌ಗಳು',
+      'profile_badge_shelf_subtitle': 'ನಿಮ್ಮ ಮೆಚ್ಚಿನ ಸಾಧನೆಗಳು.',
+      'profile_badge_pin_hint':
+          'ಎಲ್ಲಾ ಬ್ಯಾಡ್ಜ್‌ಗಳಿಂದ 3 ಮೆಚ್ಚಿನವುಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+      'profile_badge_sheet_hint':
+          'ಗಳಿಸಿದ ಬ್ಯಾಡ್ಜ್ ಪಿನ್ ಅಥವಾ ಅನ್‌ಪಿನ್ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ. ವಿವರಗಳಿಗೆ ಒತ್ತಿಹಿಡಿಯಿರಿ.',
+      'profile_badge_pinned_count': '@total ರಲ್ಲಿ @count ಪಿನ್ ಮಾಡಲಾಗಿದೆ',
+      'profile_badge_pin_limit':
+          'ಮೂರು ಬ್ಯಾಡ್ಜ್‌ಗಳು ಈಗಾಗಲೇ ಪಿನ್ ಆಗಿವೆ. ಮೊದಲು ಒಂದನ್ನು ಅನ್‌ಪಿನ್ ಮಾಡಿ.',
+      'profile_badge_pinned': 'ಪಿನ್ ಮಾಡಲಾಗಿದೆ',
+      'profile_badge_tap_to_pin': 'ಪಿನ್ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
+      'profile_badge_locked': 'ಲಾಕ್ ಆಗಿದೆ',
+      'profile_badge_empty_slot': 'ಬ್ಯಾಡ್ಜ್ ಆಯ್ಕೆ',
       'profile_badges_more': '+@count ಇನ್ನಷ್ಟು',
       'view_all': 'ಎಲ್ಲಾ ನೋಡಿ',
       'profile_level': 'ಹಂತ @level',

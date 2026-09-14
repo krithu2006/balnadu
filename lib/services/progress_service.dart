@@ -28,6 +28,7 @@ class ProgressService extends GetxService {
   String get _keyLastOpenedDate =>
       _profiles.scopedKey('progress_last_opened_date');
   String get _keyEarnedBadges => _profiles.scopedKey('progress_earned_badges');
+  String get _keyPinnedBadges => _profiles.scopedKey('progress_pinned_badges');
   String get _keyPerfectScoreCount =>
       _profiles.scopedKey('progress_perfect_score_count');
   String get _keyLanguagesCompleted =>
@@ -83,6 +84,8 @@ class ProgressService extends GetxService {
   final RxInt currentStreak = 0.obs;
   final RxInt longestStreak = 0.obs;
   final RxSet<String> earnedBadgeIds = <String>{}.obs;
+  final RxList<String> pinnedBadgeIds = <String>[].obs;
+  static const int maxPinnedBadges = 3;
   final RxInt perfectScoreCount = 0.obs;
   final RxSet<String> languagesCompleted = <String>{}.obs;
   final RxSet<String> comicLanguagesCompleted = <String>{}.obs;
@@ -164,6 +167,20 @@ class ProgressService extends GetxService {
 
   int get totalPoints => _results.values.fold(0, (sum, r) => sum + r.score);
   int get storiesCompleted => _results.length;
+
+  /// Pins or unpins an earned badge for the Profile's featured shelf.
+  /// Returns false only when the badge is locked or all three slots are full.
+  bool togglePinnedBadge(String badgeId) {
+    if (!earnedBadgeIds.contains(badgeId)) return false;
+    if (pinnedBadgeIds.remove(badgeId)) {
+      _prefs.setStringList(_keyPinnedBadges, pinnedBadgeIds.toList());
+      return true;
+    }
+    if (pinnedBadgeIds.length >= maxPinnedBadges) return false;
+    pinnedBadgeIds.add(badgeId);
+    _prefs.setStringList(_keyPinnedBadges, pinnedBadgeIds.toList());
+    return true;
+  }
 
   /// Beginner Seeker → Story Explorer → Wisdom Keeper, by stories completed.
   String get levelTitleKey {
@@ -540,6 +557,7 @@ class ProgressService extends GetxService {
       for (final id in earnedBadgeIds)
         {'id': id, 'earnedAt': badgeEarnedAt[id]},
     ],
+    'pinnedBadges': pinnedBadgeIds.toList(),
     'wordsLearned': wordsLearned,
     'languageReadCounts': languageReadCounts,
   };
@@ -600,6 +618,7 @@ class ProgressService extends GetxService {
     longestStreak.value = 0;
     _lastOpenedDate = null;
     earnedBadgeIds.clear();
+    pinnedBadgeIds.clear();
     perfectScoreCount.value = 0;
     languagesCompleted.clear();
     comicLanguagesCompleted.clear();
@@ -629,6 +648,7 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyLongestStreak),
       _prefs.remove(_keyLastOpenedDate),
       _prefs.remove(_keyEarnedBadges),
+      _prefs.remove(_keyPinnedBadges),
       _prefs.remove(_keyPerfectScoreCount),
       _prefs.remove(_keyLanguagesCompleted),
       _prefs.remove(_keyComicLanguagesCompleted),
@@ -661,6 +681,7 @@ class ProgressService extends GetxService {
     longestStreak.value = 0;
     _lastOpenedDate = null;
     earnedBadgeIds.clear();
+    pinnedBadgeIds.clear();
     perfectScoreCount.value = 0;
     languagesCompleted.clear();
     comicLanguagesCompleted.clear();
@@ -710,6 +731,16 @@ class ProgressService extends GetxService {
     final lastOpened = _prefs.getString(_keyLastOpenedDate);
     if (lastOpened != null) _lastOpenedDate = DateTime.parse(lastOpened);
     earnedBadgeIds.addAll(_prefs.getStringList(_keyEarnedBadges) ?? []);
+    final knownBadgeIds = allBadges.map((badge) => badge.id).toSet();
+    for (final id
+        in _prefs.getStringList(_keyPinnedBadges) ?? const <String>[]) {
+      if (pinnedBadgeIds.length >= maxPinnedBadges) break;
+      if (knownBadgeIds.contains(id) &&
+          earnedBadgeIds.contains(id) &&
+          !pinnedBadgeIds.contains(id)) {
+        pinnedBadgeIds.add(id);
+      }
+    }
     perfectScoreCount.value = _prefs.getInt(_keyPerfectScoreCount) ?? 0;
     languagesCompleted.addAll(
       _prefs.getStringList(_keyLanguagesCompleted) ?? [],

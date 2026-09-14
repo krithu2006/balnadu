@@ -30,6 +30,7 @@ class ProfileService extends GetxService {
     'progress_longest_streak',
     'progress_last_opened_date',
     'progress_earned_badges',
+    'progress_pinned_badges',
     'progress_perfect_score_count',
     'progress_languages_completed',
     'progress_comic_languages_completed',

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../models/badge_def.dart';
 import '../theme/app_theme.dart';
 import 'decorations.dart';
+import 'medal_badge.dart';
 
 /// The graphic that gets rendered to PNG and handed to the share sheet.
 ///
@@ -231,11 +232,7 @@ class ShareCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            badge!.icon,
-                            size: 46,
-                            color: AppPalette.light.saffronDeep,
-                          ),
+                          MedalBadge(badge: badge!, earned: true, size: 62),
                           const SizedBox(width: 16),
                           // Flexible so a long badge title — Hindi and Kannada
                           // run noticeably longer than English — ellipsises

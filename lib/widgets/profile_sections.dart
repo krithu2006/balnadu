@@ -8,6 +8,7 @@ import '../data/badges.dart';
 import '../models/badge_def.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
+import 'medal_badge.dart';
 import 'profile_avatar.dart';
 
 /// Building blocks for the Profile tab's "my Jain learning journey" layout.
@@ -1098,17 +1099,19 @@ class _DayCircle extends StatelessWidget {
   }
 }
 
-/// A three-slot preview of the badge collection plus a "+N more" slot. The
-/// full collection stays one tap away behind [onViewAll]; unlock rules and
-/// badge data are entirely [ProgressService]'s and [allBadges]'.
+/// Three child-curated slots for earned achievements. Until a child makes a
+/// selection, their first earned badges remain visible as a gentle migration
+/// fallback; choosing any pin turns the shelf into an explicit collection.
 class BadgeShelf extends StatelessWidget {
   final Set<String> earned;
+  final List<String> pinned;
   final VoidCallback onViewAll;
   final void Function(BadgeDef def, bool earned) onBadgeTap;
 
   const BadgeShelf({
     super.key,
     required this.earned,
+    required this.pinned,
     required this.onViewAll,
     required this.onBadgeTap,
   });
@@ -1119,12 +1122,16 @@ class BadgeShelf extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
 
-    // Earned badges come first so the shelf fills up as the child wins them,
-    // with locked ones behind to show there is more to aim for.
     final unlocked = allBadges.where((d) => earned.contains(d.id)).toList();
-    final locked = allBadges.where((d) => !earned.contains(d.id)).toList();
-    final shown = [...unlocked, ...locked].take(_slots).toList();
-    final remaining = allBadges.length - shown.length;
+    final badgesById = {for (final badge in allBadges) badge.id: badge};
+    final pinnedBadges = pinned
+        .map((id) => badgesById[id])
+        .whereType<BadgeDef>()
+        .where((badge) => earned.contains(badge.id))
+        .take(_slots)
+        .toList();
+    final usingFallback = pinnedBadges.isEmpty;
+    final shown = usingFallback ? unlocked.take(_slots).toList() : pinnedBadges;
 
     return GlassSurface(
       blurSigma: 16,
@@ -1151,7 +1158,7 @@ class BadgeShelf extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                '${unlocked.length}/${allBadges.length}',
+                '${pinnedBadges.length}/$_slots',
                 style: text.labelSmall?.copyWith(
                   color: AppColors.goldText,
                   fontWeight: FontWeight.w800,
@@ -1161,6 +1168,11 @@ class BadgeShelf extends StatelessWidget {
               _ViewAllButton(onTap: onViewAll),
             ],
           ),
+          const SizedBox(height: 4),
+          Text(
+            'profile_badge_pin_hint'.tr,
+            style: text.bodySmall?.copyWith(color: AppColors.inkFaint),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -1168,14 +1180,12 @@ class BadgeShelf extends StatelessWidget {
                 Expanded(
                   child: _ShelfSlot(
                     def: def,
-                    earned: earned.contains(def.id),
-                    onTap: () => onBadgeTap(def, earned.contains(def.id)),
+                    pinned: !usingFallback,
+                    onTap: () => onBadgeTap(def, true),
                   ),
                 ),
-              if (remaining > 0)
-                Expanded(
-                  child: _MoreSlot(remaining: remaining, onTap: onViewAll),
-                ),
+              for (var index = shown.length; index < _slots; index++)
+                Expanded(child: _EmptyBadgeSlot(onTap: onViewAll)),
             ],
           ),
         ],
@@ -1211,12 +1221,12 @@ class _ViewAllButton extends StatelessWidget {
 
 class _ShelfSlot extends StatelessWidget {
   final BadgeDef def;
-  final bool earned;
+  final bool pinned;
   final VoidCallback onTap;
 
   const _ShelfSlot({
     required this.def,
-    required this.earned,
+    required this.pinned,
     required this.onTap,
   });
 
@@ -1224,35 +1234,28 @@ class _ShelfSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final iconSize = constraints.maxWidth < 84 ? 44.0 : 52.0;
+        final iconSize = constraints.maxWidth < 84 ? 50.0 : 58.0;
         return InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
           child: Column(
             children: [
-              Container(
-                width: iconSize,
-                height: iconSize,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: earned
-                      ? LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [AppColors.gold, AppColors.saffronDeep],
-                        )
-                      : null,
-                  color: earned ? null : AppColors.glassFill,
-                  border: earned
-                      ? null
-                      : Border.all(color: AppColors.glassBorder, width: 1.2),
-                ),
-                child: Icon(
-                  earned ? def.icon : Icons.lock_rounded,
-                  size: 23,
-                  color: earned
-                      ? Colors.white
-                      : AppColors.ink.withValues(alpha: 0.28),
+              MedalBadge(
+                key: ValueKey('shelf_badge_${def.id}'),
+                badge: def,
+                earned: true,
+                pinned: pinned,
+                size: iconSize,
+              ),
+              const SizedBox(height: 5),
+              Text(
+                def.titleKey.tr,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.05,
                 ),
               ),
             ],
@@ -1263,39 +1266,50 @@ class _ShelfSlot extends StatelessWidget {
   }
 }
 
-class _MoreSlot extends StatelessWidget {
-  final int remaining;
+class _EmptyBadgeSlot extends StatelessWidget {
   final VoidCallback onTap;
 
-  const _MoreSlot({required this.remaining, required this.onTap});
+  const _EmptyBadgeSlot({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final iconSize = constraints.maxWidth < 84 ? 44.0 : 52.0;
+        final iconSize = constraints.maxWidth < 84 ? 50.0 : 58.0;
         return InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
-          child: Container(
-            width: iconSize,
-            height: iconSize,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              color: AppColors.goldTintSoft.withValues(alpha: .44),
-              border: Border.all(
-                color: AppColors.goldDeep.withValues(alpha: 0.30),
-                width: 1.2,
+          child: Column(
+            children: [
+              Container(
+                width: iconSize,
+                height: iconSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.goldTintSoft.withValues(alpha: .28),
+                  border: Border.all(
+                    color: AppColors.goldDeep.withValues(alpha: 0.34),
+                    width: 1.3,
+                  ),
+                ),
+                child: Icon(
+                  Icons.add_rounded,
+                  color: AppColors.goldText,
+                  size: iconSize * .42,
+                ),
               ),
-            ),
-            child: Text(
-              '+$remaining',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: AppColors.inkSoft,
-                fontWeight: FontWeight.w800,
+              const SizedBox(height: 5),
+              Text(
+                'profile_badge_empty_slot'.tr,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.inkFaint,
+                  height: 1.05,
+                ),
               ),
-            ),
+            ],
           ),
         );
       },

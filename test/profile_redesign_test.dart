@@ -13,6 +13,7 @@ import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:jain_stories_app/widgets/medal_badge.dart';
 import 'package:jain_stories_app/widgets/profile_sections.dart';
 
 void main() {
@@ -173,6 +174,7 @@ void main() {
             if (storyId == 'bahubali') {
               expect(find.byType(WeeklyActivityCard), findsOneWidget);
               expect(find.byType(BadgeShelf), findsOneWidget);
+              expect(find.byType(MedalBadge), findsNWidgets(3));
               await tester.drag(find.byType(ListView), const Offset(0, -1000));
               await tester.pumpAndSettle();
               expect(find.byType(ProfileFeatureList), findsOneWidget);

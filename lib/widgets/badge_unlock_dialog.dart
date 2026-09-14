@@ -5,6 +5,7 @@ import '../models/badge_def.dart';
 import '../theme/app_theme.dart';
 import 'decorations.dart';
 import 'glass.dart';
+import 'medal_badge.dart';
 
 /// Shows the celebratory "Badge Unlocked!" dialog and returns a future that
 /// resolves when it's dismissed — callers can await it to sequence multiple
@@ -45,18 +46,7 @@ class _BadgeUnlockedDialog extends StatelessWidget {
                 curve: Curves.elasticOut,
                 builder: (context, t, child) =>
                     Transform.scale(scale: t, child: child),
-                child: Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.gold, AppColors.saffronDeep],
-                    ),
-                  ),
-                  child: Icon(badge.icon, size: 52, color: Colors.white),
-                ),
+                child: MedalBadge(badge: badge, earned: true, size: 104),
               ),
               const SizedBox(height: 20),
               Text(

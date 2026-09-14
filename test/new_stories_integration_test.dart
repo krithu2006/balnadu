@@ -63,14 +63,14 @@ void main() {
   test('all illustrated-page placeholders are bundled and non-empty', () async {
     for (final number in bahubaliIllustrated) {
       final image = File(
-        '$bahubaliProseArtFolder/page_${number.toString().padLeft(2, '0')}.png',
+        '$bahubaliProseArtFolder/page_${number.toString().padLeft(2, '0')}.jpg',
       );
       expect(await image.exists(), isTrue, reason: image.path);
       expect(await image.length(), greaterThan(0), reason: image.path);
     }
     for (final number in shravanabelagolaIllustrated) {
       final image = File(
-        '$shravanabelagolaProseArtFolder/page_${number.toString().padLeft(2, '0')}.png',
+        '$shravanabelagolaProseArtFolder/page_${number.toString().padLeft(2, '0')}.jpg',
       );
       expect(await image.exists(), isTrue, reason: image.path);
       expect(await image.length(), greaterThan(0), reason: image.path);
@@ -115,7 +115,7 @@ void _expectImageRule(
     expect(page.layoutType, StoryPageLayout.illustrated);
     expect(
       page.imagePath,
-      '$artFolder/page_${number.toString().padLeft(2, '0')}.png',
+      '$artFolder/page_${number.toString().padLeft(2, '0')}.jpg',
     );
   } else {
     expect(page.layoutType, StoryPageLayout.textOnly);

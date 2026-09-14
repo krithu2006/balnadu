@@ -18,6 +18,7 @@ import '../theme/app_theme.dart';
 import '../widgets/glossary_popup.dart';
 import '../widgets/glass.dart';
 import '../widgets/glass_nav_cluster.dart';
+import '../widgets/medal_badge.dart';
 import '../widgets/profile_sections.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
@@ -91,6 +92,7 @@ class _ProfileTabState extends State<ProfileTab> {
       final bestStreak = progress.longestStreak.value;
       final totalPoints = progress.totalPoints;
       final earned = progress.earnedBadgeIds.toSet();
+      final pinned = progress.pinnedBadgeIds.toList();
       final history = progress.all;
       final words = progress.wordsLearned.toList();
       final weekDays = progress.weeklyReadingDays();
@@ -164,7 +166,8 @@ class _ProfileTabState extends State<ProfileTab> {
                   const SizedBox(height: 14),
                   BadgeShelf(
                     earned: earned,
-                    onViewAll: () => _showAllBadgesSheet(context, earned),
+                    pinned: pinned,
+                    onViewAll: () => _showAllBadgesSheet(context, progress),
                     onBadgeTap: (def, isEarned) =>
                         _showBadgeDetail(context, def, isEarned),
                   ),
@@ -584,11 +587,10 @@ void _showEditNameDialog(BuildContext context, ProgressService progress) {
   );
 }
 
-/// The complete badge collection, earned and unearned together, so a child
-/// can see what there is to aim for. Locked badges are greyed with a
-/// padlock. Unchanged from the previous Profile layout aside from being
-/// triggered from the new [BadgeShelf].
-void _showAllBadgesSheet(BuildContext context, Set<String> earned) {
+/// The complete badge collection and the editor for the Profile's three
+/// featured slots. Earned medals toggle in place; locked ones explain how to
+/// earn them.
+void _showAllBadgesSheet(BuildContext context, ProgressService progress) {
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.cream,
@@ -596,117 +598,163 @@ void _showAllBadgesSheet(BuildContext context, Set<String> earned) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    builder: (context) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.7,
-      minChildSize: 0.4,
-      maxChildSize: 0.92,
-      builder: (context, scrollController) => Column(
-        children: [
-          Container(
-            width: 44,
-            height: 4,
-            margin: const EdgeInsets.only(top: 12, bottom: 14),
-            decoration: BoxDecoration(
-              color: AppColors.ink.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(2),
+    builder: (context) => Obx(() {
+      final earned = progress.earnedBadgeIds.toSet();
+      final pinned = progress.pinnedBadgeIds.toSet();
+      return DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.76,
+        minChildSize: 0.4,
+        maxChildSize: 0.92,
+        builder: (context, scrollController) => Column(
+          children: [
+            Container(
+              width: 44,
+              height: 4,
+              margin: const EdgeInsets.only(top: 12, bottom: 14),
+              decoration: BoxDecoration(
+                color: AppColors.ink.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'all_badges_title'.tr,
-                    style: Theme.of(context).textTheme.titleLarge,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'all_badges_title'.tr,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'profile_badge_pinned_count'.trParams({
+                          'count': '${pinned.length}',
+                          'total': '${ProgressService.maxPinnedBadges}',
+                        }),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: AppColors.goldText,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                      Text(
+                        'badges_earned_count'.trParams({
+                          'count': '${earned.length}',
+                          'total': '${allBadges.length}',
+                        }),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.inkFaint,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 7, 20, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'profile_badge_sheet_hint'.tr,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
                 ),
-                Text(
-                  'badges_earned_count'.trParams({
-                    'count': '${earned.length}',
-                    'total': '${allBadges.length}',
-                  }),
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.goldText,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = constraints.maxWidth < 360
-                    ? 2
-                    : constraints.maxWidth < 600
-                    ? 3
-                    : 4;
-                return GridView.builder(
-                  controller: scrollController,
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisSpacing: 16,
-                    crossAxisSpacing: 12,
-                    mainAxisExtent: constraints.maxWidth < 600 ? 146 : 150,
-                  ),
-                  itemCount: allBadges.length,
-                  itemBuilder: (context, index) {
-                    final def = allBadges[index];
-                    return _BadgeTile(
-                      def: def,
-                      earned: earned.contains(def.id),
-                    );
-                  },
-                );
-              },
+            const SizedBox(height: 4),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = constraints.maxWidth < 360
+                      ? 2
+                      : constraints.maxWidth < 600
+                      ? 3
+                      : 4;
+                  return GridView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisSpacing: 14,
+                      crossAxisSpacing: 12,
+                      mainAxisExtent: constraints.maxWidth < 600 ? 166 : 170,
+                    ),
+                    itemCount: allBadges.length,
+                    itemBuilder: (context, index) {
+                      final def = allBadges[index];
+                      final isEarned = earned.contains(def.id);
+                      final isPinned = pinned.contains(def.id);
+                      return _BadgeTile(
+                        def: def,
+                        earned: isEarned,
+                        pinned: isPinned,
+                        onTap: () {
+                          if (!isEarned) {
+                            _showBadgeDetail(context, def, false);
+                            return;
+                          }
+                          final changed = progress.togglePinnedBadge(def.id);
+                          if (!changed && !isPinned) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('profile_badge_pin_limit'.tr),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        },
+                        onLongPress: () =>
+                            _showBadgeDetail(context, def, isEarned),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-        ],
-      ),
-    ),
+          ],
+        ),
+      );
+    }),
   );
 }
 
 class _BadgeTile extends StatelessWidget {
   final BadgeDef def;
   final bool earned;
+  final bool pinned;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
 
-  const _BadgeTile({required this.def, required this.earned});
+  const _BadgeTile({
+    required this.def,
+    required this.earned,
+    required this.pinned,
+    required this.onTap,
+    required this.onLongPress,
+  });
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final iconSize = constraints.maxWidth < 120 ? 48.0 : 56.0;
+        final iconSize = constraints.maxWidth < 120 ? 58.0 : 66.0;
         return GestureDetector(
-          onTap: () => _showBadgeDetail(context, def, earned),
+          key: ValueKey('all_badges_tile_${def.id}'),
+          onTap: onTap,
+          onLongPress: onLongPress,
           child: Column(
             children: [
-              Container(
-                width: iconSize,
-                height: iconSize,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: earned
-                      ? LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [AppColors.gold, AppColors.saffronDeep],
-                        )
-                      : null,
-                  color: earned ? null : AppColors.ink.withValues(alpha: 0.08),
-                ),
-                child: Icon(
-                  earned ? def.icon : Icons.lock_rounded,
-                  color: earned
-                      ? Colors.white
-                      : AppColors.ink.withValues(alpha: 0.35),
-                  size: 26,
-                ),
+              MedalBadge(
+                badge: def,
+                earned: earned,
+                pinned: pinned,
+                size: iconSize,
               ),
               const SizedBox(height: 6),
               Text(
@@ -716,6 +764,22 @@ class _BadgeTile extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: earned ? AppColors.ink : AppColors.inkFaint,
                   fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                earned
+                    ? (pinned
+                          ? 'profile_badge_pinned'.tr
+                          : 'profile_badge_tap_to_pin'.tr)
+                    : 'profile_badge_locked'.tr,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: pinned ? AppColors.goldText : AppColors.inkFaint,
+                  fontWeight: pinned ? FontWeight.w800 : FontWeight.w500,
+                  fontSize: 10,
                 ),
               ),
             ],
@@ -734,10 +798,7 @@ void _showBadgeDetail(BuildContext context, BadgeDef def, bool earned) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Row(
         children: [
-          Icon(
-            earned ? def.icon : Icons.lock_rounded,
-            color: earned ? AppColors.saffronDeep : AppColors.inkFaint,
-          ),
+          MedalBadge(badge: def, earned: earned, size: 48),
           const SizedBox(width: 10),
           Expanded(child: Text(def.titleKey.tr)),
         ],
