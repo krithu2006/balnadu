@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// External handle for triggering flips from outside [PageFlipView] (e.g. a
@@ -9,12 +11,12 @@ class PageFlipViewController {
   void flipPrevious() => _state?._flipPrevious();
 }
 
-/// A book-style page view with an Apple-Books-like turn: the incoming page
-/// slides over the outgoing one, casting a soft shadow from its leading edge,
-/// while the outgoing page recedes (scales down, drifts, tilts a couple of
-/// degrees). No 3D hinge — a real curl needs a fragment shader to look right,
-/// and a half-faked one reads as a swinging door, so this aims for smooth and
-/// pleasant instead.
+/// A book-style page view with a lightweight, perspective leaf turn.
+///
+/// The visible page rotates around its bound edge while the next page settles
+/// beneath it. This deliberately stops at 90 degrees rather than pretending
+/// to be a mesh curl: it gives a convincing book-like hinge while remaining a
+/// small, transform-only animation that is comfortable on older phones.
 class PageFlipView extends StatefulWidget {
   final List<Widget> pages;
   final PageFlipViewController? controller;
@@ -45,7 +47,7 @@ class PageFlipView extends StatefulWidget {
 
 class PageFlipViewState extends State<PageFlipView>
     with SingleTickerProviderStateMixin {
-  static const _turnDuration = Duration(milliseconds: 400);
+  static const _turnDuration = Duration(milliseconds: 360);
   static const _turnCurve = Curves.easeInOutCubic;
 
   late final AnimationController _controller;
@@ -222,88 +224,117 @@ class PageFlipViewState extends State<PageFlipView>
     return Stack(
       fit: StackFit.expand,
       children: [
-        _TurningPage(
-          key: ValueKey('page_$_currentIndex'),
-          progress: turning ? t : 0,
-          direction: turning ? _direction : 1,
-          width: width,
-          isIncoming: false,
-          child: widget.pages[_currentIndex],
-        ),
         if (turning)
-          _TurningPage(
+          _IncomingPage(
             key: ValueKey('page_${_currentIndex + _direction}'),
             progress: t,
             direction: _direction,
             width: width,
-            isIncoming: true,
             child: widget.pages[_currentIndex + _direction],
           ),
+        _PerspectiveLeaf(
+          key: ValueKey('page_$_currentIndex'),
+          progress: turning ? t : 0,
+          direction: turning ? _direction : 1,
+          child: widget.pages[_currentIndex],
+        ),
       ],
     );
   }
 }
 
-/// One page during a turn. [isIncoming] picks between the two roles:
-/// sliding in over the top, or receding underneath.
-class _TurningPage extends StatelessWidget {
+/// The page revealed under the turning leaf. Its tiny settle motion makes the
+/// transition feel physical without adding a second expensive animation.
+class _IncomingPage extends StatelessWidget {
   final Widget child;
   final double progress;
   final int direction;
   final double width;
-  final bool isIncoming;
 
-  const _TurningPage({
+  const _IncomingPage({
     super.key,
     required this.child,
     required this.progress,
     required this.direction,
     required this.width,
-    required this.isIncoming,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (isIncoming) {
-      final remaining = 1.0 - progress;
-      // Shadow falls from the edge leading the motion, fading as it settles.
-      return Transform.translate(
-        offset: Offset(direction * width * remaining, 0),
-        child: Transform.rotate(
-          angle: direction * 0.03 * remaining, // settles to 0
-          child: Transform.scale(
-            scale: 0.96 + 0.04 * progress,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(
-                      alpha: (0.38 * remaining).clamp(0.0, 0.38),
-                    ),
-                    blurRadius: 26,
-                    spreadRadius: 1,
-                    offset: Offset(-direction * 12, 0),
-                  ),
-                ],
-              ),
-              child: child,
-            ),
-          ),
-        ),
-      );
-    }
-
-    // Receding: drifts opposite the turn, shrinks slightly, tilts ~2°.
     return Transform.translate(
-      offset: Offset(-direction * width * 0.22 * progress, 0),
-      child: Transform.rotate(
-        angle: -direction * 0.035 * progress,
-        child: Transform.scale(
-          scale: 1.0 - 0.07 * progress,
-          child: Opacity(
-            opacity: (1.0 - 0.25 * progress).clamp(0.0, 1.0),
-            child: child,
+      offset: Offset(direction * width * .025 * (1 - progress), 0),
+      child: Transform.scale(
+        scale: .985 + (.015 * progress),
+        child: Opacity(opacity: .5 + (.5 * progress), child: child),
+      ),
+    );
+  }
+}
+
+/// The outgoing paper leaf. The only per-frame work is a matrix transform,
+/// an opacity change, and one simple directional gradient for the fold shade.
+class _PerspectiveLeaf extends StatelessWidget {
+  final Widget child;
+  final double progress;
+  final int direction;
+
+  const _PerspectiveLeaf({
+    super.key,
+    required this.child,
+    required this.progress,
+    required this.direction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final clockwise = direction == 1;
+    final matrix = Matrix4.identity()
+      ..setEntry(3, 2, .00115)
+      ..rotateY((clockwise ? -1 : 1) * math.pi * .5 * progress);
+    final shade = (.34 * progress).clamp(0.0, .34);
+
+    return Transform(
+      key: const ValueKey('page_turn_leaf'),
+      alignment: clockwise ? Alignment.centerLeft : Alignment.centerRight,
+      transform: matrix,
+      child: Opacity(
+        opacity: (1 - (.82 * progress)).clamp(.0, 1.0),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            boxShadow: progress == 0
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: .20 * progress),
+                      blurRadius: 16,
+                      offset: Offset(clockwise ? -7 : 7, 0),
+                    ),
+                  ],
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              child,
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: clockwise
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      end: clockwise
+                          ? Alignment.centerLeft
+                          : Alignment.centerRight,
+                      colors: [
+                        Colors.black.withValues(alpha: shade),
+                        Colors.transparent,
+                      ],
+                      stops: const [.0, .72],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -1148,7 +1149,7 @@ class StoryReaderScreen extends StatelessWidget {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        _FloatingTitle(title: story.title),
+                        _FloatingTitle(title: storyReaderDisplayTitle(story)),
                         const Align(
                           alignment: Alignment.centerLeft,
                           child: RoundGlassBackButton(size: 44),
@@ -1185,6 +1186,15 @@ class StoryReaderScreen extends StatelessWidget {
     });
   }
 }
+
+/// Reader chrome uses the short, familiar names used by the Home cards. This
+/// keeps the title pill readable on narrow phones, especially for Parshvanath.
+String storyReaderDisplayTitle(Story story) => switch (story.id) {
+  'bahubali' => 'home_bahubali_name'.tr,
+  'shravanabelagola' => 'home_shravanabelagola_name'.tr,
+  'parshvanath' => 'home_parshvanath_name'.tr,
+  _ => story.title,
+};
 
 /// One glass reading surface and a separate navigation rail. Controls stay
 /// outside the swipe target and never cover prose or illustrations.
@@ -1449,15 +1459,15 @@ class _BookPageContent extends StatelessWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(flex: 4, child: art),
-              Expanded(flex: 6, child: prose),
+              Expanded(flex: 38, child: art),
+              Expanded(flex: 62, child: prose),
             ],
           );
         }
         return Column(
           children: [
-            Expanded(flex: 4, child: art),
-            Expanded(flex: 6, child: prose),
+            Expanded(flex: 38, child: art),
+            Expanded(flex: 62, child: prose),
           ],
         );
       },
@@ -1470,22 +1480,53 @@ class _ReaderIllustration extends StatelessWidget {
   const _ReaderIllustration({required this.imagePath});
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (bounds) => const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.white, Colors.white, Colors.transparent],
-          stops: [0, .83, 1],
-        ).createShader(bounds),
-        child: StoryImage(imagePath: imagePath, fit: BoxFit.contain),
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+      child: DecoratedBox(
+        key: const ValueKey('story_illustration_frame'),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.gold.withValues(alpha: .96),
+              AppColors.saffronDeep.withValues(alpha: .92),
+              AppColors.goldDeep.withValues(alpha: .98),
+            ],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.goldDeep.withValues(alpha: isDark ? .28 : .16),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(1.4),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(
+                color: AppColors.creamCard.withValues(alpha: .72),
+                width: .8,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(15),
+                child: StoryImage(imagePath: imagePath, fit: BoxFit.cover),
+              ),
+            ),
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The reading face for story prose.
@@ -1537,7 +1578,7 @@ class _ProseText extends StatelessWidget {
       // which is a wide face, so the old 28/24 margins pushed even a short
       // opening page into scrolling on a 390pt phone. The decorative washes
       // give the page its air now, so the text can have the room back.
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       child: Obx(() {
         final settings = Get.find<SettingsService>();
         final size = settings.textSize.value;
@@ -1555,7 +1596,7 @@ class _ProseText extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SceneMotif(kind: scene.motif, accent: scene.accent),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 12),
                   GlossaryText(
                     text: page.text,
                     textAlign: TextAlign.start,
@@ -1698,7 +1739,10 @@ class _PageIndicator extends StatelessWidget {
     // current *chapter*, but prose stories read straight through with no
     // chapters at all, which made the filter a no-op that still had to be
     // reasoned about.
-    final windowStart = (current - 3).clamp(0, (total - _window).clamp(0, total));
+    final windowStart = (current - 3).clamp(
+      0,
+      (total - _window).clamp(0, total),
+    );
     final visible = [
       for (var i = windowStart; i < total && i < windowStart + _window; i++) i,
     ];
@@ -1750,7 +1794,8 @@ class _PageDot extends StatefulWidget {
   State<_PageDot> createState() => _PageDotState();
 }
 
-class _PageDotState extends State<_PageDot> with SingleTickerProviderStateMixin {
+class _PageDotState extends State<_PageDot>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _bounce = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 420),
@@ -1774,9 +1819,10 @@ class _PageDotState extends State<_PageDot> with SingleTickerProviderStateMixin 
   Widget build(BuildContext context) {
     final active = widget.active;
     return ScaleTransition(
-      scale: Tween<double>(begin: .6, end: 1).animate(
-        CurvedAnimation(parent: _bounce, curve: Curves.elasticOut),
-      ),
+      scale: Tween<double>(
+        begin: .6,
+        end: 1,
+      ).animate(CurvedAnimation(parent: _bounce, curve: Curves.elasticOut)),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
@@ -1845,13 +1891,13 @@ class _NarrationBubbleState extends State<_NarrationBubble>
   /// already make it read as floating while it sits there quietly.
   late final AnimationController _pulse = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1050),
+    duration: const Duration(milliseconds: 780),
   );
 
   @override
   void initState() {
     super.initState();
-    if (widget.isReading) _pulse.repeat(reverse: true);
+    if (widget.isReading) _pulse.repeat();
   }
 
   @override
@@ -1859,7 +1905,7 @@ class _NarrationBubbleState extends State<_NarrationBubble>
     super.didUpdateWidget(oldWidget);
     if (widget.isReading == oldWidget.isReading) return;
     if (widget.isReading) {
-      _pulse.repeat(reverse: true);
+      _pulse.repeat();
     } else {
       _pulse
         ..stop()
@@ -1884,9 +1930,10 @@ class _NarrationBubbleState extends State<_NarrationBubble>
       animation: _pulse,
       builder: (context, child) {
         final reading = widget.isReading;
-        final glow = reading ? .20 + (_pulse.value * .26) : .12;
+        final beat = .5 + (.5 * math.sin(_pulse.value * math.pi * 2));
+        final glow = reading ? .20 + (beat * .26) : .12;
         return Transform.scale(
-          scale: reading ? 1 + (_pulse.value * .06) : 1,
+          scale: reading ? 1 + (beat * .045) : 1,
           child: Semantics(
             key: const ValueKey('story_narration_button'),
             button: true,
@@ -1928,14 +1975,20 @@ class _NarrationBubbleState extends State<_NarrationBubble>
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: widget.onTap,
-                      child: Icon(
-                        reading
-                            ? Icons.graphic_eq_rounded
-                            : Icons.volume_up_rounded,
-                        color: reading
-                            ? accent
-                            : (isDark ? ComicInk.chrome : AppColors.maroonDeep),
-                        size: 32,
+                      child: Center(
+                        child: reading
+                            ? _NarrationWaveform(
+                                progress: _pulse.value,
+                                color: accent,
+                              )
+                            : Icon(
+                                key: const ValueKey('story_narration_speaker'),
+                                Icons.volume_up_rounded,
+                                color: isDark
+                                    ? ComicInk.chrome
+                                    : AppColors.maroonDeep,
+                                size: 32,
+                              ),
                       ),
                     ),
                   ),
@@ -1947,6 +2000,61 @@ class _NarrationBubbleState extends State<_NarrationBubble>
       },
     );
   }
+}
+
+/// A tiny, painter-driven equalizer for active narration. It replaces the
+/// static icon without adding image assets or several independently ticking
+/// animations to the reader.
+class _NarrationWaveform extends StatelessWidget {
+  final double progress;
+  final Color color;
+
+  const _NarrationWaveform({required this.progress, required this.color});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    key: const ValueKey('story_narration_waveform'),
+    size: const Size(32, 32),
+    painter: _NarrationWaveformPainter(progress: progress, color: color),
+  );
+}
+
+class _NarrationWaveformPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  const _NarrationWaveformPainter({
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const bars = 4;
+    const width = 4.2;
+    const gap = 3.1;
+    final totalWidth = (bars * width) + ((bars - 1) * gap);
+    final start = (size.width - totalWidth) / 2;
+    final paint = Paint()
+      ..color = color
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = width;
+    for (var index = 0; index < bars; index++) {
+      final phase = (progress * math.pi * 2) + (index * 1.24);
+      final height = 9 + (math.sin(phase).abs() * 13);
+      final x = start + (index * (width + gap)) + (width / 2);
+      final centre = size.height / 2;
+      canvas.drawLine(
+        Offset(x, centre - (height / 2)),
+        Offset(x, centre + (height / 2)),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NarrationWaveformPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.color != color;
 }
 
 /// The story title, floating on its own pane of glass between the back

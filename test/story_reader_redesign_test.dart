@@ -73,6 +73,10 @@ void main() {
         }
         // The rigid header is gone: chrome floats directly over the page.
         expect(find.byType(AppBar), findsNothing);
+        if (id == 'parshvanath') {
+          expect(find.text('home_parshvanath_name'.tr), findsOneWidget);
+          expect(find.textContaining('The Story of Bhagawan'), findsNothing);
+        }
 
         // Narration is a free-floating bubble, not a bar icon.
         final narration = find.byKey(const ValueKey('story_narration_button'));
@@ -90,8 +94,10 @@ void main() {
           find.byType(RoundGlassBackButton),
         );
         expect(backButtons.map((b) => b.size).toSet(), {44.0});
-        expect(tester.getRect(find.byType(RoundGlassBackButton)).top,
-            lessThan(80));
+        expect(
+          tester.getRect(find.byType(RoundGlassBackButton)).top,
+          lessThan(80),
+        );
 
         // Page navigation uses the big gradient arrows instead.
         final arrows = tester.widgetList<ReaderArrowButton>(
@@ -101,9 +107,7 @@ void main() {
         expect(arrows.map((a) => a.isPrimary).toList(), [false, true]);
         expect(
           tester.getRect(find.byType(ReaderArrowButton).last).width,
-          greaterThan(
-            tester.getRect(find.byType(RoundGlassBackButton)).width,
-          ),
+          greaterThan(tester.getRect(find.byType(RoundGlassBackButton)).width),
         );
 
         // Every page carries a scene motif rather than a generic asterisk.
@@ -116,6 +120,10 @@ void main() {
         }
         expect(controller.currentPage.value, 3);
         expect(find.byType(StoryImage), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('story_illustration_frame')),
+          findsOneWidget,
+        );
         for (final locale in LanguageService.supported) {
           language.currentLocale.value = locale;
           Get.locale = locale;

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jain_stories_app/data/sample_quiz.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
+import 'package:jain_stories_app/widgets/page_flip_view.dart';
 import 'package:jain_stories_app/main.dart';
 import 'package:jain_stories_app/screens/quiz_intro_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
@@ -107,6 +108,51 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
+  testWidgets(
+    'perspective leaf turn stays stable in a compact phone viewport',
+    (tester) async {
+      // This is intentionally the smaller 320×640 layout used by many older
+      // Android handsets. Widget tests cannot measure GPU frame time, but it
+      // verifies the transform can run and complete at that constrained size.
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final controller = PageFlipViewController();
+      var changedTo = -1;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SizedBox(
+            width: 320,
+            height: 520,
+            child: PageFlipView(
+              controller: controller,
+              onPageChanged: (page) => changedTo = page,
+              pages: const [
+                ColoredBox(color: Colors.amber),
+                ColoredBox(color: Colors.teal),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      controller.flipNext();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      final leaf = tester.widget<Transform>(
+        find.byKey(const ValueKey('page_turn_leaf')),
+      );
+      expect(leaf.transform.storage[0], lessThan(1));
+      expect(leaf.transform.entry(3, 2), greaterThan(0));
+
+      await tester.pumpAndSettle();
+      expect(changedTo, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('reader flip advances one page at a time', (tester) async {
     useTallPhone(tester);
     await tester.pumpWidget(const MyApp());
@@ -172,7 +218,10 @@ void main() {
       // Walk every scene. Every turn goes straight through.
       for (var page = 2; page <= _sceneCount; page++) {
         await _tapForward(tester);
-        expect(find.textContaining('Page $page / $_sceneCount'), findsOneWidget);
+        expect(
+          find.textContaining('Page $page / $_sceneCount'),
+          findsOneWidget,
+        );
       }
 
       // The last scene goes straight to the final quiz.
