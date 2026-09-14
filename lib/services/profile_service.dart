@@ -100,6 +100,16 @@ class ProfileService extends GetxService {
     return 'level_beginner_seeker';
   }
 
+  int storiesReadCountFor(String profileId) {
+    final raw = _prefs.getString(scopedKeyFor(profileId, 'progress_results'));
+    if (raw == null) return 0;
+    try {
+      return (jsonDecode(raw) as List).length;
+    } on FormatException {
+      return 0;
+    }
+  }
+
   String scopedKey(String key) => scopedKeyFor(activeProfileId.value, key);
 
   static String scopedKeyFor(String profileId, String key) =>

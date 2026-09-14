@@ -21,18 +21,21 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
   @override
   void initState() {
     super.initState();
-    if (!_parent.pinLockEnabled.value) {
+    if (!_parent.pinLockEnabled.value ||
+        _parent.dashboardSessionAuthenticated.value) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openDashboard());
     }
   }
 
   void _openDashboard() {
+    _parent.beginDashboardSession();
     if (mounted) Get.off(() => const FamilyDashboardScreen());
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_parent.pinLockEnabled.value) {
+    if (!_parent.pinLockEnabled.value ||
+        _parent.dashboardSessionAuthenticated.value) {
       return const Scaffold(body: SizedBox.shrink());
     }
     if (!_parent.isPinSet) {

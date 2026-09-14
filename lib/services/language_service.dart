@@ -22,6 +22,7 @@ class AppTranslations extends Translations {
       'profile_switched_title': 'Profile switched',
       'profile_quick_switch_single':
           'Create another profile to switch quickly.',
+      'profile_stories_read': 'stories read',
       'home': 'Home',
       'search': 'Search',
       'profile': 'Profile',
@@ -833,6 +834,7 @@ class AppTranslations extends Translations {
       'profile_switched_title': 'प्रोफ़ाइल बदल गई',
       'profile_quick_switch_single':
           'जल्दी बदलने के लिए एक और प्रोफ़ाइल बनाएँ।',
+      'profile_stories_read': 'कहानियाँ पढ़ीं',
       'home': 'होम',
       'search': 'खोज',
       'profile': 'प्रोफ़ाइल',
@@ -1499,6 +1501,7 @@ class AppTranslations extends Translations {
       'profile_switched_title': 'ಪ್ರೊಫೈಲ್ ಬದಲಾಗಿದೆ',
       'profile_quick_switch_single':
           'ತ್ವರಿತವಾಗಿ ಬದಲಿಸಲು ಮತ್ತೊಂದು ಪ್ರೊಫೈಲ್ ರಚಿಸಿ.',
+      'profile_stories_read': 'ಕಥೆಗಳು ಓದಲಾಗಿದೆ',
       'home': 'ಮುಖಪುಟ',
       'search': 'ಹುಡುಕಿ',
       'profile': 'ಪ್ರೊಫೈಲ್',

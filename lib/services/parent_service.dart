@@ -101,6 +101,11 @@ class ParentService extends GetxService with WidgetsBindingObserver {
   final RxInt quietHoursEnd = (7 * 60).obs;
   final RxBool quietHoursActive = false.obs;
   final RxBool pinLockEnabled = false.obs;
+  final RxBool dashboardSessionAuthenticated = false.obs;
+
+  void beginDashboardSession() => dashboardSessionAuthenticated.value = true;
+
+  void endDashboardSession() => dashboardSessionAuthenticated.value = false;
 
   ParentService({ParentSecretStore? secretStore})
     : _secretStore =
@@ -283,7 +288,13 @@ class ParentService extends GetxService with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) refreshQuietHours();
+    if (state == AppLifecycleState.resumed) {
+      refreshQuietHours();
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      endDashboardSession();
+    }
   }
 
   Future<void> setDailyLimitMinutes(int minutes) async {

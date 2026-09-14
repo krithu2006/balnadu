@@ -152,6 +152,14 @@ class _ProfileSwitcherSheet extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text('cancel'.tr),
+                  ),
+                ),
               ],
             );
           }),
@@ -218,9 +226,7 @@ class _ProfileChoice extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      active
-                          ? '${'profile_active'.tr} · ${service.levelKeyFor(profile.id).tr}'
-                          : service.levelKeyFor(profile.id).tr,
+                      '${service.storiesReadCountFor(profile.id)} ${'profile_stories_read'.tr}',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: AppColors.inkSoft,
                       ),
