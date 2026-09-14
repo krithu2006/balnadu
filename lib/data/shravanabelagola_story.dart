@@ -196,7 +196,7 @@ StoryPage _shravanabelagolaPage(int number) {
   final illustrated = shravanabelagolaIllustratedPages.contains(number);
   return StoryPage(
     imagePath: illustrated
-        ? '$shravanabelagolaProseArtFolder/page_${number.toString().padLeft(2, '0')}.png'
+        ? '$shravanabelagolaProseArtFolder/page_${number.toString().padLeft(2, '0')}.jpg'
         : '',
     title: _shravanabelagolaLocalized('shravanabelagola_p${number}_title'),
     text: _shravanabelagolaLocalized('shravanabelagola_p${number}_text'),

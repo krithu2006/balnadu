@@ -277,7 +277,7 @@ StoryPage _bahubaliPage(int number) {
   final illustrated = bahubaliIllustratedPages.contains(number);
   return StoryPage(
     imagePath: illustrated
-        ? '$bahubaliProseArtFolder/page_${number.toString().padLeft(2, '0')}.png'
+        ? '$bahubaliProseArtFolder/page_${number.toString().padLeft(2, '0')}.jpg'
         : '',
     title: _bahubaliLocalized('bahubali_p${number}_title'),
     text: _bahubaliLocalized('bahubali_p${number}_text'),
