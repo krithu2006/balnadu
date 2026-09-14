@@ -90,6 +90,7 @@ flutter:
   # it into the bundle.
   assets:
     - assets/logo/app_logo_mark.png
+    - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png
     - assets/images/
     - assets/images/template/bahubali/

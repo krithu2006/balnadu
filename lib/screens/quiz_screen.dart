@@ -92,34 +92,105 @@ class QuizScreen extends StatelessWidget {
       final answered = controller.answered.value;
 
       return Scaffold(
-        appBar: glassAppBar(
-          title: Text('quiz_title'.tr),
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leadingWidth: 64,
+          leading: const Padding(
+            padding: EdgeInsets.only(left: 10, top: 6, bottom: 6),
+            child: RoundGlassBackButton(size: 46),
+          ),
+          title: GlassSurface.chrome(
+            borderRadius: BorderRadius.circular(22),
+            fill: AppColors.glassFillStrong,
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+            child: Text(
+              'quiz_title'.tr,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          centerTitle: true,
           actions: const [
             Padding(
-              padding: EdgeInsets.only(right: 12),
+              padding: EdgeInsets.only(right: 12, top: 6, bottom: 6),
               child: LanguageToggleButton(),
             ),
           ],
         ),
-        body: SafeArea(
-          child: finished
-              ? _ScoreView(
-                  score: score,
-                  total: questions.length * pointsPerQuestion,
-                  storyTitle: storyForId(storyId).title,
-                  onPlayAgain: controller.restart,
-                )
-              : _QuestionView(
-                  controller: controller,
-                  questions: questions,
-                  index: index,
-                  selected: selected,
-                  answered: answered,
-                  score: score,
-                ),
+        body: _QuizBackdrop(
+          child: SafeArea(
+            child: Padding(
+              padding: EdgeInsets.zero,
+              child: finished
+                  ? _ScoreView(
+                      score: score,
+                      total: questions.length * pointsPerQuestion,
+                      storyTitle: storyForId(storyId).title,
+                      onPlayAgain: controller.restart,
+                    )
+                  : _QuestionView(
+                      controller: controller,
+                      questions: questions,
+                      index: index,
+                      selected: selected,
+                      answered: answered,
+                      score: score,
+                    ),
+            ),
+          ),
         ),
       );
     });
+  }
+}
+
+/// A quiet layer of warm blooms behind the translucent quiz surfaces. Keeping
+/// this outside the scrolling content gives both the question and score views
+/// the same Apple-like liquid-glass depth without adding per-item blur work.
+class _QuizBackdrop extends StatelessWidget {
+  final Widget child;
+
+  const _QuizBackdrop({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(-.85, -.8),
+              radius: 1.15,
+              colors: [
+                AppColors.saffron.withValues(alpha: .16),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(.9, .9),
+              radius: 1.2,
+              colors: [
+                AppColors.maroon.withValues(alpha: .14),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
   }
 }
 
@@ -146,87 +217,96 @@ class _QuestionView extends StatelessWidget {
     final total = questions.length * pointsPerQuestion;
 
     return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  '${'quiz_question_label'.tr} ${index + 1}/${questions.length}',
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(color: AppColors.maroon),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(28),
+        fill: AppColors.creamCard.withValues(alpha: .30),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    '${'quiz_question_label'.tr} ${index + 1}/${questions.length}',
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleSmall?.copyWith(color: AppColors.maroon),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _ScorePill(score: score, total: total),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: (index + (answered ? 1 : 0)) / questions.length,
+                minHeight: 8,
+                backgroundColor: AppColors.saffron.withValues(alpha: 0.2),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppColors.saffronDeep,
                 ),
               ),
-              const SizedBox(width: 8),
-              _ScorePill(score: score, total: total),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: (index + (answered ? 1 : 0)) / questions.length,
-              minHeight: 8,
-              backgroundColor: AppColors.saffron.withValues(alpha: 0.2),
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.saffronDeep),
             ),
-          ),
-          const SizedBox(height: 24),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0.15, 0),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
+            const SizedBox(height: 24),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0.15, 0),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: Text(
+                quiz.question,
+                key: ValueKey('question_$index'),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
-            child: Text(
-              quiz.question,
-              key: ValueKey('question_$index'),
-              style: Theme.of(context).textTheme.titleLarge,
+            const SizedBox(height: 20),
+            Expanded(
+              child: ListView.separated(
+                itemCount: quiz.options.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, optionIndex) {
+                  return _OptionTile(
+                    key: ValueKey('q${index}_option$optionIndex'),
+                    label: quiz.options[optionIndex],
+                    letter: String.fromCharCode(65 + optionIndex), // A, B, C, D
+                    state: _stateFor(
+                      optionIndex,
+                      selected,
+                      quiz.correctOptionIndex,
+                      answered,
+                    ),
+                    onTap: () => controller.selectAnswer(
+                      optionIndex,
+                      quiz.correctOptionIndex,
+                      questions.length,
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          Expanded(
-            child: ListView.separated(
-              itemCount: quiz.options.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, optionIndex) {
-                return _OptionTile(
-                  key: ValueKey('q${index}_option$optionIndex'),
-                  label: quiz.options[optionIndex],
-                  letter: String.fromCharCode(65 + optionIndex), // A, B, C, D
-                  state: _stateFor(
-                    optionIndex,
-                    selected,
-                    quiz.correctOptionIndex,
-                    answered,
-                  ),
-                  onTap: () => controller.selectAnswer(
-                    optionIndex,
-                    quiz.correctOptionIndex,
-                    questions.length,
-                  ),
-                );
-              },
+            SizedBox(
+              height: 48,
+              child: answered
+                  ? _FeedbackBanner(
+                      correct: selected == quiz.correctOptionIndex,
+                    )
+                  : null,
             ),
-          ),
-          SizedBox(
-            height: 48,
-            child: answered
-                ? _FeedbackBanner(correct: selected == quiz.correctOptionIndex)
-                : null,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -328,7 +408,7 @@ class _OptionTile extends StatelessWidget {
     Widget tile = AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       decoration: BoxDecoration(
-        color: background,
+        color: background.withValues(alpha: .72),
         border: Border.all(color: border, width: borderWidth),
         borderRadius: BorderRadius.circular(20),
         boxShadow: state == _OptionState.idle
@@ -570,123 +650,171 @@ class _ScoreView extends StatelessWidget {
   }
 
   Widget _buildBody(BuildContext context, int stars) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.elasticOut,
-              builder: (context, t, child) =>
-                  Transform.scale(scale: t, child: child),
-              child: Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [AppColors.gold, AppColors.saffronDeep],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final resultForeground = isDark ? AppColors.ink : AppColors.cream;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: isDark
+              ? const [Color(0xFF211510), Color(0xFF382219)]
+              : [AppColors.creamWarm, AppColors.parchment],
+        ),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: GlassSurface(
+            borderRadius: BorderRadius.circular(32),
+            fill: isDark
+                ? const Color(0xFF3B2821).withValues(alpha: .78)
+                : AppColors.maroonSurface.withValues(alpha: .88),
+            padding: EdgeInsets.zero,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'STORY COMPLETE',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: AppColors.gold,
+                      letterSpacing: 4,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.gold.withValues(alpha: 0.55),
-                      blurRadius: 30,
-                      spreadRadius: 4,
+                  const SizedBox(height: 12),
+                  Text(
+                    storyTitle,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: resultForeground,
+                      fontWeight: FontWeight.w700,
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.emoji_events_rounded,
-                  size: 68,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
-            Text(
-              'quiz_your_score'.tr,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '$score / $total',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                color: AppColors.maroon,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 16),
-            // Stars pop in one after another.
-            Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: List.generate(3, (i) {
-                  return TweenAnimationBuilder<double>(
+                  ),
+                  const SizedBox(height: 18),
+                  TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0, end: 1),
-                    duration: Duration(milliseconds: 500 + i * 220),
+                    duration: const Duration(milliseconds: 700),
                     curve: Curves.elasticOut,
-                    builder: (context, t, child) => Transform.scale(
-                      scale: i < stars ? t : 1.0,
-                      child: child,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Icon(
-                        i < stars
-                            ? Icons.star_rounded
-                            : Icons.star_outline_rounded,
-                        size: 46,
-                        color: i < stars
-                            ? AppColors.gold
-                            : AppColors.ink.withValues(alpha: 0.22),
+                    builder: (context, t, child) =>
+                        Transform.scale(scale: t, child: child),
+                    child: Container(
+                      padding: const EdgeInsets.all(22),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [AppColors.gold, AppColors.saffronDeep],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.gold.withValues(alpha: 0.55),
+                            blurRadius: 30,
+                            spreadRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.emoji_events_rounded,
+                        size: 68,
+                        color: Colors.white,
                       ),
                     ),
-                  );
-                }),
+                  ),
+                  const SizedBox(height: 22),
+                  Text(
+                    'quiz_your_score'.tr,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleLarge?.copyWith(color: resultForeground),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '$score / $total',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                      color: AppColors.gold,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Stars pop in one after another.
+                  Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: List.generate(3, (i) {
+                        return TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: Duration(milliseconds: 500 + i * 220),
+                          curve: Curves.elasticOut,
+                          builder: (context, t, child) => Transform.scale(
+                            scale: i < stars ? t : 1.0,
+                            child: child,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: Icon(
+                              i < stars
+                                  ? Icons.star_rounded
+                                  : Icons.star_outline_rounded,
+                              size: 46,
+                              color: i < stars
+                                  ? AppColors.gold
+                                  : resultForeground.withValues(alpha: 0.28),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'quiz_great_job'.tr,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyLarge?.copyWith(color: resultForeground),
+                  ),
+                  const SizedBox(height: 32),
+                  ElevatedButton.icon(
+                    onPressed: () => _share(context, stars),
+                    icon: const Icon(Icons.ios_share_rounded),
+                    label: Text('share_button'.tr),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => Get.offAll(() => HomeScreen()),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: resultForeground,
+                      side: BorderSide(
+                        color: AppColors.gold.withValues(alpha: 0.58),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    icon: const Icon(Icons.home_rounded),
+                    label: Text('back_to_home'.tr),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: onPlayAgain,
+                    icon: const Icon(Icons.replay_rounded),
+                    label: Text('quiz_play_again'.tr),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 14),
-            Text(
-              'quiz_great_job'.tr,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: () => _share(context, stars),
-              icon: const Icon(Icons.ios_share_rounded),
-              label: Text('share_button'.tr),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: () => Get.offAll(() => HomeScreen()),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.maroon,
-                side: BorderSide(
-                  color: AppColors.maroon.withValues(alpha: 0.5),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
-              ),
-              icon: const Icon(Icons.home_rounded),
-              label: Text('back_to_home'.tr),
-            ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: onPlayAgain,
-              icon: const Icon(Icons.replay_rounded),
-              label: Text('quiz_play_again'.tr),
-            ),
-          ],
+          ),
         ),
       ),
     );

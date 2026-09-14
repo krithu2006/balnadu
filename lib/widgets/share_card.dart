@@ -89,10 +89,40 @@ class ShareCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(96, 108, 96, 92),
+              padding: const EdgeInsets.fromLTRB(96, 72, 96, 72),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.asset(
+                          'assets/logo/app_logo_adaptive.png',
+                          width: 78,
+                          height: 78,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      Flexible(
+                        child: Text(
+                          'Balnadu',
+                          overflow: TextOverflow.ellipsis,
+                          style: AppFonts.display(
+                            locale,
+                            base: TextStyle(
+                              fontSize: 40,
+                              fontWeight: FontWeight.w800,
+                              color: AppPalette.light.maroonDeep,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 26),
                   Text(
                     'share_card_heading'.tr.toUpperCase(),
                     textAlign: TextAlign.center,

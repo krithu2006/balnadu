@@ -300,8 +300,10 @@ List<ComicPage> bahubaliComicPages() {
     page(
       9,
       3,
-      panel('comic_p9_t', caption: PanelAnchor.topCenter, captionWidth: .34),
-      panel('comic_p9_m', caption: PanelAnchor.topLeft, captionWidth: .34),
+      // Keep captions in the open ground/crowd areas so the wrestlers remain
+      // unobstructed in the first two panels.
+      panel('comic_p9_t', caption: PanelAnchor.bottomLeft, captionWidth: .30),
+      panel('comic_p9_m', caption: PanelAnchor.bottomRight, captionWidth: .30),
       panel(
         'comic_p9_b',
         caption: PanelAnchor.bottomRight,
@@ -394,7 +396,13 @@ List<ComicPage> bahubaliComicPages() {
       5,
       panel('comic_p12_t', caption: PanelAnchor.bottomLeft, captionWidth: .38),
       panel('comic_p12_m', caption: PanelAnchor.bottomLeft, captionWidth: .36),
-      panel('comic_p12_b', caption: PanelAnchor.topLeft, captionWidth: .36),
+      // The monk occupies the upper-left of this panel; place the caption low
+      // and centered so it never covers his head or meditation pose.
+      panel(
+        'comic_p12_b',
+        caption: PanelAnchor.bottomCenter,
+        captionWidth: .34,
+      ),
     ),
     page(
       13,

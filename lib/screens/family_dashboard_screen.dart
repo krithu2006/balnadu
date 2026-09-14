@@ -1068,7 +1068,9 @@ class _ActivityRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          const _ControlIcon(icon: Icons.quiz_rounded),
+          // Use a bundled Material glyph for completed quizzes; a text
+          // placeholder here rendered as '?' on some Android fonts.
+          const _ControlIcon(icon: Icons.emoji_events_rounded),
           const SizedBox(width: 11),
           Expanded(
             child: Column(
@@ -1990,10 +1992,55 @@ class _StoryQuizSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stars = total == 0 ? 0 : ((score / total) * 3).round().clamp(0, 3);
+    if (compact) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'dash_quiz_score'.tr,
+                style: TextStyle(color: AppColors.inkSoft, fontSize: 11),
+              ),
+              Text(
+                '$score/$total',
+                style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StarRating(stars: stars, size: 15),
+              const SizedBox(height: 1),
+              Wrap(
+                spacing: 8,
+                children: [
+                  _TimeLabel(
+                    icon: Icons.menu_book_rounded,
+                    minutes: storyMinutes,
+                  ),
+                  _TimeLabel(
+                    icon: Icons.auto_stories_rounded,
+                    minutes: comicMinutes,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+    }
     return Column(
-      crossAxisAlignment: compact
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(

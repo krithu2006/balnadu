@@ -243,8 +243,7 @@ BoxDecoration glassDecoration({
 }
 
 /// Frosted backing for an [AppBar], for use as its `flexibleSpace`. Keeps the
-/// bar's own background transparent and blurs whatever scrolls under it,
-/// finishing with a hairline bottom rim rather than an elevation shadow.
+/// bar's own background transparent and blurs whatever scrolls under it.
 class GlassAppBarBackground extends StatelessWidget {
   const GlassAppBarBackground({super.key});
 
@@ -254,9 +253,9 @@ class GlassAppBarBackground extends StatelessWidget {
       borderRadius: BorderRadius.zero,
       fill: AppColors.glassFillStrong,
       boxShadow: const [],
-      border: Border(
-        bottom: BorderSide(color: AppColors.glassBorder, width: 1),
-      ),
+      // Let the floating chrome dissolve into the page instead of forming a
+      // hard divider beneath the toolbar.
+      border: Border.all(color: Colors.transparent, width: 0),
       child: const SizedBox.expand(),
     );
   }

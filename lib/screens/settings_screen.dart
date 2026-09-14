@@ -405,7 +405,7 @@ Future<void> _exportData(ProgressService progress) async {
 Future<void> _sendFeedback() async {
   final uri = Uri(
     scheme: 'mailto',
-    path: 'support@balnadu.app',
+    path: 'balnadu.studio@gmail.com',
     query: 'subject=${Uri.encodeComponent('settings_feedback_subject'.tr)}',
   );
   try {

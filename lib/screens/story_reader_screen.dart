@@ -1166,15 +1166,9 @@ class StoryReaderScreen extends StatelessWidget {
                 // bubble, well clear of both the chrome and the page arrows.
                 Obx(
                   () => Get.find<SettingsService>().audioNarrationEnabled.value
-                      ? Align(
-                          alignment: const Alignment(1, .28),
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: _NarrationBubble(
-                              isReading: controller.isNarrating.value,
-                              onTap: controller.toggleNarration,
-                            ),
-                          ),
+                      ? _NarrationBubble(
+                          isReading: controller.isNarrating.value,
+                          onTap: controller.toggleNarration,
                         )
                       : const SizedBox.shrink(),
                 ),
@@ -1883,6 +1877,10 @@ class _NarrationBubble extends StatefulWidget {
 
 class _NarrationBubbleState extends State<_NarrationBubble>
     with SingleTickerProviderStateMixin {
+  static const _size = 62.0;
+  Offset? _position;
+  bool _movedDuringGesture = false;
+
   /// One controller drives both states: a slow idle breath so the bubble is
   /// noticeable at rest, and a faster pulse while speech is running.
   /// Runs only while speech is actually playing. The bubble deliberately
@@ -1919,85 +1917,126 @@ class _NarrationBubbleState extends State<_NarrationBubble>
     super.dispose();
   }
 
+  void _ensurePosition(BuildContext context) {
+    if (_position != null) return;
+    final bounds = MediaQuery.sizeOf(context);
+    _position = Offset(
+      bounds.width - _size - 10,
+      (bounds.height * .64 - (_size / 2)).clamp(
+        MediaQuery.paddingOf(context).top + 8,
+        bounds.height - _size - MediaQuery.paddingOf(context).bottom - 8,
+      ),
+    );
+  }
+
+  void _dragUpdate(BuildContext context, DragUpdateDetails details) {
+    _ensurePosition(context);
+    final bounds = MediaQuery.sizeOf(context);
+    final safe = MediaQuery.paddingOf(context);
+    final current = _position! + details.delta;
+    final next = Offset(
+      current.dx.clamp(8.0, bounds.width - _size - 8.0),
+      current.dy.clamp(
+        safe.top + 8.0,
+        bounds.height - _size - safe.bottom - 8.0,
+      ),
+    );
+    if ((next - _position!).distance > 1) _movedDuringGesture = true;
+    setState(() => _position = next);
+  }
+
   @override
   Widget build(BuildContext context) {
+    _ensurePosition(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // Match the Comic Reader magnifier's proven dark/light contrast rather
     // than using creamCard, which is itself a dark surface in dark mode.
     final accent = isDark ? ComicInk.chromeAccent : AppColors.saffronDeep;
-    const size = 62.0;
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (context, child) {
-        final reading = widget.isReading;
-        final beat = .5 + (.5 * math.sin(_pulse.value * math.pi * 2));
-        final glow = reading ? .20 + (beat * .26) : .12;
-        return Transform.scale(
-          scale: reading ? 1 + (beat * .045) : 1,
-          child: Semantics(
-            key: const ValueKey('story_narration_button'),
-            button: true,
-            toggled: reading,
-            label: reading ? 'narration_stop'.tr : 'narration_start'.tr,
-            child: Tooltip(
-              message: reading ? 'narration_stop'.tr : 'narration_start'.tr,
-              child: GlassSurface.overlay(
-                borderRadius: BorderRadius.circular(size / 2),
-                padding: EdgeInsets.zero,
-                fill: AppColors.glassFillStrong,
-                border: Border.all(
-                  color: reading
-                      ? accent.withValues(alpha: .72)
-                      : AppColors.gold.withValues(alpha: .55),
-                  width: reading ? 1.8 : 1.4,
-                ),
-                boxShadow: [
-                  // The bubble has to read as floating above the card, so it
-                  // carries a real drop shadow as well as the accent glow.
-                  BoxShadow(
-                    color: AppColors.shadow.withValues(
-                      alpha: isDark ? .48 : .20,
+    const size = _size;
+    return Positioned(
+      left: _position!.dx,
+      top: _position!.dy,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (_) => _movedDuringGesture = false,
+        onPanUpdate: (details) => _dragUpdate(context, details),
+        onPanEnd: (_) {},
+        onTap: () {
+          if (!_movedDuringGesture) widget.onTap();
+          _movedDuringGesture = false;
+        },
+        child: AnimatedBuilder(
+          animation: _pulse,
+          builder: (context, child) {
+            final reading = widget.isReading;
+            final beat = .5 + (.5 * math.sin(_pulse.value * math.pi * 2));
+            final glow = reading ? .20 + (beat * .26) : .12;
+            return Transform.scale(
+              scale: reading ? 1 + (beat * .045) : 1,
+              child: Semantics(
+                key: const ValueKey('story_narration_button'),
+                button: true,
+                toggled: reading,
+                label: reading ? 'narration_stop'.tr : 'narration_start'.tr,
+                child: Tooltip(
+                  message: reading ? 'narration_stop'.tr : 'narration_start'.tr,
+                  child: GlassSurface.overlay(
+                    borderRadius: BorderRadius.circular(size / 2),
+                    padding: EdgeInsets.zero,
+                    fill: AppColors.glassFillStrong,
+                    border: Border.all(
+                      color: reading
+                          ? accent.withValues(alpha: .72)
+                          : AppColors.gold.withValues(alpha: .55),
+                      width: reading ? 1.8 : 1.4,
                     ),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                  BoxShadow(
-                    color: accent.withValues(alpha: glow),
-                    blurRadius: reading ? 26 : 16,
-                    spreadRadius: reading ? 3 : 1,
-                  ),
-                ],
-                child: SizedBox.square(
-                  dimension: size,
-                  child: Material(
-                    color: Colors.transparent,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: widget.onTap,
-                      child: Center(
-                        child: reading
-                            ? _NarrationWaveform(
-                                progress: _pulse.value,
-                                color: accent,
-                              )
-                            : Icon(
-                                key: const ValueKey('story_narration_speaker'),
-                                Icons.volume_up_rounded,
-                                color: isDark
-                                    ? ComicInk.chrome
-                                    : AppColors.maroonDeep,
-                                size: 32,
-                              ),
+                    boxShadow: [
+                      // The bubble has to read as floating above the card, so it
+                      // carries a real drop shadow as well as the accent glow.
+                      BoxShadow(
+                        color: AppColors.shadow.withValues(
+                          alpha: isDark ? .48 : .20,
+                        ),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                      BoxShadow(
+                        color: accent.withValues(alpha: glow),
+                        blurRadius: reading ? 26 : 16,
+                        spreadRadius: reading ? 3 : 1,
+                      ),
+                    ],
+                    child: SizedBox.square(
+                      dimension: size,
+                      child: Material(
+                        color: Colors.transparent,
+                        shape: const CircleBorder(),
+                        child: Center(
+                          child: reading
+                              ? _NarrationWaveform(
+                                  progress: _pulse.value,
+                                  color: accent,
+                                )
+                              : Icon(
+                                  key: const ValueKey(
+                                    'story_narration_speaker',
+                                  ),
+                                  Icons.volume_up_rounded,
+                                  color: isDark
+                                      ? ComicInk.chrome
+                                      : AppColors.maroonDeep,
+                                  size: 32,
+                                ),
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        );
-      },
+            );
+          },
+        ),
+      ),
     );
   }
 }
