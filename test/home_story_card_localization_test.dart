@@ -16,13 +16,19 @@ import 'package:jain_stories_app/theme/app_theme.dart';
 const _homeChromePillHeight = 66.0;
 
 void main() {
-  testWidgets('Parshvanath square thumbnail is bundled for shared cards', (
+  testWidgets('shared-card thumbnails are bundled for every supplied story', (
     tester,
   ) async {
-    final story = parshvanathStory();
-    expect(story.coverImagePath, 'assets/images/template/parshvanath/1.png');
-    final bytes = await rootBundle.load(story.coverImagePath);
-    expect(bytes.lengthInBytes, greaterThan(0));
+    final expectedPaths = {
+      bahubaliStory(): 'assets/images/template/bahubali/1.jpg',
+      shravanabelagolaStory(): 'assets/images/template/shravanabelagola/1.jpg',
+      parshvanathStory(): 'assets/images/template/parshvanath/1.png',
+    };
+    for (final entry in expectedPaths.entries) {
+      expect(entry.key.coverImagePath, entry.value);
+      final bytes = await rootBundle.load(entry.key.coverImagePath);
+      expect(bytes.lengthInBytes, greaterThan(0), reason: entry.key.id);
+    }
   });
 
   testWidgets('Home story names and captions wrap fully in every locale', (

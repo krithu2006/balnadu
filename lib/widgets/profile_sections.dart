@@ -161,7 +161,7 @@ class ProfileOverview extends StatelessWidget {
                       stops: [.05, .72],
                     ).createShader(bounds),
                     child: Image.asset(
-                      'assets/images/comics/bahubali/Bahubaliproflie.jpg',
+                      'assets/images/template/bahubali/1.jpg',
                       alignment: Alignment.centerRight,
                       fit: BoxFit.cover,
                     ),

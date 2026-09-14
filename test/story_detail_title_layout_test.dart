@@ -197,7 +197,15 @@ void main() {
     expect(find.text('English'), findsNothing);
   });
 
-  test('Parshvanath detail uses the supplied hero artwork', () {
+  test('story details use their supplied hero artwork', () {
+    expect(
+      storyDetailHeroPath(storyForId('bahubali')),
+      'assets/images/template/bahubali/2.png',
+    );
+    expect(
+      storyDetailHeroPath(storyForId('shravanabelagola')),
+      'assets/images/template/shravanabelagola/2.jpg',
+    );
     expect(
       storyDetailHeroPath(storyForId('parshvanath')),
       'assets/images/template/parshvanath/2.png',
@@ -215,104 +223,100 @@ void main() {
     }
   });
 
-  testWidgets(
-    'story detail restores compact resume progress without scrolling',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('story detail restores compact resume progress without scrolling', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      Get.testMode = true;
-      Get.reset();
-      addTearDown(Get.reset);
-      final language = Get.put(LanguageService());
-      final progress = Get.put(ProgressService());
-      Get.put(ParentService());
+    Get.testMode = true;
+    Get.reset();
+    addTearDown(Get.reset);
+    final language = Get.put(LanguageService());
+    final progress = Get.put(ProgressService());
+    Get.put(ParentService());
 
-      for (final viewport in const [
-        Size(320, 640),
-        Size(360, 740),
-        Size(390, 844),
-      ]) {
-        tester.view.physicalSize = viewport;
-        for (final palette in [AppPalette.light, AppPalette.dark]) {
-          for (final locale in LanguageService.supported) {
-            language.currentLocale.value = locale;
-            for (final storyId in [
-              'bahubali',
-              'shravanabelagola',
-              'parshvanath',
+    for (final viewport in const [
+      Size(320, 640),
+      Size(360, 740),
+      Size(390, 844),
+    ]) {
+      tester.view.physicalSize = viewport;
+      for (final palette in [AppPalette.light, AppPalette.dark]) {
+        for (final locale in LanguageService.supported) {
+          language.currentLocale.value = locale;
+          for (final storyId in [
+            'bahubali',
+            'shravanabelagola',
+            'parshvanath',
+          ]) {
+            final story = storyForId(storyId);
+            progress.readerPositions.clear();
+            progress.comicPositions.clear();
+            await tester.pumpWidget(
+              GetMaterialApp(
+                translations: AppTranslations(),
+                locale: locale,
+                fallbackLocale: LanguageService.english,
+                theme: AppTheme.forLocale(locale, palette),
+                home: BahubaliDetailScreen(storyOverride: story),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              find.byKey(const ValueKey('story_detail_resume_progress')),
+              findsNothing,
+            );
+            expect(find.text('read_story'.tr), findsOneWidget);
+            expect(find.text('read_comic'.tr), findsOneWidget);
+
+            final storyPosition = story.pages.length > 1 ? 1 : 0;
+            final comicPosition = story.comicPageCount > 1 ? 1 : 0;
+            progress.readerPositions[story.id] = storyPosition;
+            progress.comicPositions[story.id] = comicPosition;
+            await tester.pumpAndSettle();
+
+            final storyPercent =
+                (((storyPosition + 1) / story.pages.length) * 100).round();
+            final comicPercent =
+                (((comicPosition + 1) / story.comicPageCount) * 100).round();
+            expect(find.text('continue_reading'.tr), findsNWidgets(2));
+            // Prose is chapterless, so the story line names the scene
+            // reached rather than a chapter that is always 1. The comic
+            // line below still uses its own chapter-free page wording.
+            expect(
+              find.text(
+                '${'resume_at_scene'.trParams({'n': '${storyPosition + 1}', 'total': '${story.pages.length}'})} • $storyPercent%',
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.text(
+                'comic_progress_detail'.trParams({
+                  'n': '${comicPosition + 1}',
+                  'percent': '$comicPercent',
+                }),
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const ValueKey('story_detail_resume_progress')),
+              findsNWidgets(2),
+            );
+            expect(find.byType(Scrollable), findsNothing);
+            for (final key in const [
+              ValueKey('story_detail_read_story'),
+              ValueKey('story_detail_read_comic'),
             ]) {
-              final story = storyForId(storyId);
-              progress.readerPositions.clear();
-              progress.comicPositions.clear();
-              await tester.pumpWidget(
-                GetMaterialApp(
-                  translations: AppTranslations(),
-                  locale: locale,
-                  fallbackLocale: LanguageService.english,
-                  theme: AppTheme.forLocale(locale, palette),
-                  home: BahubaliDetailScreen(storyOverride: story),
-                ),
-              );
-              await tester.pumpAndSettle();
               expect(
-                find.byKey(const ValueKey('story_detail_resume_progress')),
-                findsNothing,
+                tester.getRect(find.byKey(key)).bottom,
+                lessThanOrEqualTo(viewport.height - 76),
               );
-              expect(find.text('read_story'.tr), findsOneWidget);
-              expect(find.text('read_comic'.tr), findsOneWidget);
-
-              final storyPosition = story.pages.length > 1 ? 1 : 0;
-              final comicPosition = story.comicPageCount > 1 ? 1 : 0;
-              progress.readerPositions[story.id] = storyPosition;
-              progress.comicPositions[story.id] = comicPosition;
-              await tester.pumpAndSettle();
-
-              final storyPercent =
-                  (((storyPosition + 1) / story.pages.length) * 100).round();
-              final comicPercent =
-                  (((comicPosition + 1) / story.comicPageCount) * 100).round();
-              expect(find.text('continue_reading'.tr), findsNWidgets(2));
-              // Prose is chapterless, so the story line names the scene
-              // reached rather than a chapter that is always 1. The comic
-              // line below still uses its own chapter-free page wording.
-              expect(
-                find.text(
-                  '${'resume_at_scene'.trParams({
-                        'n': '${storyPosition + 1}',
-                        'total': '${story.pages.length}',
-                      })} • $storyPercent%',
-                ),
-                findsOneWidget,
-              );
-              expect(
-                find.text(
-                  'comic_progress_detail'.trParams({
-                    'n': '${comicPosition + 1}',
-                    'percent': '$comicPercent',
-                  }),
-                ),
-                findsOneWidget,
-              );
-              expect(
-                find.byKey(const ValueKey('story_detail_resume_progress')),
-                findsNWidgets(2),
-              );
-              expect(find.byType(Scrollable), findsNothing);
-              for (final key in const [
-                ValueKey('story_detail_read_story'),
-                ValueKey('story_detail_read_comic'),
-              ]) {
-                expect(
-                  tester.getRect(find.byKey(key)).bottom,
-                  lessThanOrEqualTo(viewport.height - 76),
-                );
-              }
             }
           }
         }
       }
-    },
-  );
+    }
+  });
 }
