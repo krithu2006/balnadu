@@ -52,6 +52,45 @@ void main() {
     expect(find.bySemanticsLabel('Search'), findsOneWidget);
   });
 
+  testWidgets('a single Search-nav tap opens search without focusing it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    final searchButton = find.bySemanticsLabel('Search');
+    final searchController = Get.find<SearchTabController>();
+
+    await tester.tap(searchButton);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('discover_search_field')), findsOneWidget);
+    expect(searchController.searchFocusNode.hasFocus, isFalse);
+  });
+
+  testWidgets('double Search-nav tap focuses the search field', (tester) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    final searchButton = find.bySemanticsLabel('Search');
+    final searchController = Get.find<SearchTabController>();
+
+    await tester.tap(searchButton);
+    await tester.pump();
+    await tester.tap(searchButton);
+    await tester.pump();
+    expect(searchController.searchFocusNode.hasFocus, isTrue);
+  });
+
   testWidgets('Home renders a part-read story without overflowing', (
     tester,
   ) async {

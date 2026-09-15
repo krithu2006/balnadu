@@ -23,10 +23,22 @@ class SearchTabController extends GetxController {
   final RxString query = ''.obs;
   final RxSet<String> selectedTags = <String>{}.obs;
   final TextEditingController textController = TextEditingController();
+  final FocusNode searchFocusNode = FocusNode();
+
+  /// Wait for Home's tab rebuild before focusing the field, so a repeated
+  /// Search-nav tap opens a keyboard-ready search page even from another tab.
+  void focusSearchField() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (searchFocusNode.canRequestFocus) {
+        searchFocusNode.requestFocus();
+      }
+    });
+  }
 
   @override
   void onClose() {
     textController.dispose();
+    searchFocusNode.dispose();
     super.onClose();
   }
 
@@ -140,6 +152,7 @@ class SearchTab extends StatelessWidget {
                     const SizedBox(height: 10),
                     _SearchField(
                       controller: controller.textController,
+                      focusNode: controller.searchFocusNode,
                       hasValue: controller.query.value.isNotEmpty,
                       onChanged: (value) => controller.query.value = value,
                       onClear: controller.clearQuery,
@@ -242,12 +255,14 @@ class _DiscoverHeader extends StatelessWidget {
 
 class _SearchField extends StatelessWidget {
   final TextEditingController controller;
+  final FocusNode focusNode;
   final bool hasValue;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
 
   const _SearchField({
     required this.controller,
+    required this.focusNode,
     required this.hasValue,
     required this.onChanged,
     required this.onClear,
@@ -274,6 +289,7 @@ class _SearchField extends StatelessWidget {
       ],
       child: TextField(
         controller: controller,
+        focusNode: focusNode,
         onChanged: onChanged,
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
           color: AppColors.ink,

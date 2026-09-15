@@ -20,21 +20,37 @@ import 'story_detail_screen.dart';
 class HomeController extends GetxController {
   final RxInt tabIndex = 0.obs;
   DateTime? _lastProfileTapAt;
+  DateTime? _lastSearchTapAt;
 
   void changeTab(int index) {
     final now = DateTime.now();
+    final isSearchDoubleTap =
+        index == 1 &&
+        tabIndex.value == 1 &&
+        _lastSearchTapAt != null &&
+        now.difference(_lastSearchTapAt!) <= const Duration(milliseconds: 350);
     final isProfileDoubleTap =
         index == 2 &&
         tabIndex.value == 2 &&
         _lastProfileTapAt != null &&
         now.difference(_lastProfileTapAt!) <= const Duration(milliseconds: 350);
 
-    if (index == 2) {
+    if (index == 1) {
+      _lastSearchTapAt = now;
+      _lastProfileTapAt = null;
+    } else if (index == 2) {
       _lastProfileTapAt = now;
+      _lastSearchTapAt = null;
     } else {
       _lastProfileTapAt = null;
+      _lastSearchTapAt = null;
     }
     tabIndex.value = index;
+
+    if (isSearchDoubleTap) {
+      _lastSearchTapAt = null;
+      Get.find<SearchTabController>().focusSearchField();
+    }
 
     if (isProfileDoubleTap) {
       _lastProfileTapAt = null;
