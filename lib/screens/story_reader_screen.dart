@@ -1295,40 +1295,22 @@ class _BookStackState extends State<_BookStack> {
                 width: 1.4,
               ),
               boxShadow: const [],
-              child: Stack(
-                children: [
-                  // Illustration-style shapes sit under the prose, inside
-                  // the card's own rounded clip.
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(30),
-                        child: CustomPaint(
-                          painter: StoryCardDecorPainter(
-                            accent: scene.accent,
-                            isDark: isDark,
-                          ),
-                        ),
+              child: PageFlipView(
+                paperColor: AppColors.creamCard,
+                controller: controller.flipController,
+                onPageChanged: controller.onPageChanged,
+                onPastLastPage: controller.finishStory,
+                initialPage: controller.initialPage,
+                pages: story.pages
+                    .asMap()
+                    .entries
+                    .map<Widget>(
+                      (entry) => _BookPageSurface(
+                        page: entry.value,
+                        pageIndex: entry.key,
                       ),
-                    ),
-                  ),
-                  PageFlipView(
-                    controller: controller.flipController,
-                    onPageChanged: controller.onPageChanged,
-                    onPastLastPage: controller.finishStory,
-                    initialPage: controller.initialPage,
-                    pages: story.pages
-                        .asMap()
-                        .entries
-                        .map<Widget>(
-                          (entry) => _BookPageContent(
-                            page: entry.value,
-                            pageIndex: entry.key,
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ],
+                    )
+                    .toList(),
               ),
             ),
           ),
@@ -1425,6 +1407,40 @@ class _ReaderAtmosphere extends StatelessWidget {
 }
 
 /// One reading surface shared by all stories and layouts.
+/// Each page owns its opaque paper and decoration so the whole sheet curls.
+/// Reader chrome remains outside the captured surface.
+class _BookPageSurface extends StatelessWidget {
+  final StoryPage page;
+  final int pageIndex;
+  const _BookPageSurface({required this.page, required this.pageIndex});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scene = SceneTheme.of(page.mood);
+    return ColoredBox(
+      color: Color.alphaBlend(
+        scene.accent.withValues(alpha: isDark ? .10 : .07),
+        AppColors.creamCard,
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          IgnorePointer(
+            child: CustomPaint(
+              painter: StoryCardDecorPainter(
+                accent: scene.accent,
+                isDark: isDark,
+              ),
+            ),
+          ),
+          _BookPageContent(page: page, pageIndex: pageIndex),
+        ],
+      ),
+    );
+  }
+}
+
 class _BookPageContent extends StatelessWidget {
   final StoryPage page;
   final int pageIndex;

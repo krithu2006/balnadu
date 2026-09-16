@@ -83,6 +83,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  shaders:
+    - shaders/page_curl.frag
 
   # To add assets to your application, add an assets section, like this:
   # Flutter's asset directories are NOT recursive — each folder that actually

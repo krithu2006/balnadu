@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +13,7 @@ import 'package:jain_stories_app/widgets/page_flip_view.dart';
 import 'package:jain_stories_app/main.dart';
 import 'package:jain_stories_app/screens/quiz_intro_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
+import 'package:jain_stories_app/screens/story_reader_screen.dart';
 import 'package:jain_stories_app/services/audio_player_service.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
@@ -108,50 +112,54 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  testWidgets(
-    'perspective leaf turn stays stable in a compact phone viewport',
-    (tester) async {
-      // This is intentionally the smaller 320×640 layout used by many older
-      // Android handsets. Widget tests cannot measure GPU frame time, but it
-      // verifies the transform can run and complete at that constrained size.
-      tester.view.physicalSize = const Size(320, 640);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('shader curl stays stable in a compact phone viewport', (
+    tester,
+  ) async {
+    // This is intentionally the smaller 320×640 layout used by many older
+    // Android handsets. Widget tests cannot measure GPU frame time, but it
+    // verifies the actual shader can run and complete at that size.
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      final controller = PageFlipViewController();
-      var changedTo = -1;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SizedBox(
-            width: 320,
-            height: 520,
-            child: PageFlipView(
-              controller: controller,
-              onPageChanged: (page) => changedTo = page,
-              pages: const [
-                ColoredBox(color: Colors.amber),
-                ColoredBox(color: Colors.teal),
-              ],
-            ),
+    final controller = PageFlipViewController();
+    var changedTo = -1;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SizedBox(
+          width: 320,
+          height: 520,
+          child: PageFlipView(
+            controller: controller,
+            onPageChanged: (page) => changedTo = page,
+            pages: const [
+              ColoredBox(color: Colors.amber),
+              ColoredBox(color: Colors.teal),
+            ],
           ),
         ),
-      );
+      ),
+    );
 
-      controller.flipNext();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 120));
-      final leaf = tester.widget<Transform>(
-        find.byKey(const ValueKey('page_turn_leaf')),
-      );
-      expect(leaf.transform.storage[0], lessThan(1));
-      expect(leaf.transform.entry(3, 2), greaterThan(0));
+    await tester.runAsync(
+      () => ui.FragmentProgram.fromAsset('shaders/page_curl.frag'),
+    );
 
-      await tester.pumpAndSettle();
-      expect(changedTo, 1);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    controller.flipNext();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.byKey(const ValueKey('page_turn_curl')), findsOneWidget);
+    expect(
+      changedTo,
+      -1,
+      reason: 'progress changes only when the turn commits',
+    );
+
+    await tester.pumpAndSettle();
+    expect(changedTo, 1);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('reader flip advances one page at a time', (tester) async {
     useTallPhone(tester);
@@ -175,6 +183,80 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Page 2 / $_sceneCount'), findsOneWidget);
   });
+
+  testWidgets(
+    'curl commit restarts narration once; cancellation saves nothing',
+    (tester) async {
+      useTallPhone(tester);
+      const tts = MethodChannel('flutter_tts');
+      final spoken = <String>[];
+      var stops = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(tts, (
+        call,
+      ) async {
+        if (call.method == 'getVoices') {
+          return [
+            {'name': 'English male', 'locale': 'en-US'},
+          ];
+        }
+        if (call.method == 'speak') {
+          final args = call.arguments;
+          spoken.add(args is Map ? args['text'] as String : args as String);
+        }
+        if (call.method == 'stop') stops++;
+        return 1;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          tts,
+          null,
+        ),
+      );
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+      await _openReader(tester);
+      final reader = Get.find<ReaderController>();
+      Get.find<SettingsService>().autoplayNarration.value = true;
+      await reader.toggleNarration();
+      await tester.pump();
+      expect(spoken, [
+        ReaderController.sanitizeNarrationText(bahubaliStory().pages[0].text),
+      ]);
+      final beforeStops = stops;
+      final progress = Get.find<ProgressService>();
+      final drag = await tester.startGesture(
+        tester.getCenter(find.byType(PageFlipView)),
+      );
+      await drag.moveBy(const Offset(-30, 0));
+      await drag.moveBy(const Offset(-60, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      await drag.up();
+      // Narration's pulse intentionally never settles while speech is active.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(reader.currentPage.value, 0);
+      expect(progress.readerPosition('bahubali'), 0);
+      expect(spoken, hasLength(1));
+      expect(stops, beforeStops);
+      await tester.tap(find.byIcon(Icons.chevron_right_rounded).hitTestable());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(reader.currentPage.value, 1);
+      expect(progress.readerPosition('bahubali'), 1);
+      expect(spoken, [
+        ReaderController.sanitizeNarrationText(bahubaliStory().pages[0].text),
+        ReaderController.sanitizeNarrationText(bahubaliStory().pages[1].text),
+      ]);
+      expect(stops, greaterThan(beforeStops));
+      expect(find.text('Slow settle'), findsNothing);
+      expect(find.text('Curl width'), findsNothing);
+      await tester.tap(find.byType(RoundGlassBackButton));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('backing out keeps progress, and resumes where it left off', (
     tester,
