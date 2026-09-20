@@ -8,8 +8,8 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../app_info.dart';
 import '../services/language_service.dart';
 import '../services/local_notification_service.dart';
 import '../services/progress_service.dart';
@@ -20,6 +20,7 @@ import '../widgets/glass.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/theme_picker.dart';
+import 'about_page.dart';
 import 'story_reader_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -31,7 +32,6 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _narrationExpanded = false;
-  bool _helpExpanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -251,44 +251,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             color: AppColors.clay,
                             onPressed: () => _confirmReset(context, progress),
                           ),
+                          const _CardDivider(),
+                          _ActionButton(
+                            key: const ValueKey('settings_about'),
+                            icon: Icons.info_outline_rounded,
+                            label: 'about_title'.tr,
+                            hint: 'about_settings_hint'.tr,
+                            onPressed: () => Get.to(() => const AboutPage()),
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Balnadu  •  ${'settings_version'.tr} 1.0.0',
+                      'Balnadu  •  ${'settings_version'.tr} $appVersion',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: AppColors.inkSoft,
                         fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    GlassSurface(
-                      borderRadius: BorderRadius.circular(20),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      child: Column(
-                        children: [
-                          _ExpandableRow(
-                            icon: Icons.help_outline_rounded,
-                            label: 'settings_help_title'.tr,
-                            expanded: _helpExpanded,
-                            onTap: () =>
-                                setState(() => _helpExpanded = !_helpExpanded),
-                          ),
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 220),
-                            child: _helpExpanded
-                                ? const Padding(
-                                    padding: EdgeInsets.fromLTRB(4, 4, 4, 10),
-                                    child: _HelpContents(),
-                                  )
-                                : const SizedBox(width: double.infinity),
-                          ),
-                        ],
                       ),
                     ),
                   ],
@@ -389,31 +369,6 @@ Future<void> _exportData(ProgressService progress) async {
   } catch (_) {
     Get.snackbar(
       'settings_export_data_failed'.tr,
-      'settings_action_failed_message'.tr,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.maroonSurface,
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(14),
-      borderRadius: 18,
-    );
-  }
-}
-
-/// Opens the device's mail app with a pre-filled subject. The address is a
-/// placeholder until a real support inbox exists; this only opens the
-/// user's own mail client — nothing is sent unless they choose to.
-Future<void> _sendFeedback() async {
-  final uri = Uri(
-    scheme: 'mailto',
-    path: 'balnadu.studio@gmail.com',
-    query: 'subject=${Uri.encodeComponent('settings_feedback_subject'.tr)}',
-  );
-  try {
-    final launched = await launchUrl(uri);
-    if (!launched) throw Exception('no mail handler');
-  } catch (_) {
-    Get.snackbar(
-      'settings_feedback_failed'.tr,
       'settings_action_failed_message'.tr,
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.maroonSurface,
@@ -1487,6 +1442,7 @@ class _ActionButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   const _ActionButton({
+    super.key,
     required this.icon,
     required this.label,
     this.hint,
@@ -1536,115 +1492,6 @@ class _ActionButton extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _HelpContents extends StatelessWidget {
-  const _HelpContents();
-
-  static const _faqCount = 4;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const _CardDivider(),
-        const SizedBox(height: 8),
-        for (var i = 1; i <= _faqCount; i++) ...[
-          if (i > 1)
-            Divider(
-              height: 20,
-              color: AppColors.ink.withValues(
-                alpha: AppColors.isDark ? 0.16 : 0.1,
-              ),
-            ),
-          _FaqItem(
-            questionKey: 'settings_faq_q$i',
-            answerKey: 'settings_faq_a$i',
-          ),
-        ],
-        const SizedBox(height: 12),
-        _ActionButton(
-          icon: Icons.mail_outline_rounded,
-          label: 'settings_feedback'.tr,
-          hint: 'settings_feedback_hint'.tr,
-          onPressed: _sendFeedback,
-        ),
-      ],
-    );
-  }
-}
-
-/// One expandable FAQ row: tap the question to reveal the answer. Styled by
-/// hand rather than a default [ExpansionTile] so it carries the app's own
-/// colours instead of Material's default dividers and ripple.
-class _FaqItem extends StatefulWidget {
-  final String questionKey;
-  final String answerKey;
-
-  const _FaqItem({required this.questionKey, required this.answerKey});
-
-  @override
-  State<_FaqItem> createState() => _FaqItemState();
-}
-
-class _FaqItemState extends State<_FaqItem> {
-  bool _open = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => setState(() => _open = !_open),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.questionKey.tr,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ),
-                  AnimatedRotation(
-                    turns: _open ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: Icon(
-                      Icons.expand_more_rounded,
-                      color: AppColors.saffronDeep,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        AnimatedCrossFade(
-          firstChild: const SizedBox(width: double.infinity),
-          secondChild: Padding(
-            padding: const EdgeInsets.only(bottom: 8, right: 28),
-            child: Text(
-              widget.answerKey.tr,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
-            ),
-          ),
-          crossFadeState: _open
-              ? CrossFadeState.showSecond
-              : CrossFadeState.showFirst,
-          duration: const Duration(milliseconds: 180),
-        ),
-      ],
     );
   }
 }

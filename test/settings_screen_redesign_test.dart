@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/screens/settings_screen.dart';
+import 'package:jain_stories_app/screens/about_page.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
@@ -44,7 +45,7 @@ void main() {
 
   tearDown(Get.reset);
 
-  testWidgets('advanced narration and Help & FAQ start collapsed and expand', (
+  testWidgets('advanced narration expands and About opens its new page', (
     tester,
   ) async {
     await initializeServices(tester);
@@ -62,15 +63,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Voice preference'), findsOneWidget);
 
+    expect(find.text('Help & FAQ'), findsNothing);
     await tester.scrollUntilVisible(
-      find.text('Help & FAQ'),
-      500,
+      find.text('About'),
+      700,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('How do I switch languages?'), findsNothing);
-    await tester.tap(find.text('Help & FAQ'));
     await tester.pumpAndSettle();
-    expect(find.text('How do I switch languages?'), findsOneWidget);
+    expect(find.text('About'), findsOneWidget);
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AboutPage), findsOneWidget);
+    expect(find.text('Akarsha B. Jain'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -114,7 +118,7 @@ void main() {
             expect(text.overflow, isNull);
           }
           await tester.scrollUntilVisible(
-            find.text('settings_help_title'.tr),
+            find.text('about_title'.tr),
             500,
             scrollable: find.byType(Scrollable).first,
           );

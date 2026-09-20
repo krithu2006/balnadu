@@ -1,0 +1,617 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../app_info.dart';
+import '../theme/app_theme.dart';
+import '../widgets/glass.dart';
+import '../widgets/responsive_layout.dart';
+
+class AboutPage extends StatelessWidget {
+  const AboutPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.cream,
+      body: SafeArea(
+        child: ResponsiveContent(
+          maxWidth: 760,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _AboutHeader(),
+                const SizedBox(height: 28),
+                _AboutSection(
+                  title: 'about_members_section'.tr,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 8,
+                  ),
+                  child: const Column(
+                    children: [
+                      _ContributorRow(
+                        initials: 'AJ',
+                        name: 'Akarsha B. Jain',
+                        roleKey: 'about_akarsha_role',
+                        detailKey: 'about_akarsha_detail',
+                        prominent: true,
+                        accentKind: _ContributorAccent.primary,
+                      ),
+                      _AboutDivider(),
+                      _ContributorRow(
+                        initials: 'K',
+                        name: 'Kritharth Jain',
+                        roleKey: 'about_kritharth_role',
+                        detailKey: 'about_kritharth_detail',
+                        accentKind: _ContributorAccent.secondary,
+                      ),
+                      _AboutDivider(),
+                      _ContributorRow(
+                        initials: 'P',
+                        name: 'Pranith D Jain',
+                        roleKey: 'about_pranith_role',
+                        detailKey: 'about_pranith_detail',
+                        accentKind: _ContributorAccent.tertiary,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _AboutSection(
+                  title: 'about_help_section'.tr,
+                  child: Column(
+                    children: [
+                      _AboutRow(
+                        key: const ValueKey('about_faq'),
+                        icon: Icons.help_outline_rounded,
+                        title: 'about_faq'.tr,
+                        subtitle: 'about_faq_hint'.tr,
+                        onTap: () => _showFaq(context),
+                      ),
+                      const _AboutDivider(),
+                      _AboutRow(
+                        icon: Icons.mail_outline_rounded,
+                        title: 'about_contact'.tr,
+                        subtitle: 'about_contact_hint'.tr,
+                        onTap: () => unawaited(
+                          _openSupportEmail(
+                            subject: 'about_contact_subject'.tr,
+                          ),
+                        ),
+                      ),
+                      const _AboutDivider(),
+                      _AboutRow(
+                        icon: Icons.bug_report_outlined,
+                        title: 'about_report'.tr,
+                        subtitle: 'about_report_hint'.tr,
+                        onTap: () => unawaited(
+                          _openSupportEmail(subject: 'about_report_subject'.tr),
+                        ),
+                      ),
+                      const _AboutDivider(),
+                      _AboutRow(
+                        icon: Icons.share_outlined,
+                        title: 'about_share'.tr,
+                        subtitle: 'about_share_hint'.tr,
+                        onTap: () => unawaited(_shareBalnadu()),
+                      ),
+                      const _AboutDivider(),
+                      _AboutRow(
+                        icon: Icons.star_outline_rounded,
+                        title: 'about_rate'.tr,
+                        subtitle: 'about_rate_hint'.tr,
+                        // TODO: Wire this when Balnadu has a real store listing
+                        // or the project adopts an in-app review integration.
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _AboutSection(
+                  title: 'about_balnadu_section'.tr,
+                  child: Column(
+                    children: [
+                      _AboutRow(
+                        icon: Icons.volunteer_activism_outlined,
+                        title: 'about_mission'.tr,
+                        subtitle: 'about_mission_hint'.tr,
+                      ),
+                      const _AboutDivider(),
+                      _AboutRow(
+                        icon: Icons.auto_stories_outlined,
+                        title: 'about_stories'.tr,
+                        subtitle: 'about_stories_hint'.tr,
+                      ),
+                      const _AboutDivider(),
+                      _AboutRow(
+                        icon: Icons.language_rounded,
+                        title: 'about_languages'.tr,
+                        subtitle: 'English • Hindi • Kannada',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _AboutSection(
+                  title: 'about_legal_section'.tr,
+                  child: Column(
+                    children: [
+                      _AboutRow(
+                        icon: Icons.privacy_tip_outlined,
+                        title: 'about_privacy'.tr,
+                        // TODO: Add an action only when Balnadu has a real,
+                        // published privacy-policy destination.
+                      ),
+                      const _AboutDivider(),
+                      _AboutRow(
+                        key: const ValueKey('about_licenses'),
+                        icon: Icons.code_rounded,
+                        title: 'about_licenses'.tr,
+                        subtitle: 'about_licenses_hint'.tr,
+                        onTap: () => showLicensePage(
+                          context: context,
+                          applicationName: 'Balnadu',
+                          applicationVersion: appVersion,
+                        ),
+                      ),
+                      const _AboutDivider(),
+                      _AboutRow(
+                        icon: Icons.info_outline_rounded,
+                        title: 'settings_version'.tr,
+                        trailingText: appVersion,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutHeader extends StatelessWidget {
+  const _AboutHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 62,
+      child: Row(
+        children: [
+          const RoundGlassBackButton(buttonKey: ValueKey('about_back_button')),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Text(
+              'about_title'.tr,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppFonts.display(
+                Get.locale,
+                base: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AboutSection extends StatelessWidget {
+  final String title;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  const _AboutSection({
+    required this.title,
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title.toUpperCase(),
+          style: AppFonts.display(
+            Get.locale,
+            base: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.1,
+              color: AppColors.saffronText,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        GlassSurface(
+          borderRadius: BorderRadius.circular(20),
+          padding: padding,
+          child: SizedBox(width: double.infinity, child: child),
+        ),
+      ],
+    );
+  }
+}
+
+enum _ContributorAccent { primary, secondary, tertiary }
+
+class _ContributorRow extends StatelessWidget {
+  final String initials;
+  final String name;
+  final String roleKey;
+  final String detailKey;
+  final bool prominent;
+  final _ContributorAccent accentKind;
+
+  const _ContributorRow({
+    required this.initials,
+    required this.name,
+    required this.roleKey,
+    required this.detailKey,
+    this.prominent = false,
+    required this.accentKind,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = switch (accentKind) {
+      _ContributorAccent.primary => AppColors.goldText,
+      _ContributorAccent.secondary => AppColors.softGreenDeep,
+      _ContributorAccent.tertiary => AppColors.violet,
+    };
+    final avatarSize = prominent ? 64.0 : 54.0;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: prominent ? 14 : 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: avatarSize,
+            height: avatarSize,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: accent.withValues(alpha: AppColors.isDark ? .12 : .08),
+              border: Border.all(color: accent, width: prominent ? 1.8 : 1.4),
+              boxShadow: [
+                BoxShadow(color: accent.withValues(alpha: .16), blurRadius: 12),
+              ],
+            ),
+            child: Text(
+              initials,
+              style: AppFonts.display(
+                Get.locale,
+                base: TextStyle(
+                  color: accent,
+                  fontSize: prominent ? 24 : 21,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: AppFonts.display(
+                    Get.locale,
+                    base: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: prominent ? 21 : 19,
+                      fontWeight: FontWeight.w700,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  roleKey.tr,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.inkSoft,
+                    fontWeight: prominent ? FontWeight.w600 : FontWeight.w500,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  detailKey.tr,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.inkFaint,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AboutRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final String? trailingText;
+  final VoidCallback? onTap;
+
+  const _AboutRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailingText,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final contents = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 30,
+            child: Icon(icon, color: AppColors.saffronDeep, size: 25),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                    height: 1.18,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.inkSoft,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (trailingText != null) ...[
+            const SizedBox(width: 10),
+            Text(
+              trailingText!,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.inkSoft,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ] else if (onTap != null) ...[
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right_rounded, color: AppColors.inkSoft),
+          ],
+        ],
+      ),
+    );
+    if (onTap == null) return contents;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: contents,
+      ),
+    );
+  }
+}
+
+class _AboutDivider extends StatelessWidget {
+  const _AboutDivider();
+
+  @override
+  Widget build(BuildContext context) => Divider(
+    height: 1,
+    thickness: 1,
+    color: AppColors.ink.withValues(alpha: AppColors.isDark ? .16 : .09),
+  );
+}
+
+void _showFaq(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    constraints: const BoxConstraints(maxWidth: 760),
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 12,
+          right: 12,
+          bottom: 12 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: GlassSurface.chrome(
+          borderRadius: BorderRadius.circular(24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          fill: AppColors.creamCard.withValues(alpha: .94),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .78,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.inkSoft.withValues(alpha: .35),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'about_faq'.tr,
+                    style: AppFonts.display(
+                      Get.locale,
+                      base: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        for (var i = 1; i <= 4; i++) ...[
+                          if (i > 1) const _AboutDivider(),
+                          _FaqItem(
+                            questionKey: 'settings_faq_q$i',
+                            answerKey: 'settings_faq_a$i',
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _FaqItem extends StatefulWidget {
+  final String questionKey;
+  final String answerKey;
+
+  const _FaqItem({required this.questionKey, required this.answerKey});
+
+  @override
+  State<_FaqItem> createState() => _FaqItemState();
+}
+
+class _FaqItemState extends State<_FaqItem> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.questionKey.tr,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _open ? .5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      color: AppColors.saffronDeep,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedCrossFade(
+          firstChild: const SizedBox(width: double.infinity),
+          secondChild: Padding(
+            padding: const EdgeInsets.only(bottom: 12, right: 28),
+            child: Text(
+              widget.answerKey.tr,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.inkSoft,
+                height: 1.4,
+              ),
+            ),
+          ),
+          crossFadeState: _open
+              ? CrossFadeState.showSecond
+              : CrossFadeState.showFirst,
+          duration: const Duration(milliseconds: 180),
+        ),
+      ],
+    );
+  }
+}
+
+Future<void> _openSupportEmail({required String subject}) async {
+  final uri = Uri(
+    scheme: 'mailto',
+    path: 'balnadu.studio@gmail.com',
+    query: 'subject=${Uri.encodeComponent(subject)}',
+  );
+  try {
+    if (!await launchUrl(uri)) throw Exception('no mail handler');
+  } catch (_) {
+    _showActionError('settings_feedback_failed'.tr);
+  }
+}
+
+Future<void> _shareBalnadu() async {
+  try {
+    await SharePlus.instance.share(ShareParams(text: 'about_share_message'.tr));
+  } catch (_) {
+    _showActionError('about_share_failed'.tr);
+  }
+}
+
+void _showActionError(String title) {
+  Get.snackbar(
+    title,
+    'settings_action_failed_message'.tr,
+    snackPosition: SnackPosition.BOTTOM,
+    backgroundColor: AppColors.maroonSurface,
+    colorText: Colors.white,
+    margin: const EdgeInsets.all(14),
+    borderRadius: 18,
+  );
+}
