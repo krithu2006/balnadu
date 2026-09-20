@@ -143,6 +143,18 @@ void main() {
     }
   });
 
+  testWidgets('gallery shows Ruby and Aurora without retired theme names', (
+    tester,
+  ) async {
+    await openPicker(tester);
+    expect(find.text('Ruby'), findsOneWidget);
+    expect(find.text('Aurora'), findsOneWidget);
+    expect(find.text('Marigold'), findsNothing);
+    expect(find.text('Sandalwood'), findsNothing);
+    expect(find.text('Bold & graceful'), findsOneWidget);
+    expect(find.text('Bright & imaginative'), findsOneWidget);
+  });
+
   for (final locale in LanguageService.supported) {
     for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
       testWidgets(

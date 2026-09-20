@@ -49,6 +49,36 @@ Future<AppThemeService> initialize([
 void main() {
   tearDown(Get.reset);
 
+  test('exposes the final eight distinct theme identities', () {
+    expect(AppColorTheme.values, hasLength(8));
+    expect(AppColorTheme.values.map((theme) => theme.label), [
+      'Balnadu Signature',
+      'Peacock',
+      'Forest',
+      'Lotus',
+      'Ruby',
+      'Amethyst',
+      'Aurora',
+      'Monsoon',
+    ]);
+    expect(
+      AppColorTheme.values.map((theme) => theme.label),
+      isNot(contains(anyOf('Marigold', 'Sandalwood'))),
+    );
+    for (final dark in [false, true]) {
+      final swatchSets = AppColorTheme.values.map((theme) {
+        final palette = theme.palette(dark);
+        return [
+          palette.background,
+          palette.surface,
+          palette.highlight,
+          palette.buttonFill,
+        ].map((color) => color.toARGB32()).join('/');
+      }).toSet();
+      expect(swatchSets, hasLength(8));
+    }
+  });
+
   test(
     'text roles meet AA across all sixteen palette and appearance combinations',
     () {
@@ -161,6 +191,26 @@ void main() {
     );
   });
 
+  for (final entry in {
+    'marigold': AppColorTheme.ruby,
+    'Marigold': AppColorTheme.ruby,
+    'sandalwood': AppColorTheme.aurora,
+    'Sandalwood': AppColorTheme.aurora,
+  }.entries) {
+    testWidgets('migrates stored ${entry.key} to ${entry.value.label}', (
+      tester,
+    ) async {
+      final key = ProfileService.scopedKeyFor(
+        'profile_1',
+        'settings_color_theme',
+      );
+      final service = await initialize({key: entry.key});
+      final prefs = await SharedPreferences.getInstance();
+      expect(service.colorTheme.value, entry.value);
+      expect(prefs.getString(key), entry.value.name);
+    });
+  }
+
   test(
     'legacy mappings stay fixed while every current theme restores itself',
     () {
@@ -179,6 +229,10 @@ void main() {
         AppColorTheme.fromStored('Lotus + Deep Green'),
         AppColorTheme.lotus,
       );
+      expect(AppColorTheme.fromStored('marigold'), AppColorTheme.ruby);
+      expect(AppColorTheme.fromStored('Marigold'), AppColorTheme.ruby);
+      expect(AppColorTheme.fromStored('sandalwood'), AppColorTheme.aurora);
+      expect(AppColorTheme.fromStored('Sandalwood'), AppColorTheme.aurora);
       for (final theme in AppColorTheme.values) {
         expect(AppColorTheme.fromStored(theme.name), theme);
         expect(AppColorTheme.fromStored(theme.label), theme);
