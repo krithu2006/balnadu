@@ -105,85 +105,93 @@ class _ProfileTabState extends State<ProfileTab> {
           ? ''
           : storyForId(favorite.storyId).coverImagePath;
 
-      return SafeArea(
-        child: Stack(
-          children: [
-            const Positioned.fill(child: ProfileLotusBackdrop()),
-            ResponsiveContent(
-              maxWidth: 900,
-              child: ListView(
-                // A slim tail lets the final cards travel under the nav's
-                // frosted material instead of stopping above it.
-                padding: const EdgeInsets.fromLTRB(
-                  16,
-                  8,
-                  16,
-                  kGlassNavContentUnderlapPadding,
-                ),
-                children: [
-                  _ProfileTopBar(
-                    onSettings: () => Get.to(() => const SettingsScreen()),
-                    onSwitchProfile: () => showProfileSwitcherSheet(context),
-                    onParentZone: () => Get.to(() => const ParentGateScreen()),
+      // Android's overscroll stretch filters the list into an offscreen layer,
+      // changing what its glass cards sample. Keep their backdrop stable while
+      // preserving the existing blur, scroll physics and local pressed states.
+      return ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+        child: SafeArea(
+          child: Stack(
+            children: [
+              const Positioned.fill(child: ProfileLotusBackdrop()),
+              ResponsiveContent(
+                maxWidth: 900,
+                child: ListView(
+                  // A slim tail lets the final cards travel under the nav's
+                  // frosted material instead of stopping above it.
+                  padding: const EdgeInsets.fromLTRB(
+                    16,
+                    8,
+                    16,
+                    kGlassNavContentUnderlapPadding,
                   ),
-                  if (_showSwitchHint) ...[
-                    const SizedBox(height: 6),
-                    _SwitchProfileHint(onDismiss: _dismissSwitchHint),
-                  ],
-                  const SizedBox(height: 12),
-                  ProfileOverview(
-                    avatarId: avatarId,
-                    avatarPhotoPath: avatarPhoto,
-                    profileId: profileId,
-                    name: name,
-                    rankKey: rankKey,
-                    streak: streak,
-                    bestStreak: bestStreak,
-                    totalPoints: totalPoints,
-                    favoriteStory: favoriteStory,
-                    favoriteThumbnail: favoriteThumbnail,
-                    onAvatarTap: () => showStreakDetailsSheet(
-                      context,
-                      currentStreak: streak,
+                  children: [
+                    _ProfileTopBar(
+                      onSettings: () => Get.to(() => const SettingsScreen()),
+                      onSwitchProfile: () => showProfileSwitcherSheet(context),
+                      onParentZone: () =>
+                          Get.to(() => const ParentGateScreen()),
+                    ),
+                    if (_showSwitchHint) ...[
+                      const SizedBox(height: 6),
+                      _SwitchProfileHint(onDismiss: _dismissSwitchHint),
+                    ],
+                    const SizedBox(height: 12),
+                    ProfileOverview(
+                      avatarId: avatarId,
+                      avatarPhotoPath: avatarPhoto,
+                      profileId: profileId,
+                      name: name,
+                      rankKey: rankKey,
+                      streak: streak,
                       bestStreak: bestStreak,
+                      totalPoints: totalPoints,
+                      favoriteStory: favoriteStory,
+                      favoriteThumbnail: favoriteThumbnail,
+                      onAvatarTap: () => showStreakDetailsSheet(
+                        context,
+                        currentStreak: streak,
+                        bestStreak: bestStreak,
+                      ),
+                      onEditAvatar: () => _showAvatarPicker(
+                        context,
+                        progress,
+                        avatarId,
+                        avatarPhoto,
+                      ),
+                      onAvatarDoubleTap: quickSwitchProfile,
+                      onAvatarLongPress: () =>
+                          showProfileSwitcherSheet(context),
+                      onEditName: () => _showEditNameDialog(context, progress),
                     ),
-                    onEditAvatar: () => _showAvatarPicker(
-                      context,
-                      progress,
-                      avatarId,
-                      avatarPhoto,
+                    const SizedBox(height: 14),
+                    WeeklyActivityCard(
+                      days: weekDays,
+                      readDays: readDaysThisWeek,
+                      goal: ProgressService.weeklyReadingGoal,
                     ),
-                    onAvatarDoubleTap: quickSwitchProfile,
-                    onAvatarLongPress: () => showProfileSwitcherSheet(context),
-                    onEditName: () => _showEditNameDialog(context, progress),
-                  ),
-                  const SizedBox(height: 14),
-                  WeeklyActivityCard(
-                    days: weekDays,
-                    readDays: readDaysThisWeek,
-                    goal: ProgressService.weeklyReadingGoal,
-                  ),
-                  const SizedBox(height: 14),
-                  BadgeShelf(
-                    earned: earned,
-                    pinned: pinned,
-                    onViewAll: () => _showAllBadgesSheet(context, progress),
-                    onBadgeTap: (def, isEarned) =>
-                        _showBadgeDetail(context, progress, def, isEarned),
-                  ),
-                  const SizedBox(height: 14),
-                  ProfileFeatureList(
-                    wordsCount: words.length,
-                    historyStatus: history.isEmpty
-                        ? 'profile_history_empty'.tr
-                        : storyForId(history.first.storyId).title,
-                    onWordsTap: () => _showWordsSheet(context, words),
-                    onHistoryTap: () => _showHistorySheet(context, history),
-                  ),
-                ],
+                    const SizedBox(height: 14),
+                    BadgeShelf(
+                      earned: earned,
+                      pinned: pinned,
+                      onViewAll: () => _showAllBadgesSheet(context, progress),
+                      onBadgeTap: (def, isEarned) =>
+                          _showBadgeDetail(context, progress, def, isEarned),
+                    ),
+                    const SizedBox(height: 14),
+                    ProfileFeatureList(
+                      wordsCount: words.length,
+                      historyStatus: history.isEmpty
+                          ? 'profile_history_empty'.tr
+                          : storyForId(history.first.storyId).title,
+                      onWordsTap: () => _showWordsSheet(context, words),
+                      onHistoryTap: () => _showHistorySheet(context, history),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     });

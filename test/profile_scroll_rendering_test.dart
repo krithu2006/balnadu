@@ -11,6 +11,7 @@ import 'package:jain_stories_app/screens/profile_tab.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
+import 'package:jain_stories_app/widgets/glass_nav_cluster.dart';
 
 import 'color_theme_test.dart' show initialize;
 
@@ -34,6 +35,8 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           final capture = GlobalKey();
+          // Raster tests use the test font. Ignore only unavailable bundled
+          // Google Fonts, as in share_card_render_test; propagate other errors.
           await runZonedGuarded(
             () async {
               await tester.pumpWidget(
@@ -45,7 +48,24 @@ void main() {
                     key: capture,
                     child: Scaffold(
                       backgroundColor: AppColors.cream,
-                      body: const ProfileTab(),
+                      body: Stack(
+                        children: [
+                          const Positioned.fill(child: ProfileTab()),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: GlassNavCluster(
+                              selectedIndex: 2,
+                              onDestinationSelected: (_) =>
+                                  fail('Scrolling must not select a tab'),
+                              homeLabel: 'Home',
+                              searchLabel: 'Search',
+                              profileLabel: 'Profile',
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -58,6 +78,18 @@ void main() {
                 Error.throwWithStackTrace(error, stack);
               }
             },
+          );
+          await tester.pumpAndSettle();
+          // Finish asset decoding before comparing frames; loading the hero
+          // image is unrelated to pointer/scroll state.
+          await tester.runAsync(
+            () => Future.wait([
+              for (final image in tester.widgetList<Image>(find.byType(Image)))
+                precacheImage(
+                  image.image,
+                  tester.element(find.byType(ProfileTab)),
+                ),
+            ]),
           );
           await tester.pumpAndSettle();
           Future<List<int>> pixels(String label) async {
@@ -122,6 +154,25 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(scroll.position.pixels, greaterThan(0));
+          // Repeat at the lower edge after a ballistic scroll, including the
+          // floating navigation material in the pixel comparison.
+          scroll.position.jumpTo(scroll.position.maxScrollExtent);
+          await tester.pumpAndSettle();
+          final bottom = await pixels('bottom-idle');
+          final upward = await tester.startGesture(const Offset(370, 350));
+          await upward.moveBy(const Offset(0, -25));
+          await upward.moveBy(const Offset(0, -100));
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(await pixels('bottom-held'), bottom);
+          await upward.up();
+          await tester.pumpAndSettle();
+          expect(await pixels('bottom-released'), bottom);
+          expect(
+            tester
+                .widget<GlassNavCluster>(find.byType(GlassNavCluster))
+                .selectedIndex,
+            2,
+          );
           await tester.pumpWidget(const SizedBox());
         },
       );
