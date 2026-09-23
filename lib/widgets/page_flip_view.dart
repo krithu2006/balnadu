@@ -21,6 +21,13 @@ class PageFlipView extends StatefulWidget {
   final ValueChanged<int>? onPageChanged;
   final bool gesturesEnabled;
   final Color? paperColor;
+
+  /// Transparent, tightly fitted comic sheet with an opaque paper reverse.
+  /// The default retains the Story Reader's full-surface curl.
+  final bool comicSheet;
+
+  /// Blocks controller navigation as well as gestures (for zoom/pan mode).
+  final bool turnsEnabled;
   final int initialPage;
   final VoidCallback? onPastLastPage;
 
@@ -33,6 +40,8 @@ class PageFlipView extends StatefulWidget {
     this.initialPage = 0,
     this.gesturesEnabled = true,
     this.paperColor,
+    this.comicSheet = false,
+    this.turnsEnabled = true,
   }) : assert(pages.length > 0);
 
   @override
@@ -41,8 +50,8 @@ class PageFlipView extends StatefulWidget {
 
 class PageFlipViewState extends State<PageFlipView>
     with SingleTickerProviderStateMixin {
-  static Future<ui.FragmentProgram>? _programFuture;
-  static ui.FragmentProgram? _cachedProgram;
+  static final Map<String, Future<ui.FragmentProgram>> _programs = {};
+  static final Map<String, ui.FragmentProgram> _cachedPrograms = {};
   late final AnimationController _motion = AnimationController.unbounded(
     vsync: this,
   );
@@ -73,12 +82,13 @@ class PageFlipViewState extends State<PageFlipView>
 
   Future<void> _loadProgram() async {
     try {
+      final asset = widget.comicSheet
+          ? 'shaders/comic_page_curl.frag'
+          : 'shaders/page_curl.frag';
       final program =
-          _cachedProgram ??
-          await (_programFuture ??= ui.FragmentProgram.fromAsset(
-            'shaders/page_curl.frag',
-          ));
-      _cachedProgram = program;
+          _cachedPrograms[asset] ??
+          await (_programs[asset] ??= ui.FragmentProgram.fromAsset(asset));
+      _cachedPrograms[asset] = program;
       if (!mounted) return;
       _program = program;
       if (_direction != 0) _captureAfterPaint();
@@ -99,7 +109,8 @@ class PageFlipViewState extends State<PageFlipView>
     }
     if (!identical(oldWidget.pages, widget.pages) ||
         oldWidget.paperColor != widget.paperColor ||
-        oldWidget.gesturesEnabled != widget.gesturesEnabled) {
+        oldWidget.gesturesEnabled != widget.gesturesEnabled ||
+        oldWidget.turnsEnabled != widget.turnsEnabled) {
       _cancelTurn();
     }
     _index = _index.clamp(0, widget.pages.length - 1);
@@ -200,7 +211,7 @@ class PageFlipViewState extends State<PageFlipView>
   }
 
   void _turn(int direction) {
-    if (_direction != 0) return;
+    if (!widget.turnsEnabled || _direction != 0) return;
     if (_index + direction == widget.pages.length) {
       widget.onPastLastPage?.call();
       return;
@@ -294,29 +305,34 @@ class PageFlipViewState extends State<PageFlipView>
         }
         _width = math.max(1, constraints.maxWidth);
         return Listener(
-          onPointerDown: widget.gesturesEnabled ? _catchPage : null,
-          onPointerUp: widget.gesturesEnabled
+          onPointerDown: (widget.gesturesEnabled && widget.turnsEnabled)
+              ? _catchPage
+              : null,
+          onPointerUp: (widget.gesturesEnabled && widget.turnsEnabled)
               ? (_) {
                   if (!_dragging && _direction != 0 && !_motion.isAnimating) {
                     _release(0);
                   }
                 }
               : null,
-          onPointerCancel: widget.gesturesEnabled
+          onPointerCancel: (widget.gesturesEnabled && widget.turnsEnabled)
               ? (_) {
                   if (!_dragging && _direction != 0) _release(0);
                 }
               : null,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onHorizontalDragStart: widget.gesturesEnabled
+            onHorizontalDragStart:
+                (widget.gesturesEnabled && widget.turnsEnabled)
                 ? (_) => _dragging = true
                 : null,
-            onHorizontalDragUpdate: widget.gesturesEnabled ? _drag : null,
-            onHorizontalDragEnd: widget.gesturesEnabled
+            onHorizontalDragUpdate:
+                (widget.gesturesEnabled && widget.turnsEnabled) ? _drag : null,
+            onHorizontalDragEnd: (widget.gesturesEnabled && widget.turnsEnabled)
                 ? (d) => _release(d.velocity.pixelsPerSecond.dx)
                 : null,
-            onHorizontalDragCancel: widget.gesturesEnabled
+            onHorizontalDragCancel:
+                (widget.gesturesEnabled && widget.turnsEnabled)
                 ? () {
                     _pastLastDrag = false;
                     _release(0);
@@ -353,14 +369,19 @@ class PageFlipViewState extends State<PageFlipView>
                             excluding: index != _index,
                             child: IgnorePointer(
                               ignoring: turning || index != _index,
-                              child: RepaintBoundary(
-                                key: _pageKeys.putIfAbsent(
-                                  index,
-                                  GlobalKey.new,
-                                ),
-                                child: ColoredBox(
-                                  color: paper,
-                                  child: widget.pages[index],
+                              child: Opacity(
+                                opacity: widget.comicSheet && hasCurl ? 0 : 1,
+                                child: RepaintBoundary(
+                                  key: _pageKeys.putIfAbsent(
+                                    index,
+                                    GlobalKey.new,
+                                  ),
+                                  child: ColoredBox(
+                                    color: widget.comicSheet
+                                        ? Colors.transparent
+                                        : paper,
+                                    child: widget.pages[index],
+                                  ),
                                 ),
                               ),
                             ),

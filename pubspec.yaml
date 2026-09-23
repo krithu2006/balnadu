@@ -85,6 +85,7 @@ flutter:
   uses-material-design: true
   shaders:
     - shaders/page_curl.frag
+    - shaders/comic_page_curl.frag
 
   # To add assets to your application, add an assets section, like this:
   # Flutter's asset directories are NOT recursive — each folder that actually

@@ -767,18 +767,54 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                 // every edge, but cannot fling the whole comic off-screen.
                 boundaryMargin: EdgeInsets.zero,
                 clipBehavior: Clip.none,
-                child: PageFlipView(
-                  controller: controller.flipController,
-                  onPageChanged: controller.onPageChanged,
-                  onPastLastPage: controller.finishComic,
-                  initialPage: controller.initialPage,
-                  gesturesEnabled: !widget.zoomEnabled,
-                  pages: pages
-                      .map<Widget>(
-                        (page) =>
-                            _ComicPageView(page: page, decodeWidth: width),
-                      )
-                      .toList(),
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio:
+                        pages[controller.currentPage.value.clamp(
+                              0,
+                              pages.length - 1,
+                            )]
+                            .aspectRatio,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: ComicInk.chromeAccent.withValues(alpha: .18),
+                            blurRadius: 42,
+                            spreadRadius: 2,
+                          ),
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: .62),
+                            blurRadius: 28,
+                            spreadRadius: 1,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: PageFlipView(
+                        comicSheet: true,
+                        paperColor: const Color(0xFFF5F1E8),
+                        turnsEnabled:
+                            !widget.zoomEnabled &&
+                            widget.transformationController.value ==
+                                Matrix4.identity(),
+                        controller: controller.flipController,
+                        onPageChanged: controller.onPageChanged,
+                        onPastLastPage: controller.finishComic,
+                        initialPage: controller.initialPage,
+                        gesturesEnabled: !widget.zoomEnabled,
+                        pages: pages
+                            .map<Widget>(
+                              (page) => _ComicPageView(
+                                page: page,
+                                decodeWidth: width,
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+                  ),
                 ),
               );
             },
@@ -988,19 +1024,6 @@ class _ComicPageView extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: Colors.black, width: 4),
-            boxShadow: [
-              BoxShadow(
-                color: ComicInk.chromeAccent.withValues(alpha: .18),
-                blurRadius: 42,
-                spreadRadius: 2,
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.62),
-                blurRadius: 28,
-                spreadRadius: 1,
-                offset: const Offset(0, 12),
-              ),
-            ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(11),
