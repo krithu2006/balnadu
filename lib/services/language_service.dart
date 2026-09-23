@@ -467,6 +467,9 @@ class AppTranslations extends Translations {
       'settings_credits': 'Made with care for young Jain learners.',
       // About
       'about_title': 'About',
+      'about_identity_subtitle': 'Jain Stories for\nYoung Minds',
+      'about_identity_description':
+          'Balnadu is a children’s storytelling app that brings the timeless values of Jainism to life through engaging stories, illustrated comics, quizzes and more.',
       'about_settings_hint': 'Credits, support & app information',
       'about_members_section': 'Members and Contributors',
       'about_help_section': 'Help & Support',
@@ -1175,6 +1178,9 @@ class AppTranslations extends Translations {
       'settings_credits': 'युवा जैन विद्यार्थियों के लिए प्रेम से बनाया गया।',
       // About
       'about_title': 'परिचय',
+      'about_identity_subtitle': 'जैन कहानियाँ\nनन्हे मनों के लिए',
+      'about_identity_description':
+          'Balnadu बच्चों की कहानियों का ऐप है, जो रोचक कहानियों, सचित्र कॉमिक्स, प्रश्नोत्तरी और बहुत कुछ के माध्यम से जैन धर्म के शाश्वत मूल्यों को जीवंत करता है।',
       'about_settings_hint': 'श्रेय, सहायता और ऐप की जानकारी',
       'about_members_section': 'सदस्य और योगदानकर्ता',
       'about_help_section': 'सहायता और समर्थन',
@@ -1894,6 +1900,9 @@ class AppTranslations extends Translations {
       'settings_credits': 'ಎಳೆಯ ಜೈನ ಕಲಿಕಾರ್ಥಿಗಳಿಗಾಗಿ ಪ್ರೀತಿಯಿಂದ ರಚಿಸಲಾಗಿದೆ.',
       // About
       'about_title': 'ಮಾಹಿತಿ',
+      'about_identity_subtitle': 'ಜೈನ ಕಥೆಗಳು\nಪುಟ್ಟ ಮನಸ್ಸುಗಳಿಗಾಗಿ',
+      'about_identity_description':
+          'Balnadu ಮಕ್ಕಳ ಕಥೆಗಳ ಆ್ಯಪ್ ಆಗಿದ್ದು, ಆಕರ್ಷಕ ಕಥೆಗಳು, ಚಿತ್ರಿತ ಕಾಮಿಕ್ಸ್, ರಸಪ್ರಶ್ನೆಗಳು ಮತ್ತು ಇನ್ನಷ್ಟು ಮೂಲಕ ಜೈನ ಧರ್ಮದ ಶಾಶ್ವತ ಮೌಲ್ಯಗಳಿಗೆ ಜೀವ ತುಂಬುತ್ತದೆ.',
       'about_settings_hint': 'ಶ್ರೇಯ, ಬೆಂಬಲ ಮತ್ತು ಆ್ಯಪ್ ಮಾಹಿತಿ',
       'about_members_section': 'ಸದಸ್ಯರು ಮತ್ತು ಕೊಡುಗೆದಾರರು',
       'about_help_section': 'ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ',

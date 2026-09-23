@@ -28,7 +28,9 @@ class AboutPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const _AboutHeader(),
-                const SizedBox(height: 28),
+                const SizedBox(height: 16),
+                const _AboutIdentityCard(),
+                const SizedBox(height: 24),
                 _AboutSection(
                   title: 'about_members_section'.tr,
                   padding: const EdgeInsets.symmetric(
@@ -179,6 +181,146 @@ class AboutPage extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutIdentityCard extends StatelessWidget {
+  const _AboutIdentityCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppColors.palette;
+    final surface = AppColors.creamCard;
+    final accent = palette.primaryAccent;
+
+    return SizedBox(
+      key: const ValueKey('about_identity_card'),
+      width: double.infinity,
+      child: LayoutBuilder(
+        builder: (context, constraints) => GlassSurface(
+          blurSigma: 3,
+          borderRadius: BorderRadius.circular(22),
+          fill: surface,
+          border: Border.all(color: accent.withValues(alpha: .48)),
+          boxShadow: [
+            ...AppColors.glassShadow,
+            BoxShadow(
+              color: palette.glassGlow.withValues(alpha: .12),
+              blurRadius: 20,
+              spreadRadius: -5,
+            ),
+          ],
+          child: Stack(
+            children: [
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                width: constraints.maxWidth * .48,
+                child: ExcludeSemantics(
+                  child: Image.asset(
+                    'assets/images/stories/shravanabelagola/page_05.jpg',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.centerRight,
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        surface,
+                        surface.withValues(alpha: .98),
+                        surface.withValues(alpha: .78),
+                        surface.withValues(alpha: .30),
+                      ],
+                      stops: const [0, .48, .76, 1],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        surface.withValues(alpha: .96),
+                      ],
+                      stops: const [.42, 1],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.asset(
+                            AppColors.isDark
+                                ? 'assets/logo/app_logo_adaptive.png'
+                                : 'assets/logo/app_logo_mark.png',
+                            width: constraints.maxWidth < 340 ? 58 : 66,
+                            height: constraints.maxWidth < 340 ? 58 : 66,
+                            fit: BoxFit.cover,
+                            semanticLabel: 'Balnadu',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'app_title'.tr,
+                                style: AppFonts.display(
+                                  Get.locale,
+                                  base: TextStyle(
+                                    color: accent,
+                                    fontSize: 23,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                'about_identity_subtitle'.tr,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: AppColors.inkSoft,
+                                      height: 1.15,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Divider(height: 1, color: accent.withValues(alpha: .26)),
+                    const SizedBox(height: 9),
+                    Text(
+                      'about_identity_description'.tr,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.inkSoft,
+                        height: 1.25,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -9,25 +9,39 @@ import 'package:jain_stories_app/screens/about_page.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
+import 'package:jain_stories_app/theme/app_theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   Get.testMode = true;
 
-  Future<void> pumpAbout(WidgetTester tester) async {
+  Future<void> pumpAbout(
+    WidgetTester tester, {
+    double textScale = 1,
+    AppThemeMode mode = AppThemeMode.light,
+    AppColorTheme color = AppColorTheme.signature,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     Get.reset();
     await Get.putAsync(() => ProfileService().init());
     await Get.putAsync(() => LanguageService().init());
     final theme = await Get.putAsync(() => AppThemeService().init());
-    theme.setMode(AppThemeMode.light);
+    theme.setMode(mode);
+    theme.setColorTheme(color);
     await tester.pumpWidget(
       GetMaterialApp(
         translations: AppTranslations(),
         locale: LanguageService.english,
         fallbackLocale: LanguageService.english,
         theme: theme.themeData,
-        home: const AboutPage(),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: const AboutPage(),
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -45,6 +59,73 @@ void main() {
     for (final channel in [apkChannel, shareChannel, urlChannel]) {
       messenger.setMockMethodCallHandler(channel, null);
     }
+  });
+
+  for (final (width, scale) in [(320.0, 1.0), (320.0, 1.8), (400.0, 1.0)]) {
+    testWidgets('identity card fits width $width at text scale $scale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await pumpAbout(tester, textScale: scale);
+
+      final hero = find.byKey(const ValueKey('about_identity_card'));
+      expect(hero, findsOneWidget);
+      expect(find.text('Balnadu'), findsOneWidget);
+      expect(find.text('Jain Stories for\nYoung Minds'), findsOneWidget);
+      expect(find.text('about_identity_description'.tr), findsOneWidget);
+      expect(
+        find.image(
+          Image.asset(
+            'assets/images/stories/shravanabelagola/page_05.jpg',
+          ).image,
+        ),
+        findsOneWidget,
+      );
+      expect(tester.getRect(hero).width, lessThanOrEqualTo(width - 40));
+      final members = find.text('MEMBERS AND CONTRIBUTORS');
+      expect(
+        tester.getTopLeft(hero).dy,
+        lessThan(tester.getTopLeft(members).dy),
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.scrollUntilVisible(
+        find.text('HELP & SUPPORT'),
+        450,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('HELP & SUPPORT'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('identity card builds across all palettes and brightness modes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final color in AppColorTheme.values) {
+      for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
+        await pumpAbout(tester, color: color, mode: mode);
+        expect(
+          find.byKey(const ValueKey('about_identity_card')),
+          findsOneWidget,
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${color.name} ${mode.name}',
+        );
+      }
+    }
+    await pumpAbout(tester, mode: AppThemeMode.system);
+    expect(find.byKey(const ValueKey('about_identity_card')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
