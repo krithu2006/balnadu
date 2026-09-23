@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +11,7 @@ import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   Get.testMode = true;
 
   Future<void> pumpAbout(WidgetTester tester) async {
@@ -31,6 +34,155 @@ void main() {
   }
 
   tearDown(Get.reset);
+
+  const apkChannel = MethodChannel('balnadu/installed_apk');
+  const shareChannel = MethodChannel('dev.fluttercommunity.plus/share');
+  const urlChannel = MethodChannel('plugins.flutter.io/url_launcher');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  tearDown(() {
+    debugDefaultTargetPlatformOverride = null;
+    for (final channel in [apkChannel, shareChannel, urlChannel]) {
+      messenger.setMockMethodCallHandler(channel, null);
+    }
+  });
+
+  testWidgets(
+    'whole contributor rows open exact external profiles with semantics',
+    (tester) async {
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(urlChannel, (call) async {
+        calls.add(call);
+        return true;
+      });
+      await pumpAbout(tester);
+      final semantics = tester.ensureSemantics();
+
+      const profiles = {
+        'Akarsha B. Jain':
+            'https://www.instagram.com/akarsha1994?stkn=dXprZ3F4dGxoZjcw',
+        'Kritharth Jain':
+            'https://www.linkedin.com/in/kritharthjain?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+        'Pranith D Jain':
+            'https://www.linkedin.com/in/pranith-d-jain-33742132b?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+      };
+      for (final entry in profiles.entries) {
+        final row = find.ancestor(
+          of: find.text(entry.key),
+          matching: find.byType(InkWell),
+        );
+        expect(row, findsOneWidget);
+        final bounds = tester.getRect(row);
+        await tester.tapAt(Offset(bounds.right - 2, bounds.center.dy));
+        await tester.pump();
+        expect(calls.last.arguments['url'], entry.value);
+        expect(calls.last.arguments['useWebView'], false);
+        expect(calls.last.arguments['useSafariVC'], false);
+        final node = tester.getSemantics(row);
+        expect(node.label, contains(entry.key));
+        expect(node.hint, 'Opens external profile.');
+      }
+      expect(calls.length, 3);
+      semantics.dispose();
+    },
+  );
+
+  for (final throwsError in [false, true]) {
+    testWidgets('external link failure is visible (throws: $throwsError)', (
+      tester,
+    ) async {
+      messenger.setMockMethodCallHandler(urlChannel, (_) async {
+        if (throwsError) throw PlatformException(code: 'unavailable');
+        return false;
+      });
+      await pumpAbout(tester);
+      await tester.tap(find.text('Akarsha B. Jain'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unable to open this link.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  for (final scenario in [
+    'single',
+    'split',
+    'native error',
+    'invalid result',
+    'share error',
+    'ios',
+    'linux',
+  ]) {
+    testWidgets('Share Balnadu: $scenario', (tester) async {
+      debugDefaultTargetPlatformOverride = switch (scenario) {
+        'ios' => TargetPlatform.iOS,
+        'linux' => TargetPlatform.linux,
+        _ => TargetPlatform.android,
+      };
+      var nativeCalls = 0;
+      final shares = <MethodCall>[];
+      messenger.setMockMethodCallHandler(apkChannel, (call) async {
+        nativeCalls++;
+        expect(call.method, 'prepareShare');
+        expect(call.arguments, isNull);
+        if (scenario == 'native error') {
+          throw PlatformException(code: 'apk_unavailable');
+        }
+        if (scenario == 'invalid result') return null;
+        return scenario == 'split'
+            ? {'status': 'split'}
+            : {'status': 'ready', 'path': '/cache/share/Balnadu.apk'};
+      });
+      messenger.setMockMethodCallHandler(shareChannel, (call) async {
+        shares.add(call);
+        if (scenario == 'share error') {
+          throw PlatformException(code: 'unavailable');
+        }
+        return 'sent';
+      });
+      await pumpAbout(tester);
+      await tester.ensureVisible(find.text('Share Balnadu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Share Balnadu'));
+      await tester.pumpAndSettle();
+      final nonAndroid = scenario == 'ios' || scenario == 'linux';
+      expect(nativeCalls, nonAndroid ? 0 : 1);
+      if (scenario == 'split') {
+        expect(shares, isEmpty);
+        expect(
+          find.text('This installation can’t be shared as a single APK.'),
+          findsOneWidget,
+        );
+      } else if (scenario == 'native error' || scenario == 'invalid result') {
+        expect(shares, isEmpty);
+        expect(
+          find.text('Couldn’t prepare Balnadu for sharing.'),
+          findsOneWidget,
+        );
+      } else {
+        expect(shares, hasLength(1));
+        expect(shares.single.arguments['text'], 'about_share_message'.tr);
+        if (nonAndroid) {
+          expect(shares.single.arguments['paths'], isNull);
+        } else {
+          expect(shares.single.arguments['paths'], [
+            '/cache/share/Balnadu.apk',
+          ]);
+          expect(shares.single.arguments['mimeTypes'], [
+            'application/vnd.android.package-archive',
+          ]);
+        }
+        if (scenario == 'share error') {
+          expect(
+            find.text('Couldn’t prepare Balnadu for sharing.'),
+            findsOneWidget,
+          );
+        }
+      }
+      expect(tester.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 
   testWidgets('shows the exact contributor names and About content', (
     tester,

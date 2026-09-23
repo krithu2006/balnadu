@@ -68,21 +68,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
         backgroundColor: AppColors.cream,
         body: Stack(
           children: [
-            const Positioned(top: -62, right: -66, child: _MandalaCorner()),
+            Positioned(top: -62, right: -66, child: _MandalaCorner()),
             SafeArea(
               child: ResponsiveContent(
                 maxWidth: 760,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
                   children: [
-                    const _SettingsHeader(),
+                    _SettingsHeader(),
                     const SizedBox(height: 28),
                     _Section(
                       titleKey: 'settings_reading_section',
                       child: Column(
                         children: [
-                          const _LanguageSettingRow(),
-                          const _CardDivider(),
+                          _LanguageSettingRow(),
+                          _CardDivider(),
                           _SegmentedSettingRow(
                             icon: Icons.light_mode_outlined,
                             label: 'settings_appearance'.tr,
@@ -96,7 +96,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onSelected: (index) =>
                                 theme.setMode(AppThemeMode.values[index]),
                           ),
-                          const _CardDivider(),
+                          _CardDivider(),
                           Material(
                             color: Colors.transparent,
                             child: ListTile(
@@ -119,7 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                           ),
-                          const _CardDivider(),
+                          _CardDivider(),
                           _SegmentedSettingRow(
                             icon: Icons.text_fields_rounded,
                             label: 'settings_text_size'.tr,
@@ -134,7 +134,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ReaderTextSize.values[index],
                             ),
                           ),
-                          const _CardDivider(),
+                          _CardDivider(),
                           _SegmentedSettingRow(
                             icon: Icons.format_line_spacing_rounded,
                             label: 'settings_line_spacing'.tr,
@@ -149,7 +149,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               LineSpacing.values[index],
                             ),
                           ),
-                          const _CardDivider(),
+                          _CardDivider(),
                           _SwitchRow(
                             icon: Icons.font_download_outlined,
                             labelKey: 'settings_dyslexia_font',
@@ -170,7 +170,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             value: audioOn,
                             onChanged: settings.setAudioNarrationEnabled,
                           ),
-                          const _CardDivider(),
+                          _CardDivider(),
                           _SwitchRow(
                             icon: Icons.play_circle_outline_rounded,
                             labelKey: 'settings_autoplay',
@@ -179,7 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ? settings.setAutoplayNarration
                                 : null,
                           ),
-                          const _CardDivider(),
+                          _CardDivider(),
                           _ExpandableRow(
                             icon: Icons.tune_rounded,
                             label: 'settings_advanced_narration'.tr,
@@ -238,20 +238,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             hint: 'settings_clear_cache_hint'.tr,
                             onPressed: () => _clearCache(context),
                           ),
-                          const _CardDivider(),
+                          _CardDivider(),
                           _ActionButton(
                             icon: Icons.file_download_outlined,
                             label: 'settings_export_data'.tr,
                             onPressed: () => _exportData(progress),
                           ),
-                          const _CardDivider(),
+                          _CardDivider(),
                           _ActionButton(
                             icon: Icons.restart_alt_rounded,
                             label: 'settings_reset_progress'.tr,
                             color: AppColors.clay,
                             onPressed: () => _confirmReset(context, progress),
                           ),
-                          const _CardDivider(),
+                          _CardDivider(),
                           _ActionButton(
                             key: const ValueKey('settings_about'),
                             icon: Icons.info_outline_rounded,
@@ -991,7 +991,7 @@ class _SettingsHeader extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: const RoundGlassBackButton(
+            child: RoundGlassBackButton(
               buttonKey: ValueKey('settings_back_button'),
             ),
           ),
@@ -1182,7 +1182,7 @@ class _LanguageSettingRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        const LanguageToggleButton(),
+        LanguageToggleButton(),
       ],
     ),
   );

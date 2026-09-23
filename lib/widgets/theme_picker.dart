@@ -248,12 +248,16 @@ class _ThemePreview extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: p.buttonFill,
+                            color: p.primaryAccent,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             'theme_selected'.tr,
-                            style: text.labelSmall?.copyWith(color: p.onButton),
+                            style: text.labelSmall?.copyWith(
+                              color: p.brightness == Brightness.dark
+                                  ? p.background
+                                  : p.surface,
+                            ),
                           ),
                         ),
                     ],
@@ -268,20 +272,20 @@ class _ThemePreview extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       _ColorSwatch(
-                        color: p.surface,
+                        color: p.surfaceVariant,
                         label: 'Surface',
                         borderColor: p.secondaryText.withValues(alpha: .36),
                       ),
                       const SizedBox(width: 8),
                       _ColorSwatch(
-                        color: p.highlight,
-                        label: 'Highlight',
+                        color: p.primaryAccent,
+                        label: 'Primary',
                         borderColor: p.onHighlight.withValues(alpha: .36),
                       ),
                       const SizedBox(width: 8),
                       _ColorSwatch(
-                        color: p.buttonFill,
-                        label: 'Button',
+                        color: p.secondaryAccent,
+                        label: 'Secondary',
                         borderColor: p.onButton.withValues(alpha: .36),
                       ),
                     ],

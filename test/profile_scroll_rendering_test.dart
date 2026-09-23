@@ -21,7 +21,7 @@ void main() {
   for (final color in [
     AppColorTheme.signature,
     AppColorTheme.peacock,
-    AppColorTheme.aurora,
+    AppColorTheme.mango,
   ]) {
     for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
       testWidgets(

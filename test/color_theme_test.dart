@@ -56,28 +56,76 @@ void main() {
       'Peacock',
       'Forest',
       'Lotus',
+      'Mango',
       'Ruby',
       'Amethyst',
-      'Aurora',
-      'Monsoon',
+      'Ocean',
     ]);
     expect(
       AppColorTheme.values.map((theme) => theme.label),
-      isNot(contains(anyOf('Marigold', 'Sandalwood'))),
+      isNot(contains(anyOf('Aurora', 'Monsoon', 'Marigold', 'Sandalwood'))),
     );
     for (final dark in [false, true]) {
       final swatchSets = AppColorTheme.values.map((theme) {
         final palette = theme.palette(dark);
         return [
           palette.background,
-          palette.surface,
-          palette.highlight,
-          palette.buttonFill,
+          palette.surfaceVariant,
+          palette.primaryAccent,
+          palette.secondaryAccent,
         ].map((color) => color.toARGB32()).join('/');
       }).toSet();
       expect(swatchSets, hasLength(8));
     }
   });
+
+  test(
+    'primary identities stay distinct across authored light and dark palettes',
+    () {
+      const hues = {
+        AppColorTheme.signature: [35.0, 50.0],
+        AppColorTheme.peacock: [165.0, 185.0],
+        AppColorTheme.forest: [110.0, 145.0],
+        AppColorTheme.lotus: [325.0, 345.0],
+        AppColorTheme.mango: [20.0, 35.0],
+        AppColorTheme.ruby: [345.0, 360.0],
+        AppColorTheme.amethyst: [255.0, 280.0],
+        AppColorTheme.ocean: [210.0, 230.0],
+      };
+      for (final dark in [false, true]) {
+        expect(
+          AppColorTheme.values
+              .map((t) => t.palette(dark).primaryAccent)
+              .toSet(),
+          hasLength(8),
+        );
+        for (final theme in AppColorTheme.values) {
+          final p = theme.palette(dark);
+          for (final role in [p.primaryAccent, p.buttonFill]) {
+            final hsv = HSVColor.fromColor(role);
+            expect(
+              hsv.hue,
+              inInclusiveRange(hues[theme]![0], hues[theme]![1]),
+              reason: '${theme.name}/$dark: $role',
+            );
+            expect(hsv.saturation, greaterThan(.45));
+          }
+          expect(p.primaryAccent, isNot(theme.palette(!dark).primaryAccent));
+          expect(p.surfaceVariant, isNot(p.surface));
+          // Existing storybook aliases feed navigation, controls and icons.
+          expect(p.maroon, p.primaryAccent);
+          expect(p.saffronDeep, p.primaryAccent);
+          expect(p.saffron, p.highlight);
+        }
+      }
+      for (final dark in [false, true]) {
+        final forest = AppColorTheme.forest.palette(dark);
+        for (final color in [forest.highlight, forest.secondaryAccent]) {
+          expect(HSVColor.fromColor(color).hue, inInclusiveRange(100.0, 170.0));
+        }
+      }
+    },
+  );
 
   test(
     'text roles meet AA across all sixteen palette and appearance combinations',
@@ -137,6 +185,12 @@ void main() {
     'emerald': AppColorTheme.forest,
     'royal': AppColorTheme.peacock,
     'lotus': AppColorTheme.lotus,
+    'peacock': AppColorTheme.peacock,
+    'forest': AppColorTheme.forest,
+    'ruby': AppColorTheme.ruby,
+    'amethyst': AppColorTheme.amethyst,
+    'aurora': AppColorTheme.mango,
+    'monsoon': AppColorTheme.ocean,
   }.entries) {
     testWidgets('migrates saved ${entry.key} without changing appearance', (
       tester,
@@ -192,10 +246,14 @@ void main() {
   });
 
   for (final entry in {
+    'aurora': AppColorTheme.mango,
+    'Aurora': AppColorTheme.mango,
+    'monsoon': AppColorTheme.ocean,
+    'Monsoon': AppColorTheme.ocean,
     'marigold': AppColorTheme.ruby,
     'Marigold': AppColorTheme.ruby,
-    'sandalwood': AppColorTheme.aurora,
-    'Sandalwood': AppColorTheme.aurora,
+    'sandalwood': AppColorTheme.mango,
+    'Sandalwood': AppColorTheme.mango,
   }.entries) {
     testWidgets('migrates stored ${entry.key} to ${entry.value.label}', (
       tester,
@@ -231,8 +289,8 @@ void main() {
       );
       expect(AppColorTheme.fromStored('marigold'), AppColorTheme.ruby);
       expect(AppColorTheme.fromStored('Marigold'), AppColorTheme.ruby);
-      expect(AppColorTheme.fromStored('sandalwood'), AppColorTheme.aurora);
-      expect(AppColorTheme.fromStored('Sandalwood'), AppColorTheme.aurora);
+      expect(AppColorTheme.fromStored('sandalwood'), AppColorTheme.mango);
+      expect(AppColorTheme.fromStored('Sandalwood'), AppColorTheme.mango);
       for (final theme in AppColorTheme.values) {
         expect(AppColorTheme.fromStored(theme.name), theme);
         expect(AppColorTheme.fromStored(theme.label), theme);

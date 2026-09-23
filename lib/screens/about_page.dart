@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -38,6 +40,8 @@ class AboutPage extends StatelessWidget {
                       _ContributorRow(
                         initials: 'AJ',
                         name: 'Akarsha B. Jain',
+                        profileUrl:
+                            'https://www.instagram.com/akarsha1994?stkn=dXprZ3F4dGxoZjcw',
                         roleKey: 'about_akarsha_role',
                         detailKey: 'about_akarsha_detail',
                         prominent: true,
@@ -47,6 +51,8 @@ class AboutPage extends StatelessWidget {
                       _ContributorRow(
                         initials: 'K',
                         name: 'Kritharth Jain',
+                        profileUrl:
+                            'https://www.linkedin.com/in/kritharthjain?utm_source=share_via&utm_content=profile&utm_medium=member_android',
                         roleKey: 'about_kritharth_role',
                         detailKey: 'about_kritharth_detail',
                         accentKind: _ContributorAccent.secondary,
@@ -55,6 +61,8 @@ class AboutPage extends StatelessWidget {
                       _ContributorRow(
                         initials: 'P',
                         name: 'Pranith D Jain',
+                        profileUrl:
+                            'https://www.linkedin.com/in/pranith-d-jain-33742132b?utm_source=share_via&utm_content=profile&utm_medium=member_android',
                         roleKey: 'about_pranith_role',
                         detailKey: 'about_pranith_detail',
                         accentKind: _ContributorAccent.tertiary,
@@ -99,7 +107,7 @@ class AboutPage extends StatelessWidget {
                         icon: Icons.share_outlined,
                         title: 'about_share'.tr,
                         subtitle: 'about_share_hint'.tr,
-                        onTap: () => unawaited(_shareBalnadu()),
+                        onTap: () => unawaited(_shareBalnadu(context)),
                       ),
                       const _AboutDivider(),
                       _AboutRow(
@@ -253,6 +261,7 @@ class _AboutSection extends StatelessWidget {
 enum _ContributorAccent { primary, secondary, tertiary }
 
 class _ContributorRow extends StatelessWidget {
+  final String profileUrl;
   final String initials;
   final String name;
   final String roleKey;
@@ -261,6 +270,7 @@ class _ContributorRow extends StatelessWidget {
   final _ContributorAccent accentKind;
 
   const _ContributorRow({
+    required this.profileUrl,
     required this.initials,
     required this.name,
     required this.roleKey,
@@ -277,7 +287,7 @@ class _ContributorRow extends StatelessWidget {
       _ContributorAccent.tertiary => AppColors.violet,
     };
     final avatarSize = prominent ? 64.0 : 54.0;
-    return Padding(
+    final contents = Padding(
       padding: EdgeInsets.symmetric(vertical: prominent ? 14 : 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -343,7 +353,24 @@ class _ContributorRow extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 8),
+          Icon(Icons.chevron_right_rounded, color: AppColors.inkSoft),
         ],
+      ),
+    );
+    return Semantics(
+      label: '$name, ${roleKey.tr}, ${detailKey.tr}',
+      hint: 'about_external_profile'.tr,
+      button: true,
+      excludeSemantics: true,
+      onTap: () => unawaited(_openExternalUrl(context, profileUrl)),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => unawaited(_openExternalUrl(context, profileUrl)),
+          child: contents,
+        ),
       ),
     );
   }
@@ -596,12 +623,66 @@ Future<void> _openSupportEmail({required String subject}) async {
   }
 }
 
-Future<void> _shareBalnadu() async {
+Future<void> _openExternalUrl(BuildContext context, String url) async {
   try {
-    await SharePlus.instance.share(ShareParams(text: 'about_share_message'.tr));
+    if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
+      return;
+    }
   } catch (_) {
-    _showActionError('about_share_failed'.tr);
+    // The same concise failure is used for missing handlers and plugin errors.
   }
+  if (context.mounted) _showAboutError(context, 'about_link_failed');
+}
+
+bool _sharingBalnadu = false;
+
+Future<void> _shareBalnadu(BuildContext context) async {
+  if (_sharingBalnadu) return;
+  _sharingBalnadu = true;
+  try {
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    List<XFile>? files;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      final result = await const MethodChannel(
+        'balnadu/installed_apk',
+      ).invokeMapMethod<String, dynamic>('prepareShare');
+      if (result?['status'] == 'split') {
+        if (context.mounted) _showAboutError(context, 'about_share_split');
+        return;
+      }
+      final path = result?['path'];
+      if (result?['status'] != 'ready' || path is! String || path.isEmpty) {
+        throw StateError('APK unavailable');
+      }
+      files = [
+        XFile(path, mimeType: 'application/vnd.android.package-archive'),
+      ];
+    }
+    await SharePlus.instance.share(
+      ShareParams(
+        text: 'about_share_message'.tr,
+        files: files,
+        fileNameOverrides: files == null ? null : ['Balnadu.apk'],
+        sharePositionOrigin: origin,
+      ),
+    );
+  } catch (_) {
+    if (context.mounted) _showAboutError(context, 'about_share_prepare_failed');
+  } finally {
+    _sharingBalnadu = false;
+  }
+}
+
+void _showAboutError(BuildContext context, String key) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(key.tr, style: TextStyle(color: AppColors.ink)),
+      backgroundColor: AppColors.creamCard,
+    ),
+  );
 }
 
 void _showActionError(String title) {

@@ -131,7 +131,7 @@ void main() {
       final card = find.byKey(ValueKey('theme_preview_${option.name}'));
       expect(card, findsOneWidget);
       expect(tester.getSize(card).height, lessThan(150));
-      for (final role in ['background', 'surface', 'highlight', 'button']) {
+      for (final role in ['background', 'surface', 'primary', 'secondary']) {
         expect(
           find.descendant(
             of: card,
@@ -143,16 +143,30 @@ void main() {
     }
   });
 
-  testWidgets('gallery shows Ruby and Aurora without retired theme names', (
+  testWidgets('gallery shows Mango and Ocean without retired theme names', (
     tester,
   ) async {
     await openPicker(tester);
     expect(find.text('Ruby'), findsOneWidget);
-    expect(find.text('Aurora'), findsOneWidget);
+    expect(find.text('Mango'), findsOneWidget);
+    expect(find.text('Ocean'), findsOneWidget);
+    expect(find.text('Aurora'), findsNothing);
+    expect(find.text('Monsoon'), findsNothing);
     expect(find.text('Marigold'), findsNothing);
     expect(find.text('Sandalwood'), findsNothing);
-    expect(find.text('Bold & graceful'), findsOneWidget);
-    expect(find.text('Bright & imaginative'), findsOneWidget);
+    expect(find.text('Bold & energetic'), findsOneWidget);
+    for (final subtitle in [
+      'Warm & golden',
+      'Cool & curious',
+      'Fresh & adventurous',
+      'Gentle & joyful',
+      'Sunny & playful',
+      'Bold & energetic',
+      'Magical & imaginative',
+      'Bright & adventurous',
+    ]) {
+      expect(find.text(subtitle), findsOneWidget);
+    }
   });
 
   for (final locale in LanguageService.supported) {
@@ -185,6 +199,65 @@ void main() {
       );
     }
   }
+
+  testWidgets(
+    'selected card and Done use each theme identity without changing preview mode',
+    (tester) async {
+      final service = await openPicker(tester);
+      for (final previewDark in [true, false]) {
+        if (!previewDark) {
+          await tester.ensureVisible(find.text('Light'));
+          await tester.tap(find.text('Light'));
+          await tester.pumpAndSettle();
+        }
+        for (final option in AppColorTheme.values) {
+          final card = find.byKey(ValueKey('theme_preview_${option.name}'));
+          await tester.ensureVisible(find.text(option.label));
+          await tester.tap(find.text(option.label));
+          await tester.pumpAndSettle();
+          final p = option.palette(previewDark);
+          final material = tester.widget<Material>(card);
+          expect(
+            (material.shape! as RoundedRectangleBorder).side.color,
+            p.primaryAccent,
+          );
+          final check = tester.widget<Icon>(
+            find.descendant(
+              of: card,
+              matching: find.byIcon(Icons.check_circle),
+            ),
+          );
+          expect(check.color, p.primaryAccent);
+          final pill = tester.widget<Container>(
+            find.byKey(const ValueKey('theme_selected_badge')),
+          );
+          expect((pill.decoration! as BoxDecoration).color, p.primaryAccent);
+          for (final entry in {
+            'background': p.background,
+            'surface': p.surfaceVariant,
+            'primary': p.primaryAccent,
+            'secondary': p.secondaryAccent,
+          }.entries) {
+            final swatch = tester.widget<Container>(
+              find.descendant(
+                of: card,
+                matching: find.byKey(ValueKey('theme_swatch_${entry.key}')),
+              ),
+            );
+            expect((swatch.decoration! as BoxDecoration).color, entry.value);
+          }
+          final doneTheme = Theme.of(
+            tester.element(find.byKey(const ValueKey('theme_picker_done'))),
+          );
+          expect(
+            doneTheme.elevatedButtonTheme.style!.backgroundColor!.resolve({}),
+            service.activePalette.buttonFill,
+          );
+          expect(service.mode.value, AppThemeMode.dark);
+        }
+      }
+    },
+  );
 
   testWidgets('wide gallery uses two columns', (tester) async {
     await openPicker(tester, size: const Size(1000, 1200));
