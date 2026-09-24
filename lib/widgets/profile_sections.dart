@@ -228,8 +228,10 @@ class ProfileOverview extends StatelessWidget {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.gold.withValues(alpha: .13),
-                                blurRadius: 10,
+                                color: AppColors.gold.withValues(
+                                  alpha: AppColors.isDark ? .03 : .13,
+                                ),
+                                blurRadius: AppColors.isDark ? 6 : 10,
                                 offset: const Offset(0, 3),
                               ),
                             ],
@@ -517,10 +519,13 @@ class _StreakAvatarState extends State<_StreakAvatar>
                           boxShadow: [
                             BoxShadow(
                               color: AppColors.gold.withValues(
-                                alpha: .14 + _celebrationController.value * .28,
+                                alpha: AppColors.isDark
+                                    ? .05 + _celebrationController.value * .13
+                                    : .14 + _celebrationController.value * .28,
                               ),
-                              blurRadius:
-                                  13 + _celebrationController.value * 18,
+                              blurRadius: AppColors.isDark
+                                  ? 8 + _celebrationController.value * 10
+                                  : 13 + _celebrationController.value * 18,
                             ),
                           ],
                         ),

@@ -52,9 +52,9 @@ enum AppColorTheme {
         onAccent: 0xFF38251E,
       ),
       (signature, true) => const _ThemeTones(
-        background: 0xFF17110E,
-        surface: 0xFF241915,
-        variant: 0xFF32231D,
+        background: 0xFF201915,
+        surface: 0xFF30231D,
+        variant: 0xFF3C2B24,
         text: 0xFFFFF0D8,
         muted: 0xFFE0C5AC,
         faint: 0xFFD5BBA3,
@@ -80,9 +80,9 @@ enum AppColorTheme {
         onAccent: 0xFF12313B,
       ),
       (peacock, true) => const _ThemeTones(
-        background: 0xFF07151F,
-        surface: 0xFF0D2230,
-        variant: 0xFF123346,
+        background: 0xFF101E29,
+        surface: 0xFF1A2C3A,
+        variant: 0xFF203A4D,
         text: 0xFFE8FFFE,
         muted: 0xFFB7DCDD,
         faint: 0xFFA9CED2,
@@ -108,9 +108,9 @@ enum AppColorTheme {
         onAccent: 0xFF173822,
       ),
       (forest, true) => const _ThemeTones(
-        background: 0xFF09170F,
-        surface: 0xFF10261A,
-        variant: 0xFF173622,
+        background: 0xFF122017,
+        surface: 0xFF1B3022,
+        variant: 0xFF25402D,
         text: 0xFFECFBEF,
         muted: 0xFFC6E2CC,
         faint: 0xFFB2CEB8,
@@ -136,9 +136,9 @@ enum AppColorTheme {
         onAccent: 0xFF482039,
       ),
       (lotus, true) => const _ThemeTones(
-        background: 0xFF1B0D17,
-        surface: 0xFF2B1425,
-        variant: 0xFF3C1C34,
+        background: 0xFF241720,
+        surface: 0xFF362232,
+        variant: 0xFF452B3F,
         text: 0xFFFFF0F6,
         muted: 0xFFF0CCD7,
         faint: 0xFFE7C3D0,
@@ -164,9 +164,9 @@ enum AppColorTheme {
         onAccent: 0xFF422809,
       ),
       (mango, true) => const _ThemeTones(
-        background: 0xFF1A1207,
-        surface: 0xFF2B1C0A,
-        variant: 0xFF3B2810,
+        background: 0xFF231B10,
+        surface: 0xFF352715,
+        variant: 0xFF45341D,
         text: 0xFFFFF3D9,
         muted: 0xFFEDD2A5,
         faint: 0xFFDFC08D,
@@ -192,9 +192,9 @@ enum AppColorTheme {
         onAccent: 0xFF421923,
       ),
       (ruby, true) => const _ThemeTones(
-        background: 0xFF18090D,
-        surface: 0xFF290F16,
-        variant: 0xFF3C1520,
+        background: 0xFF211418,
+        surface: 0xFF342028,
+        variant: 0xFF3D2831,
         text: 0xFFFFEDEF,
         muted: 0xFFE8BCC5,
         faint: 0xFFD7A7B2,
@@ -220,9 +220,9 @@ enum AppColorTheme {
         onAccent: 0xFF28163D,
       ),
       (amethyst, true) => const _ThemeTones(
-        background: 0xFF100C20,
-        surface: 0xFF1C1633,
-        variant: 0xFF2A2048,
+        background: 0xFF1A1728,
+        surface: 0xFF28223C,
+        variant: 0xFF372C50,
         text: 0xFFF7EEFF,
         muted: 0xFFD9C7EB,
         faint: 0xFFCAB6DE,
@@ -248,9 +248,9 @@ enum AppColorTheme {
         onAccent: 0xFF142B48,
       ),
       (ocean, true) => const _ThemeTones(
-        background: 0xFF07111E,
-        surface: 0xFF0D1D32,
-        variant: 0xFF132C49,
+        background: 0xFF111B2A,
+        surface: 0xFF1B2A40,
+        variant: 0xFF20344C,
         text: 0xFFECF5FF,
         muted: 0xFFBDD5EF,
         faint: 0xFFABC6E4,
@@ -293,13 +293,13 @@ enum AppColorTheme {
       saffronText: primary,
       softGreen: secondary,
       softGreenDeep: primary,
-      softGreenTint: wash(secondary, .10),
+      softGreenTint: wash(secondary, dark ? .06 : .10),
       clay: status.clay,
       clayTint: status.clayTint,
-      goldTint: wash(accent, .18),
+      goldTint: wash(accent, dark ? .08 : .18),
       goldTintSoft: wash(accent, .10),
       violet: secondary,
-      violetTint: wash(secondary, .10),
+      violetTint: wash(secondary, dark ? .06 : .10),
       correctText: status.correctText,
       wrongText: status.wrongText,
       parchment: surface,
@@ -504,10 +504,10 @@ class AppPalette {
     maroon: Color(0xFFE79AA2),
     maroonDeep: Color(0xFFF2B7B0),
     maroonSurface: Color(0xFF4A2029),
-    cream: Color(0xFF17110E),
-    creamCard: Color(0xFF241A16),
-    creamWarm: Color(0xFF2A1F19),
-    creamTint: Color(0xFF1E1613),
+    cream: Color(0xFF201915),
+    creamCard: Color(0xFF30241F),
+    creamWarm: Color(0xFF3C2C25),
+    creamTint: Color(0xFF29201B),
     ink: Color(0xFFF6EADC),
     inkSoft: Color(0xFFC2B2A3),
     inkFaint: Color(0xFFA89789),
@@ -613,16 +613,16 @@ class AppColors {
   /// to the content they cover.
   static const double glassBlurOverlay = 18;
 
-  /// Standard translucent surface fill, for cards resting on the page. Keep
-  /// this in the same 40–55% range as the tuned Comic Reader glass; surfaces
-  /// over busy content can opt into [glassFillStrong].
+  /// Standard translucent surface fill for cards resting on the page.
+  /// Dark glass keeps enough of the raised surface tint to separate from the
+  /// background without a large shadow.
   static Color get glassFill =>
-      palette.creamCard.withValues(alpha: isDark ? 0.48 : 0.54);
+      palette.creamCard.withValues(alpha: isDark ? 0.78 : 0.54);
 
   /// Denser fill for chrome that can end up over full-bleed artwork or
   /// scrolling content, where the extra opacity buys back contrast.
   static Color get glassFillStrong =>
-      palette.creamCard.withValues(alpha: isDark ? 0.62 : 0.68);
+      palette.creamCard.withValues(alpha: isDark ? 0.90 : 0.68);
 
   /// The lit rim of a pane of glass. Bright on light, where it reads as a
   /// specular edge; restrained on dark, where a bright rim reads as glow.
@@ -642,22 +642,22 @@ class AppColors {
       ? const Color(0xFFFFFFFF).withValues(alpha: 0.06)
       : const Color(0xFFFFFFFF).withValues(alpha: 0.16);
 
-  /// Floating-above-the-page shadow. Deeper on dark, where a soft shadow is
-  /// the only thing separating one warm charcoal from another.
+  /// Low elevation for ordinary cards; the surface tint and border do most
+  /// of the work in dark mode.
   static List<BoxShadow> get glassShadow => [
     BoxShadow(
-      color: palette.shadow.withValues(alpha: isDark ? 0.38 : 0.10),
-      blurRadius: 18,
-      offset: const Offset(0, 6),
+      color: palette.shadow.withValues(alpha: isDark ? 0.16 : 0.10),
+      blurRadius: isDark ? 12 : 18,
+      offset: Offset(0, isDark ? 4 : 6),
     ),
   ];
 
-  /// A lifted variant for chrome and overlays that sit above everything.
+  /// Modest elevation for floating chrome and overlays.
   static List<BoxShadow> get glassShadowLifted => [
     BoxShadow(
-      color: palette.shadow.withValues(alpha: isDark ? 0.55 : 0.16),
-      blurRadius: 26,
-      offset: const Offset(0, 10),
+      color: palette.shadow.withValues(alpha: isDark ? 0.25 : 0.16),
+      blurRadius: isDark ? 18 : 26,
+      offset: Offset(0, isDark ? 6 : 10),
     ),
   ];
 }

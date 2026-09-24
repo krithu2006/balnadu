@@ -750,6 +750,30 @@ class _ComicBookStackState extends State<_ComicBookStack> {
     final controller = widget.controller;
     final pageCount = pages.length;
     final width = _decodeWidth;
+    final staticCover = controller.storyId == 'shravanabelagola';
+    final realPage = controller.currentPage.value.clamp(0, pageCount - 1);
+    final showStaticCover = staticCover && realPage == 0;
+    final curlPages = staticCover ? pages.skip(1).toList() : pages;
+    final curlPage = staticCover ? realPage - 1 : realPage;
+    final canTurn =
+        !widget.zoomEnabled &&
+        widget.transformationController.value == Matrix4.identity();
+
+    void previousPage() {
+      if (staticCover && realPage == 1) {
+        if (canTurn) controller.onPageChanged(0);
+        return;
+      }
+      controller.flipController.flipPrevious();
+    }
+
+    void nextPage() {
+      if (showStaticCover) {
+        if (canTurn) controller.onPageChanged(1);
+        return;
+      }
+      controller.flipController.flipNext();
+    }
 
     return Stack(
       clipBehavior: Clip.none,
@@ -769,12 +793,7 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                 clipBehavior: Clip.none,
                 child: Center(
                   child: AspectRatio(
-                    aspectRatio:
-                        pages[controller.currentPage.value.clamp(
-                              0,
-                              pages.length - 1,
-                            )]
-                            .aspectRatio,
+                    aspectRatio: pages[realPage].aspectRatio,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
@@ -804,27 +823,35 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                               border: Border.all(color: Colors.black, width: 4),
                             ),
                           ),
-                          PageFlipView(
-                            comicSheet: true,
-                            paperColor: const Color(0xFFF5F1E8),
-                            turnsEnabled:
-                                !widget.zoomEnabled &&
-                                widget.transformationController.value ==
-                                    Matrix4.identity(),
-                            controller: controller.flipController,
-                            onPageChanged: controller.onPageChanged,
-                            onPastLastPage: controller.finishComic,
-                            initialPage: controller.initialPage,
-                            gesturesEnabled: !widget.zoomEnabled,
-                            pages: pages
-                                .map<Widget>(
-                                  (page) => _ComicPageView(
-                                    page: page,
-                                    decodeWidth: width,
+                          if (showStaticCover)
+                            _ComicPageView(
+                              key: const ValueKey('shravan_static_cover'),
+                              page: pages.first,
+                              decodeWidth: width,
+                            )
+                          else
+                            PageFlipView(
+                              comicSheet: true,
+                              paperColor: const Color(0xFFF5F1E8),
+                              turnsEnabled: canTurn,
+                              controller: controller.flipController,
+                              currentPage: curlPage,
+                              onPageChanged: (index) =>
+                                  controller.onPageChanged(
+                                    staticCover ? index + 1 : index,
                                   ),
-                                )
-                                .toList(),
-                          ),
+                              onPastLastPage: controller.finishComic,
+                              initialPage: curlPage,
+                              gesturesEnabled: !widget.zoomEnabled,
+                              pages: curlPages
+                                  .map<Widget>(
+                                    (page) => _ComicPageView(
+                                      page: page,
+                                      decodeWidth: width,
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
                         ],
                       ),
                     ),
@@ -847,7 +874,7 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                 ignoring: controller.currentPage.value == 0,
                 child: _ComicNavButton(
                   icon: Icons.chevron_left_rounded,
-                  onTap: controller.flipController.flipPrevious,
+                  onTap: previousPage,
                   isPrimary: false,
                   semanticLabel: 'previous'.tr,
                 ),
@@ -867,7 +894,7 @@ class _ComicBookStackState extends State<_ComicBookStack> {
               icon: isLast
                   ? Icons.auto_awesome_rounded
                   : Icons.chevron_right_rounded,
-              onTap: controller.flipController.flipNext,
+              onTap: nextPage,
               isPrimary: true,
               semanticLabel: isLast ? 'take_quiz'.tr : 'next'.tr,
             );
@@ -962,17 +989,21 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
                                   ? ComicInk.chromeAccentDeep
                                   : AppColors.saffronDeep)
                             : (isDark ? Colors.black : AppColors.shadow))
-                        .withValues(alpha: _pressed ? .18 : .42),
-                blurRadius: _pressed ? 8 : 18,
-                spreadRadius: _pressed ? 0 : 1,
-                offset: Offset(0, _pressed ? 2 : 7),
+                        .withValues(
+                          alpha: isDark
+                              ? (_pressed ? .08 : .16)
+                              : (_pressed ? .18 : .42),
+                        ),
+                blurRadius: isDark ? (_pressed ? 5 : 11) : (_pressed ? 8 : 18),
+                spreadRadius: isDark ? 0 : (_pressed ? 0 : 1),
+                offset: Offset(0, _pressed ? 2 : (isDark ? 4 : 7)),
               ),
               if (primary && !_pressed)
                 BoxShadow(
                   color: (isDark ? ComicInk.chromeGold : AppColors.gold)
-                      .withValues(alpha: .20),
-                  blurRadius: 28,
-                  spreadRadius: 3,
+                      .withValues(alpha: isDark ? .07 : .20),
+                  blurRadius: isDark ? 12 : 28,
+                  spreadRadius: isDark ? 0 : 3,
                 ),
             ],
           ),
@@ -1027,7 +1058,11 @@ class _ComicPageView extends StatelessWidget {
   /// Raw-pixel width to decode the page art at — see `_decodeWidth`.
   final int decodeWidth;
 
-  const _ComicPageView({required this.page, required this.decodeWidth});
+  const _ComicPageView({
+    super.key,
+    required this.page,
+    required this.decodeWidth,
+  });
 
   @override
   Widget build(BuildContext context) {

@@ -93,21 +93,21 @@ Color _storyGlassFill() => AppColors.isDark
     : AppColors.creamCard.withValues(alpha: .68);
 
 Border _storyGoldBorder({bool strong = false}) => Border.all(
-  color: AppColors.gold.withValues(alpha: AppColors.isDark ? .84 : .68),
+  color: AppColors.gold.withValues(alpha: AppColors.isDark ? .58 : .68),
   width: strong ? 1.6 : 1.15,
 );
 
 List<BoxShadow> _storyGoldGlow({bool strong = false}) => [
   BoxShadow(
     color: AppColors.gold.withValues(
-      alpha: AppColors.isDark ? (strong ? .48 : .30) : (strong ? .26 : .16),
+      alpha: AppColors.isDark ? (strong ? .13 : .04) : (strong ? .26 : .16),
     ),
-    blurRadius: strong ? 28 : 19,
-    spreadRadius: strong ? .5 : 0,
+    blurRadius: AppColors.isDark ? (strong ? 12 : 8) : (strong ? 28 : 19),
+    spreadRadius: AppColors.isDark ? 0 : (strong ? .5 : 0),
   ),
   BoxShadow(
-    color: AppColors.shadow.withValues(alpha: AppColors.isDark ? .70 : .18),
-    blurRadius: strong ? 22 : 16,
+    color: AppColors.shadow.withValues(alpha: AppColors.isDark ? .24 : .18),
+    blurRadius: AppColors.isDark ? (strong ? 16 : 12) : (strong ? 22 : 16),
     offset: const Offset(0, 7),
   ),
 ];

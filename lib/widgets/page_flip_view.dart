@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -29,6 +30,11 @@ class PageFlipView extends StatefulWidget {
   /// Blocks controller navigation as well as gestures (for zoom/pan mode).
   final bool turnsEnabled;
   final int initialPage;
+
+  /// Optional externally committed page index. When supplied, state restores
+  /// and parent updates stay aligned with the page geometry selected by the
+  /// caller, while an in-progress curl remains owned by this view.
+  final int? currentPage;
   final VoidCallback? onPastLastPage;
 
   const PageFlipView({
@@ -42,6 +48,7 @@ class PageFlipView extends StatefulWidget {
     this.paperColor,
     this.comicSheet = false,
     this.turnsEnabled = true,
+    this.currentPage,
   }) : assert(pages.length > 0);
 
   @override
@@ -68,6 +75,7 @@ class PageFlipViewState extends State<PageFlipView>
   bool _pastLastDrag = false;
   bool _programFailed = false;
   bool _captureFailed = false;
+  Timer? _comicSettleGuard;
   double _extent = 0;
   double _width = 1;
   Size? _size;
@@ -75,7 +83,10 @@ class PageFlipViewState extends State<PageFlipView>
   @override
   void initState() {
     super.initState();
-    _index = widget.initialPage.clamp(0, widget.pages.length - 1);
+    _index = (widget.currentPage ?? widget.initialPage).clamp(
+      0,
+      widget.pages.length - 1,
+    );
     widget.controller?._state = this;
     _loadProgram();
   }
@@ -107,6 +118,15 @@ class PageFlipViewState extends State<PageFlipView>
       oldWidget.controller?._state = null;
       widget.controller?._state = this;
     }
+    final requestedPage = widget.currentPage;
+    if (requestedPage != null && requestedPage != oldWidget.currentPage) {
+      final nextIndex = requestedPage.clamp(0, widget.pages.length - 1);
+      if (nextIndex != _index) {
+        _cancelTurn();
+        _index = nextIndex;
+        _pageKeys.clear();
+      }
+    }
     if (!identical(oldWidget.pages, widget.pages) ||
         oldWidget.paperColor != widget.paperColor ||
         oldWidget.gesturesEnabled != widget.gesturesEnabled ||
@@ -133,12 +153,15 @@ class PageFlipViewState extends State<PageFlipView>
   }
 
   void _cancelTurn() {
+    _comicSettleGuard?.cancel();
+    _comicSettleGuard = null;
     ++_generation;
     ++_settleGeneration;
     _motion.stop();
     _direction = 0;
     _dragging = false;
     _pastLastDrag = false;
+    if (widget.comicSheet) _extent = 0;
     _captureFailed = false;
     _releaseImages();
   }
@@ -220,6 +243,8 @@ class PageFlipViewState extends State<PageFlipView>
   }
 
   void _catchPage(PointerDownEvent event) {
+    _comicSettleGuard?.cancel();
+    _comicSettleGuard = null;
     ++_settleGeneration;
     _motion.stop();
     _motion.value = _motion.value.clamp(0.0, 1.0);
@@ -248,7 +273,10 @@ class PageFlipViewState extends State<PageFlipView>
       _extent = 0;
       return;
     }
-    if (_direction == 0) return;
+    if (_direction == 0) {
+      if (widget.comicSheet) _extent = 0;
+      return;
+    }
     final velocity = -_direction * pixelsPerSecond / _width;
     _settle(_motion.value + velocity * .16 > .48 ? 1 : 0, velocity);
   }
@@ -258,6 +286,16 @@ class PageFlipViewState extends State<PageFlipView>
     if (MediaQuery.disableAnimationsOf(context)) {
       _finish(target);
       return;
+    }
+    // A canceled/muted ticker must not leave a captured comic backside on
+    // screen indefinitely. Normal spring turns finish well before this guard.
+    if (widget.comicSheet) {
+      _comicSettleGuard?.cancel();
+      _comicSettleGuard = Timer(const Duration(seconds: 2), () {
+        if (mounted && generation == _settleGeneration && _direction != 0) {
+          _finish(target);
+        }
+      });
     }
     try {
       await _motion

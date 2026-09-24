@@ -161,7 +161,7 @@ class SearchTab extends StatelessWidget {
                     _SectionHeading(
                       label: 'stories_section'.tr,
                       actionLabel: 'view_all'.tr,
-                      onAction: controller.clearAll,
+                      onAction: () => Get.to(() => const AllStoriesPage()),
                     ),
                     const SizedBox(height: 11),
                     if (results.isEmpty)
@@ -206,6 +206,105 @@ class SearchTab extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      );
+    });
+  }
+}
+
+class AllStoriesPage extends StatelessWidget {
+  const AllStoriesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // Refresh the page gradient on color-theme changes.
+    final language = Get.find<LanguageService>();
+
+    return Obx(() {
+      language.currentLocale.value;
+      final stories = allStories();
+
+      return Scaffold(
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: AppColors.isDark
+                  ? [AppColors.cream, AppColors.creamTint, AppColors.cream]
+                  : [AppColors.cream, AppColors.creamWarm, AppColors.creamTint],
+            ),
+          ),
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: LotusWatermarkPainter()),
+                ),
+              ),
+              SafeArea(
+                child: ResponsiveContent(
+                  maxWidth: 560,
+                  child: ListView.separated(
+                    key: const ValueKey('all_stories_list'),
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+                    itemCount: stories.isEmpty ? 2 : stories.length + 1,
+                    separatorBuilder: (_, index) =>
+                        SizedBox(height: index == 0 ? 22 : 16),
+                    itemBuilder: (context, index) {
+                      if (index == 0) {
+                        return SizedBox(
+                          height: 62,
+                          child: Row(
+                            children: [
+                              const RoundGlassBackButton(
+                                buttonKey: ValueKey('all_stories_back_button'),
+                              ),
+                              const SizedBox(width: 18),
+                              Expanded(
+                                child: Text(
+                                  'all_stories_title'.tr,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppFonts.display(
+                                    Get.locale,
+                                    base: TextStyle(
+                                      color: AppColors.ink,
+                                      fontSize: 34,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+
+                      if (stories.isEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 32),
+                          child: Center(
+                            child: Text(
+                              'all_stories_empty'.tr,
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(color: AppColors.inkSoft),
+                            ),
+                          ),
+                        );
+                      }
+
+                      return SizedBox(
+                        height: 300,
+                        child: _DiscoverStoryCard(story: stories[index - 1]),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     });
@@ -271,7 +370,7 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glow = AppColors.goldDeep.withValues(
-      alpha: AppColors.isDark ? .28 : .15,
+      alpha: AppColors.isDark ? .07 : .15,
     );
     return GlassSurface.chrome(
       key: const ValueKey('discover_search_field'),
@@ -284,7 +383,11 @@ class _SearchField extends StatelessWidget {
         width: 1.15,
       ),
       boxShadow: [
-        BoxShadow(color: glow, blurRadius: 22, spreadRadius: 1),
+        BoxShadow(
+          color: glow,
+          blurRadius: AppColors.isDark ? 10 : 22,
+          spreadRadius: AppColors.isDark ? 0 : 1,
+        ),
         ...AppColors.glassShadowLifted,
       ],
       child: TextField(
@@ -378,8 +481,7 @@ class _SectionHeading extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: AppColors.goldText,
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              minimumSize: const Size(0, 42),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              minimumSize: const Size(0, 48),
             ),
             label: Text(
               actionLabel!,
@@ -468,10 +570,10 @@ class _DiscoverStoryCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: AppColors.goldDeep.withValues(
-              alpha: AppColors.isDark ? .23 : .12,
+              alpha: AppColors.isDark ? .03 : .12,
             ),
-            blurRadius: 18,
-            spreadRadius: 1,
+            blurRadius: AppColors.isDark ? 9 : 18,
+            spreadRadius: AppColors.isDark ? 0 : 1,
             offset: const Offset(0, 6),
           ),
         ],
@@ -586,6 +688,8 @@ class _DiscoverStoryCard extends StatelessWidget {
 }
 
 class _DiscoverTagSection extends StatelessWidget {
+  static const _pillHeight = 54.0;
+  static const _pillBreathingRoom = 14.0;
   final String labelKey;
   final List<SearchTag> tags;
   final Set<String> selected;
@@ -606,10 +710,16 @@ class _DiscoverTagSection extends StatelessWidget {
         _SectionHeading(label: labelKey.tr, showChevron: true),
         const SizedBox(height: 11),
         SizedBox(
-          height: 54,
+          height: _pillHeight + (_pillBreathingRoom * 2),
           child: ListView.separated(
             key: ValueKey('discover_${labelKey}_rail'),
             scrollDirection: Axis.horizontal,
+            // This viewport has no surface of its own. The vertical inset
+            // keeps every pill's individual shadow within its layout space;
+            // Clip.none lets the glow use the Search page's existing side
+            // inset instead of creating a hard rectangular crop.
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.symmetric(vertical: _pillBreathingRoom),
             itemCount: tags.length,
             separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (context, index) {
@@ -668,10 +778,10 @@ class _DiscoverChip extends StatelessWidget {
       boxShadow: [
         BoxShadow(
           color: AppColors.goldDeep.withValues(
-            alpha: selected ? .27 : (isDark ? .17 : .08),
+            alpha: isDark ? (selected ? .10 : .02) : (selected ? .27 : .08),
           ),
-          blurRadius: selected ? 16 : 11,
-          spreadRadius: selected ? .5 : 0,
+          blurRadius: isDark ? 8 : (selected ? 16 : 11),
+          spreadRadius: isDark ? 0 : (selected ? .5 : 0),
           offset: const Offset(0, 3),
         ),
         ...AppColors.glassShadow,

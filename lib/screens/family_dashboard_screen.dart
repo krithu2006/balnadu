@@ -697,8 +697,10 @@ class _WeekDayDot extends StatelessWidget {
             boxShadow: active
                 ? [
                     BoxShadow(
-                      color: AppColors.gold.withValues(alpha: .28),
-                      blurRadius: 9,
+                      color: AppColors.gold.withValues(
+                        alpha: AppColors.isDark ? .08 : .28,
+                      ),
+                      blurRadius: AppColors.isDark ? 6 : 9,
                     ),
                   ]
                 : null,

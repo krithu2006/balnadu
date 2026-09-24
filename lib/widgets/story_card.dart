@@ -299,15 +299,17 @@ class StoryCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? 0.6 : 0.19,
+              alpha: AppColors.isDark ? 0.22 : 0.19,
             ),
-            blurRadius: 26,
-            offset: const Offset(0, 13),
+            blurRadius: AppColors.isDark ? 17 : 26,
+            offset: Offset(0, AppColors.isDark ? 7 : 13),
           ),
           BoxShadow(
-            color: AppColors.saffron.withValues(alpha: .12),
-            blurRadius: 7,
-            spreadRadius: 1,
+            color: AppColors.saffron.withValues(
+              alpha: AppColors.isDark ? .03 : .12,
+            ),
+            blurRadius: AppColors.isDark ? 5 : 7,
+            spreadRadius: AppColors.isDark ? 0 : 1,
           ),
         ],
       ),
@@ -590,7 +592,7 @@ class _ContinueBadge extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? 0.6 : 0.35,
+              alpha: AppColors.isDark ? 0.24 : 0.35,
             ),
             blurRadius: 8,
             offset: const Offset(0, 3),
@@ -690,8 +692,8 @@ class _ModeButton extends StatelessWidget {
             border: Border.all(color: Colors.white.withValues(alpha: .24)),
             boxShadow: [
               BoxShadow(
-                color: color.withValues(alpha: .34),
-                blurRadius: 11,
+                color: color.withValues(alpha: AppColors.isDark ? .12 : .34),
+                blurRadius: AppColors.isDark ? 7 : 11,
                 offset: const Offset(0, 5),
               ),
             ],
@@ -858,7 +860,7 @@ class LockedStoryCard extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? 0.26 : 0.08,
+              alpha: AppColors.isDark ? 0.13 : 0.08,
             ),
             blurRadius: 12,
             offset: const Offset(0, 5),

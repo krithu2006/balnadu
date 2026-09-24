@@ -5,6 +5,14 @@ import '../models/comic_page.dart';
 
 const String _comicArtDir = 'assets/images/comics/bahubali';
 
+/// The supplied comic files are nearly, but not all exactly, 2:3. Preserve
+/// the true source ratio so the reader frame follows each asset precisely.
+double _comicAssetAspectRatio(int number) => switch (number) {
+  4 || 20 || 22 || 23 => 1023 / 1537,
+  11 || 16 || 17 || 18 || 19 || 21 => 1024 / 1535,
+  _ => comicPageAspectRatio,
+};
+
 /// One image is one reader page. The supplied artwork contains 24 pages.
 const int bahubaliComicPageCount = 24;
 
@@ -50,11 +58,11 @@ List<ComicPage> bahubaliComicPages() {
     ComicPanel top,
     ComicPanel middle,
     ComicPanel bottom, {
-    double aspectRatio = comicPageAspectRatio,
+    double? aspectRatio,
   }) => ComicPage.threePanels(
     imagePath: '$_comicArtDir/comic_page_$number.jpeg',
     chapter: chapter,
-    aspectRatio: aspectRatio,
+    aspectRatio: aspectRatio ?? _comicAssetAspectRatio(number),
     top: top,
     middle: middle,
     bottom: bottom,

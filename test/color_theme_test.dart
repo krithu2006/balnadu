@@ -19,6 +19,7 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:jain_stories_app/widgets/glass.dart';
 
 double contrast(Color a, Color b) {
   final x = a.computeLuminance();
@@ -177,6 +178,84 @@ void main() {
           );
         }
       }
+    },
+  );
+
+  test(
+    'dark palettes have distinct tinted surface levels and quiet elevation',
+    () {
+      final previous = AppColors.palette;
+      try {
+        for (final theme in AppColorTheme.values) {
+          final p = theme.palette(true);
+          expect(
+            p.background.computeLuminance(),
+            lessThan(p.surface.computeLuminance()),
+            reason: '${theme.name}: background/surface',
+          );
+          expect(
+            p.surface.computeLuminance(),
+            lessThan(p.surfaceVariant.computeLuminance()),
+            reason: '${theme.name}: surface/elevated',
+          );
+          AppColors.palette = p;
+          expect(AppColors.glassFill.a, greaterThan(.7));
+          expect(AppColors.glassFillStrong.a, lessThan(1));
+          expect(AppColors.glassShadow.single.color.a, lessThanOrEqualTo(.16));
+          expect(
+            AppColors.glassShadowLifted.single.color.a,
+            lessThanOrEqualTo(.25),
+          );
+          expect(
+            AppColors.glassShadow.single.blurRadius,
+            lessThan(AppColors.glassShadowLifted.single.blurRadius),
+          );
+          expect(p.primaryAccent, isNot(p.surfaceVariant));
+        }
+      } finally {
+        AppColors.palette = previous;
+      }
+    },
+  );
+
+  testWidgets(
+    'ordinary dark glass uses a tinted fill and neutral card shadow',
+    (tester) async {
+      final previous = AppColors.palette;
+      addTearDown(() => AppColors.palette = previous);
+      AppColors.palette = AppColorTheme.peacock.palette(true);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: const Scaffold(
+            body: GlassSurface(child: SizedBox(width: 100, height: 80)),
+          ),
+        ),
+      );
+      final decorations = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(GlassSurface),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .map((widget) => widget.decoration)
+          .whereType<BoxDecoration>()
+          .toList();
+      expect(
+        decorations.any(
+          (decoration) =>
+              decoration.boxShadow?.single.color ==
+              AppColors.glassShadow.single.color,
+        ),
+        isTrue,
+      );
+      expect(
+        decorations.any(
+          (decoration) => decoration.color?.a == AppColors.glassFill.a * .75,
+        ),
+        isTrue,
+      );
     },
   );
 

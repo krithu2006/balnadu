@@ -29,13 +29,14 @@ List<ComicPage> parshvanathComicPages() {
     int chapter,
     ComicPanel top,
     ComicPanel bottom, {
-    double aspectRatio = comicPageAspectRatio,
+    double? aspectRatio,
   }) => ComicPage.twoPanels(
     imagePath: '$_parshvanathComicArt/comic_page_$number.jpeg',
     chapter: chapter,
     top: top,
     bottom: bottom,
-    aspectRatio: aspectRatio,
+    aspectRatio:
+        aspectRatio ?? (number == 4 ? 1023 / 1537 : comicPageAspectRatio),
   );
 
   return [

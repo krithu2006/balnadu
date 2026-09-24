@@ -81,7 +81,7 @@ void main() {
             .toList();
         final baseFill = AppColors.glassFill;
         final expectedGlass = palette.brightness == Brightness.dark
-            ? baseFill.withValues(alpha: baseFill.a * .46)
+            ? baseFill.withValues(alpha: baseFill.a * .75)
             : baseFill;
         expect(fills, contains(expectedGlass));
         final appearanceIcon = tester.widget<Icon>(

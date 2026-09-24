@@ -193,7 +193,7 @@ class _ThemePreview extends StatelessWidget {
               color: selected
                   ? p.primaryAccent
                   : p.secondaryText.withValues(alpha: .3),
-              width: selected ? 3 : 1,
+              width: selected ? (p.brightness == Brightness.dark ? 1.5 : 3) : 1,
             ),
           ),
           clipBehavior: Clip.antiAlias,

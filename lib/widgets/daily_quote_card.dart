@@ -24,15 +24,17 @@ class DailyQuoteCard extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               color: AppColors.shadow.withValues(
-                alpha: AppColors.isDark ? 0.58 : 0.18,
+                alpha: AppColors.isDark ? 0.20 : 0.18,
               ),
-              blurRadius: 20,
-              offset: const Offset(0, 9),
+              blurRadius: AppColors.isDark ? 13 : 20,
+              offset: Offset(0, AppColors.isDark ? 5 : 9),
             ),
             BoxShadow(
-              color: AppColors.gold.withValues(alpha: .13),
-              blurRadius: 4,
-              spreadRadius: 1,
+              color: AppColors.gold.withValues(
+                alpha: AppColors.isDark ? .02 : .13,
+              ),
+              blurRadius: AppColors.isDark ? 3 : 4,
+              spreadRadius: AppColors.isDark ? 0 : 1,
             ),
           ],
         ),

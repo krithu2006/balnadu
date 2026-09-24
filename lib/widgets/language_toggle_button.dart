@@ -217,7 +217,7 @@ Color _glassFill({bool strong = false}) {
 
 Border _accentBorder({bool strong = false}) => Border.all(
   color: AppColors.palette.glassGlow.withValues(
-    alpha: AppColors.isDark ? (strong ? .80 : .57) : (strong ? .78 : .52),
+    alpha: AppColors.isDark ? (strong ? .48 : .25) : (strong ? .78 : .52),
   ),
   width: strong ? 1.25 : 1,
 );
@@ -226,11 +226,13 @@ List<BoxShadow> _accentGlow({bool strong = false, bool row = false}) => [
   BoxShadow(
     color: AppColors.palette.glassGlow.withValues(
       alpha: row
-          ? (AppColors.isDark ? .13 : .10)
-          : (AppColors.isDark ? (strong ? .31 : .23) : (strong ? .24 : .18)),
+          ? (AppColors.isDark ? .02 : .10)
+          : (AppColors.isDark ? (strong ? .09 : .04) : (strong ? .24 : .18)),
     ),
-    blurRadius: row ? 8 : (strong ? 22 : 16),
-    spreadRadius: row ? 0 : (strong ? .4 : 0),
+    blurRadius: AppColors.isDark
+        ? (row ? 4 : 10)
+        : (row ? 8 : (strong ? 22 : 16)),
+    spreadRadius: AppColors.isDark ? 0 : (row ? 0 : (strong ? .4 : 0)),
   ),
   ...AppColors.glassShadow,
 ];

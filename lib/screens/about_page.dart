@@ -209,8 +209,10 @@ class _AboutIdentityCard extends StatelessWidget {
           boxShadow: [
             ...AppColors.glassShadow,
             BoxShadow(
-              color: palette.glassGlow.withValues(alpha: .12),
-              blurRadius: 20,
+              color: palette.glassGlow.withValues(
+                alpha: AppColors.isDark ? .03 : .12,
+              ),
+              blurRadius: AppColors.isDark ? 10 : 20,
               spreadRadius: -5,
             ),
           ],
@@ -443,7 +445,10 @@ class _ContributorRow extends StatelessWidget {
               color: accent.withValues(alpha: AppColors.isDark ? .12 : .08),
               border: Border.all(color: accent, width: prominent ? 1.8 : 1.4),
               boxShadow: [
-                BoxShadow(color: accent.withValues(alpha: .16), blurRadius: 12),
+                BoxShadow(
+                  color: accent.withValues(alpha: AppColors.isDark ? .04 : .16),
+                  blurRadius: AppColors.isDark ? 7 : 12,
+                ),
               ],
             ),
             child: Text(

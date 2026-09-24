@@ -102,7 +102,7 @@ class GlassSurface extends StatelessWidget {
     // reduce only its alpha here where a real backdrop filter is available.
     // Keep the caller's hue intact (important for tinted sheets and cards).
     final surfaceFill = isDark
-        ? requestedFill.withValues(alpha: requestedFill.a * .46)
+        ? requestedFill.withValues(alpha: requestedFill.a * .75)
         : requestedFill;
     // Honor the documented zero-blur card path in both appearances. Chrome
     // and overlays opt into a backdrop filter through their constructors.
@@ -217,7 +217,7 @@ BoxDecoration glassDecoration({
 }) {
   final requestedFill = fill ?? AppColors.glassFill;
   final base = AppColors.isDark
-      ? requestedFill.withValues(alpha: requestedFill.a * .46)
+      ? requestedFill.withValues(alpha: requestedFill.a * .75)
       : requestedFill;
   return BoxDecoration(
     borderRadius: BorderRadius.circular(radius),

@@ -16,6 +16,7 @@ import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:jain_stories_app/widgets/glass.dart';
 
 Future<void> _registerServices() async {
   SharedPreferences.setMockInitialValues({});
@@ -32,7 +33,7 @@ Future<void> _registerServices() async {
   Get.put(SearchTabController());
 }
 
-Widget _app(Locale locale, AppPalette palette) {
+Widget _app(Locale locale, AppPalette palette, {TextScaler? textScaler}) {
   AppColors.palette = palette;
   return GetMaterialApp(
     key: ValueKey('${locale.languageCode}-${palette.brightness}'),
@@ -41,6 +42,12 @@ Widget _app(Locale locale, AppPalette palette) {
     fallbackLocale: LanguageService.english,
     theme: AppTheme.forLocale(locale, palette),
     home: const Scaffold(body: SearchTab()),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: textScaler ?? TextScaler.noScaling),
+      child: child!,
+    ),
   );
 }
 
@@ -151,6 +158,204 @@ void main() {
     }
   });
 
+  testWidgets('All category pills float without clipped or decorated rails', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const sections = [
+      (labelKey: 'search_virtues_label', firstId: 'Ahimsa', lastId: 'Patience'),
+      (
+        labelKey: 'search_characters_label',
+        firstId: 'Bahubali',
+        lastId: 'Dharanendra',
+      ),
+      (
+        labelKey: 'search_festivals_label',
+        firstId: 'Paryushan',
+        lastId: 'Diwali',
+      ),
+    ];
+
+    for (final colorTheme in AppColorTheme.values) {
+      for (final dark in [false, true]) {
+        await tester.pumpWidget(
+          _app(LanguageService.english, colorTheme.palette(dark)),
+        );
+        await tester.pumpAndSettle();
+
+        for (final section in sections) {
+          final rail = find.byKey(
+            ValueKey('discover_${section.labelKey}_rail'),
+          );
+          final first = find.byKey(
+            ValueKey('discover_chip_${section.firstId}'),
+          );
+          final list = tester.widget<ListView>(rail);
+          expect(list.clipBehavior, Clip.none);
+          expect(list.padding, const EdgeInsets.symmetric(vertical: 14));
+          expect(
+            find.ancestor(of: rail, matching: find.byType(GlassSurface)),
+            findsNothing,
+            reason: 'Only the individual pills should have a glass surface',
+          );
+
+          final railRect = tester.getRect(rail);
+          final firstRect = tester.getRect(first);
+          expect(firstRect.top - railRect.top, greaterThanOrEqualTo(14));
+          expect(railRect.bottom - firstRect.bottom, greaterThanOrEqualTo(14));
+          expect(
+            find.ancestor(of: first, matching: find.byType(GlassSurface)),
+            findsOneWidget,
+          );
+        }
+        expect(tester.takeException(), isNull);
+      }
+    }
+
+    for (final section in sections) {
+      final rail = find.byKey(ValueKey('discover_${section.labelKey}_rail'));
+      final first = find.byKey(ValueKey('discover_chip_${section.firstId}'));
+      final last = find.byKey(ValueKey('discover_chip_${section.lastId}'));
+      await tester.ensureVisible(rail);
+      await tester.pumpAndSettle();
+      final scrollable = find.descendant(
+        of: rail,
+        matching: find.byType(Scrollable),
+      );
+      final position = tester.state<ScrollableState>(scrollable).position;
+      expect(position.maxScrollExtent, greaterThan(0));
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(last, findsOneWidget);
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(first, findsOneWidget);
+    }
+
+    await tester.pumpWidget(
+      _app(
+        LanguageService.english,
+        AppPalette.light,
+        textScaler: TextScaler.linear(1.3),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('View All opens every story and returns to the Search filter', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_app(LanguageService.english, AppPalette.light));
+    await tester.pumpAndSettle();
+
+    final viewAll = find.byKey(const ValueKey('discover_view_all'));
+    expect(viewAll, findsOneWidget);
+    expect(tester.getSize(viewAll).height, greaterThanOrEqualTo(48));
+
+    await tester.tap(find.byKey(const ValueKey('discover_chip_Ahimsa')));
+    await tester.pumpAndSettle();
+    expect(Get.find<SearchTabController>().selectedTags, contains('Ahimsa'));
+    expect(
+      find.byKey(const ValueKey('discover_story_shravanabelagola')),
+      findsNothing,
+    );
+
+    await tester.tap(viewAll);
+    await tester.pumpAndSettle();
+    expect(find.byType(AllStoriesPage), findsOneWidget);
+    expect(find.text('all_stories_title'.tr), findsOneWidget);
+    expect(
+      allStories().map((story) => story.id),
+      containsAll(['bahubali', 'shravanabelagola', 'parshvanath']),
+    );
+    final allStoriesList = find.byKey(const ValueKey('all_stories_list'));
+    expect(
+      find.descendant(
+        of: allStoriesList,
+        matching: find.byKey(const ValueKey('discover_story_bahubali')),
+      ),
+      findsOneWidget,
+    );
+    for (final story in allStories()) {
+      final card = find.byKey(ValueKey('discover_story_${story.id}'));
+      await tester.scrollUntilVisible(
+        card,
+        200,
+        scrollable: find.descendant(
+          of: allStoriesList,
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(card, findsOneWidget);
+      final cover = tester.widget<Image>(
+        find.byKey(ValueKey('discover_cover_${story.id}')),
+      );
+      expect((cover.image as AssetImage).assetName, story.coverImagePath);
+    }
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('all_stories_back_button')),
+      -300,
+      scrollable: find.descendant(
+        of: allStoriesList,
+        matching: find.byType(Scrollable),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('all_stories_back_button')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchTab), findsOneWidget);
+    expect(Get.find<SearchTabController>().selectedTags, contains('Ahimsa'));
+    expect(
+      find.byKey(const ValueKey('discover_story_shravanabelagola')),
+      findsNothing,
+    );
+
+    await tester.tap(viewAll);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('discover_story_bahubali')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(StoryReaderScreen), findsOneWidget);
+  });
+
+  testWidgets('All Stories fits 320px in every theme, mode, and language', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final colorTheme in AppColorTheme.values) {
+      for (final dark in [false, true]) {
+        for (final locale in LanguageService.supported) {
+          Get.find<LanguageService>().currentLocale.value = locale;
+          await tester.pumpWidget(_app(locale, colorTheme.palette(dark)));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('discover_view_all')));
+          await tester.pumpAndSettle();
+          expect(find.byType(AllStoriesPage), findsOneWidget);
+          expect(find.text('all_stories_title'.tr), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.tap(
+            find.byKey(const ValueKey('all_stories_back_button')),
+          );
+          await tester.pumpAndSettle();
+        }
+      }
+    }
+  });
+
   testWidgets('search, chips, view-all, story, and comic routes stay wired', (
     tester,
   ) async {
@@ -171,7 +376,7 @@ void main() {
       findsNothing,
     );
 
-    await tester.tap(find.byKey(const ValueKey('discover_view_all')));
+    await tester.tap(find.byKey(const ValueKey('discover_chip_Ahimsa')));
     await tester.pumpAndSettle();
     expect(Get.find<SearchTabController>().hasActiveFilter, isFalse);
 
@@ -179,7 +384,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('discover_story_parshvanath')), findsOne);
     expect(find.byKey(const ValueKey('discover_story_bahubali')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('discover_view_all')));
+    await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('discover_story_bahubali')));
