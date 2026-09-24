@@ -85,6 +85,23 @@ class AppThemeService extends GetxService {
     _apply();
   }
 
+  Map<String, String> exportBackupData() => {
+    'mode': mode.value.name,
+    'colorTheme': colorTheme.value.name,
+  };
+
+  Future<void> restoreBackupData(Map<String, dynamic> data) async {
+    mode.value = AppThemeMode.values.byName(data['mode'] as String);
+    colorTheme.value = AppColorTheme.values.byName(
+      data['colorTheme'] as String,
+    );
+    _apply();
+    await Future.wait([
+      _prefs.setString(_key(_keyThemeMode), mode.value.name),
+      _prefs.setString(_key(_keyColorTheme), colorTheme.value.name),
+    ]);
+  }
+
   void _apply() {
     final dark = switch (mode.value) {
       AppThemeMode.light => false,

@@ -535,33 +535,162 @@ class ProgressService extends GetxService {
     _prefs.setStringList(_keyWordsLearned, wordsLearned.toList());
   }
 
-  /// A flat, JSON-serialisable snapshot of everything this service tracks,
-  /// for the Settings "Export My Data" action. Deliberately excludes the
-  /// parent PIN (that lives in [ParentService] and is never meant to leave
-  /// the device) and the avatar photo path (a local file path is meaningless
-  /// outside this device).
-  Map<String, dynamic> exportDataJson() => {
-    'exportedAt': DateTime.now().toIso8601String(),
-    'childName': displayName,
+  /// Export the complete, explicitly whitelisted progress state used by
+  /// Balnadu's backup format. Local avatar-photo paths are deliberately
+  /// omitted because they are device-specific files.
+  Map<String, dynamic> exportBackupData() => {
+    'childName': childName.value,
     'avatarId': avatarId.value,
+    'quizResults': _results.values.map((result) => result.toJson()).toList(),
     'currentStreak': currentStreak.value,
     'longestStreak': longestStreak.value,
-    'daysOpened': (openedDates.toList()..sort()),
-    'totalReadingMinutes': (totalReadingSeconds.value / 60).floor(),
-    'readingMinutesByStory': readingSecondsByStory.map(
-      (id, seconds) => MapEntry(id, (seconds / 60).floor()),
-    ),
-    'storiesCompleted': storiesCompleted,
-    'totalPoints': totalPoints,
-    'quizResults': _results.values.map((r) => r.toJson()).toList(),
-    'earnedBadges': [
-      for (final id in earnedBadgeIds)
-        {'id': id, 'earnedAt': badgeEarnedAt[id]},
-    ],
+    'lastOpenedAt': _lastOpenedDate?.toIso8601String(),
+    'earnedBadges': earnedBadgeIds.toList()..sort(),
+    'badgeEarnedAt': Map<String, String>.from(badgeEarnedAt),
     'pinnedBadges': pinnedBadgeIds.toList(),
-    'wordsLearned': wordsLearned,
-    'languageReadCounts': languageReadCounts,
+    'perfectScoreCount': perfectScoreCount.value,
+    'languagesCompleted': languagesCompleted.toList()..sort(),
+    'comicLanguagesCompleted': comicLanguagesCompleted.toList()..sort(),
+    'comicsCompleted': comicsCompleted.value,
+    'comicPagesTurned': comicPagesTurned.value,
+    'earlyBirdAchieved': earlyBirdAchieved.value,
+    'nightOwlAchieved': nightOwlAchieved.value,
+    'totalReadingSeconds': totalReadingSeconds.value,
+    'todayReadingSeconds': todayReadingSeconds.value,
+    'dailyReadingDate': _dailyReadingDate,
+    'languageReadCounts': Map<String, int>.from(languageReadCounts),
+    'wordsLearned': wordsLearned.toList(),
+    'readerPositions': Map<String, int>.from(readerPositions),
+    'comicPositions': Map<String, int>.from(comicPositions),
+    'readingSecondsByStory': Map<String, int>.from(readingSecondsByStory),
+    'storyReadingSecondsByStory': Map<String, int>.from(
+      storyReadingSecondsByStory,
+    ),
+    'comicReadingSecondsByStory': Map<String, int>.from(
+      comicReadingSecondsByStory,
+    ),
+    'openedDates': openedDates.toList()..sort(),
+    'readingDates': readingDates.toList()..sort(),
   };
+
+  /// Replaces progress with an already validated backup snapshot.
+  Future<void> restoreBackupData(Map<String, dynamic> data) async {
+    final results = (data['quizResults'] as List<dynamic>)
+        .cast<Map<String, dynamic>>()
+        .map(StoryProgress.fromJson)
+        .toList();
+    final name = data['childName'] as String;
+    final restoredAvatar = data['avatarId'] as String;
+    childName.value = name;
+    avatarId.value = restoredAvatar;
+    _results.assignAll({for (final result in results) result.storyId: result});
+    currentStreak.value = data['currentStreak'] as int;
+    longestStreak.value = data['longestStreak'] as int;
+    _lastOpenedDate = (data['lastOpenedAt'] as String?) == null
+        ? null
+        : DateTime.parse(data['lastOpenedAt'] as String);
+    earnedBadgeIds.assignAll((data['earnedBadges'] as List).cast<String>());
+    badgeEarnedAt.assignAll(
+      (data['badgeEarnedAt'] as Map<String, dynamic>).cast<String, String>(),
+    );
+    pinnedBadgeIds.assignAll((data['pinnedBadges'] as List).cast<String>());
+    perfectScoreCount.value = data['perfectScoreCount'] as int;
+    languagesCompleted.assignAll(
+      (data['languagesCompleted'] as List).cast<String>(),
+    );
+    comicLanguagesCompleted.assignAll(
+      (data['comicLanguagesCompleted'] as List).cast<String>(),
+    );
+    comicsCompleted.value = data['comicsCompleted'] as int;
+    comicPagesTurned.value = data['comicPagesTurned'] as int;
+    earlyBirdAchieved.value = data['earlyBirdAchieved'] as bool;
+    nightOwlAchieved.value = data['nightOwlAchieved'] as bool;
+    totalReadingSeconds.value = data['totalReadingSeconds'] as int;
+    todayReadingSeconds.value = data['todayReadingSeconds'] as int;
+    _dailyReadingDate = data['dailyReadingDate'] as String?;
+    languageReadCounts.assignAll(
+      (data['languageReadCounts'] as Map<String, dynamic>).cast<String, int>(),
+    );
+    wordsLearned.assignAll((data['wordsLearned'] as List).cast<String>());
+    readerPositions.assignAll(
+      (data['readerPositions'] as Map<String, dynamic>).cast<String, int>(),
+    );
+    comicPositions.assignAll(
+      (data['comicPositions'] as Map<String, dynamic>).cast<String, int>(),
+    );
+    readingSecondsByStory.assignAll(
+      (data['readingSecondsByStory'] as Map<String, dynamic>)
+          .cast<String, int>(),
+    );
+    storyReadingSecondsByStory.assignAll(
+      (data['storyReadingSecondsByStory'] as Map<String, dynamic>)
+          .cast<String, int>(),
+    );
+    comicReadingSecondsByStory.assignAll(
+      (data['comicReadingSecondsByStory'] as Map<String, dynamic>)
+          .cast<String, int>(),
+    );
+    openedDates.assignAll((data['openedDates'] as List).cast<String>());
+    readingDates.assignAll((data['readingDates'] as List).cast<String>());
+    justHitNewStreakDay.value = false;
+
+    await Future.wait([
+      _prefs.setString(_keyChildName, name),
+      _prefs.setString(_keyAvatarId, restoredAvatar),
+      _prefs.setString(
+        _keyResults,
+        jsonEncode(results.map((result) => result.toJson()).toList()),
+      ),
+      _prefs.setInt(_keyCurrentStreak, currentStreak.value),
+      _prefs.setInt(_keyLongestStreak, longestStreak.value),
+      _persistNullableString(
+        _keyLastOpenedDate,
+        _lastOpenedDate?.toIso8601String(),
+      ),
+      _prefs.setStringList(_keyEarnedBadges, earnedBadgeIds.toList()),
+      _prefs.setString(_keyBadgeEarnedAt, jsonEncode(badgeEarnedAt)),
+      _prefs.setStringList(_keyPinnedBadges, pinnedBadgeIds.toList()),
+      _prefs.setInt(_keyPerfectScoreCount, perfectScoreCount.value),
+      _prefs.setStringList(_keyLanguagesCompleted, languagesCompleted.toList()),
+      _prefs.setStringList(
+        _keyComicLanguagesCompleted,
+        comicLanguagesCompleted.toList(),
+      ),
+      _prefs.setInt(_keyComicsCompleted, comicsCompleted.value),
+      _prefs.setInt(_keyComicPagesTurned, comicPagesTurned.value),
+      _prefs.setBool(_keyEarlyBird, earlyBirdAchieved.value),
+      _prefs.setBool(_keyNightOwl, nightOwlAchieved.value),
+      _prefs.setInt(_keyTotalReadingSeconds, totalReadingSeconds.value),
+      _prefs.setInt(_keyDailyReadingSeconds, todayReadingSeconds.value),
+      _persistNullableString(_keyDailyReadingDate, _dailyReadingDate),
+      _prefs.setString(_keyLanguageReadCounts, jsonEncode(languageReadCounts)),
+      _prefs.setStringList(_keyWordsLearned, wordsLearned.toList()),
+      _prefs.setString(_keyReaderPositions, jsonEncode(readerPositions)),
+      _prefs.setString(_keyComicPositions, jsonEncode(comicPositions)),
+      _prefs.setString(
+        _keyReadingSecondsByStory,
+        jsonEncode(readingSecondsByStory),
+      ),
+      _prefs.setString(
+        _keyStoryReadingSecondsByStory,
+        jsonEncode(storyReadingSecondsByStory),
+      ),
+      _prefs.setString(
+        _keyComicReadingSecondsByStory,
+        jsonEncode(comicReadingSecondsByStory),
+      ),
+      _prefs.setStringList(_keyOpenedDates, openedDates.toList()),
+      _prefs.setStringList(_keyReadingDates, readingDates.toList()),
+    ]);
+    await _profiles.updateActiveProfile(name: name, avatarId: restoredAvatar);
+  }
+
+  Future<void> _persistNullableString(String key, String? value) =>
+      value == null ? _prefs.remove(key) : _prefs.setString(key, value);
+
+  /// Reloads observables after another data-management operation changes the
+  /// active profile's persisted progress.
+  void reloadFromStorage() => _load();
 
   /// Locale code the child has opened the reader in most, or null if never.
   String? get mostReadLanguage {
@@ -642,6 +771,7 @@ class ProgressService extends GetxService {
     openedDates.clear();
     badgeEarnedAt.clear();
     readingDates.clear();
+    justHitNewStreakDay.value = false;
 
     await Future.wait([
       _prefs.remove(_keyResults),

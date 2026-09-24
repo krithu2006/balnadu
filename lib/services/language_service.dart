@@ -425,6 +425,8 @@ class AppTranslations extends Translations {
       'settings_reading_section': 'Reading',
       'settings_narration_section': 'Narration',
       'settings_data_about_section': 'Data & About',
+      'settings_my_data': 'My Data',
+      'settings_about_section': 'About',
       'settings_language': 'Language',
       'settings_appearance': 'Appearance',
       'theme_light': 'Light',
@@ -461,9 +463,10 @@ class AppTranslations extends Translations {
       'settings_female_voice_unavailable_hint':
           'A female voice is not available for this language on your device. Using the available voice instead.',
       'settings_reset_progress': 'Reset Progress',
+      'settings_reset_progress_hint': 'Clear reading and achievement progress',
       'settings_reset_confirm_title': 'Reset all progress?',
       'settings_reset_confirm_message':
-          "This clears stories completed, points, badges, and your streak. This can't be undone.",
+          'This clears reading progress, quiz results, streaks and achievements. Your preferences and security PIN will stay safe.',
       'settings_reset_confirm_button': 'Reset',
       'settings_version': 'Version',
       'settings_credits': 'Made with care for young Jain learners.',
@@ -553,12 +556,27 @@ class AppTranslations extends Translations {
       'settings_clear_cache': 'Clear Saved Share Images',
       'settings_clear_cache_hint':
           'Removes generated share-card images only. Stories, progress & settings are safe.',
-      'settings_clear_cache_done': '@count temporary files removed.',
+      'settings_clear_cache_done': 'Saved share images cleared (@count).',
       'settings_clear_cache_empty': 'Cache was already empty.',
       'settings_export_data': 'Export My Data',
       'settings_export_data_hint':
-          "Saves a copy of this child's progress as a JSON file you can keep.",
+          "Saves this child's progress and preferences as a JSON file you can keep.",
       'settings_export_data_failed': "Couldn't export your data",
+      'settings_import_data': 'Import My Data',
+      'settings_import_data_hint': 'Restore a Balnadu backup',
+      'settings_restore_title': 'Restore Balnadu backup?',
+      'settings_restore_message':
+          'This will restore saved reading progress, quiz results and app preferences from the backup exported @date (app version @version). Current data may be replaced.',
+      'settings_restore_button': 'Restore',
+      'settings_restore_loading': 'Restoring your data…',
+      'settings_restore_success': 'Your Balnadu data has been restored.',
+      'settings_backup_invalid':
+          'This doesn’t appear to be a valid Balnadu backup.',
+      'settings_export_preparing': 'Preparing your backup…',
+      'settings_import_failed': 'Your data could not be restored.',
+      'settings_clear_cache_confirm_title': 'Clear saved share images?',
+      'settings_clear_cache_confirm_message':
+          'This removes only share-card images saved on this device.',
       // Settings — help
       'settings_help_title': 'Help & FAQ',
       'settings_faq_q1': 'How do I switch languages?',
@@ -1138,6 +1156,8 @@ class AppTranslations extends Translations {
       'settings_reading_section': 'पठन',
       'settings_narration_section': 'वाचन',
       'settings_data_about_section': 'डेटा और परिचय',
+      'settings_my_data': 'मेरा डेटा',
+      'settings_about_section': 'परिचय',
       'settings_language': 'भाषा',
       'settings_appearance': 'दिखावट',
       'theme_light': 'हल्का',
@@ -1174,9 +1194,10 @@ class AppTranslations extends Translations {
       'settings_female_voice_unavailable_hint':
           'इस डिवाइस पर इस भाषा के लिए महिला आवाज़ उपलब्ध नहीं है। उपलब्ध आवाज़ इस्तेमाल की जा रही है।',
       'settings_reset_progress': 'प्रगति रीसेट करें',
+      'settings_reset_progress_hint': 'पठन और उपलब्धि की प्रगति मिटाएँ',
       'settings_reset_confirm_title': 'सारी प्रगति रीसेट करें?',
       'settings_reset_confirm_message':
-          'इससे पूरी की गई कहानियाँ, अंक, बैज और लगातार दिन मिट जाएंगे। इसे वापस नहीं किया जा सकता।',
+          'इससे पढ़ने की प्रगति, प्रश्नोत्तरी परिणाम, स्ट्रीक और उपलब्धियाँ मिटेंगी। आपकी पसंद और सुरक्षा पिन सुरक्षित रहेंगे।',
       'settings_reset_confirm_button': 'रीसेट करें',
       'settings_version': 'संस्करण',
       'settings_credits': 'युवा जैन विद्यार्थियों के लिए प्रेम से बनाया गया।',
@@ -1268,12 +1289,26 @@ class AppTranslations extends Translations {
       'settings_clear_cache': 'सेव की गई शेयर इमेज हटाएँ',
       'settings_clear_cache_hint':
           'सिर्फ़ बनाई गई शेयर-कार्ड इमेज हटती हैं। कहानियाँ, प्रगति और सेटिंग्स सुरक्षित हैं।',
-      'settings_clear_cache_done': '@count अस्थायी फ़ाइलें हटाई गईं।',
+      'settings_clear_cache_done': 'सेव की गई शेयर इमेज हटाई गईं (@count)।',
       'settings_clear_cache_empty': 'कैश पहले से ही खाली था।',
       'settings_export_data': 'मेरा डेटा निर्यात करें',
       'settings_export_data_hint':
-          'बच्चे की प्रगति की एक कॉपी JSON फ़ाइल के रूप में सेव करता है।',
+          'बच्चे की प्रगति और पसंद को JSON फ़ाइल के रूप में सेव करता है।',
       'settings_export_data_failed': 'आपका डेटा निर्यात नहीं हो सका',
+      'settings_import_data': 'मेरा डेटा आयात करें',
+      'settings_import_data_hint': 'Balnadu बैकअप से पुनर्स्थापित करें',
+      'settings_restore_title': 'Balnadu बैकअप पुनर्स्थापित करें?',
+      'settings_restore_message':
+          'इससे @date को निर्यात किए गए बैकअप से पढ़ने की प्रगति, प्रश्नोत्तरी परिणाम और ऐप की पसंद लौटेगी (ऐप संस्करण @version)। मौजूदा डेटा बदला जा सकता है।',
+      'settings_restore_button': 'पुनर्स्थापित करें',
+      'settings_restore_loading': 'आपका डेटा पुनर्स्थापित हो रहा है…',
+      'settings_restore_success': 'आपका Balnadu डेटा पुनर्स्थापित हो गया है।',
+      'settings_backup_invalid': 'यह मान्य Balnadu बैकअप नहीं लगता।',
+      'settings_export_preparing': 'आपका बैकअप तैयार हो रहा है…',
+      'settings_import_failed': 'आपका डेटा पुनर्स्थापित नहीं हो सका।',
+      'settings_clear_cache_confirm_title': 'सेव की गई शेयर इमेज हटाएँ?',
+      'settings_clear_cache_confirm_message':
+          'इससे इस डिवाइस पर सेव की गई केवल शेयर-कार्ड इमेज हटेंगी।',
       // Settings — help
       'settings_help_title': 'सहायता और सामान्य प्रश्न',
       'settings_faq_q1': 'मैं भाषा कैसे बदलूँ?',
@@ -1861,6 +1896,8 @@ class AppTranslations extends Translations {
       'settings_reading_section': 'ಓದುವಿಕೆ',
       'settings_narration_section': 'ನಿರೂಪಣೆ',
       'settings_data_about_section': 'ಡೇಟಾ ಮತ್ತು ಮಾಹಿತಿ',
+      'settings_my_data': 'ನನ್ನ ಡೇಟಾ',
+      'settings_about_section': 'ಮಾಹಿತಿ',
       'settings_language': 'ಭಾಷೆ',
       'settings_appearance': 'ಗೋಚರತೆ',
       'theme_light': 'ತಿಳಿ',
@@ -1898,9 +1935,10 @@ class AppTranslations extends Translations {
       'settings_female_voice_unavailable_hint':
           'ಈ ಸಾಧನದಲ್ಲಿ ಈ ಭಾಷೆಗೆ ಮಹಿಳಾ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಲಭ್ಯವಿರುವ ಧ್ವನಿಯನ್ನು ಬಳಸಲಾಗುತ್ತಿದೆ.',
       'settings_reset_progress': 'ಪ್ರಗತಿ ಮರುಹೊಂದಿಸಿ',
+      'settings_reset_progress_hint': 'ಓದುವಿಕೆ ಮತ್ತು ಸಾಧನೆಗಳ ಪ್ರಗತಿಯನ್ನು ಅಳಿಸಿ',
       'settings_reset_confirm_title': 'ಎಲ್ಲಾ ಪ್ರಗತಿಯನ್ನು ಮರುಹೊಂದಿಸುವುದೇ?',
       'settings_reset_confirm_message':
-          'ಇದು ಪೂರ್ಣಗೊಂಡ ಕಥೆಗಳು, ಅಂಕಗಳು, ಬ್ಯಾಡ್ಜ್‌ಗಳು ಮತ್ತು ನಿಮ್ಮ ಸ್ಟ್ರೀಕ್ ಅನ್ನು ಅಳಿಸುತ್ತದೆ. ಇದನ್ನು ಹಿಂತಿರುಗಿಸಲಾಗುವುದಿಲ್ಲ.',
+          'ಇದು ಓದುವ ಪ್ರಗತಿ, ರಸಪ್ರಶ್ನೆ ಫಲಿತಾಂಶಗಳು, ಸ್ಟ್ರೀಕ್ ಮತ್ತು ಸಾಧನೆಗಳನ್ನು ಅಳಿಸುತ್ತದೆ. ನಿಮ್ಮ ಆದ್ಯತೆಗಳು ಮತ್ತು ಭದ್ರತಾ ಪಿನ್ ಸುರಕ್ಷಿತವಾಗಿರುತ್ತವೆ.',
       'settings_reset_confirm_button': 'ಮರುಹೊಂದಿಸಿ',
       'settings_version': 'ಆವೃತ್ತಿ',
       'settings_credits': 'ಎಳೆಯ ಜೈನ ಕಲಿಕಾರ್ಥಿಗಳಿಗಾಗಿ ಪ್ರೀತಿಯಿಂದ ರಚಿಸಲಾಗಿದೆ.',
@@ -1993,12 +2031,27 @@ class AppTranslations extends Translations {
       'settings_clear_cache_hint':
           'ರಚಿಸಿದ ಹಂಚಿಕೆ-ಕಾರ್ಡ್ ಚಿತ್ರಗಳನ್ನು ಮಾತ್ರ ಅಳಿಸುತ್ತದೆ. ಕಥೆಗಳು, ಪ್ರಗತಿ ಮತ್ತು ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ.',
       'settings_clear_cache_done':
-          '@count ತಾತ್ಕಾಲಿಕ ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.',
+          'ಉಳಿಸಿದ ಹಂಚಿಕೆ ಚಿತ್ರಗಳನ್ನು ತೆರವುಗೊಳಿಸಲಾಗಿದೆ (@count).',
       'settings_clear_cache_empty': 'ಕ್ಯಾಶ್ ಈಗಾಗಲೇ ಖಾಲಿಯಾಗಿತ್ತು.',
       'settings_export_data': 'ನನ್ನ ಡೇಟಾ ರಫ್ತು ಮಾಡಿ',
       'settings_export_data_hint':
-          'ಈ ಮಗುವಿನ ಪ್ರಗತಿಯ ಪ್ರತಿಯನ್ನು JSON ಫೈಲ್ ಆಗಿ ಉಳಿಸುತ್ತದೆ.',
+          'ಈ ಮಗುವಿನ ಪ್ರಗತಿ ಮತ್ತು ಆದ್ಯತೆಗಳನ್ನು JSON ಫೈಲ್ ಆಗಿ ಉಳಿಸುತ್ತದೆ.',
       'settings_export_data_failed': 'ನಿಮ್ಮ ಡೇಟಾ ರಫ್ತು ಆಗಲಿಲ್ಲ',
+      'settings_import_data': 'ನನ್ನ ಡೇಟಾ ಆಮದು ಮಾಡಿ',
+      'settings_import_data_hint': 'Balnadu ಬ್ಯಾಕಪ್‌ನಿಂದ ಮರುಸ್ಥಾಪಿಸಿ',
+      'settings_restore_title': 'Balnadu ಬ್ಯಾಕಪ್ ಮರುಸ್ಥಾಪಿಸಬೇಕೇ?',
+      'settings_restore_message':
+          '@date ರಂದು ರಫ್ತು ಮಾಡಿದ ಬ್ಯಾಕಪ್‌ನಿಂದ ಓದುವ ಪ್ರಗತಿ, ರಸಪ್ರಶ್ನೆ ಫಲಿತಾಂಶಗಳು ಮತ್ತು ಆ್ಯಪ್ ಆದ್ಯತೆಗಳನ್ನು ಮರುಸ್ಥಾಪಿಸುತ್ತದೆ (ಆ್ಯಪ್ ಆವೃತ್ತಿ @version). ಈಗಿನ ಡೇಟಾ ಬದಲಾಗಬಹುದು.',
+      'settings_restore_button': 'ಮರುಸ್ಥಾಪಿಸಿ',
+      'settings_restore_loading': 'ನಿಮ್ಮ ಡೇಟಾವನ್ನು ಮರುಸ್ಥಾಪಿಸಲಾಗುತ್ತಿದೆ…',
+      'settings_restore_success': 'ನಿಮ್ಮ Balnadu ಡೇಟಾ ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ.',
+      'settings_backup_invalid': 'ಇದು ಮಾನ್ಯ Balnadu ಬ್ಯಾಕಪ್‌ನಂತೆ ಕಾಣುತ್ತಿಲ್ಲ.',
+      'settings_export_preparing': 'ನಿಮ್ಮ ಬ್ಯಾಕಪ್ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…',
+      'settings_import_failed': 'ನಿಮ್ಮ ಡೇಟಾವನ್ನು ಮರುಸ್ಥಾಪಿಸಲಾಗಲಿಲ್ಲ.',
+      'settings_clear_cache_confirm_title':
+          'ಉಳಿಸಿದ ಹಂಚಿಕೆ ಚಿತ್ರಗಳನ್ನು ಅಳಿಸಬೇಕೇ?',
+      'settings_clear_cache_confirm_message':
+          'ಇದು ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಿದ ಹಂಚಿಕೆ-ಕಾರ್ಡ್ ಚಿತ್ರಗಳನ್ನು ಮಾತ್ರ ಅಳಿಸುತ್ತದೆ.',
       // Settings — help
       'settings_help_title': 'ಸಹಾಯ ಮತ್ತು ಪ್ರಶ್ನೋತ್ತರ',
       'settings_faq_q1': 'ನಾನು ಭಾಷೆಯನ್ನು ಹೇಗೆ ಬದಲಾಯಿಸಲಿ?',
@@ -2398,6 +2451,13 @@ class LanguageService extends GetxService {
     currentLocale.value = locale;
     _applyLocale(locale);
     _prefs.setString(_key(_keyLocaleCode), locale.languageCode);
+  }
+
+  Future<void> restoreBackupLanguage(String code) async {
+    final locale = supported.firstWhere((item) => item.languageCode == code);
+    currentLocale.value = locale;
+    _applyLocale(locale);
+    await _prefs.setString(_key(_keyLocaleCode), code);
   }
 
   @override

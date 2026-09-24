@@ -103,7 +103,7 @@ void main() {
           await tester.scrollUntilVisible(
             find.text('settings_daily_reminder'.tr),
             350,
-            scrollable: find.byType(Scrollable).first,
+            scrollable: find.byType(Scrollable).at(0),
           );
           for (final labelKey in [
             'settings_daily_reminder',
@@ -118,9 +118,9 @@ void main() {
             expect(text.overflow, isNull);
           }
           await tester.scrollUntilVisible(
-            find.text('about_title'.tr),
+            find.byKey(const ValueKey('settings_about')),
             500,
-            scrollable: find.byType(Scrollable).first,
+            scrollable: find.byType(Scrollable).at(0),
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);

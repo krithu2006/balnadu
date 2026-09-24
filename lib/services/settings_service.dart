@@ -241,6 +241,79 @@ class SettingsService extends GetxService {
     _prefs.setBool(_key(_keyNewStoryNotifications), value);
   }
 
+  Map<String, dynamic> exportBackupData() => {
+    'textSize': textSize.value.name,
+    'audioNarrationEnabled': audioNarrationEnabled.value,
+    'autoplayNarration': autoplayNarration.value,
+    'narrationVoiceGender': narrationVoiceGender.value.name,
+    'narrationSpeechRate': narrationSpeechRate.value,
+    'narrationPitch': narrationPitch.value,
+    'lineSpacing': lineSpacing.value.name,
+    'dyslexiaFriendlyFont': dyslexiaFriendlyFont.value,
+    'dailyReminderEnabled': dailyReminderEnabled.value,
+    'dailyReminderHour': dailyReminderHour.value,
+    'dailyReminderMinute': dailyReminderMinute.value,
+    'streakRiskWarningEnabled': streakRiskWarningEnabled.value,
+    'badgeNotificationsEnabled': badgeNotificationsEnabled.value,
+    'newStoryNotificationsEnabled': newStoryNotificationsEnabled.value,
+  };
+
+  Future<void> restoreBackupData(Map<String, dynamic> data) async {
+    textSize.value = ReaderTextSize.values.byName(data['textSize'] as String);
+    audioNarrationEnabled.value = data['audioNarrationEnabled'] as bool;
+    autoplayNarration.value = data['autoplayNarration'] as bool;
+    narrationVoiceGender.value = NarrationVoiceGender.values.byName(
+      data['narrationVoiceGender'] as String,
+    );
+    narrationSpeechRate.value = data['narrationSpeechRate'] as double;
+    narrationPitch.value = data['narrationPitch'] as double;
+    lineSpacing.value = LineSpacing.values.byName(
+      data['lineSpacing'] as String,
+    );
+    dyslexiaFriendlyFont.value = data['dyslexiaFriendlyFont'] as bool;
+    dailyReminderEnabled.value = data['dailyReminderEnabled'] as bool;
+    dailyReminderHour.value = data['dailyReminderHour'] as int;
+    dailyReminderMinute.value = data['dailyReminderMinute'] as int;
+    streakRiskWarningEnabled.value = data['streakRiskWarningEnabled'] as bool;
+    badgeNotificationsEnabled.value = data['badgeNotificationsEnabled'] as bool;
+    newStoryNotificationsEnabled.value =
+        data['newStoryNotificationsEnabled'] as bool;
+
+    await Future.wait([
+      _prefs.setString(_key(_keyTextSize), textSize.value.name),
+      _prefs.setBool(_key(_keyAudioNarration), audioNarrationEnabled.value),
+      _prefs.setBool(_key(_keyAutoplay), autoplayNarration.value),
+      _prefs.setString(
+        _key(_keyNarrationVoiceGender),
+        narrationVoiceGender.value.name,
+      ),
+      _prefs.setDouble(
+        _key(_keyNarrationSpeechRate),
+        narrationSpeechRate.value,
+      ),
+      _prefs.setDouble(_key(_keyNarrationPitch), narrationPitch.value),
+      _prefs.setString(_key(_keyLineSpacing), lineSpacing.value.name),
+      _prefs.setBool(_key(_keyDyslexiaFont), dyslexiaFriendlyFont.value),
+      _prefs.setBool(_key(_keyDailyReminder), dailyReminderEnabled.value),
+      _prefs.setInt(_key(_keyDailyReminderHour), dailyReminderHour.value),
+      _prefs.setInt(_key(_keyDailyReminderMinute), dailyReminderMinute.value),
+      _prefs.setBool(
+        _key(_keyStreakRiskWarning),
+        streakRiskWarningEnabled.value,
+      ),
+      _prefs.setBool(
+        _key(_keyBadgeNotifications),
+        badgeNotificationsEnabled.value,
+      ),
+      _prefs.setBool(
+        _key(_keyNewStoryNotifications),
+        newStoryNotificationsEnabled.value,
+      ),
+    ]);
+  }
+
+  void reloadFromStorage() => _loadActiveProfile();
+
   @override
   void onClose() {
     _profileWorker?.dispose();

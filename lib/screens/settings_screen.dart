@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -12,8 +12,11 @@ import 'package:share_plus/share_plus.dart';
 import '../app_info.dart';
 import '../services/language_service.dart';
 import '../services/local_notification_service.dart';
+import '../services/backup_service.dart';
+import '../services/parent_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
+import '../services/share_image_cache_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
@@ -21,6 +24,7 @@ import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/theme_picker.dart';
 import 'about_page.dart';
+import 'parent_gate_screen.dart';
 import 'story_reader_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -73,6 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: ResponsiveContent(
                 maxWidth: 760,
                 child: ListView(
+                  key: const ValueKey('settings_main_scroll'),
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
                   children: [
                     _SettingsHeader(),
@@ -229,9 +234,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: 24),
                     _Section(
-                      titleKey: 'settings_data_about_section',
+                      titleKey: 'settings_my_data',
                       child: Column(
                         children: [
+                          _ActionButton(
+                            icon: Icons.file_download_outlined,
+                            label: 'settings_export_data'.tr,
+                            hint: 'settings_export_data_hint'.tr,
+                            onPressed: () => _exportData(context),
+                          ),
+                          _CardDivider(),
+                          _ActionButton(
+                            icon: Icons.file_upload_outlined,
+                            label: 'settings_import_data'.tr,
+                            hint: 'settings_import_data_hint'.tr,
+                            onPressed: () => _importData(context),
+                          ),
+                          _CardDivider(),
                           _ActionButton(
                             icon: Icons.image_outlined,
                             label: 'settings_clear_cache'.tr,
@@ -240,18 +259,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           _CardDivider(),
                           _ActionButton(
-                            icon: Icons.file_download_outlined,
-                            label: 'settings_export_data'.tr,
-                            onPressed: () => _exportData(progress),
-                          ),
-                          _CardDivider(),
-                          _ActionButton(
                             icon: Icons.restart_alt_rounded,
                             label: 'settings_reset_progress'.tr,
+                            hint: 'settings_reset_progress_hint'.tr,
                             color: AppColors.clay,
                             onPressed: () => _confirmReset(context, progress),
                           ),
-                          _CardDivider(),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    _Section(
+                      titleKey: 'settings_about_section',
+                      child: Column(
+                        children: [
                           _ActionButton(
                             key: const ValueKey('settings_about'),
                             icon: Icons.info_outline_rounded,
@@ -300,28 +321,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   };
 }
 
-/// Deletes only the temporary files this app itself writes (share-card PNGs,
-/// data-export JSON) rather than the whole OS temp directory, which other
+/// Deletes only the temporary files this app itself writes (share-card images)
+/// rather than the whole OS temp directory, which other
 /// plugins may also be using mid-session.
 Future<void> _clearCache(BuildContext context) async {
   try {
     final dir = await getTemporaryDirectory();
-    var count = 0;
-    if (dir.existsSync()) {
-      for (final entity in dir.listSync()) {
-        if (entity is! File) continue;
-        final name = entity.uri.pathSegments.last;
-        if (name.startsWith('thirtu_achievement_') ||
-            name.startsWith('balnadu_export_')) {
-          try {
-            entity.deleteSync();
-            count++;
-          } on FileSystemException {
-            // Best-effort: a file another process is holding open just stays.
-          }
-        }
-      }
-    }
+    final count = await ShareImageCacheService.clearGeneratedImages(dir);
     Get.snackbar(
       'settings_clear_cache'.tr,
       count > 0
@@ -349,38 +355,164 @@ Future<void> _clearCache(BuildContext context) async {
 /// Writes a JSON snapshot of the child's tracked progress to a temp file and
 /// hands it to the OS share sheet, so a parent can save or send it wherever
 /// they like. Never includes the parent PIN.
-Future<void> _exportData(ProgressService progress) async {
+Future<void> _exportData(BuildContext context) async {
+  if (!context.mounted) return;
+  await _showDataProgress(context, 'settings_export_preparing'.tr, () async {
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = await BackupService().writeTemporaryBackup(dir);
+      final filename = file.uri.pathSegments.last;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile(file.path, mimeType: 'application/json', name: filename),
+          ],
+          fileNameOverrides: [filename],
+          subject: 'settings_export_data'.tr,
+        ),
+      );
+    } catch (_) {
+      Get.snackbar(
+        'settings_export_data_failed'.tr,
+        'settings_action_failed_message'.tr,
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppColors.maroonSurface,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(14),
+        borderRadius: 18,
+      );
+    }
+  });
+}
+
+Future<void> _importData(BuildContext context) async {
   try {
-    final data = progress.exportDataJson();
-    final dir = await getTemporaryDirectory();
-    final file = File(
-      '${dir.path}/balnadu_export_${DateTime.now().millisecondsSinceEpoch}.json',
+    final picked = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['json'],
     );
-    await file.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(data),
-      flush: true,
-    );
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: 'application/json')],
-        subject: 'settings_export_data'.tr,
+    if (picked == null) return;
+    if (!context.mounted) return;
+    final length = await picked.length();
+    if (!context.mounted) return;
+    if ((length ?? 0) > 5 * 1024 * 1024) {
+      _showDataMessage(context, 'settings_backup_invalid'.tr);
+      return;
+    }
+    final bytes = await picked.readAsBytes();
+    if (!context.mounted) return;
+    if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+      _showDataMessage(context, 'settings_backup_invalid'.tr);
+      return;
+    }
+
+    final ValidatedBalnaduBackup backup;
+    try {
+      backup = BackupService.decodeAndValidate(utf8.decode(bytes));
+    } catch (_) {
+      _showDataMessage(context, 'settings_backup_invalid'.tr);
+      return;
+    }
+    if (!context.mounted) return;
+    final restore = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.creamCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('settings_restore_title'.tr),
+        content: Text(
+          'settings_restore_message'.trParams({
+            'date': MaterialLocalizations.of(
+              dialogContext,
+            ).formatShortDate(backup.exportedAt.toLocal()),
+            'version': backup.appVersion,
+          }),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('cancel'.tr),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text('settings_restore_button'.tr),
+          ),
+        ],
       ),
     );
+    if (restore != true || !context.mounted) return;
+    await _showDataProgress(context, 'settings_restore_loading'.tr, () async {
+      await BackupService().restore(backup);
+    });
+    if (context.mounted) {
+      _showDataMessage(context, 'settings_restore_success'.tr);
+    }
+  } on FormatException {
+    if (context.mounted) {
+      _showDataMessage(context, 'settings_backup_invalid'.tr);
+    }
   } catch (_) {
-    Get.snackbar(
-      'settings_export_data_failed'.tr,
-      'settings_action_failed_message'.tr,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.maroonSurface,
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(14),
-      borderRadius: 18,
-    );
+    if (context.mounted) _showDataMessage(context, 'settings_import_failed'.tr);
   }
 }
 
-void _confirmReset(BuildContext context, ProgressService progress) {
-  showDialog(
+Future<void> _showDataProgress(
+  BuildContext context,
+  String message,
+  Future<void> Function() operation,
+) async {
+  if (!context.mounted) return;
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        backgroundColor: AppColors.creamCard,
+        content: Row(
+          children: [
+            CircularProgressIndicator(color: AppColors.goldText),
+            const SizedBox(width: 18),
+            Expanded(child: Text(message)),
+          ],
+        ),
+      ),
+    ),
+  );
+  await WidgetsBinding.instance.endOfFrame;
+  try {
+    await operation();
+  } finally {
+    if (context.mounted &&
+        Navigator.of(context, rootNavigator: true).canPop()) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+  }
+}
+
+void _showDataMessage(BuildContext context, String message) {
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(message),
+      backgroundColor: AppColors.maroonSurface,
+      behavior: SnackBarBehavior.floating,
+    ),
+  );
+}
+
+Future<void> _confirmReset(
+  BuildContext context,
+  ProgressService progress,
+) async {
+  final parent = Get.find<ParentService>();
+  if (parent.isPinSet) {
+    final verified = await Get.to<bool>(
+      () => PinUnlockScreen(onUnlocked: () => Get.back(result: true)),
+    );
+    if (verified != true || !context.mounted) return;
+  }
+  final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: AppColors.creamCard,
@@ -389,20 +521,18 @@ void _confirmReset(BuildContext context, ProgressService progress) {
       content: Text('settings_reset_confirm_message'.tr),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(context).pop(false),
           child: Text('cancel'.tr),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.clay),
-          onPressed: () {
-            progress.resetProgress();
-            Navigator.of(context).pop();
-          },
+          onPressed: () => Navigator.of(context).pop(true),
           child: Text('settings_reset_confirm_button'.tr),
         ),
       ],
     ),
   );
+  if (confirmed == true) await progress.resetProgress();
 }
 
 class _NotificationSettingsControls extends StatelessWidget {
