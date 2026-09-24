@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../data/avatars.dart';
+import '../widgets/avatar_family_chooser.dart';
 import '../data/badges.dart';
 import '../data/sample_stories.dart';
 import '../models/badge_def.dart';
@@ -138,6 +138,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     ],
                     const SizedBox(height: 12),
                     ProfileOverview(
+                      avatarStage: progress.avatarStage,
                       avatarId: avatarId,
                       avatarPhotoPath: avatarPhoto,
                       profileId: profileId,
@@ -421,98 +422,54 @@ void _showAvatarPicker(
   String currentId,
   String currentPhotoPath,
 ) {
-  showDialog<void>(
+  showModalBottomSheet<void>(
     context: context,
-    builder: (context) => Dialog(
-      backgroundColor: AppColors.creamCard,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    isScrollControlled: true,
+    backgroundColor: AppColors.creamCard,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      top: false,
       child: ConstrainedBox(
-        // Fourteen presets plus the upload row is taller than a phone on the
-        // smallest screens, so the grid scrolls rather than overflowing.
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.72,
+          maxHeight: MediaQuery.sizeOf(sheetContext).height * .82,
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'choose_avatar'.tr,
-                style: Theme.of(context).textTheme.titleMedium,
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'avatar_grows'.tr,
+                textAlign: TextAlign.center,
+                style: Theme.of(sheetContext).textTheme.bodySmall,
               ),
               const SizedBox(height: 16),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 14,
-                    runSpacing: 14,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      for (final option in avatarOptions)
-                        GestureDetector(
-                          onTap: () {
-                            progress.setAvatar(option.id);
-                            Navigator.of(context).pop();
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color:
-                                    option.id == currentId &&
-                                        currentPhotoPath.isEmpty
-                                    ? option.color
-                                    : Colors.transparent,
-                                width: 3,
-                              ),
-                            ),
-                            child: CircleAvatar(
-                              radius: 30,
-                              backgroundColor: option.color.withValues(
-                                alpha:
-                                    option.id == currentId &&
-                                        currentPhotoPath.isEmpty
-                                    ? 0.35
-                                    : 0.15,
-                              ),
-                              child: Icon(
-                                option.icon,
-                                size: 30,
-                                color: option.color,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+              Obx(
+                () => AvatarFamilyChooser(
+                  selected: progress.avatarPhotoPath.value.isEmpty
+                      ? progress.avatarFamily
+                      : null,
+                  stage: progress.avatarStage,
+                  onSelected: (family) {
+                    progress.setAvatar(family.name);
+                    Navigator.of(sheetContext).pop();
+                  },
                 ),
               ),
-              const SizedBox(height: 18),
-              const Divider(height: 1),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  onPressed: () => _uploadAvatarPhoto(context, progress),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.maroon,
-                    side: BorderSide(
-                      color: AppColors.saffron.withValues(alpha: 0.6),
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                  ),
+                  onPressed: () => _uploadAvatarPhoto(sheetContext, progress),
                   icon: const Icon(Icons.add_photo_alternate_rounded, size: 20),
-                  label: Text(
-                    'avatar_upload'.tr,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.maroon,
-                    ),
-                  ),
+                  label: Text('avatar_upload'.tr, textAlign: TextAlign.center),
                 ),
               ),
             ],

@@ -84,6 +84,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                         child: Row(
                           children: [
                             ProfileAvatar(
+                              stage: progress.avatarStage,
                               avatarId: activeProfile.avatarId,
                               photoPath: activeProfile.avatarPhotoPath,
                               radius: 20,

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../data/avatars.dart';
+import '../models/avatar_family.dart';
+import 'avatar_family_chooser.dart';
 import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
@@ -42,6 +43,7 @@ Future<void> quickSwitchProfile() async {
     backgroundColor: AppColors.creamCard,
     colorText: AppColors.ink,
     icon: ProfileAvatar(
+      stage: profiles.avatarStageFor(switchedTo.id),
       avatarId: switchedTo.avatarId,
       photoPath: switchedTo.avatarPhotoPath,
       radius: 17,
@@ -204,6 +206,7 @@ class _ProfileChoice extends StatelessWidget {
           child: Row(
             children: [
               ProfileAvatar(
+                stage: service.avatarStageFor(profile.id),
                 avatarId: profile.avatarId,
                 photoPath: profile.avatarPhotoPath,
                 radius: 25,
@@ -247,7 +250,7 @@ class _ProfileChoice extends StatelessWidget {
 Future<void> _showCreateProfileDialog(BuildContext context) async {
   final profiles = Get.find<ProfileService>();
   final controller = TextEditingController();
-  final selectedAvatar = 'lion'.obs;
+  final selectedAvatar = AvatarFamily.cat.obs;
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -277,33 +280,10 @@ Future<void> _showCreateProfileDialog(BuildContext context) async {
               ),
               const SizedBox(height: 10),
               Obx(
-                () => Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final avatar in avatarOptions)
-                      InkWell(
-                        onTap: () => selectedAvatar.value = avatar.id,
-                        borderRadius: BorderRadius.circular(999),
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: selectedAvatar.value == avatar.id
-                                  ? AppColors.saffronDeep
-                                  : Colors.transparent,
-                              width: 2.5,
-                            ),
-                          ),
-                          child: ProfileAvatar(
-                            avatarId: avatar.id,
-                            photoPath: '',
-                            radius: 20,
-                          ),
-                        ),
-                      ),
-                  ],
+                () => AvatarFamilyChooser(
+                  selected: selectedAvatar.value,
+                  stage: AvatarStage.beginner,
+                  onSelected: (family) => selectedAvatar.value = family,
                 ),
               ),
             ],
@@ -319,7 +299,7 @@ Future<void> _showCreateProfileDialog(BuildContext context) async {
           onPressed: () async {
             final created = await profiles.createProfile(
               name: controller.text,
-              avatarId: selectedAvatar.value,
+              avatarId: selectedAvatar.value.name,
             );
             if (created == null) return;
             if (dialogContext.mounted) Navigator.of(dialogContext).pop();

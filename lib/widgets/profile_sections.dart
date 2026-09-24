@@ -1,3 +1,4 @@
+import '../models/avatar_family.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -81,6 +82,7 @@ class _LotusBackdropPainter extends CustomPainter {
 
 /// Premium profile hero with the existing avatar, streak ring, and stats.
 class ProfileOverview extends StatelessWidget {
+  final AvatarStage avatarStage;
   final String avatarId;
   final String avatarPhotoPath;
   final String profileId;
@@ -99,6 +101,7 @@ class ProfileOverview extends StatelessWidget {
 
   const ProfileOverview({
     super.key,
+    this.avatarStage = AvatarStage.beginner,
     required this.avatarId,
     required this.avatarPhotoPath,
     required this.profileId,
@@ -171,6 +174,7 @@ class ProfileOverview extends StatelessWidget {
               Row(
                 children: [
                   _StreakAvatar(
+                    avatarStage: avatarStage,
                     avatarId: avatarId,
                     photoPath: avatarPhotoPath,
                     streak: streak,
@@ -357,6 +361,7 @@ class StreakRingProgress {
 }
 
 class _StreakAvatar extends StatefulWidget {
+  final AvatarStage avatarStage;
   final String avatarId;
   final String photoPath;
   final int streak;
@@ -367,6 +372,7 @@ class _StreakAvatar extends StatefulWidget {
   final VoidCallback onEditAvatar;
 
   const _StreakAvatar({
+    this.avatarStage = AvatarStage.beginner,
     required this.avatarId,
     required this.photoPath,
     required this.streak,
@@ -532,6 +538,7 @@ class _StreakAvatarState extends State<_StreakAvatar>
                         child: child,
                       ),
                       child: ProfileAvatar(
+                        stage: widget.avatarStage,
                         avatarId: widget.avatarId,
                         photoPath: widget.photoPath,
                         radius: 38,

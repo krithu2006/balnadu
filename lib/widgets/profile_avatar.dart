@@ -1,60 +1,55 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
-import '../data/avatars.dart';
-import '../models/avatar_option.dart';
+import '../models/avatar_family.dart';
 import '../theme/app_theme.dart';
 
-/// Shared rendering for the avatar shown in the profile header and switcher.
+/// Shared artwork, with a separate gallery-photo mode that never evolves.
 class ProfileAvatar extends StatelessWidget {
   final String avatarId;
   final String photoPath;
   final double radius;
+  final AvatarStage stage;
 
   const ProfileAvatar({
     super.key,
     required this.avatarId,
     required this.photoPath,
     required this.radius,
+    this.stage = AvatarStage.beginner,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (photoPath.isNotEmpty) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundColor: AppColors.saffron.withValues(alpha: 0.18),
-        child: ClipOval(
-          child: Image.file(
-            // The path is the cache key. Giving the image an explicit key
-            // guarantees a fresh ImageStream when a new gallery photo is
-            // selected while this widget remains mounted.
-            key: ValueKey(photoPath),
-            File(photoPath),
-            width: radius * 2,
-            height: radius * 2,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) =>
-                _PresetAvatar(option: avatarById(avatarId), radius: radius),
-          ),
-        ),
-      );
-    }
-    return _PresetAvatar(option: avatarById(avatarId), radius: radius);
+    final family = AvatarFamily.fromId(avatarId);
+    Widget builtIn() => Padding(
+      padding: EdgeInsets.all(radius * .10),
+      child: Image.asset(
+        AvatarResolver.asset(family, stage),
+        width: radius * 2,
+        height: radius * 2,
+        fit: BoxFit.contain,
+        semanticLabel: '${family.labelKey.tr}, ${stage.labelKey.tr}',
+      ),
+    );
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.saffron.withValues(alpha: 0.12),
+      child: ClipOval(
+        child: photoPath.isEmpty
+            ? builtIn()
+            : Image.file(
+                key: ValueKey(photoPath),
+                File(photoPath),
+                width: radius * 2,
+                height: radius * 2,
+                fit: BoxFit.cover,
+                semanticLabel: 'avatar_custom'.tr,
+                errorBuilder: (_, _, _) => builtIn(),
+              ),
+      ),
+    );
   }
-}
-
-class _PresetAvatar extends StatelessWidget {
-  final AvatarOption option;
-  final double radius;
-
-  const _PresetAvatar({required this.option, required this.radius});
-
-  @override
-  Widget build(BuildContext context) => CircleAvatar(
-    radius: radius,
-    backgroundColor: option.color.withValues(alpha: 0.18),
-    child: Icon(option.icon, size: radius, color: option.color),
-  );
 }

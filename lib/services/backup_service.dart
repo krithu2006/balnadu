@@ -442,7 +442,8 @@ class BackupService {
 
   static String _avatarId(Object? value) {
     final id = _string(value, 50);
-    if (!avatarOptions.any((avatar) => avatar.id == id)) {
+    if (!avatarOptions.any((avatar) => avatar.id == id) &&
+        !legacyAvatarIds.contains(id)) {
       throw const FormatException('Invalid backup');
     }
     return id;

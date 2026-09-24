@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/badges.dart';
 import '../models/story_progress.dart';
+import '../models/avatar_family.dart';
 import 'local_notification_service.dart';
 import 'profile_service.dart';
 import '../widgets/badge_unlock_dialog.dart';
@@ -74,7 +75,7 @@ class ProgressService extends GetxService {
 
   final RxMap<String, StoryProgress> _results = <String, StoryProgress>{}.obs;
   final RxString childName = ''.obs; // empty => use the translated default
-  final RxString avatarId = 'lion'.obs;
+  final RxString avatarId = 'cat'.obs;
 
   /// Absolute path to a gallery photo the child chose instead of a preset,
   /// or empty when a preset is in use. The file lives in the app's documents
@@ -167,6 +168,11 @@ class ProgressService extends GetxService {
 
   int get totalPoints => _results.values.fold(0, (sum, r) => sum + r.score);
   int get storiesCompleted => _results.length;
+  AvatarFamily get avatarFamily => AvatarFamily.fromId(avatarId.value);
+  AvatarMode get avatarMode =>
+      avatarPhotoPath.value.isEmpty ? AvatarMode.family : AvatarMode.custom;
+  AvatarStage get avatarStage =>
+      AvatarResolver.stageForStories(storiesCompleted);
   DateTime? get lastOpenedDate => _lastOpenedDate;
 
   /// Pins or unpins an earned badge for the Profile's featured shelf.
@@ -185,8 +191,12 @@ class ProgressService extends GetxService {
 
   /// Beginner Seeker → Story Explorer → Wisdom Keeper, by stories completed.
   String get levelTitleKey {
-    if (storiesCompleted >= 3) return 'level_wisdom_keeper';
-    if (storiesCompleted >= 1) return 'level_story_explorer';
+    if (storiesCompleted >= AvatarResolver.achieverStories) {
+      return 'level_wisdom_keeper';
+    }
+    if (storiesCompleted >= AvatarResolver.growingStories) {
+      return 'level_story_explorer';
+    }
     return 'level_beginner_seeker';
   }
 
@@ -203,7 +213,7 @@ class ProgressService extends GetxService {
 
   /// True once the end-of-story quiz has been taken. Finishing that quiz is
   /// what records a completed story, so the two are the same event.
-  bool get hasTakenAnyQuiz => storiesCompleted >= 1;
+  bool get hasTakenAnyQuiz => storiesCompleted >= AvatarResolver.growingStories;
 
   /// Reading days the Profile tab's weekly card aims for.
   static const int weeklyReadingGoal = 3;
@@ -237,10 +247,11 @@ class ProgressService extends GetxService {
     _profiles.updateActiveProfile(name: childName.value);
   }
 
-  /// Picks a preset. Choosing one clears any uploaded photo — the two are
+  /// Picks an evolving family. Choosing one clears any uploaded photo — the two are
   /// alternatives, and leaving a stale file behind would resurrect it the
   /// next time the child switched back.
   void setAvatar(String id) {
+    id = AvatarFamily.fromId(id).name;
     avatarId.value = id;
     _prefs.setString(_keyAvatarId, id);
     _profiles.updateActiveProfile(avatarId: id, avatarPhotoPath: '');
@@ -580,7 +591,7 @@ class ProgressService extends GetxService {
         .map(StoryProgress.fromJson)
         .toList();
     final name = data['childName'] as String;
-    final restoredAvatar = data['avatarId'] as String;
+    final restoredAvatar = AvatarFamily.fromId(data['avatarId'] as String).name;
     childName.value = name;
     avatarId.value = restoredAvatar;
     _results.assignAll({for (final result in results) result.storyId: result});
@@ -806,7 +817,7 @@ class ProgressService extends GetxService {
   void _load() {
     _results.clear();
     childName.value = '';
-    avatarId.value = 'lion';
+    avatarId.value = 'cat';
     avatarPhotoPath.value = '';
     currentStreak.value = 0;
     longestStreak.value = 0;
@@ -845,8 +856,10 @@ class ProgressService extends GetxService {
     }
     childName.value =
         _prefs.getString(_keyChildName) ?? _profiles.activeProfile.name;
-    avatarId.value =
-        _prefs.getString(_keyAvatarId) ?? _profiles.activeProfile.avatarId;
+    avatarId.value = AvatarFamily.fromId(
+      _prefs.getString(_keyAvatarId) ?? _profiles.activeProfile.avatarId,
+    ).name;
+    _prefs.setString(_keyAvatarId, avatarId.value);
     // Only trust the stored photo if the file is still there; app data can be
     // cleared underneath us, and a dangling path would show a broken avatar.
     final storedPhoto =

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/local_profile.dart';
+import '../models/avatar_family.dart';
 
 /// Owns the small, device-only profile registry and which child is active.
 ///
@@ -92,13 +93,20 @@ class ProfileService extends GetxService {
     if (raw == null) return 'level_beginner_seeker';
     try {
       final completed = (jsonDecode(raw) as List).length;
-      if (completed >= 3) return 'level_wisdom_keeper';
-      if (completed >= 1) return 'level_story_explorer';
+      if (completed >= AvatarResolver.achieverStories) {
+        return 'level_wisdom_keeper';
+      }
+      if (completed >= AvatarResolver.growingStories) {
+        return 'level_story_explorer';
+      }
     } on FormatException {
       // A malformed old value should never prevent profile switching.
     }
     return 'level_beginner_seeker';
   }
+
+  AvatarStage avatarStageFor(String profileId) =>
+      AvatarResolver.stageForStories(storiesReadCountFor(profileId));
 
   int storiesReadCountFor(String profileId) {
     final raw = _prefs.getString(scopedKeyFor(profileId, 'progress_results'));
@@ -126,12 +134,12 @@ class ProfileService extends GetxService {
     if (rawProfiles == null) {
       const firstProfileId = 'profile_1';
       final legacyName = _prefs.getString('progress_child_name') ?? '';
-      final legacyAvatar = _prefs.getString('progress_avatar_id') ?? 'lion';
+      final legacyAvatar = _prefs.getString('progress_avatar_id') ?? 'cat';
       final legacyPhoto = _prefs.getString('progress_avatar_photo_path') ?? '';
       final first = LocalProfile(
         id: firstProfileId,
         name: legacyName,
-        avatarId: legacyAvatar,
+        avatarId: AvatarFamily.fromId(legacyAvatar).name,
         avatarPhotoPath: legacyPhoto,
         createdAt: DateTime.now().toIso8601String(),
       );
@@ -155,7 +163,7 @@ class ProfileService extends GetxService {
         LocalProfile(
           id: 'profile_1',
           name: '',
-          avatarId: 'lion',
+          avatarId: 'cat',
           avatarPhotoPath: '',
           createdAt: DateTime.now().toIso8601String(),
         ),
@@ -163,6 +171,7 @@ class ProfileService extends GetxService {
       await _prefs.setString(_profilesKey, jsonEncode(restored));
     }
     profiles.assignAll(restored);
+    await _persistProfiles();
 
     final storedActive = _prefs.getString(_activeProfileKey);
     final activeExists = profiles.any((profile) => profile.id == storedActive);
@@ -238,7 +247,7 @@ class ProfileService extends GetxService {
     final profile = LocalProfile(
       id: 'profile_${DateTime.now().microsecondsSinceEpoch}',
       name: name.trim(),
-      avatarId: avatarId,
+      avatarId: AvatarFamily.fromId(avatarId).name,
       avatarPhotoPath: '',
       createdAt: DateTime.now().toIso8601String(),
     );

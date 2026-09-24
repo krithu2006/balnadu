@@ -1,3 +1,5 @@
+import 'avatar_family.dart';
+
 /// A child profile stored only on this device.
 ///
 /// This deliberately contains identity metadata only. Reading progress and
@@ -29,10 +31,15 @@ class LocalProfile {
     createdAt: createdAt,
   );
 
+  AvatarFamily get avatarFamily => AvatarFamily.fromId(avatarId);
+  AvatarMode get avatarMode =>
+      avatarPhotoPath.isEmpty ? AvatarMode.family : AvatarMode.custom;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
-    'avatarId': avatarId,
+    'avatarId': avatarFamily.name,
+    'avatarMode': avatarMode.name,
     'avatarPhotoPath': avatarPhotoPath,
     'createdAt': createdAt,
   };
@@ -40,7 +47,7 @@ class LocalProfile {
   factory LocalProfile.fromJson(Map<String, dynamic> json) => LocalProfile(
     id: json['id'] as String,
     name: (json['name'] as String?) ?? '',
-    avatarId: (json['avatarId'] as String?) ?? 'lion',
+    avatarId: AvatarFamily.fromId(json['avatarId'] as String?).name,
     avatarPhotoPath: (json['avatarPhotoPath'] as String?) ?? '',
     createdAt: (json['createdAt'] as String?) ?? '',
   );
