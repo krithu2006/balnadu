@@ -264,6 +264,40 @@ void main() {
     });
   }
 
+  testWidgets('Share Balnadu prepares the installed APK on every tap', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    var preparations = 0;
+    final shares = <MethodCall>[];
+    messenger.setMockMethodCallHandler(apkChannel, (call) async {
+      expect(call.method, 'prepareShare');
+      expect(call.arguments, isNull);
+      preparations++;
+      return {'status': 'ready', 'path': '/cache/share/Balnadu.apk'};
+    });
+    messenger.setMockMethodCallHandler(shareChannel, (call) async {
+      shares.add(call);
+      return 'sent';
+    });
+    await pumpAbout(tester);
+    await tester.ensureVisible(find.text('Share Balnadu'));
+    await tester.pumpAndSettle();
+
+    for (var tap = 1; tap <= 2; tap++) {
+      await tester.tap(find.text('Share Balnadu'));
+      await tester.pumpAndSettle();
+      expect(preparations, tap);
+      expect(shares, hasLength(tap));
+      expect(shares.last.arguments['paths'], ['/cache/share/Balnadu.apk']);
+      expect(shares.last.arguments['mimeTypes'], [
+        'application/vnd.android.package-archive',
+      ]);
+    }
+    expect(tester.takeException(), isNull);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('shows the exact contributor names and About content', (
     tester,
   ) async {

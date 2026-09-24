@@ -11,8 +11,9 @@ internal object InstalledApk {
         val directory = File(cacheDir, "share")
         check(directory.isDirectory || directory.mkdirs()) { "Cache unavailable" }
         val target = File(directory, "Balnadu.apk")
+        check(!target.exists() || target.delete()) { "Cached APK unavailable" }
         try {
-            source.copyTo(target, overwrite = true)
+            source.copyTo(target)
         } catch (error: Exception) {
             target.delete()
             throw error

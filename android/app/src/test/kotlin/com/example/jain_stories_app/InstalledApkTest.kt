@@ -9,21 +9,38 @@ import org.junit.rules.TemporaryFolder
 class InstalledApkTest {
     @get:Rule val temporary = TemporaryFolder()
 
-    @Test fun copiesInstalledBytesAndReplacesOneCacheFile() {
-        val source = temporary.newFile("base.apk")
-        val bytes = byteArrayOf(80, 75, 3, 4, 1, 2, 3)
-        source.writeBytes(bytes)
+    @Test fun everyPreparationReplacesCachedApkWithCurrentInstalledBytes() {
+        val installedA = temporary.newFile("installed-a.apk")
+        val bytesA = byteArrayOf(80, 75, 3, 4, 1, 2, 3)
+        installedA.writeBytes(bytesA)
         val cache = temporary.newFolder("cache")
-        val result = InstalledApk.prepare(source.path, null, cache)
+        val result = InstalledApk.prepare(installedA.path, null, cache)
         assertEquals("ready", result["status"])
         val copy = File(result.getValue("path"))
         assertEquals(File(cache, "share/Balnadu.apk"), copy)
-        assertArrayEquals(bytes, copy.readBytes())
-        assertArrayEquals(bytes, source.readBytes())
-        source.writeBytes(byteArrayOf(7, 8))
-        InstalledApk.prepare(source.path, emptyArray(), cache)
-        assertArrayEquals(source.readBytes(), copy.readBytes())
+        assertEquals(installedA.length(), copy.length())
+        assertArrayEquals(bytesA, copy.readBytes())
+
+        val installedB = temporary.newFile("installed-b.apk")
+        val bytesB = byteArrayOf(80, 75, 3, 4, 9, 8, 7, 6)
+        installedB.writeBytes(bytesB)
+        val nextResult = InstalledApk.prepare(installedB.path, emptyArray(), cache)
+        assertEquals(copy.absolutePath, nextResult["path"])
+        assertEquals(installedB.length(), copy.length())
+        assertArrayEquals(bytesB, copy.readBytes())
+        assertFalse(copy.readBytes().contentEquals(bytesA))
         assertEquals(1, copy.parentFile!!.listFiles()!!.size)
+    }
+
+    @Test fun refusesToShareOldCacheWhenDeletionFails() {
+        val source = temporary.newFile("source.apk").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val cache = temporary.newFolder("cache")
+        val staleTarget = File(cache, "share/Balnadu.apk")
+        assertTrue(staleTarget.mkdirs())
+        File(staleTarget, "blocker").writeText("cannot delete nonempty directory")
+
+        assertThrows(IllegalStateException::class.java) { InstalledApk.prepare(source.path, null, cache) }
+        assertTrue(staleTarget.isDirectory)
     }
 
     @Test fun splitNeverCopiesBase() {
