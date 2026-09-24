@@ -70,7 +70,7 @@ class LanguageToggleButton extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [
                     AppColors.palette.glassGlow.withValues(
-                      alpha: AppColors.isDark ? .16 : .13,
+                      alpha: AppColors.isDark ? .08 : .13,
                     ),
                     Colors.transparent,
                   ],
@@ -226,11 +226,11 @@ List<BoxShadow> _accentGlow({bool strong = false, bool row = false}) => [
   BoxShadow(
     color: AppColors.palette.glassGlow.withValues(
       alpha: row
-          ? (AppColors.isDark ? .02 : .10)
-          : (AppColors.isDark ? (strong ? .09 : .04) : (strong ? .24 : .18)),
+          ? (AppColors.isDark ? .004 : .10)
+          : (AppColors.isDark ? (strong ? .018 : .008) : (strong ? .24 : .18)),
     ),
     blurRadius: AppColors.isDark
-        ? (row ? 4 : 10)
+        ? (row ? 3 : (strong ? 5 : 4))
         : (row ? 8 : (strong ? 22 : 16)),
     spreadRadius: AppColors.isDark ? 0 : (row ? 0 : (strong ? .4 : 0)),
   ),

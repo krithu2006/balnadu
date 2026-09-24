@@ -991,18 +991,18 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
                             : (isDark ? Colors.black : AppColors.shadow))
                         .withValues(
                           alpha: isDark
-                              ? (_pressed ? .08 : .16)
+                              ? (_pressed ? .05 : .09)
                               : (_pressed ? .18 : .42),
                         ),
-                blurRadius: isDark ? (_pressed ? 5 : 11) : (_pressed ? 8 : 18),
+                blurRadius: isDark ? (_pressed ? 4 : 8) : (_pressed ? 8 : 18),
                 spreadRadius: isDark ? 0 : (_pressed ? 0 : 1),
                 offset: Offset(0, _pressed ? 2 : (isDark ? 4 : 7)),
               ),
               if (primary && !_pressed)
                 BoxShadow(
                   color: (isDark ? ComicInk.chromeGold : AppColors.gold)
-                      .withValues(alpha: isDark ? .07 : .20),
-                  blurRadius: isDark ? 12 : 28,
+                      .withValues(alpha: isDark ? .025 : .20),
+                  blurRadius: isDark ? 6 : 28,
                   spreadRadius: isDark ? 0 : 3,
                 ),
             ],

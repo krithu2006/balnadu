@@ -40,19 +40,11 @@ class AboutPage extends StatelessWidget {
                   child: const Column(
                     children: [
                       _ContributorRow(
-                        initials: 'AJ',
-                        name: 'Akarsha B. Jain',
-                        profileUrl:
-                            'https://www.instagram.com/akarsha1994?stkn=dXprZ3F4dGxoZjcw',
-                        roleKey: 'about_akarsha_role',
-                        detailKey: 'about_akarsha_detail',
-                        prominent: true,
-                        accentKind: _ContributorAccent.primary,
-                      ),
-                      _AboutDivider(),
-                      _ContributorRow(
                         initials: 'K',
                         name: 'Kritharth Jain',
+                        imageAsset:
+                            'assets/images/contributors/kritharth_jain.jpg',
+                        portraitAlignment: Alignment.topCenter,
                         profileUrl:
                             'https://www.linkedin.com/in/kritharthjain?utm_source=share_via&utm_content=profile&utm_medium=member_android',
                         roleKey: 'about_kritharth_role',
@@ -63,11 +55,27 @@ class AboutPage extends StatelessWidget {
                       _ContributorRow(
                         initials: 'P',
                         name: 'Pranith D Jain',
+                        imageAsset:
+                            'assets/images/contributors/pranith_d_jain.jpg',
+                        portraitAlignment: Alignment(0, -.04),
                         profileUrl:
                             'https://www.linkedin.com/in/pranith-d-jain-33742132b?utm_source=share_via&utm_content=profile&utm_medium=member_android',
                         roleKey: 'about_pranith_role',
                         detailKey: 'about_pranith_detail',
                         accentKind: _ContributorAccent.tertiary,
+                      ),
+                      _AboutDivider(),
+                      _ContributorRow(
+                        initials: 'AJ',
+                        name: 'Akarsha B. Jain',
+                        imageAsset:
+                            'assets/images/contributors/akarsha_b_jain.jpg',
+                        portraitAlignment: Alignment.center,
+                        profileUrl:
+                            'https://www.linkedin.com/in/dr-akarsha-b-2aa756126?utm_source=share_via&utm_content=profile&utm_medium=member_ios',
+                        roleKey: 'about_akarsha_role',
+                        detailKey: 'about_akarsha_detail',
+                        accentKind: _ContributorAccent.primary,
                       ),
                     ],
                   ),
@@ -404,22 +412,28 @@ class _AboutSection extends StatelessWidget {
 
 enum _ContributorAccent { primary, secondary, tertiary }
 
+const double _contributorAvatarDiameter = 56;
+const double _contributorPortraitScale = 1.04;
+const EdgeInsets _contributorRowPadding = EdgeInsets.symmetric(vertical: 12);
+
 class _ContributorRow extends StatelessWidget {
   final String profileUrl;
   final String initials;
   final String name;
+  final String imageAsset;
+  final Alignment portraitAlignment;
   final String roleKey;
   final String detailKey;
-  final bool prominent;
   final _ContributorAccent accentKind;
 
   const _ContributorRow({
     required this.profileUrl,
     required this.initials,
     required this.name,
+    required this.imageAsset,
+    required this.portraitAlignment,
     required this.roleKey,
     required this.detailKey,
-    this.prominent = false,
     required this.accentKind,
   });
 
@@ -430,20 +444,19 @@ class _ContributorRow extends StatelessWidget {
       _ContributorAccent.secondary => AppColors.softGreenDeep,
       _ContributorAccent.tertiary => AppColors.violet,
     };
-    final avatarSize = prominent ? 64.0 : 54.0;
     final contents = Padding(
-      padding: EdgeInsets.symmetric(vertical: prominent ? 14 : 12),
+      padding: _contributorRowPadding,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: avatarSize,
-            height: avatarSize,
+            key: ValueKey('about_contributor_avatar_$initials'),
+            width: _contributorAvatarDiameter,
+            height: _contributorAvatarDiameter,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: accent.withValues(alpha: AppColors.isDark ? .12 : .08),
-              border: Border.all(color: accent, width: prominent ? 1.8 : 1.4),
               boxShadow: [
                 BoxShadow(
                   color: accent.withValues(alpha: AppColors.isDark ? .04 : .16),
@@ -451,14 +464,40 @@ class _ContributorRow extends StatelessWidget {
                 ),
               ],
             ),
-            child: Text(
-              initials,
-              style: AppFonts.display(
-                Get.locale,
-                base: TextStyle(
-                  color: accent,
-                  fontSize: prominent ? 24 : 21,
-                  fontWeight: FontWeight.w700,
+            foregroundDecoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: accent, width: 1.4),
+            ),
+            child: ClipOval(
+              child: Transform.scale(
+                key: ValueKey('about_contributor_portrait_transform_$initials'),
+                scale: _contributorPortraitScale,
+                alignment: portraitAlignment,
+                child: Image.asset(
+                  imageAsset,
+                  key: ValueKey('about_contributor_portrait_$initials'),
+                  width: _contributorAvatarDiameter,
+                  height: _contributorAvatarDiameter,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  errorBuilder: (context, error, stackTrace) => ColoredBox(
+                    color: accent.withValues(
+                      alpha: AppColors.isDark ? .12 : .08,
+                    ),
+                    child: Center(
+                      child: Text(
+                        initials,
+                        style: AppFonts.display(
+                          Get.locale,
+                          base: TextStyle(
+                            color: accent,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -474,7 +513,7 @@ class _ContributorRow extends StatelessWidget {
                     Get.locale,
                     base: TextStyle(
                       color: AppColors.ink,
-                      fontSize: prominent ? 21 : 19,
+                      fontSize: 19,
                       fontWeight: FontWeight.w700,
                       height: 1.15,
                     ),
@@ -485,7 +524,7 @@ class _ContributorRow extends StatelessWidget {
                   roleKey.tr,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.inkSoft,
-                    fontWeight: prominent ? FontWeight.w600 : FontWeight.w500,
+                    fontWeight: FontWeight.w500,
                     height: 1.25,
                   ),
                 ),

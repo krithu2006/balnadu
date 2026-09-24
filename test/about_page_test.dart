@@ -128,45 +128,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'whole contributor rows open exact external profiles with semantics',
-    (tester) async {
-      final calls = <MethodCall>[];
-      messenger.setMockMethodCallHandler(urlChannel, (call) async {
-        calls.add(call);
-        return true;
-      });
-      await pumpAbout(tester);
-      final semantics = tester.ensureSemantics();
+  testWidgets('whole contributor rows open exact external profiles with semantics', (
+    tester,
+  ) async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(urlChannel, (call) async {
+      calls.add(call);
+      return true;
+    });
+    await pumpAbout(tester);
+    final semantics = tester.ensureSemantics();
 
-      const profiles = {
-        'Akarsha B. Jain':
-            'https://www.instagram.com/akarsha1994?stkn=dXprZ3F4dGxoZjcw',
-        'Kritharth Jain':
-            'https://www.linkedin.com/in/kritharthjain?utm_source=share_via&utm_content=profile&utm_medium=member_android',
-        'Pranith D Jain':
-            'https://www.linkedin.com/in/pranith-d-jain-33742132b?utm_source=share_via&utm_content=profile&utm_medium=member_android',
-      };
-      for (final entry in profiles.entries) {
-        final row = find.ancestor(
-          of: find.text(entry.key),
-          matching: find.byType(InkWell),
-        );
-        expect(row, findsOneWidget);
-        final bounds = tester.getRect(row);
-        await tester.tapAt(Offset(bounds.right - 2, bounds.center.dy));
-        await tester.pump();
-        expect(calls.last.arguments['url'], entry.value);
-        expect(calls.last.arguments['useWebView'], false);
-        expect(calls.last.arguments['useSafariVC'], false);
-        final node = tester.getSemantics(row);
-        expect(node.label, contains(entry.key));
-        expect(node.hint, 'Opens external profile.');
-      }
-      expect(calls.length, 3);
-      semantics.dispose();
-    },
-  );
+    const profiles = {
+      'Kritharth Jain':
+          'https://www.linkedin.com/in/kritharthjain?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+      'Pranith D Jain':
+          'https://www.linkedin.com/in/pranith-d-jain-33742132b?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+      'Akarsha B. Jain':
+          'https://www.linkedin.com/in/dr-akarsha-b-2aa756126?utm_source=share_via&utm_content=profile&utm_medium=member_ios',
+    };
+    for (final entry in profiles.entries) {
+      final row = find.ancestor(
+        of: find.text(entry.key),
+        matching: find.byType(InkWell),
+      );
+      expect(row, findsOneWidget);
+      final bounds = tester.getRect(row);
+      await tester.tapAt(Offset(bounds.right - 2, bounds.center.dy));
+      await tester.pump();
+      expect(calls.last.arguments['url'], entry.value);
+      expect(calls.last.arguments['useWebView'], false);
+      expect(calls.last.arguments['useSafariVC'], false);
+      final node = tester.getSemantics(row);
+      expect(node.label, contains(entry.key));
+      expect(node.hint, 'Opens external profile.');
+    }
+    expect(calls.length, 3);
+    semantics.dispose();
+  });
 
   for (final throwsError in [false, true]) {
     testWidgets('external link failure is visible (throws: $throwsError)', (
@@ -294,6 +293,148 @@ void main() {
       scrollable: scrollable,
     );
     expect(find.text('English • Hindi • Kannada'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('contributor portraits render in the requested order and crop', (
+    tester,
+  ) async {
+    const expected = [
+      (
+        name: 'Kritharth Jain',
+        initials: 'K',
+        asset: 'assets/images/contributors/kritharth_jain.jpg',
+        alignment: Alignment.topCenter,
+      ),
+      (
+        name: 'Pranith D Jain',
+        initials: 'P',
+        asset: 'assets/images/contributors/pranith_d_jain.jpg',
+        alignment: Alignment(0, -.04),
+      ),
+      (
+        name: 'Akarsha B. Jain',
+        initials: 'AJ',
+        asset: 'assets/images/contributors/akarsha_b_jain.jpg',
+        alignment: Alignment.center,
+      ),
+    ];
+
+    for (final width in [320.0, 374.0, 390.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      await pumpAbout(tester);
+
+      final positions = <double>[];
+      final nameStyles = <TextStyle>[];
+      final roleStyles = <TextStyle>[];
+      final detailStyles = <TextStyle>[];
+      final avatarSizes = <Size>[];
+      for (final contributor in expected) {
+        final name = find.text(contributor.name);
+        positions.add(tester.getTopLeft(name).dy);
+        final nameWidget = tester.widget<Text>(name);
+        nameStyles.add(nameWidget.style!);
+        final row = find.ancestor(of: name, matching: find.byType(InkWell));
+        final rowTexts = tester
+            .widgetList<Text>(
+              find.descendant(of: row, matching: find.byType(Text)),
+            )
+            .toList();
+        expect(rowTexts, hasLength(3));
+        roleStyles.add(rowTexts[1].style!);
+        detailStyles.add(rowTexts[2].style!);
+
+        final portraitFinder = find.byKey(
+          ValueKey('about_contributor_portrait_${contributor.initials}'),
+        );
+        final portrait = tester.widget<Image>(portraitFinder);
+        expect(
+          portrait.image,
+          isA<AssetImage>().having(
+            (image) => image.assetName,
+            'assetName',
+            contributor.asset,
+          ),
+        );
+        expect(portrait.fit, BoxFit.cover);
+        expect(portrait.alignment, Alignment.center);
+        final transformFinder = find.byKey(
+          ValueKey(
+            'about_contributor_portrait_transform_${contributor.initials}',
+          ),
+        );
+        expect(transformFinder, findsOneWidget);
+        final portraitTransform = tester.widget<Transform>(transformFinder);
+        expect(portraitTransform.alignment, contributor.alignment);
+        expect(
+          portraitTransform.transform.getMaxScaleOnAxis(),
+          closeTo(1.04, .001),
+        );
+        expect(
+          find.ancestor(of: portraitFinder, matching: find.byType(ClipOval)),
+          findsOneWidget,
+        );
+        expect(tester.getSize(row).width, lessThanOrEqualTo(width - 40));
+        final avatar = find.byKey(
+          ValueKey('about_contributor_avatar_${contributor.initials}'),
+        );
+        avatarSizes.add(tester.getSize(avatar));
+        final rowPadding = tester.widget<Padding>(
+          find.ancestor(of: name, matching: find.byType(Padding)).first,
+        );
+        expect(rowPadding.padding, const EdgeInsets.symmetric(vertical: 12));
+        final chevron = find.descendant(
+          of: row,
+          matching: find.byIcon(Icons.chevron_right_rounded),
+        );
+        expect(
+          tester.getCenter(chevron).dy,
+          closeTo(tester.getCenter(row).dy, .1),
+        );
+      }
+      expect(positions[0], lessThan(positions[1]));
+      expect(positions[1], lessThan(positions[2]));
+      expect(avatarSizes.toSet(), {const Size(56, 56)});
+      for (final style in nameStyles.skip(1)) {
+        expect(style.fontSize, nameStyles.first.fontSize);
+        expect(style.fontWeight, nameStyles.first.fontWeight);
+        expect(style.height, nameStyles.first.height);
+      }
+      for (final styles in [roleStyles, detailStyles]) {
+        for (final style in styles.skip(1)) {
+          expect(style.fontSize, styles.first.fontSize);
+          expect(style.fontWeight, styles.first.fontWeight);
+          expect(style.height, styles.first.height);
+        }
+      }
+      expect(tester.takeException(), isNull, reason: 'width $width');
+    }
+  });
+
+  testWidgets('Akarsha contributor text omits funding', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pumpAbout(tester);
+
+    final row = find.ancestor(
+      of: find.text('Akarsha B. Jain'),
+      matching: find.byType(InkWell),
+    );
+    final rowTexts = tester
+        .widgetList<Text>(find.descendant(of: row, matching: find.byType(Text)))
+        .toList();
+    expect(rowTexts.map((text) => text.data), [
+      'Akarsha B. Jain',
+      'Founder, Concept',
+      'Original Concept • Project Initiation',
+    ]);
+    expect(
+      rowTexts.map((text) => text.data).join(' '),
+      isNot(contains('Funding')),
+    );
     expect(tester.takeException(), isNull);
   });
 

@@ -1987,7 +1987,7 @@ class _NarrationBubbleState extends State<_NarrationBubble>
             final reading = widget.isReading;
             final beat = .5 + (.5 * math.sin(_pulse.value * math.pi * 2));
             final glow = isDark
-                ? (reading ? .06 + (beat * .08) : .02)
+                ? (reading ? .015 + (beat * .025) : .005)
                 : (reading ? .20 + (beat * .26) : .12);
             return Transform.scale(
               scale: reading ? 1 + (beat * .045) : 1,
@@ -2013,14 +2013,14 @@ class _NarrationBubbleState extends State<_NarrationBubble>
                       // carries a real drop shadow as well as the accent glow.
                       BoxShadow(
                         color: AppColors.shadow.withValues(
-                          alpha: isDark ? .24 : .20,
+                          alpha: isDark ? .16 : .20,
                         ),
-                        blurRadius: isDark ? 12 : 18,
-                        offset: Offset(0, isDark ? 5 : 8),
+                        blurRadius: isDark ? 10 : 18,
+                        offset: Offset(0, isDark ? 4 : 8),
                       ),
                       BoxShadow(
                         color: accent.withValues(alpha: glow),
-                        blurRadius: isDark ? 12 : (reading ? 26 : 16),
+                        blurRadius: isDark ? 7 : (reading ? 26 : 16),
                         spreadRadius: isDark ? 0 : (reading ? 3 : 1),
                       ),
                     ],

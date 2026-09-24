@@ -187,8 +187,8 @@ class _HomeProfileToggleState extends State<_HomeProfileToggle> {
       boxShadow: discoverStyle
           ? [
               BoxShadow(
-                color: AppColors.goldDeep.withValues(alpha: isDark ? .04 : .08),
-                blurRadius: isDark ? 10 : 19,
+                color: AppColors.goldDeep.withValues(alpha: isDark ? .02 : .08),
+                blurRadius: isDark ? 6 : 19,
                 spreadRadius: isDark ? 0 : .5,
                 offset: const Offset(0, 5),
               ),
@@ -289,8 +289,8 @@ class _Thumb extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.saffronDeep.withValues(alpha: isDark ? .10 : .28),
-            blurRadius: isDark ? 8 : 14,
+            color: AppColors.saffronDeep.withValues(alpha: isDark ? .045 : .28),
+            blurRadius: isDark ? 6 : 14,
             offset: const Offset(0, 3),
           ),
         ],
@@ -421,9 +421,9 @@ class _SearchButton extends StatelessWidget {
               ? [
                   BoxShadow(
                     color: AppColors.goldDeep.withValues(
-                      alpha: isDark ? .09 : .18,
+                      alpha: isDark ? .035 : .18,
                     ),
-                    blurRadius: isDark ? 11 : 20,
+                    blurRadius: isDark ? 7 : 20,
                     spreadRadius: isDark ? 0 : 1,
                     offset: const Offset(0, 4),
                   ),

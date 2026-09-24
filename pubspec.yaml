@@ -96,6 +96,7 @@ flutter:
     - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png
     - assets/images/
+    - assets/images/contributors/
     - assets/images/template/bahubali/
     - assets/images/template/parshvanath/
     - assets/images/template/shravanabelagola/

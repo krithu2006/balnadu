@@ -112,6 +112,15 @@ void main() {
                   )
                   .first,
             );
+            final triggerGlow = triggerGlass.boxShadow!.first;
+            if (mode == AppThemeMode.dark) {
+              expect(triggerGlow.color.a, lessThanOrEqualTo(.008));
+              expect(triggerGlow.blurRadius, lessThanOrEqualTo(4));
+              expect(triggerGlow.spreadRadius, 0);
+            } else {
+              expect(triggerGlow.color.a, closeTo(.18, .0001));
+              expect(triggerGlow.blurRadius, 16);
+            }
             final rim = triggerGlass.border! as Border;
             expect(
               rim.top.color.withValues(alpha: 1),
