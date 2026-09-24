@@ -792,26 +792,40 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                           ),
                         ],
                       ),
-                      child: PageFlipView(
-                        comicSheet: true,
-                        paperColor: const Color(0xFFF5F1E8),
-                        turnsEnabled:
-                            !widget.zoomEnabled &&
-                            widget.transformationController.value ==
-                                Matrix4.identity(),
-                        controller: controller.flipController,
-                        onPageChanged: controller.onPageChanged,
-                        onPastLastPage: controller.finishComic,
-                        initialPage: controller.initialPage,
-                        gesturesEnabled: !widget.zoomEnabled,
-                        pages: pages
-                            .map<Widget>(
-                              (page) => _ComicPageView(
-                                page: page,
-                                decodeWidth: width,
-                              ),
-                            )
-                            .toList(),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // Keep the outline below both captured page surfaces
+                          // and the curling sheet. Its geometry is unchanged.
+                          DecoratedBox(
+                            key: const ValueKey('comic_page_frame'),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: Colors.black, width: 4),
+                            ),
+                          ),
+                          PageFlipView(
+                            comicSheet: true,
+                            paperColor: const Color(0xFFF5F1E8),
+                            turnsEnabled:
+                                !widget.zoomEnabled &&
+                                widget.transformationController.value ==
+                                    Matrix4.identity(),
+                            controller: controller.flipController,
+                            onPageChanged: controller.onPageChanged,
+                            onPastLastPage: controller.finishComic,
+                            initialPage: controller.initialPage,
+                            gesturesEnabled: !widget.zoomEnabled,
+                            pages: pages
+                                .map<Widget>(
+                                  (page) => _ComicPageView(
+                                    page: page,
+                                    decodeWidth: width,
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -1020,11 +1034,8 @@ class _ComicPageView extends StatelessWidget {
     return Center(
       child: AspectRatio(
         aspectRatio: page.aspectRatio,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.black, width: 4),
-          ),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(11),
             child: Stack(

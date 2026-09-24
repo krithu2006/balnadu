@@ -35,6 +35,19 @@ void main() {
     final bounds = tester.getSize(flip);
     expect(bounds.width / bounds.height, closeTo(2 / 3, .001));
     expect(tester.widget<PageFlipView>(flip).comicSheet, isTrue);
+    final frame = find.byKey(const ValueKey('comic_page_frame'));
+    expect(frame, findsOneWidget);
+    expect(tester.getRect(frame), tester.getRect(flip));
+    final border =
+        tester.widget<DecoratedBox>(frame).decoration as BoxDecoration;
+    expect(border.borderRadius, BorderRadius.circular(14));
+    expect(border.border, Border.all(color: Colors.black, width: 4));
+    final sheetStack = find
+        .ancestor(of: frame, matching: find.byType(Stack))
+        .first;
+    final layers = tester.widget<Stack>(sheetStack).children;
+    expect(layers[0].key, const ValueKey('comic_page_frame'));
+    expect(layers[1], isA<PageFlipView>());
     final controller = Get.find<ComicController>();
     final viewer = tester.widget<InteractiveViewer>(
       find.byType(InteractiveViewer),
@@ -65,6 +78,22 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(controller.currentPage.value, 1);
     controller.flipController.flipPrevious();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.currentPage.value, 0);
+    final drag = await tester.startGesture(
+      tester.getRect(flip).centerRight - const Offset(20, 0),
+    );
+    await drag.moveBy(const Offset(-30, 0));
+    await drag.moveBy(const Offset(-120, 0));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('page_turn_curl')), findsOneWidget);
+    // The shader paints inside PageFlipView, which is above the frame sibling.
+    expect(tester.getRect(frame), tester.getRect(flip));
+    await drag.moveBy(const Offset(150, 0));
+    await tester.pump(const Duration(milliseconds: 150));
+    await drag.up();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(controller.currentPage.value, 0);
