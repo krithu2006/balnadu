@@ -98,6 +98,7 @@ flutter:
     - assets/logo/name.png
     - assets/images/
     - assets/images/avatars/
+    - assets/images/avatar_banners/
     - assets/images/contributors/
     - assets/images/template/bahubali/
     - assets/images/template/parshvanath/

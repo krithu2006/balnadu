@@ -87,6 +87,28 @@ void main() {
   });
 
   test(
+    'every family has a banner and custom photos use a neutral one',
+    () async {
+      final files = Directory('assets/images/avatar_banners')
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.endsWith('_banner.png'))
+          .toList();
+      expect(files.length, 16);
+      for (final family in avatarOptions) {
+        final path = AvatarResolver.bannerAsset(family, AvatarMode.family);
+        expect(path, 'assets/images/avatar_banners/${family.name}_banner.png');
+        expect(File(path).existsSync(), isTrue);
+        expect((await rootBundle.load(path)).lengthInBytes, greaterThan(0));
+        expect(
+          AvatarResolver.bannerAsset(family, AvatarMode.custom),
+          'assets/images/avatar_banners/custom_banner.png',
+        );
+      }
+    },
+  );
+
+  test(
     'all 45 final PNGs decode with alpha and a circular-safe inset',
     () async {
       expect(
@@ -354,12 +376,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('collection-deer')));
     await tester.pumpAndSettle();
+    expect(find.text('Deer'), findsWidgets);
+    expect(find.text('Unlock this avatar'), findsOneWidget);
     expect(find.text('Reach a 3-day streak to unlock.'), findsOneWidget);
+    expect(find.text('Keep learning to grow your collection!'), findsOneWidget);
     expect(progress.avatarFamily, AvatarFamily.cat);
-    Navigator.of(
-      tester.element(find.text('Reach a 3-day streak to unlock.')),
-    ).pop();
+    await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
+    expect(find.text('Unlock this avatar'), findsNothing);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 650));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nature').first);
@@ -417,4 +441,50 @@ void main() {
     }
     AppColors.palette = AppPalette.light;
   });
+
+  testWidgets(
+    'locked sheet fits a small phone with large text in both themes',
+    (tester) async {
+      await initialize();
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final dark in [false, true]) {
+        AppColors.palette = dark ? AppPalette.dark : AppPalette.light;
+        await tester.pumpWidget(
+          GetMaterialApp(
+            key: UniqueKey(),
+            translations: AppTranslations(),
+            locale: const Locale('en', 'US'),
+            theme: dark ? ThemeData.dark() : ThemeData.light(),
+            home: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2.5)),
+              child: const MyAvatarScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('collection-deer')),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('collection-deer')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('collection-deer')));
+        await tester.pumpAndSettle();
+        expect(find.text('Unlock this avatar'), findsOneWidget);
+        expect(find.text('Reach a 3-day streak to unlock.'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        final close = find.text('Got it');
+        await tester.ensureVisible(close);
+        await tester.tap(close);
+        await tester.pumpAndSettle();
+      }
+      AppColors.palette = AppPalette.light;
+    },
+  );
 }

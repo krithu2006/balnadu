@@ -154,7 +154,7 @@ class ProfileOverview extends StatelessWidget {
               Positioned.fill(
                 left: 118,
                 child: Opacity(
-                  opacity: AppColors.isDark ? .10 : .16,
+                  opacity: AppColors.isDark ? .20 : .42,
                   child: ShaderMask(
                     blendMode: BlendMode.dstIn,
                     shaderCallback: (bounds) => const LinearGradient(
@@ -164,9 +164,20 @@ class ProfileOverview extends StatelessWidget {
                       stops: [.05, .72],
                     ).createShader(bounds),
                     child: Image.asset(
-                      'assets/images/template/bahubali/1.jpg',
+                      AvatarResolver.bannerAsset(
+                        AvatarFamily.fromId(avatarId),
+                        avatarPhotoPath.isEmpty
+                            ? AvatarMode.family
+                            : AvatarMode.custom,
+                      ),
+                      key: const ValueKey('profile-avatar-banner'),
                       alignment: Alignment.centerRight,
                       fit: BoxFit.cover,
+                      cacheWidth:
+                          (MediaQuery.sizeOf(context).width *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .ceil()
+                              .clamp(320, 900),
                     ),
                   ),
                 ),

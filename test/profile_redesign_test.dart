@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/screens/profile_tab.dart';
+import 'package:jain_stories_app/models/avatar_family.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
@@ -90,6 +91,51 @@ void main() {
   );
 
   tearDown(Get.reset);
+
+  testWidgets('Profile hero banner follows built-in and custom selection', (
+    tester,
+  ) async {
+    await initializeServices(tester);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    AppColors.palette = AppPalette.light;
+    await tester.pumpWidget(
+      profileApp(const Locale('en', 'US'), AppPalette.light),
+    );
+    await tester.pumpAndSettle();
+
+    String bannerPath() {
+      final image = tester.widget<Image>(
+        find.byKey(const ValueKey('profile-avatar-banner')),
+      );
+      return ((image.image as ResizeImage).imageProvider as AssetImage)
+          .assetName;
+    }
+
+    final progress = Get.find<ProgressService>();
+    expect(
+      bannerPath(),
+      AvatarResolver.bannerAsset(AvatarFamily.cat, AvatarMode.family),
+    );
+    expect(progress.setAvatar('lotus'), isTrue);
+    await tester.pumpAndSettle();
+    expect(
+      bannerPath(),
+      AvatarResolver.bannerAsset(AvatarFamily.lotus, AvatarMode.family),
+    );
+    expect(find.text(progress.displayName), findsWidgets);
+
+    // Photo storage is covered by service tests; this checks hero reactivity.
+    progress.avatarPhotoPath.value = 'assets/images/avatars/cat_level_1.png';
+    await tester.pumpAndSettle();
+    expect(
+      bannerPath(),
+      AvatarResolver.bannerAsset(AvatarFamily.lotus, AvatarMode.custom),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('profile redesign renders across themes, languages, and widths', (
     tester,

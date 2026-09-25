@@ -116,26 +116,116 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
   }
 
   void _showLocked(AvatarFamily family) {
+    final stage = Get.find<ProgressService>().avatarStage;
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.creamCard,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (context) => SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                family.labelKey.tr,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(family.requirementKey.tr, textAlign: TextAlign.center),
-            ],
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .85,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.inkFaint.withValues(alpha: .35),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.saffron.withValues(alpha: .10),
+                        border: Border.all(
+                          color: AppColors.goldDeep.withValues(alpha: .32),
+                          width: 2,
+                        ),
+                      ),
+                      child: ProfileAvatar(
+                        avatarId: family.name,
+                        photoPath: '',
+                        radius: 53,
+                        stage: stage,
+                      ),
+                    ),
+                    Positioned(
+                      right: -4,
+                      bottom: -2,
+                      child: CircleAvatar(
+                        radius: 17,
+                        backgroundColor: AppColors.goldDeep,
+                        child: const Icon(
+                          Icons.lock_rounded,
+                          color: Colors.white,
+                          size: 17,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  family.labelKey.tr,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'avatar_unlock_heading'.tr,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleMedium?.copyWith(color: AppColors.goldText),
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.saffron.withValues(alpha: .09),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppColors.goldDeep.withValues(alpha: .24),
+                    ),
+                  ),
+                  child: Text(
+                    family.requirementKey.tr,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'avatar_unlock_encouragement'.tr,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text('avatar_got_it'.tr),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
