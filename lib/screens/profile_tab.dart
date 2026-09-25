@@ -4,12 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../widgets/avatar_family_chooser.dart';
+import 'my_avatar_screen.dart';
 import '../data/badges.dart';
 import '../data/sample_stories.dart';
 import '../models/badge_def.dart';
 import '../models/story_progress.dart';
-import '../services/avatar_photo_service.dart';
 import '../services/glossary_service.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
@@ -149,17 +148,8 @@ class _ProfileTabState extends State<ProfileTab> {
                       totalPoints: totalPoints,
                       favoriteStory: favoriteStory,
                       favoriteThumbnail: favoriteThumbnail,
-                      onAvatarTap: () => showStreakDetailsSheet(
-                        context,
-                        currentStreak: streak,
-                        bestStreak: bestStreak,
-                      ),
-                      onEditAvatar: () => _showAvatarPicker(
-                        context,
-                        progress,
-                        avatarId,
-                        avatarPhoto,
-                      ),
+                      onAvatarTap: () => Get.to(() => const MyAvatarScreen()),
+                      onEditAvatar: () => Get.to(() => const MyAvatarScreen()),
                       onAvatarDoubleTap: quickSwitchProfile,
                       onAvatarLongPress: () =>
                           showProfileSwitcherSheet(context),
@@ -414,112 +404,6 @@ class _SwitchProfileHint extends StatelessWidget {
       ),
     );
   }
-}
-
-void _showAvatarPicker(
-  BuildContext context,
-  ProgressService progress,
-  String currentId,
-  String currentPhotoPath,
-) {
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.creamCard,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
-    builder: (sheetContext) => SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(sheetContext).height * .82,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'choose_avatar'.tr,
-                style: Theme.of(sheetContext).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'avatar_grows'.tr,
-                textAlign: TextAlign.center,
-                style: Theme.of(sheetContext).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 16),
-              Obx(
-                () => AvatarFamilyChooser(
-                  selected: progress.avatarPhotoPath.value.isEmpty
-                      ? progress.avatarFamily
-                      : null,
-                  stage: progress.avatarStage,
-                  onSelected: (family) {
-                    progress.setAvatar(family.name);
-                    Navigator.of(sheetContext).pop();
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _uploadAvatarPhoto(sheetContext, progress),
-                  icon: const Icon(Icons.add_photo_alternate_rounded, size: 20),
-                  label: Text('avatar_upload'.tr, textAlign: TextAlign.center),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-/// Runs the gallery pick and reports anything that went wrong. Errors go
-/// through `Get.snackbar` rather than the dialog's context, which is gone by
-/// the time the picker returns.
-Future<void> _uploadAvatarPhoto(
-  BuildContext context,
-  ProgressService progress,
-) async {
-  Navigator.of(context).pop();
-  final result = await AvatarPhotoService().pickFromGallery();
-
-  if (result.path != null) {
-    try {
-      await progress.setAvatarPhoto(result.path!);
-    } on Exception catch (error, stackTrace) {
-      debugPrint('[ProfileTab] avatar path was not accepted: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      Get.snackbar(
-        'avatar_upload_failed_title'.tr,
-        'avatar_upload_failed_message'.tr,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.maroonSurface,
-        colorText: Colors.white,
-        margin: const EdgeInsets.all(16),
-        borderRadius: 18,
-      );
-    }
-    return;
-  }
-  if (result.isCancelled) return;
-
-  final denied = result.failure == AvatarPickFailure.permissionDenied;
-  Get.snackbar(
-    denied ? 'avatar_permission_title'.tr : 'avatar_upload_failed_title'.tr,
-    denied ? 'avatar_permission_message'.tr : 'avatar_upload_failed_message'.tr,
-    snackPosition: SnackPosition.BOTTOM,
-    backgroundColor: AppColors.maroonSurface,
-    colorText: Colors.white,
-    margin: const EdgeInsets.all(16),
-    borderRadius: 18,
-  );
 }
 
 void _showEditNameDialog(BuildContext context, ProgressService progress) {

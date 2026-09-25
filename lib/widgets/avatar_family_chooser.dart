@@ -8,12 +8,14 @@ import 'profile_avatar.dart';
 /// Intrinsic-height cards allow translated labels and large text to wrap.
 class AvatarFamilyChooser extends StatelessWidget {
   final AvatarFamily? selected;
+  final List<AvatarFamily> families;
   final AvatarStage stage;
   final ValueChanged<AvatarFamily> onSelected;
 
   const AvatarFamilyChooser({
     super.key,
     required this.selected,
+    this.families = AvatarFamily.values,
     required this.stage,
     required this.onSelected,
   });
@@ -28,7 +30,7 @@ class AvatarFamilyChooser extends StatelessWidget {
         spacing: 10,
         runSpacing: 10,
         children: [
-          for (final family in AvatarFamily.values)
+          for (final family in families)
             SizedBox(
               width: width,
               child: Semantics(

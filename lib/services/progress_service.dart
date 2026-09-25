@@ -20,6 +20,10 @@ class ProgressService extends GetxService {
   String get _keyResults => _profiles.scopedKey('progress_results');
   String get _keyChildName => _profiles.scopedKey('progress_child_name');
   String get _keyAvatarId => _profiles.scopedKey('progress_avatar_id');
+  String get _keyEvolutionCelebrated =>
+      _profiles.scopedKey('progress_avatar_evolution_celebrated');
+  String get _keyEvolutionPendingFrom =>
+      _profiles.scopedKey('progress_avatar_evolution_pending_from');
   String get _keyAvatarPhotoPath =>
       _profiles.scopedKey('progress_avatar_photo_path');
   String get _keyCurrentStreak =>
@@ -76,6 +80,8 @@ class ProgressService extends GetxService {
   final RxMap<String, StoryProgress> _results = <String, StoryProgress>{}.obs;
   final RxString childName = ''.obs; // empty => use the translated default
   final RxString avatarId = 'cat'.obs;
+  final RxInt lastCelebratedAvatarStage = 0.obs;
+  final RxInt pendingEvolutionFrom = (-1).obs;
 
   /// Absolute path to a gallery photo the child chose instead of a preset,
   /// or empty when a preset is in use. The file lives in the app's documents
@@ -171,8 +177,38 @@ class ProgressService extends GetxService {
   AvatarFamily get avatarFamily => AvatarFamily.fromId(avatarId.value);
   AvatarMode get avatarMode =>
       avatarPhotoPath.value.isEmpty ? AvatarMode.family : AvatarMode.custom;
-  AvatarStage get avatarStage =>
-      AvatarResolver.stageForStories(storiesCompleted);
+  AvatarStage get avatarStage => AvatarResolver.stageForPoints(totalPoints);
+  AvatarProgressSnapshot get avatarProgress => AvatarProgressSnapshot(
+    points: totalPoints,
+    storiesCompleted: storiesCompleted,
+    longestStreak: longestStreak.value,
+    earnedBadges: earnedBadgeIds.length,
+    comicsCompleted: comicsCompleted.value,
+    wordsLearned: wordsLearned.length,
+    readingSeconds: totalReadingSeconds.value,
+    strongQuiz: _results.values.any(
+      (r) => r.total > 0 && r.score * 100 >= r.total * 80,
+    ),
+  );
+  bool isAvatarUnlocked(AvatarFamily family) => avatarProgress.unlocks(family);
+
+  /// Consume only after My Avatar is shown; pending survives app restarts.
+  Future<AvatarStage?> consumeAvatarEvolution() async {
+    final from = pendingEvolutionFrom.value;
+    if (from < 0 ||
+        avatarStage.index <= from ||
+        avatarStage.index <= lastCelebratedAvatarStage.value) {
+      return null;
+    }
+    pendingEvolutionFrom.value = -1;
+    lastCelebratedAvatarStage.value = avatarStage.index;
+    await Future.wait([
+      _prefs.setInt(_keyEvolutionCelebrated, avatarStage.index),
+      _prefs.remove(_keyEvolutionPendingFrom),
+    ]);
+    return AvatarStage.values[from];
+  }
+
   DateTime? get lastOpenedDate => _lastOpenedDate;
 
   /// Pins or unpins an earned badge for the Profile's featured shelf.
@@ -191,10 +227,10 @@ class ProgressService extends GetxService {
 
   /// Beginner Seeker → Story Explorer → Wisdom Keeper, by stories completed.
   String get levelTitleKey {
-    if (storiesCompleted >= AvatarResolver.achieverStories) {
+    if (storiesCompleted >= 3) {
       return 'level_wisdom_keeper';
     }
-    if (storiesCompleted >= AvatarResolver.growingStories) {
+    if (storiesCompleted >= 1) {
       return 'level_story_explorer';
     }
     return 'level_beginner_seeker';
@@ -213,7 +249,7 @@ class ProgressService extends GetxService {
 
   /// True once the end-of-story quiz has been taken. Finishing that quiz is
   /// what records a completed story, so the two are the same event.
-  bool get hasTakenAnyQuiz => storiesCompleted >= AvatarResolver.growingStories;
+  bool get hasTakenAnyQuiz => storiesCompleted >= 1;
 
   /// Reading days the Profile tab's weekly card aims for.
   static const int weeklyReadingGoal = 3;
@@ -250,12 +286,15 @@ class ProgressService extends GetxService {
   /// Picks an evolving family. Choosing one clears any uploaded photo — the two are
   /// alternatives, and leaving a stale file behind would resurrect it the
   /// next time the child switched back.
-  void setAvatar(String id) {
-    id = AvatarFamily.fromId(id).name;
+  bool setAvatar(String id) {
+    final family = AvatarFamily.fromId(id);
+    if (family.name != id || !isAvatarUnlocked(family)) return false;
+    id = family.name;
     avatarId.value = id;
     _prefs.setString(_keyAvatarId, id);
     _profiles.updateActiveProfile(avatarId: id, avatarPhotoPath: '');
     if (avatarPhotoPath.value.isNotEmpty) _clearAvatarPhoto();
+    return true;
   }
 
   /// Points the profile at a photo already copied into permanent storage.
@@ -552,6 +591,8 @@ class ProgressService extends GetxService {
   Map<String, dynamic> exportBackupData() => {
     'childName': childName.value,
     'avatarId': avatarId.value,
+    'avatarMode': avatarMode.name,
+    'lastCelebratedAvatarStage': lastCelebratedAvatarStage.value,
     'quizResults': _results.values.map((result) => result.toJson()).toList(),
     'currentStreak': currentStreak.value,
     'longestStreak': longestStreak.value,
@@ -592,8 +633,14 @@ class ProgressService extends GetxService {
         .toList();
     final name = data['childName'] as String;
     final restoredAvatar = AvatarFamily.fromId(data['avatarId'] as String).name;
+    final restoredMode = data['avatarMode'] as String? ?? 'family';
     childName.value = name;
     avatarId.value = restoredAvatar;
+    pendingEvolutionFrom.value = -1;
+    _prefs.remove(_keyEvolutionPendingFrom);
+    if (restoredMode == 'family' && avatarPhotoPath.value.isNotEmpty) {
+      _clearAvatarPhoto();
+    }
     _results.assignAll({for (final result in results) result.storyId: result});
     currentStreak.value = data['currentStreak'] as int;
     longestStreak.value = data['longestStreak'] as int;
@@ -644,10 +691,16 @@ class ProgressService extends GetxService {
     openedDates.assignAll((data['openedDates'] as List).cast<String>());
     readingDates.assignAll((data['readingDates'] as List).cast<String>());
     justHitNewStreakDay.value = false;
+    lastCelebratedAvatarStage.value =
+        (data['lastCelebratedAvatarStage'] as int? ?? avatarStage.index).clamp(
+          0,
+          avatarStage.index,
+        );
 
     await Future.wait([
       _prefs.setString(_keyChildName, name),
       _prefs.setString(_keyAvatarId, restoredAvatar),
+      _prefs.setInt(_keyEvolutionCelebrated, lastCelebratedAvatarStage.value),
       _prefs.setString(
         _keyResults,
         jsonEncode(results.map((result) => result.toJson()).toList()),
@@ -731,6 +784,7 @@ class ProgressService extends GetxService {
     required int score,
     required int total,
   }) {
+    final previousStage = avatarStage;
     _results[storyId] = StoryProgress(
       storyId: storyId,
       storyTitle: storyTitle,
@@ -751,6 +805,12 @@ class ProgressService extends GetxService {
     _prefs.setStringList(_keyLanguagesCompleted, languagesCompleted.toList());
 
     _evaluateBadges();
+    final nextStage = avatarStage;
+    if (nextStage.index > previousStage.index &&
+        nextStage.index > lastCelebratedAvatarStage.value) {
+      pendingEvolutionFrom.value = previousStage.index;
+      _prefs.setInt(_keyEvolutionPendingFrom, previousStage.index);
+    }
   }
 
   Future<void> resetProgress() async {
@@ -783,6 +843,13 @@ class ProgressService extends GetxService {
     badgeEarnedAt.clear();
     readingDates.clear();
     justHitNewStreakDay.value = false;
+    lastCelebratedAvatarStage.value = 0;
+    pendingEvolutionFrom.value = -1;
+    if (avatarMode == AvatarMode.family && !isAvatarUnlocked(avatarFamily)) {
+      avatarId.value = AvatarFamily.cat.name;
+      await _prefs.setString(_keyAvatarId, avatarId.value);
+      await _profiles.updateActiveProfile(avatarId: avatarId.value);
+    }
 
     await Future.wait([
       _prefs.remove(_keyResults),
@@ -811,6 +878,8 @@ class ProgressService extends GetxService {
       _prefs.remove(_keyOpenedDates),
       _prefs.remove(_keyBadgeEarnedAt),
       _prefs.remove(_keyReadingDates),
+      _prefs.remove(_keyEvolutionCelebrated),
+      _prefs.remove(_keyEvolutionPendingFrom),
     ]);
   }
 
@@ -819,6 +888,7 @@ class ProgressService extends GetxService {
     childName.value = '';
     avatarId.value = 'cat';
     avatarPhotoPath.value = '';
+    pendingEvolutionFrom.value = -1;
     currentStreak.value = 0;
     longestStreak.value = 0;
     _lastOpenedDate = null;
@@ -856,10 +926,33 @@ class ProgressService extends GetxService {
     }
     childName.value =
         _prefs.getString(_keyChildName) ?? _profiles.activeProfile.name;
+    final savedAvatar =
+        _prefs.getString(_keyAvatarId) ?? _profiles.activeProfile.avatarId;
+    // A raw generic preset can collide with a new family ID (e.g. lotus).
+    // Trust the already-migrated profile registry in that case.
+    final legacyCollision = const {
+      'lotus',
+      'tree',
+      'sun',
+      'moon',
+      'book',
+      'lamp',
+      'mountain',
+      'star',
+    };
     avatarId.value = AvatarFamily.fromId(
-      _prefs.getString(_keyAvatarId) ?? _profiles.activeProfile.avatarId,
+      legacyCollision.contains(savedAvatar) &&
+              _profiles.activeProfile.avatarId != savedAvatar
+          ? _profiles.activeProfile.avatarId
+          : savedAvatar,
     ).name;
     _prefs.setString(_keyAvatarId, avatarId.value);
+    final savedCelebration = _prefs.getInt(_keyEvolutionCelebrated);
+    lastCelebratedAvatarStage.value = savedCelebration ?? avatarStage.index;
+    if (savedCelebration == null) {
+      _prefs.setInt(_keyEvolutionCelebrated, lastCelebratedAvatarStage.value);
+    }
+    pendingEvolutionFrom.value = _prefs.getInt(_keyEvolutionPendingFrom) ?? -1;
     // Only trust the stored photo if the file is still there; app data can be
     // cleared underneath us, and a dangling path would show a broken avatar.
     final storedPhoto =
@@ -1003,7 +1096,7 @@ class ProgressService extends GetxService {
     _prefs.setStringList(_keyEarnedBadges, earnedBadgeIds.toList());
     _prefs.setString(_keyBadgeEarnedAt, jsonEncode(badgeEarnedAt));
 
-    if (!celebrate) return;
+    if (!celebrate || Get.context == null) return;
     _celebrateBadges(newlyEarned);
   }
 

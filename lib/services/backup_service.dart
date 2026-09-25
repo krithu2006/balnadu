@@ -158,7 +158,8 @@ class BackupService {
   }
 
   static Map<String, dynamic> _validateProgress(Object? value) {
-    final data = _object(value, const {
+    final data = _object(value, null);
+    const requiredKeys = <String>{
       'childName',
       'avatarId',
       'quizResults',
@@ -187,7 +188,16 @@ class BackupService {
       'comicReadingSecondsByStory',
       'openedDates',
       'readingDates',
-    });
+    };
+    if (!data.keys.toSet().containsAll(requiredKeys) ||
+        data.keys.any(
+          (key) =>
+              !requiredKeys.contains(key) &&
+              key != 'avatarMode' &&
+              key != 'lastCelebratedAvatarStage',
+        )) {
+      throw const FormatException('Invalid backup');
+    }
     final stories = <String, Story>{
       for (final story in allStories()) story.id: story,
     };
@@ -249,7 +259,25 @@ class BackupService {
 
     return {
       'childName': _string(data['childName'], 80),
-      'avatarId': _avatarId(data['avatarId']),
+      // Backups before avatarMode used generic preset IDs that now overlap
+      // new collection families. Only the five animal IDs existed then.
+      'avatarId':
+          !data.containsKey('avatarMode') &&
+              !const {
+                'cat',
+                'rabbit',
+                'deer',
+                'elephant',
+                'peacock',
+              }.contains(_avatarId(data['avatarId']))
+          ? 'cat'
+          : _avatarId(data['avatarId']),
+      'avatarMode': data.containsKey('avatarMode')
+          ? _enumName(data['avatarMode'], {'family', 'custom'})
+          : 'family',
+      'lastCelebratedAvatarStage': data.containsKey('lastCelebratedAvatarStage')
+          ? _integer(data['lastCelebratedAvatarStage'], maximum: 2)
+          : null,
       'quizResults': results,
       'currentStreak': current,
       'longestStreak': longest,

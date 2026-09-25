@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/models/story_progress.dart';
+import 'package:jain_stories_app/models/avatar_family.dart';
 import 'package:jain_stories_app/services/backup_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/parent_service.dart';
@@ -63,6 +64,45 @@ Future<_Services> _initialize() async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(Get.reset);
+
+  test(
+    'avatar selection, stage and unlocks restore from real progress',
+    () async {
+      final services = await _initialize();
+      final progress = services.progress;
+      progress.recordQuizResult(
+        storyId: 'bahubali',
+        storyTitle: 'Bahubali',
+        score: 100,
+        total: 100,
+      );
+      expect(progress.setAvatar('peacock'), isTrue);
+      final document = BackupService().createBackup();
+      final avatarData = document['data']['progress'];
+      expect(avatarData['avatarId'], 'peacock');
+      expect(avatarData['avatarMode'], 'family');
+      expect(jsonEncode(document), isNot(contains('avatarPhotoPath')));
+      await progress.resetProgress();
+      expect(progress.avatarFamily, AvatarFamily.cat);
+      await BackupService().restore(
+        BackupService.decodeAndValidate(jsonEncode(document)),
+      );
+      expect(progress.avatarFamily, AvatarFamily.peacock);
+      expect(progress.avatarStage, AvatarStage.growing);
+      expect(progress.isAvatarUnlocked(AvatarFamily.peacock), isTrue);
+
+      // A pre-collection backup has no avatarMode marker. Its "lotus" was a
+      // generic preset icon, not the new Lotus family.
+      final old = jsonDecode(jsonEncode(document)) as Map<String, dynamic>;
+      final oldProgress = old['data']['progress'] as Map<String, dynamic>;
+      oldProgress['avatarId'] = 'lotus';
+      oldProgress.remove('avatarMode');
+      oldProgress.remove('lastCelebratedAvatarStage');
+      final validated = BackupService.decodeAndValidate(jsonEncode(old));
+      await BackupService().restore(validated);
+      expect(progress.avatarFamily, AvatarFamily.cat);
+    },
+  );
 
   test(
     'export, reset and import round-trip real progress and preferences',

@@ -282,7 +282,10 @@ Future<void> _showCreateProfileDialog(BuildContext context) async {
               Obx(
                 () => AvatarFamilyChooser(
                   selected: selectedAvatar.value,
-                  stage: AvatarStage.beginner,
+                  stage: AvatarStage.curious,
+                  families: AvatarFamily.values
+                      .where((family) => family.unlock == AvatarUnlock.starter)
+                      .toList(),
                   onSelected: (family) => selectedAvatar.value = family,
                 ),
               ),

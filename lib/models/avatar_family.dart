@@ -1,14 +1,56 @@
-/// Only the family is saved; its artwork evolves from real reading progress.
+/// The art family is independent of the child's one global progression stage.
+enum AvatarCategory {
+  animals,
+  nature,
+  learning,
+  adventure,
+  special;
+
+  String get labelKey => 'avatar_category_$name';
+}
+
+enum AvatarUnlock {
+  starter,
+  streakThree,
+  firstStory,
+  readingQuarterHour,
+  threeBadges,
+  firstComic,
+  strongQuiz,
+  fiveWords,
+  twoStories,
+  points150,
+  twoStoriesAndComic;
+
+  String get requirementKey => 'avatar_unlock_$name';
+}
+
 enum AvatarFamily {
-  cat,
-  rabbit,
-  deer,
-  elephant,
-  peacock;
+  cat(AvatarCategory.animals, AvatarUnlock.starter),
+  rabbit(AvatarCategory.animals, AvatarUnlock.starter),
+  deer(AvatarCategory.animals, AvatarUnlock.streakThree),
+  elephant(AvatarCategory.animals, AvatarUnlock.starter),
+  peacock(AvatarCategory.animals, AvatarUnlock.firstStory),
+  lotus(AvatarCategory.nature, AvatarUnlock.starter),
+  tree(AvatarCategory.nature, AvatarUnlock.readingQuarterHour),
+  sun(AvatarCategory.nature, AvatarUnlock.threeBadges),
+  moon(AvatarCategory.nature, AvatarUnlock.firstComic),
+  book(AvatarCategory.learning, AvatarUnlock.starter),
+  lamp(AvatarCategory.learning, AvatarUnlock.strongQuiz),
+  pencil(AvatarCategory.learning, AvatarUnlock.fiveWords),
+  mountain(AvatarCategory.adventure, AvatarUnlock.twoStories),
+  star(AvatarCategory.adventure, AvatarUnlock.points150),
+  kite(AvatarCategory.adventure, AvatarUnlock.twoStoriesAndComic);
+
+  const AvatarFamily(this.category, this.unlock);
+
+  final AvatarCategory category;
+  final AvatarUnlock unlock;
 
   String get id => name;
   String get labelKey => 'avatar_$name';
   String get personalityKey => 'avatar_${name}_personality';
+  String get requirementKey => unlock.requirementKey;
 
   static AvatarFamily fromId(String? id) =>
       values.firstWhere((family) => family.name == id, orElse: () => cat);
@@ -17,24 +59,70 @@ enum AvatarFamily {
 enum AvatarMode { family, custom }
 
 enum AvatarStage {
-  beginner,
+  curious,
   growing,
-  achiever;
+  wise;
 
   String get labelKey => 'avatar_stage_$name';
+  String get formLabelKey => 'avatar_form_$name';
+}
+
+/// Snapshot of progress that Balnadu already persists. Unlocks are derived;
+/// there is no second inventory or artificial avatar XP to keep in sync.
+class AvatarProgressSnapshot {
+  final int points;
+  final int storiesCompleted;
+  final int longestStreak;
+  final int earnedBadges;
+  final int comicsCompleted;
+  final int wordsLearned;
+  final int readingSeconds;
+  final bool strongQuiz;
+
+  const AvatarProgressSnapshot({
+    required this.points,
+    required this.storiesCompleted,
+    required this.longestStreak,
+    required this.earnedBadges,
+    required this.comicsCompleted,
+    required this.wordsLearned,
+    required this.readingSeconds,
+    required this.strongQuiz,
+  });
+
+  bool unlocks(AvatarFamily family) => switch (family.unlock) {
+    AvatarUnlock.starter => true,
+    AvatarUnlock.streakThree => longestStreak >= 3,
+    AvatarUnlock.firstStory => storiesCompleted >= 1,
+    AvatarUnlock.readingQuarterHour => readingSeconds >= 15 * 60,
+    AvatarUnlock.threeBadges => earnedBadges >= 3,
+    AvatarUnlock.firstComic => comicsCompleted >= 1,
+    AvatarUnlock.strongQuiz => strongQuiz,
+    AvatarUnlock.fiveWords => wordsLearned >= 5,
+    AvatarUnlock.twoStories => storiesCompleted >= 2,
+    AvatarUnlock.points150 => points >= 150,
+    AvatarUnlock.twoStoriesAndComic =>
+      storiesCompleted >= 2 && comicsCompleted >= 1,
+  };
 }
 
 abstract final class AvatarResolver {
-  // Match the existing Beginner Seeker / Story Explorer / Wisdom Keeper
-  // milestones. Completion means a saved end-of-story quiz, independent of
-  // score. Replaying a story does not inflate the distinct story count.
-  static const growingStories = 1;
-  static const achieverStories = 3;
+  // Each of Balnadu's three distinct end-of-story quizzes awards 0–100
+  // points. The app already displays 100-point level bands, so these two
+  // boundaries represent a solid first quiz and sustained learning.
+  static const growingPoints = 100;
+  static const wisePoints = 200;
 
-  static AvatarStage stageForStories(int completed) {
-    if (completed >= achieverStories) return AvatarStage.achiever;
-    if (completed >= growingStories) return AvatarStage.growing;
-    return AvatarStage.beginner;
+  static AvatarStage stageForPoints(int points) {
+    if (points >= wisePoints) return AvatarStage.wise;
+    if (points >= growingPoints) return AvatarStage.growing;
+    return AvatarStage.curious;
+  }
+
+  static int? nextThreshold(int points) {
+    if (points < growingPoints) return growingPoints;
+    if (points < wisePoints) return wisePoints;
+    return null;
   }
 
   static String asset(AvatarFamily family, AvatarStage stage) =>

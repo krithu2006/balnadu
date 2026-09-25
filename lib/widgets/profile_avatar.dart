@@ -18,7 +18,7 @@ class ProfileAvatar extends StatelessWidget {
     required this.avatarId,
     required this.photoPath,
     required this.radius,
-    this.stage = AvatarStage.beginner,
+    this.stage = AvatarStage.curious,
   });
 
   @override
@@ -31,6 +31,9 @@ class ProfileAvatar extends StatelessWidget {
         width: radius * 2,
         height: radius * 2,
         fit: BoxFit.contain,
+        cacheWidth: (radius * 2 * MediaQuery.devicePixelRatioOf(context))
+            .ceil()
+            .clamp(96, 512),
         semanticLabel: '${family.labelKey.tr}, ${stage.labelKey.tr}',
       ),
     );

@@ -93,10 +93,10 @@ class ProfileService extends GetxService {
     if (raw == null) return 'level_beginner_seeker';
     try {
       final completed = (jsonDecode(raw) as List).length;
-      if (completed >= AvatarResolver.achieverStories) {
+      if (completed >= 3) {
         return 'level_wisdom_keeper';
       }
-      if (completed >= AvatarResolver.growingStories) {
+      if (completed >= 1) {
         return 'level_story_explorer';
       }
     } on FormatException {
@@ -105,8 +105,19 @@ class ProfileService extends GetxService {
     return 'level_beginner_seeker';
   }
 
-  AvatarStage avatarStageFor(String profileId) =>
-      AvatarResolver.stageForStories(storiesReadCountFor(profileId));
+  AvatarStage avatarStageFor(String profileId) {
+    final raw = _prefs.getString(scopedKeyFor(profileId, 'progress_results'));
+    if (raw == null) return AvatarStage.curious;
+    try {
+      final points = (jsonDecode(raw) as List).fold<int>(
+        0,
+        (sum, item) => sum + ((item as Map<String, dynamic>)['score'] as int),
+      );
+      return AvatarResolver.stageForPoints(points);
+    } catch (_) {
+      return AvatarStage.curious;
+    }
+  }
 
   int storiesReadCountFor(String profileId) {
     final raw = _prefs.getString(scopedKeyFor(profileId, 'progress_results'));
@@ -139,7 +150,16 @@ class ProfileService extends GetxService {
       final first = LocalProfile(
         id: firstProfileId,
         name: legacyName,
-        avatarId: AvatarFamily.fromId(legacyAvatar).name,
+        avatarId:
+            const {
+              'cat',
+              'rabbit',
+              'deer',
+              'elephant',
+              'peacock',
+            }.contains(legacyAvatar)
+            ? legacyAvatar
+            : AvatarFamily.cat.name,
         avatarPhotoPath: legacyPhoto,
         createdAt: DateTime.now().toIso8601String(),
       );
@@ -154,9 +174,23 @@ class ProfileService extends GetxService {
     }
 
     final decoded = jsonDecode(_prefs.getString(_profilesKey)!) as List;
-    final restored = decoded
-        .map((entry) => LocalProfile.fromJson(entry as Map<String, dynamic>))
-        .toList();
+    final restored = decoded.map((entry) {
+      final json = entry as Map<String, dynamic>;
+      // Records before the five-family release have no avatarMode marker.
+      // Their nature/object IDs were generic icons, not this collection.
+      final id = json['avatarId'] as String?;
+      if (!json.containsKey('avatarMode') &&
+          !const {
+            'cat',
+            'rabbit',
+            'deer',
+            'elephant',
+            'peacock',
+          }.contains(id)) {
+        return LocalProfile.fromJson({...json, 'avatarId': 'cat'});
+      }
+      return LocalProfile.fromJson(json);
+    }).toList();
     if (restored.isEmpty) {
       // Defensive recovery for a malformed/empty registry.
       restored.add(

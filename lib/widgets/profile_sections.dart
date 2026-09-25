@@ -101,7 +101,7 @@ class ProfileOverview extends StatelessWidget {
 
   const ProfileOverview({
     super.key,
-    this.avatarStage = AvatarStage.beginner,
+    this.avatarStage = AvatarStage.curious,
     required this.avatarId,
     required this.avatarPhotoPath,
     required this.profileId,
@@ -372,7 +372,7 @@ class _StreakAvatar extends StatefulWidget {
   final VoidCallback onEditAvatar;
 
   const _StreakAvatar({
-    this.avatarStage = AvatarStage.beginner,
+    this.avatarStage = AvatarStage.curious,
     required this.avatarId,
     required this.photoPath,
     required this.streak,
