@@ -7,8 +7,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../data/sample_comic.dart';
 import '../data/parshvanath_comic.dart';
+import '../data/sukumaraswami_comic.dart';
 import '../data/parshvanath_translations.dart';
 import '../data/sample_stories.dart';
+import '../data/sample_quiz.dart';
 import '../models/comic_page.dart';
 import '../models/story.dart';
 import '../models/story_chapter.dart';
@@ -169,7 +171,14 @@ class ComicReaderScreen extends StatelessWidget {
     controller = Get.put(ComicController(this.storyId));
   }
 
-  void _goToQuiz() => Get.off(() => QuizIntroScreen(storyId: storyId));
+  void _goToQuiz() {
+    if (quizForStory(storyId).isEmpty) {
+      // Completion may open a badge overlay; still leave the reader route.
+      Get.back(closeOverlays: true);
+      return;
+    }
+    Get.off(() => QuizIntroScreen(storyId: storyId));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +188,7 @@ class ComicReaderScreen extends StatelessWidget {
       final pages = switch (storyId) {
         'shravanabelagola' => shravanabelagolaComicPages(),
         'parshvanath' => parshvanathComicPages(),
+        'sukumaraswami' => sukumaraswamiComicPages(),
         _ => bahubaliStoryComicPages(),
       };
       controller.pageChapters = pages
@@ -896,7 +906,11 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                   : Icons.chevron_right_rounded,
               onTap: nextPage,
               isPrimary: true,
-              semanticLabel: isLast ? 'take_quiz'.tr : 'next'.tr,
+              semanticLabel: isLast
+                  ? (quizForStory(controller.storyId).isEmpty
+                        ? 'finish'.tr
+                        : 'take_quiz'.tr)
+                  : 'next'.tr,
             );
           }),
         ),

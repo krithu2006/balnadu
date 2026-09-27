@@ -5,6 +5,9 @@ import 'bahubali_story.dart';
 import 'parshvanath_story.dart';
 import 'parshvanath_translations.dart';
 import 'shravanabelagola_story.dart';
+import 'sukumaraswami_story.dart';
+
+export 'sukumaraswami_story.dart' show sukumaraswamiStory;
 
 /// Builds the Bahubali library entry from its one, localized prose source.
 Story bahubaliStory() => Story(
@@ -13,6 +16,8 @@ Story bahubaliStory() => Story(
   subtitle: 'bahubali_subtitle'.tr,
   description: 'bahubali_story_desc'.tr,
   coverImagePath: 'assets/images/template/bahubali/1.jpg',
+  cardBannerPath: 'assets/images/story_banners/bahubali_banner.jpg',
+  cardDescription: 'home_bahubali_caption'.tr,
   pages: bahubaliProsePages(),
   readingTimeMinutes: 12,
   comicPageCount: 24,
@@ -44,6 +49,8 @@ Story shravanabelagolaStory() => Story(
   subtitle: 'shravanabelagola_subtitle'.tr,
   description: 'shravanabelagola_desc'.tr,
   coverImagePath: 'assets/images/template/shravanabelagola/1.jpg',
+  cardBannerPath: 'assets/images/story_banners/shravanabelagola_banner.jpg',
+  cardDescription: 'home_shravanabelagola_caption'.tr,
   pages: shravanabelagolaProsePages(),
   readingTimeMinutes: 8,
   comicPageCount: 10,
@@ -61,6 +68,8 @@ Story parshvanathStory() {
     subtitle: strings['parsh_prose_story_subtitle']!,
     description: strings['parsh_prose_story_subtitle']!,
     coverImagePath: 'assets/images/template/parshvanath/1.png',
+    cardBannerPath: 'assets/images/story_banners/parshvanatha_banner.jpg',
+    cardDescription: 'home_parshvanath_caption'.tr,
     readingTimeMinutes: 11,
     comicPageCount: 10,
     characters: const [
@@ -90,10 +99,12 @@ List<Story> allStories() => [
   bahubaliStory(),
   shravanabelagolaStory(),
   parshvanathStory(),
+  sukumaraswamiStory(),
 ];
 
 Story storyForId(String id) => switch (id) {
   'shravanabelagola' => shravanabelagolaStory(),
   'parshvanath' => parshvanathStory(),
+  'sukumaraswami' => sukumaraswamiStory(),
   _ => bahubaliStory(),
 };

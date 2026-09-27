@@ -99,6 +99,7 @@ flutter:
     - assets/images/
     - assets/images/avatars/
     - assets/images/avatar_banners/
+    - assets/images/story_banners/
     - assets/images/contributors/
     - assets/images/template/bahubali/
     - assets/images/template/parshvanath/
@@ -106,6 +107,8 @@ flutter:
     - assets/audio/
     - assets/images/stories/bahubali/
     - assets/images/stories/parshvanath/
+    - assets/images/stories/sukumaraswami/
+    - assets/images/comics/sukumaraswami/
     - assets/images/stories/shravanabelagola/
     - assets/images/comics/bahubali/
     - assets/images/comics/Parshvanath/

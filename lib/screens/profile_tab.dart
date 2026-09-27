@@ -207,13 +207,7 @@ StoryProgress? _favoriteStory(
   return ranked.first;
 }
 
-/// Uses the exact same short-name localization keys as Home's story cards.
-String _homeStoryTitle(String storyId) => switch (storyId) {
-  'bahubali' => 'home_bahubali_name'.tr,
-  'shravanabelagola' => 'home_shravanabelagola_name'.tr,
-  'parshvanath' => 'home_parshvanath_name'.tr,
-  _ => storyForId(storyId).title,
-};
+String _homeStoryTitle(String storyId) => storyForId(storyId).title;
 
 /// Mockup-matched header: centered title ornament with three independent
 /// liquid-glass controls for profile switching, Parent Zone, and Settings.
@@ -981,7 +975,7 @@ class _ProgressCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    progress.storyTitle,
+                    _homeStoryTitle(progress.storyId),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 4),

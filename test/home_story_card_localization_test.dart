@@ -49,28 +49,34 @@ void main() {
 
     final expected = <Locale, List<String>>{
       LanguageService.english: const [
-        'Bahubali',
+        'Bahubali Swami',
         'A timeless story of detachment & victory.',
         'Shravanabelagola',
         'The sacred land of faith & heritage.',
-        'Parshvanath',
+        'Parshvanatha Swami',
         'Compassion that protects all lives.',
+        'Sukumara Swami',
+        'A gentle journey from comfort toward inner peace.',
       ],
       LanguageService.hindi: const [
-        'बाहुबली',
+        'बाहुबली स्वामी',
         'वैराग्य और विजय की एक कालातीत कथा।',
         'श्रवणबेलगोला',
         'आस्था और विरासत की पवित्र भूमि।',
-        'पार्श्वनाथ',
+        'पार्श्वनाथ स्वामी',
         'वह करुणा जो हर जीवन की रक्षा करती है।',
+        'सुकुमार स्वामी',
+        'सुख-सुविधाओं से मन की शांति तक की यात्रा।',
       ],
       LanguageService.kannada: const [
-        'ಬಾಹುಬಲಿ',
+        'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
         'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
         'ಶ್ರವಣಬೆಳಗೊಳ',
         'ಶ್ರದ್ಧೆ ಮತ್ತು ಪರಂಪರೆಯ ಪವಿತ್ರ ನಾಡು.',
-        'ಪಾರ್ಶ್ವನಾಥ',
+        'ಪಾರ್ಶ್ವನಾಥ ಸ್ವಾಮಿ',
         'ಎಲ್ಲ ಜೀವಗಳನ್ನು ಕಾಪಾಡುವ ಕರುಣೆ.',
+        'ಸುಕುಮಾರ ಸ್ವಾಮಿ',
+        'ಸುಖಸೌಕರ್ಯದಿಂದ ಮನದ ಶಾಂತಿಯೆಡೆಗಿನ ಪಯಣ.',
       ],
     };
 
@@ -94,6 +100,17 @@ void main() {
           await tester.pumpAndSettle();
           Get.updateLocale(locale);
           await tester.pumpAndSettle();
+          for (final story in allStories()) {
+            expect(
+              find.byKey(ValueKey('story_banner_${story.id}')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(ValueKey('story_thumbnail_${story.id}')),
+              findsOneWidget,
+            );
+            expect(find.text(story.storyCardDescription), findsOneWidget);
+          }
 
           // The wordmark is the cursive artwork, as it has always been.
           final wordmarkFinder = find.descendant(

@@ -14,7 +14,9 @@ import '../widgets/glass.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
+import '../widgets/story_list_card.dart';
 import 'comic_reader_screen.dart';
+import 'story_detail_screen.dart';
 import 'story_reader_screen.dart';
 
 /// Registered once in main.dart so changing tabs or languages does not wipe
@@ -295,9 +297,13 @@ class AllStoriesPage extends StatelessWidget {
                         );
                       }
 
-                      return SizedBox(
-                        height: 300,
-                        child: _DiscoverStoryCard(story: stories[index - 1]),
+                      final story = stories[index - 1];
+                      return StoryListCard(
+                        key: ValueKey('all_stories_card_${story.id}'),
+                        story: story,
+                        onTap: () => Get.to(
+                          () => BahubaliDetailScreen(storyOverride: story),
+                        ),
                       );
                     },
                   ),
@@ -540,20 +546,6 @@ class _DiscoverStoryCard extends StatelessWidget {
 
   const _DiscoverStoryCard({required this.story});
 
-  String get _titleKey => switch (story.id) {
-    'bahubali' => 'home_bahubali_name',
-    'shravanabelagola' => 'home_shravanabelagola_name',
-    'parshvanath' => 'home_parshvanath_name',
-    _ => '',
-  };
-
-  String get _captionKey => switch (story.id) {
-    'bahubali' => 'home_bahubali_caption',
-    'shravanabelagola' => 'home_shravanabelagola_caption',
-    'parshvanath' => 'home_parshvanath_caption',
-    _ => '',
-  };
-
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(22);
@@ -587,24 +579,46 @@ class _DiscoverStoryCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.asset(
-                  story.coverImagePath,
-                  key: ValueKey('discover_cover_${story.id}'),
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                  filterQuality: FilterQuality.medium,
-                ),
-                const DecoratedBox(
+                if (story.cardBannerPath.isNotEmpty)
+                  ExcludeSemantics(
+                    child: Image.asset(
+                      story.cardBannerPath,
+                      key: ValueKey('discover_banner_${story.id}'),
+                      fit: BoxFit.cover,
+                      cacheWidth: 600,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        UiPigments.imageScrimMiddle,
-                        UiPigments.imageScrimBottom,
-                      ],
-                      stops: [0.38, 0.58, 1],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: AppColors.isDark
+                          ? [
+                              AppColors.creamCard.withValues(alpha: .79),
+                              AppColors.creamCard.withValues(alpha: .68),
+                            ]
+                          : [
+                              AppColors.creamCard.withValues(alpha: .76),
+                              AppColors.creamCard.withValues(alpha: .61),
+                            ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 18,
+                  left: 13,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(15),
+                    child: Image.asset(
+                      story.coverImagePath,
+                      key: ValueKey('discover_cover_${story.id}'),
+                      width: 99,
+                      height: 99,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      cacheWidth: 240,
                     ),
                   ),
                 ),
@@ -646,33 +660,27 @@ class _DiscoverStoryCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _titleKey.isEmpty ? story.title : _titleKey.tr,
+                        story.title,
                         softWrap: true,
                         style: AppFonts.display(
                           Get.locale,
-                          base: const TextStyle(
-                            color: Colors.white,
+                          base: TextStyle(
+                            color: AppColors.ink,
                             fontSize: 18,
                             height: 1.1,
                             fontWeight: FontWeight.w900,
-                            shadows: [
-                              Shadow(color: Colors.black87, blurRadius: 8),
-                            ],
                           ),
                         ),
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        _captionKey.isEmpty ? story.subtitle : _captionKey.tr,
+                        story.storyCardDescription,
                         softWrap: true,
-                        style: const TextStyle(
-                          color: UiPigments.onImage,
+                        style: TextStyle(
+                          color: AppColors.inkSoft,
                           fontSize: 12.25,
                           height: 1.28,
                           fontWeight: FontWeight.w600,
-                          shadows: [
-                            Shadow(color: Colors.black87, blurRadius: 7),
-                          ],
                         ),
                       ),
                     ],

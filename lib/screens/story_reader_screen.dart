@@ -9,6 +9,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
+import '../data/sample_quiz.dart';
 import '../models/story.dart';
 import '../models/story_page.dart';
 import '../services/language_service.dart';
@@ -1086,7 +1087,14 @@ class StoryReaderScreen extends StatelessWidget {
     controller = Get.put(ReaderController(this.storyId));
   }
 
-  void _goToQuiz() => Get.off(() => QuizIntroScreen(storyId: storyId));
+  void _goToQuiz() {
+    if (quizForStory(storyId).isEmpty) {
+      // Completion may open a badge overlay; still leave the reader route.
+      Get.back(closeOverlays: true);
+      return;
+    }
+    Get.off(() => QuizIntroScreen(storyId: storyId));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1181,14 +1189,8 @@ class StoryReaderScreen extends StatelessWidget {
   }
 }
 
-/// Reader chrome uses the short, familiar names used by the Home cards. This
-/// keeps the title pill readable on narrow phones, especially for Parshvanath.
-String storyReaderDisplayTitle(Story story) => switch (story.id) {
-  'bahubali' => 'home_bahubali_name'.tr,
-  'shravanabelagola' => 'home_shravanabelagola_name'.tr,
-  'parshvanath' => 'home_parshvanath_name'.tr,
-  _ => story.title,
-};
+/// Reader chrome uses the same localized title as every story listing.
+String storyReaderDisplayTitle(Story story) => story.title;
 
 /// One glass reading surface and a separate navigation rail. Controls stay
 /// outside the swipe target and never cover prose or illustrations.
@@ -1356,7 +1358,9 @@ class _BookStackState extends State<_BookStack> {
                       : Icons.chevron_right_rounded,
                   isPrimary: true,
                   semanticLabel: controller.currentPage.value == pageCount - 1
-                      ? 'take_quiz'.tr
+                      ? (quizForStory(controller.storyId).isEmpty
+                            ? 'finish'.tr
+                            : 'take_quiz'.tr)
                       : 'next'.tr,
                   onTap: controller.flipController.flipNext,
                 ),

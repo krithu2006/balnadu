@@ -7,6 +7,7 @@ import 'package:jain_stories_app/widgets/balnadu_wordmark.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
+import 'package:jain_stories_app/screens/story_detail_screen.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
 import 'package:jain_stories_app/services/audio_player_service.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
@@ -71,16 +72,19 @@ void main() {
         'A timeless story of detachment & victory.',
         'The sacred land of faith & heritage.',
         'Compassion that protects all lives.',
+        'A gentle journey from comfort toward inner peace.',
       ],
       LanguageService.hindi: const [
         'वैराग्य और विजय की एक कालातीत कथा।',
         'आस्था और विरासत की पवित्र भूमि।',
         'वह करुणा जो हर जीवन की रक्षा करती है।',
+        'सुख-सुविधाओं से मन की शांति तक की यात्रा।',
       ],
       LanguageService.kannada: const [
         'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
         'ಶ್ರದ್ಧೆ ಮತ್ತು ಪರಂಪರೆಯ ಪವಿತ್ರ ನಾಡು.',
         'ಎಲ್ಲ ಜೀವಗಳನ್ನು ಕಾಪಾಡುವ ಕರುಣೆ.',
+        'ಸುಖಸೌಕರ್ಯದಿಂದ ಮನದ ಶಾಂತಿಯೆಡೆಗಿನ ಪಯಣ.',
       ],
     };
 
@@ -130,9 +134,21 @@ void main() {
             ValueKey('discover_cover_${story.id}'),
           );
           expect(coverFinder, findsOneWidget);
+          expect(
+            find.byKey(ValueKey('discover_banner_${story.id}')),
+            findsOneWidget,
+          );
           final cover = tester.widget<Image>(coverFinder);
-          expect((cover.image as AssetImage).assetName, story.coverImagePath);
-          final text = tester.widget<Text>(find.text(captions[locale]![i]));
+          final coverProvider = cover.image is ResizeImage
+              ? (cover.image as ResizeImage).imageProvider
+              : cover.image;
+          expect((coverProvider as AssetImage).assetName, story.coverImagePath);
+          final text = tester.widget<Text>(
+            find.descendant(
+              of: find.byKey(ValueKey('discover_story_${story.id}')),
+              matching: find.text(captions[locale]![i]),
+            ),
+          );
           expect(text.maxLines, isNull);
           expect(text.overflow, isNull);
           expect(text.softWrap, isTrue);
@@ -282,12 +298,12 @@ void main() {
     expect(
       find.descendant(
         of: allStoriesList,
-        matching: find.byKey(const ValueKey('discover_story_bahubali')),
+        matching: find.byKey(const ValueKey('all_stories_card_bahubali')),
       ),
       findsOneWidget,
     );
     for (final story in allStories()) {
-      final card = find.byKey(ValueKey('discover_story_${story.id}'));
+      final card = find.byKey(ValueKey('all_stories_card_${story.id}'));
       await tester.scrollUntilVisible(
         card,
         200,
@@ -297,8 +313,15 @@ void main() {
         ),
       );
       expect(card, findsOneWidget);
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.byKey(ValueKey('story_banner_${story.id}')),
+        ),
+        findsOneWidget,
+      );
       final cover = tester.widget<Image>(
-        find.byKey(ValueKey('discover_cover_${story.id}')),
+        find.byKey(ValueKey('story_thumbnail_${story.id}')),
       );
       expect((cover.image as AssetImage).assetName, story.coverImagePath);
     }
@@ -322,10 +345,10 @@ void main() {
 
     await tester.tap(viewAll);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('discover_story_bahubali')));
+    await tester.tap(find.byKey(const ValueKey('all_stories_card_bahubali')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(StoryReaderScreen), findsOneWidget);
+    expect(find.byType(BahubaliDetailScreen), findsOneWidget);
   });
 
   testWidgets('All Stories fits 320px in every theme, mode, and language', (

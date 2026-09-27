@@ -7,6 +7,12 @@ class Story {
   final String subtitle;
   final String description;
   final String coverImagePath;
+
+  /// Optional wide artwork behind compact story cards. Empty uses plain glass.
+  final String cardBannerPath;
+
+  /// Short card copy; falls back to [description] for future stories.
+  final String cardDescription;
   final List<StoryPage> pages;
   final String language;
 
@@ -34,6 +40,8 @@ class Story {
     this.subtitle = '',
     required this.description,
     required this.coverImagePath,
+    this.cardBannerPath = '',
+    this.cardDescription = '',
     required this.pages,
     this.language = 'en',
     this.chapters = const [],
@@ -71,6 +79,8 @@ class Story {
       subtitle: json['subtitle'] as String? ?? '',
       description: json['description'] as String,
       coverImagePath: json['coverImagePath'] as String,
+      cardBannerPath: json['cardBannerPath'] as String? ?? '',
+      cardDescription: json['cardDescription'] as String? ?? '',
       pages: (json['pages'] as List)
           .map((p) => StoryPage.fromJson(p as Map<String, dynamic>))
           .toList(),
@@ -94,6 +104,8 @@ class Story {
       'subtitle': subtitle,
       'description': description,
       'coverImagePath': coverImagePath,
+      'cardBannerPath': cardBannerPath,
+      'cardDescription': cardDescription,
       'pages': pages.map((p) => p.toJson()).toList(),
       'language': language,
       'chapters': chapters.map((c) => c.toJson()).toList(),
@@ -105,4 +117,7 @@ class Story {
       'location': location,
     };
   }
+
+  String get storyCardDescription =>
+      cardDescription.isEmpty ? description : cardDescription;
 }

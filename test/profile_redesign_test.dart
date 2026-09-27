@@ -189,7 +189,14 @@ void main() {
               findsOneWidget,
             );
             expect(find.byType(ProfileOverview), findsOneWidget);
-            expect(find.text(shortTitleKeys[storyId]!.tr), findsOneWidget);
+            expect(
+              find.byWidgetPredicate(
+                (widget) =>
+                    widget is ProfileWordBoundaryText &&
+                    widget.data == shortTitleKeys[storyId]!.tr,
+              ),
+              findsOneWidget,
+            );
             expect(
               find.byWidgetPredicate(
                 (widget) =>

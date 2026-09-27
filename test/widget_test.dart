@@ -44,7 +44,7 @@ void main() {
     // The app-title and inline 'Read' assertions that used to sit here named
     // a product name no longer in the codebase and a button Home's compact
     // cards no longer carry — the read action lives on Story Detail.
-    expect(find.text('Bahubali'), findsWidgets);
+    expect(find.text('Bahubali Swami'), findsWidgets);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
     // Search is a standalone icon button in the nav cluster, so it carries a
@@ -85,7 +85,6 @@ void main() {
     final searchController = Get.find<SearchTabController>();
 
     await tester.tap(searchButton);
-    await tester.pump();
     await tester.tap(searchButton);
     await tester.pump();
     expect(searchController.searchFocusNode.hasFocus, isTrue);

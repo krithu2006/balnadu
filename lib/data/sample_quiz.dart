@@ -44,6 +44,8 @@ List<Quiz> shravanabelagolaQuiz() => _quizForKeys(
 List<Quiz> quizForStory(String storyId) => switch (storyId) {
   'shravanabelagola' => shravanabelagolaQuiz(),
   'parshvanath' => parshvanathFinalQuiz(),
+  // Approved three-language quiz content is still pending.
+  'sukumaraswami' => const [],
   _ => bahubaliQuiz(),
 };
 

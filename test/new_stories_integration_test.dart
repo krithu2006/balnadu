@@ -90,9 +90,9 @@ void main() {
   test('Story Library resolves both titles in English, Hindi, and Kannada', () {
     Get.addTranslations(AppTranslations().keys);
     const expectedTitles = {
-      'en': ['Bahubali', 'Shravanabelagola'],
-      'hi': ['बाहुबली', 'श्रवणबेलगोला'],
-      'kn': ['ಬಾಹುಬಲಿ', 'ಶ್ರವಣಬೆಳಗೊಳ'],
+      'en': ['Bahubali Swami', 'Shravanabelagola'],
+      'hi': ['बाहुबली स्वामी', 'श्रवणबेलगोला'],
+      'kn': ['ಬಾಹುಬಲಿ ಸ್ವಾಮಿ', 'ಶ್ರವಣಬೆಳಗೊಳ'],
     };
 
     expectedTitles.forEach((language, titles) {

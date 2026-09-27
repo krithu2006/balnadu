@@ -64,15 +64,8 @@ class BahubaliTitleParts {
   }
 }
 
-/// Uses the same concise localized title that Home, Search, and Profile use.
-/// Story.title can be the longer prose title, so it is intentionally not the
-/// display source for this screen's heading or app bar.
-String storyDetailDisplayTitle(Story story) => switch (story.id) {
-  'bahubali' => 'home_bahubali_name'.tr,
-  'shravanabelagola' => 'home_shravanabelagola_name'.tr,
-  'parshvanath' => 'home_parshvanath_name'.tr,
-  _ => story.title,
-};
+/// The localized story metadata is the single visible title source.
+String storyDetailDisplayTitle(Story story) => story.title;
 
 String storyDetailAppBarTitle(Story story) => storyDetailDisplayTitle(story);
 

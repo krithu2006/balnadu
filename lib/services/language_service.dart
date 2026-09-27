@@ -38,7 +38,7 @@ class AppTranslations extends Translations {
       'daily_quote':
           '"The heaviest weight we carry is our own pride; let it go, and your spirit will fly."',
       'bahubali_title': 'Bahubali — The Prince Who Conquered His Pride',
-      'bahubali_short_title': 'Bahubali',
+      'bahubali_short_title': 'Bahubali Swami',
       'bahubali_subtitle': 'The Prince Who Conquered His Pride',
       'bahubali_desc':
           'Two brothers, three peaceful contests, and the towering statue at Shravanabelagola.',
@@ -48,11 +48,11 @@ class AppTranslations extends Translations {
       'shravanabelagola_subtitle': 'The Story of the Great Statue',
       'shravanabelagola_desc':
           'A mother’s wish, a divine sign, and the miracle of the great statue.',
-      'home_bahubali_name': 'Bahubali',
+      'home_bahubali_name': 'Bahubali Swami',
       'home_bahubali_caption': 'A timeless story of detachment & victory.',
       'home_shravanabelagola_name': 'Shravanabelagola',
       'home_shravanabelagola_caption': 'The sacred land of faith & heritage.',
-      'home_parshvanath_name': 'Parshvanath',
+      'home_parshvanath_name': 'Parshvanatha Swami',
       'home_parshvanath_caption': 'Compassion that protects all lives.',
       // Chapters
       'chapter1_title': 'The Kingdom Divided',
@@ -988,7 +988,7 @@ class AppTranslations extends Translations {
       'daily_quote':
           '"सबसे भारी बोझ जो हम उठाते हैं वह हमारा अपना घमंड है; उसे छोड़ दो, और तुम्हारी आत्मा उड़ान भरेगी।"',
       'bahubali_title': 'बाहुबली — वह राजकुमार जिसने घमंड को जीता',
-      'bahubali_short_title': 'बाहुबली',
+      'bahubali_short_title': 'बाहुबली स्वामी',
       'bahubali_subtitle': 'वह राजकुमार जिसने घमंड को जीता',
       'bahubali_desc':
           'दो भाई, तीन शांतिपूर्ण प्रतियोगिताएँ, और श्रवणबेलगोला की विशाल प्रतिमा की कहानी।',
@@ -998,11 +998,11 @@ class AppTranslations extends Translations {
       'shravanabelagola_subtitle': 'विशाल प्रतिमा की कहानी',
       'shravanabelagola_desc':
           'एक माँ की इच्छा, एक दिव्य संकेत और विशाल प्रतिमा का चमत्कार।',
-      'home_bahubali_name': 'बाहुबली',
+      'home_bahubali_name': 'बाहुबली स्वामी',
       'home_bahubali_caption': 'वैराग्य और विजय की एक कालातीत कथा।',
       'home_shravanabelagola_name': 'श्रवणबेलगोला',
       'home_shravanabelagola_caption': 'आस्था और विरासत की पवित्र भूमि।',
-      'home_parshvanath_name': 'पार्श्वनाथ',
+      'home_parshvanath_name': 'पार्श्वनाथ स्वामी',
       'home_parshvanath_caption': 'वह करुणा जो हर जीवन की रक्षा करती है।',
       // Chapters
       'chapter1_title': 'बँटा हुआ राज्य',
@@ -1792,7 +1792,7 @@ class AppTranslations extends Translations {
       'daily_quote':
           '"ನಾವು ಹೊರುವ ಅತ್ಯಂತ ಭಾರವಾದ ಹೊರೆ ನಮ್ಮ ಸ್ವಂತ ಅಹಂಕಾರ; ಅದನ್ನು ಬಿಟ್ಟುಬಿಡಿ, ನಿಮ್ಮ ಆತ್ಮ ಹಾರುತ್ತದೆ."',
       'bahubali_title': 'ಬಾಹುಬಲಿ — ಅಹಂಕಾರವನ್ನು ಗೆದ್ದ ರಾಜಕುಮಾರ',
-      'bahubali_short_title': 'ಬಾಹುಬಲಿ',
+      'bahubali_short_title': 'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
       'bahubali_subtitle': 'ಅಹಂಕಾರವನ್ನು ಗೆದ್ದ ರಾಜಕುಮಾರ',
       'bahubali_desc':
           'ಇಬ್ಬರು ಸಹೋದರರು, ಮೂರು ಶಾಂತಿಯುತ ಸ್ಪರ್ಧೆಗಳು ಮತ್ತು ಶ್ರವಣಬೆಳಗೊಳದ ಬೃಹತ್ ಪ್ರತಿಮೆಯ ಕಥೆ.',
@@ -1802,11 +1802,11 @@ class AppTranslations extends Translations {
       'shravanabelagola_subtitle': 'ಬೃಹತ್ ಪ್ರತಿಮೆಯ ಕಥೆ',
       'shravanabelagola_desc':
           'ತಾಯಿಯ ಆಸೆ, ದೈವಿಕ ಸೂಚನೆ ಮತ್ತು ಮಹಾ ಪ್ರತಿಮೆಯ ಅದ್ಭುತ.',
-      'home_bahubali_name': 'ಬಾಹುಬಲಿ',
+      'home_bahubali_name': 'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
       'home_bahubali_caption': 'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
       'home_shravanabelagola_name': 'ಶ್ರವಣಬೆಳಗೊಳ',
       'home_shravanabelagola_caption': 'ಶ್ರದ್ಧೆ ಮತ್ತು ಪರಂಪರೆಯ ಪವಿತ್ರ ನಾಡು.',
-      'home_parshvanath_name': 'ಪಾರ್ಶ್ವನಾಥ',
+      'home_parshvanath_name': 'ಪಾರ್ಶ್ವನಾಥ ಸ್ವಾಮಿ',
       'home_parshvanath_caption': 'ಎಲ್ಲ ಜೀವಗಳನ್ನು ಕಾಪಾಡುವ ಕರುಣೆ.',
       // Chapters
       'chapter1_title': 'ಹಂಚಿಹೋದ ರಾಜ್ಯ',
