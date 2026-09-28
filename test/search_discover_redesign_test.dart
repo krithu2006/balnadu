@@ -73,21 +73,21 @@ void main() {
         'The sacred land of faith & heritage.',
         'Compassion that protects all lives.',
         'A gentle journey from comfort toward inner peace.',
-        'A brilliant statesman leaves worldly power behind and discovers the greater strength of vairagya, meditation, inner peace and forgiveness.',
+        'A wise minister who chose vairagya, meditation, and forgiveness.',
       ],
       LanguageService.hindi: const [
         'वैराग्य और विजय की एक कालातीत कथा।',
         'आस्था और विरासत की पवित्र भूमि।',
         'वह करुणा जो हर जीवन की रक्षा करती है।',
         'सुख-सुविधाओं से मन की शांति तक की यात्रा।',
-        'एक असाधारण बुद्धिमान राजनीतिज्ञ चाणक्य की कथा, जो सांसारिक सत्ता छोड़कर वैराग्य, ध्यान, आत्मशांति और क्षमा की महानता को समझते हैं।',
+        'वैराग्य, ध्यान और क्षमा को अपनाने वाले ज्ञानी मंत्री की कथा।',
       ],
       LanguageService.kannada: const [
         'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
         'ಶ್ರದ್ಧೆ ಮತ್ತು ಪರಂಪರೆಯ ಪವಿತ್ರ ನಾಡು.',
         'ಎಲ್ಲ ಜೀವಗಳನ್ನು ಕಾಪಾಡುವ ಕರುಣೆ.',
         'ಸುಖಸೌಕರ್ಯದಿಂದ ಮನದ ಶಾಂತಿಯೆಡೆಗಿನ ಪಯಣ.',
-        'ಅಪ್ರತಿಮ ಬುದ್ಧಿವಂತನಾದ ರಾಜನೀತಿಜ್ಞ ಚಾಣಕ್ಯನು ಲೋಕದ ಅಧಿಕಾರವನ್ನು ತ್ಯಜಿಸಿ ವೈರಾಗ್ಯ, ಧ್ಯಾನ, ಆತ್ಮಶಾಂತಿ ಮತ್ತು ಕ್ಷಮೆಯ ಮಹತ್ವವನ್ನು ಅರಿಯುವ ಕಥೆ.',
+        'ವೈರಾಗ್ಯ, ಧ್ಯಾನ ಮತ್ತು ಕ್ಷಮೆಯನ್ನು ಆರಿಸಿದ ಜ್ಞಾನಿ ಮಂತ್ರಿಯ ಕಥೆ.',
       ],
     };
 

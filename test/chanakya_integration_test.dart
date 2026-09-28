@@ -9,6 +9,7 @@ import 'package:jain_stories_app/data/chanakya_story.dart';
 import 'package:jain_stories_app/data/chanakya_comic.dart';
 import 'package:jain_stories_app/data/chanakya_translations.dart';
 import 'package:jain_stories_app/models/story_page.dart';
+import 'package:jain_stories_app/models/comic_page.dart';
 import 'package:jain_stories_app/screens/home_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
 import 'package:jain_stories_app/screens/story_detail_screen.dart';
@@ -43,6 +44,16 @@ void smallPhone(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
+Future<void> dismissBadgeDialogs(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+    final close = find.text('close'.tr);
+    if (close.evaluate().isEmpty) return;
+    await tester.tap(close.first, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(Get.reset);
@@ -63,6 +74,62 @@ void main() {
     expect(story.storyCardDescription, story.description);
     expect(story.readingTimeMinutes, greaterThan(0));
     expect(quizForStory(id), isEmpty);
+  });
+
+  test('short visible title and description are localized exactly', () {
+    const expected = {
+      'en': (
+        'Chanakya Muni',
+        'A wise minister who chose vairagya, meditation, and forgiveness.',
+      ),
+      'kn': (
+        'ಚಾಣಕ್ಯ ಮುನಿ',
+        'ವೈರಾಗ್ಯ, ಧ್ಯಾನ ಮತ್ತು ಕ್ಷಮೆಯನ್ನು ಆರಿಸಿದ ಜ್ಞಾನಿ ಮಂತ್ರಿಯ ಕಥೆ.',
+      ),
+      'hi': (
+        'चाणक्य मुनि',
+        'वैराग्य, ध्यान और क्षमा को अपनाने वाले ज्ञानी मंत्री की कथा।',
+      ),
+    };
+    for (final entry in expected.entries) {
+      final text = chanakyaTextFor(entry.key);
+      expect(text['chanakya_title'], entry.value.$1);
+      expect(text['chanakya_description'], entry.value.$2);
+    }
+  });
+
+  test('corrected muni prompts and comic text pockets are recorded', () {
+    final storyPrompts = approved['story'] as Map<String, dynamic>;
+    for (final page in [8, 9, 11, 12, 14]) {
+      final prompt =
+          (storyPrompts['$page'] as Map<String, dynamic>)['artPrompt'];
+      expect(prompt, contains('Jain Digambara ascetic'));
+      expect(prompt, contains('no political shikha'));
+    }
+    final comicPrompts = approved['comic'] as Map<String, dynamic>;
+    for (final (page, position) in [
+      (6, 'bottom'),
+      (7, 'top'),
+      (7, 'bottom'),
+      (8, 'top'),
+      (8, 'bottom'),
+      (9, 'top'),
+      (9, 'bottom'),
+      (10, 'top'),
+      (10, 'bottom'),
+      (11, 'bottom'),
+    ]) {
+      final panel =
+          (comicPrompts['$page'] as Map<String, dynamic>)[position]
+              as Map<String, dynamic>;
+      expect(panel['artPrompt'], contains('Jain Digambara ascetic'));
+      expect(panel['artPrompt'], contains('no political shikha'));
+    }
+    final pages = chanakyaComicPages();
+    expect(pages[0].bottom!.captionAnchor, PanelAnchor.topCenter);
+    expect(pages[4].top!.speechBubbles.single.position, PanelAnchor.topCenter);
+    expect(pages[4].bottom!.captionAnchor, PanelAnchor.topCenter);
+    expect(pages[10].top!.captionAnchor, PanelAnchor.topCenter);
   });
 
   for (final locale in LanguageService.supported) {
@@ -233,10 +300,10 @@ void main() {
       app(const Scaffold(body: SearchTab()), LanguageService.english),
     );
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('The Story of Chanakya Muni'), findsWidgets);
+    expect(find.text('Chanakya Muni'), findsWidgets);
     Get.find<SearchTabController>().query.value = 'Chanakya';
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('The Story of Chanakya Muni'), findsWidgets);
+    expect(find.text('Chanakya Muni'), findsWidgets);
   });
 
   for (final locale in LanguageService.supported) {
@@ -278,13 +345,13 @@ void main() {
     expect(find.text('continue_reading'.tr), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('story_detail_read_story')));
     await tester.pump(const Duration(milliseconds: 500));
+    await dismissBadgeDialogs(tester);
     expect(Get.find<ReaderController>().currentPage.value, 6);
     Get.back();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const ValueKey('story_detail_read_comic')));
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(const Duration(milliseconds: 500));
+    await dismissBadgeDialogs(tester);
     expect(Get.find<ComicController>().currentPage.value, 5);
     expect(progress.readerPosition(id), 6);
   });
@@ -315,7 +382,7 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 500));
-        await tester.pump(const Duration(milliseconds: 500));
+        await dismissBadgeDialogs(tester);
         expect(
           find.byType(comic ? ComicReaderScreen : StoryReaderScreen),
           findsOneWidget,

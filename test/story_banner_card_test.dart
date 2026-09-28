@@ -44,21 +44,21 @@ void main() {
         'Shravanabelagola',
         'Parshvanatha Swami',
         'Sukumara Swami',
-        'The Story of Chanakya Muni',
+        'Chanakya Muni',
       ],
       'hi': [
         'बाहुबली स्वामी',
         'श्रवणबेलगोला',
         'पार्श्वनाथ स्वामी',
         'सुकुमार स्वामी',
-        'चाणक्य मुनि की कथा',
+        'चाणक्य मुनि',
       ],
       'kn': [
         'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
         'ಶ್ರವಣಬೆಳಗೊಳ',
         'ಪಾರ್ಶ್ವನಾಥ ಸ್ವಾಮಿ',
         'ಸುಕುಮಾರ ಸ್ವಾಮಿ',
-        'ಚಾಣಕ್ಯ ಮುನಿಯ ಕಥೆ',
+        'ಚಾಣಕ್ಯ ಮುನಿ',
       ],
     };
     for (final locale in LanguageService.supported) {

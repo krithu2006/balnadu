@@ -1,8 +1,8 @@
 // Finalized Chanakya Muni text supplied in the integration brief.
 const chanakyaEN = <String, String>{
-  "chanakya_title": "The Story of Chanakya Muni",
+  "chanakya_title": "Chanakya Muni",
   "chanakya_description":
-      "A brilliant statesman leaves worldly power behind and discovers the greater strength of vairagya, meditation, inner peace and forgiveness.",
+      "A wise minister who chose vairagya, meditation, and forgiveness.",
   "chanakya_p1":
       "Chanakya lived in Champanagara in the land of Magadha. Though he was poor, he was extraordinarily intelligent and sharp-minded. He understood politics and statecraft better than most people around him. His intelligence would one day change an entire kingdom.",
   "chanakya_p2":
@@ -93,9 +93,9 @@ const chanakyaEN = <String, String>{
       "Chanakya Muni's story teaches that inner peace is greater than power, and forgiveness can overcome even deep enmity.",
 };
 const chanakyaKN = <String, String>{
-  "chanakya_title": "ಚಾಣಕ್ಯ ಮುನಿಯ ಕಥೆ",
+  "chanakya_title": "ಚಾಣಕ್ಯ ಮುನಿ",
   "chanakya_description":
-      "ಅಪ್ರತಿಮ ಬುದ್ಧಿವಂತನಾದ ರಾಜನೀತಿಜ್ಞ ಚಾಣಕ್ಯನು ಲೋಕದ ಅಧಿಕಾರವನ್ನು ತ್ಯಜಿಸಿ ವೈರಾಗ್ಯ, ಧ್ಯಾನ, ಆತ್ಮಶಾಂತಿ ಮತ್ತು ಕ್ಷಮೆಯ ಮಹತ್ವವನ್ನು ಅರಿಯುವ ಕಥೆ.",
+      "ವೈರಾಗ್ಯ, ಧ್ಯಾನ ಮತ್ತು ಕ್ಷಮೆಯನ್ನು ಆರಿಸಿದ ಜ್ಞಾನಿ ಮಂತ್ರಿಯ ಕಥೆ.",
   "chanakya_p1":
       "ಚಾಣಕ್ಯನು ಮಗಧ ದೇಶದ ಚಂಪಾನಗರದಲ್ಲಿ ವಾಸಿಸುತ್ತಿದ್ದನು. ಅವನು ಬಡವನಾಗಿದ್ದರೂ ಅಪ್ರತಿಮ ಬುದ್ಧಿವಂತ ಮತ್ತು ತೀಕ್ಷ್ಣಮತಿಯಾಗಿದ್ದನು. ರಾಜಕೀಯ ಮತ್ತು ರಾಜನೀತಿಯಲ್ಲಿ ಅವನಿಗೆ ಅಪಾರ ಜ್ಞಾನವಿತ್ತು. ಮುಂದೆ ಅವನ ಬುದ್ಧಿವಂತಿಕೆ ಒಂದು ಸಂಪೂರ್ಣ ಸಾಮ್ರಾಜ್ಯದ ದಿಕ್ಕನ್ನೇ ಬದಲಿಸಿತು.",
   "chanakya_p2":
@@ -182,9 +182,9 @@ const chanakyaKN = <String, String>{
       "ಅಧಿಕಾರಕ್ಕಿಂತ ಆತ್ಮಶಾಂತಿ ಶ್ರೇಷ್ಠ ಮತ್ತು ಗಾಢವಾದ ಶತ್ರುತ್ವವನ್ನೂ ಕ್ಷಮೆಯಿಂದ ಗೆಲ್ಲಬಹುದು ಎಂಬುದನ್ನು ಚಾಣಕ್ಯ ಮುನಿಯ ಕಥೆ ಬೋಧಿಸುತ್ತದೆ.",
 };
 const chanakyaHI = <String, String>{
-  "chanakya_title": "चाणक्य मुनि की कथा",
+  "chanakya_title": "चाणक्य मुनि",
   "chanakya_description":
-      "एक असाधारण बुद्धिमान राजनीतिज्ञ चाणक्य की कथा, जो सांसारिक सत्ता छोड़कर वैराग्य, ध्यान, आत्मशांति और क्षमा की महानता को समझते हैं।",
+      "वैराग्य, ध्यान और क्षमा को अपनाने वाले ज्ञानी मंत्री की कथा।",
   "chanakya_p1":
       "चाणक्य मगध देश के चंपानगर में रहते थे। वे गरीब थे, लेकिन असाधारण रूप से बुद्धिमान और तीक्ष्ण बुद्धि वाले थे। राजनीति और राज्यनीति की उन्हें गहरी समझ थी। आगे चलकर उनकी बुद्धि ने पूरे साम्राज्य की दिशा बदल दी।",
   "chanakya_p2":
