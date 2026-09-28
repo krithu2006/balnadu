@@ -1,3 +1,4 @@
+import '../models/interactive_quiz.dart';
 import 'dart:async';
 import 'dart:ui';
 
@@ -172,12 +173,14 @@ class ComicReaderScreen extends StatelessWidget {
   }
 
   void _goToQuiz() {
-    if (quizForStory(storyId).isEmpty) {
+    if (quizForStory(storyId, variant: QuizVariant.comic).isEmpty) {
       // Completion may open a badge overlay; still leave the reader route.
       Get.back(closeOverlays: true);
       return;
     }
-    Get.off(() => QuizIntroScreen(storyId: storyId));
+    Get.off(
+      () => QuizIntroScreen(storyId: storyId, variant: QuizVariant.comic),
+    );
   }
 
   @override
@@ -907,7 +910,10 @@ class _ComicBookStackState extends State<_ComicBookStack> {
               onTap: nextPage,
               isPrimary: true,
               semanticLabel: isLast
-                  ? (quizForStory(controller.storyId).isEmpty
+                  ? (quizForStory(
+                          controller.storyId,
+                          variant: QuizVariant.comic,
+                        ).isEmpty
                         ? 'finish'.tr
                         : 'take_quiz'.tr)
                   : 'next'.tr,

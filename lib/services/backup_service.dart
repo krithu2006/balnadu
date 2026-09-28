@@ -1,3 +1,5 @@
+import '../models/quiz_variant_progress.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -213,13 +215,14 @@ class BackupService {
     final results = <Map<String, dynamic>>[];
     final resultIds = <String>{};
     for (final item in resultValue) {
-      final result = _object(item, const {
+      final result = _object(item, {
         'storyId',
         'storyTitle',
         'score',
         'total',
         'stars',
         'completedAt',
+        if (item is Map && item.containsKey('quizVariants')) 'quizVariants',
       });
       final id = _string(result['storyId'], 80);
       final score = _integer(result['score'], maximum: 100000);
@@ -231,7 +234,21 @@ class BackupService {
           !resultIds.add(id)) {
         throw const FormatException('Invalid backup');
       }
+      final variants = quizVariantsFromJson(result['quizVariants']);
+      if (variants.isNotEmpty &&
+          (total != 100 ||
+              score !=
+                  variants.values.fold<int>(
+                    0,
+                    (best, v) => v.bestScore > best ? v.bestScore : best,
+                  ))) {
+        throw const FormatException('Invalid quiz contribution');
+      }
       results.add({
+        if (variants.isNotEmpty)
+          'quizVariants': variants.map(
+            (key, value) => MapEntry(key, value.toJson()),
+          ),
         'storyId': id,
         'storyTitle': _string(result['storyTitle'], 200),
         'score': score,

@@ -1,0 +1,92 @@
+import 'interactive_quiz.dart';
+
+/// One variant's latest attempt and permanent best, nested in its story record.
+class QuizVariantProgress {
+  final int latestScore, bestScore;
+  final bool completed;
+  final Map<String, QuizAnswer> answers;
+  QuizVariantProgress({
+    required this.latestScore,
+    required this.bestScore,
+    this.completed = true,
+    required Map<String, QuizAnswer> answers,
+  }) : answers = Map.unmodifiable(answers);
+  Map<String, dynamic> toJson() => {
+    'latestScore': latestScore,
+    'bestScore': bestScore,
+    'completed': completed,
+    'answers': answers.map((key, value) => MapEntry(key, value.toJson())),
+  };
+  factory QuizVariantProgress.fromJson(Map<String, dynamic> json) {
+    final latest = json['latestScore'];
+    final best = json['bestScore'];
+    if (latest is! int ||
+        best is! int ||
+        latest < 0 ||
+        best < latest ||
+        best > 100 ||
+        latest % 10 != 0 ||
+        best % 10 != 0 ||
+        json['completed'] != true) {
+      throw const FormatException('Invalid quiz variant');
+    }
+    final raw = json['answers'];
+    if (raw is! Map || raw.length > 100) {
+      throw const FormatException('Invalid quiz answers');
+    }
+    final answers = <String, QuizAnswer>{};
+    for (final entry in raw.entries) {
+      if (entry.key is! String ||
+          (entry.key as String).length > 100 ||
+          entry.value is! Map) {
+        throw const FormatException('Invalid quiz answer');
+      }
+      final value = Map<String, dynamic>.from(entry.value as Map);
+      final ids = value['ids'];
+      final pairs = value['pairs'];
+      bool validId(dynamic id) => id is String && id.length <= 100;
+      if (value.keys.any((key) => key != 'ids' && key != 'pairs') ||
+          ids is! List ||
+          ids.length > 30 ||
+          !ids.every(validId) ||
+          pairs is! Map ||
+          pairs.length > 30 ||
+          !pairs.keys.every(validId) ||
+          !pairs.values.every(validId)) {
+        throw const FormatException('Invalid quiz answer');
+      }
+      answers[entry.key as String] = QuizAnswer.fromJson(value);
+    }
+    if (json.keys.any(
+      (key) => !const [
+        'latestScore',
+        'bestScore',
+        'completed',
+        'answers',
+      ].contains(key),
+    )) {
+      throw const FormatException('Invalid quiz variant');
+    }
+    return QuizVariantProgress(
+      latestScore: latest,
+      bestScore: best,
+      answers: answers,
+    );
+  }
+}
+
+Map<String, QuizVariantProgress> quizVariantsFromJson(dynamic raw) {
+  if (raw == null) return const {};
+  if (raw is! Map || raw.length > 10) {
+    throw const FormatException('Invalid quiz variants');
+  }
+  return raw.map((key, value) {
+    if (key is! String || key.length > 100 || value is! Map) {
+      throw const FormatException('Invalid quiz variant');
+    }
+    return MapEntry(
+      key,
+      QuizVariantProgress.fromJson(Map<String, dynamic>.from(value)),
+    );
+  });
+}

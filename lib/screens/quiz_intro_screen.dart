@@ -1,3 +1,5 @@
+import '../models/interactive_quiz.dart';
+import '../data/interactive_quiz_repository.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -10,8 +12,13 @@ import 'quiz_screen.dart';
 /// auto-advances, or tap anywhere to skip ahead.
 class QuizIntroScreen extends StatefulWidget {
   final String storyId;
+  final QuizVariant variant;
 
-  const QuizIntroScreen({super.key, this.storyId = 'bahubali'});
+  const QuizIntroScreen({
+    super.key,
+    this.storyId = 'bahubali',
+    this.variant = QuizVariant.story,
+  });
 
   @override
   State<QuizIntroScreen> createState() => _QuizIntroScreenState();
@@ -19,6 +26,7 @@ class QuizIntroScreen extends StatefulWidget {
 
 class _QuizIntroScreenState extends State<QuizIntroScreen> {
   Timer? _timer;
+  bool _proceeded = false;
 
   @override
   void initState() {
@@ -33,10 +41,11 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
   }
 
   void _proceed() {
-    if (!mounted) return;
+    if (!mounted || _proceeded) return;
+    _proceeded = true;
     _timer?.cancel();
     Get.off(
-      () => QuizScreen(storyId: widget.storyId),
+      () => QuizScreen(storyId: widget.storyId, variant: widget.variant),
       transition: Transition.zoom,
     );
   }
@@ -82,7 +91,9 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'quiz_time_title'.tr,
+                  interactiveQuizForStory(widget.storyId).isEmpty
+                      ? 'quiz_time_title'.tr
+                      : 'iq_${widget.variant.name}'.tr,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     color: isDark ? Colors.white : AppColors.maroon,
                     fontWeight: FontWeight.w800,

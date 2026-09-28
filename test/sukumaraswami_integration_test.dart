@@ -50,27 +50,30 @@ Future<void> initializeSukumaraswamiTest() async {
 void main() {
   tearDown(Get.reset);
 
-  test('registered with original stories, approved metadata, and no quiz', () {
-    expect(allStories().map((s) => s.id), [
-      'bahubali',
-      'shravanabelagola',
-      'parshvanath',
-      id,
-    ]);
-    final story = storyForId(id);
-    expect(story.id, id);
-    expect(story.subtitle, isEmpty);
-    expect(story.chapters, isEmpty);
-    expect(story.location, 'Kaushambi');
-    expect(story.virtues, ['Detachment', 'Patience']);
-    expect(story.comicPageCount, 10);
-    expect(quizForStory(id), isEmpty);
-    for (final existing in ['bahubali', 'shravanabelagola', 'parshvanath']) {
-      expect(quizForStory(existing), isNotEmpty);
-    }
-    expect(story.coverImagePath, story.pages[5].imagePath);
-    expect(storyDetailHeroPath(story), story.pages[5].imagePath);
-  });
+  test(
+    'registered with original stories, approved metadata, and finalized quiz',
+    () {
+      expect(allStories().map((s) => s.id), [
+        'bahubali',
+        'shravanabelagola',
+        'parshvanath',
+        id,
+      ]);
+      final story = storyForId(id);
+      expect(story.id, id);
+      expect(story.subtitle, isEmpty);
+      expect(story.chapters, isEmpty);
+      expect(story.location, 'Kaushambi');
+      expect(story.virtues, ['Detachment', 'Patience']);
+      expect(story.comicPageCount, 10);
+      expect(quizForStory(id), hasLength(10));
+      for (final existing in ['bahubali', 'shravanabelagola', 'parshvanath']) {
+        expect(quizForStory(existing), isNotEmpty);
+      }
+      expect(story.coverImagePath, story.pages[5].imagePath);
+      expect(storyDetailHeroPath(story), story.pages[5].imagePath);
+    },
+  );
 
   for (final locale in LanguageService.supported) {
     final code = locale.languageCode;
@@ -257,7 +260,7 @@ void main() {
 
   for (final comic in [false, true]) {
     testWidgets(
-      '${comic ? 'comic' : 'prose'} action resumes existing reader and finishes without quiz',
+      '${comic ? 'comic' : 'prose'} action resumes existing reader and opens the correct quiz variant',
       (tester) async {
         await initializeSukumaraswamiTest();
         smallPhone(tester);
@@ -290,7 +293,7 @@ void main() {
         final flip = tester.widget<PageFlipView>(find.byType(PageFlipView));
         expect(flip.pages, hasLength(comic ? 10 : 11));
         expect(flip.initialPage, comic ? 9 : 10);
-        expect(find.bySemanticsLabel('Finish'), findsOneWidget);
+        expect(find.bySemanticsLabel('Take the Quiz'), findsOneWidget);
         for (final locale in LanguageService.supported) {
           Get.locale = locale;
           Get.find<LanguageService>().currentLocale.value = locale;
@@ -308,11 +311,17 @@ void main() {
             comic ? 9 : 10,
           );
         }
-        await tester.tap(find.bySemanticsLabel('finish'.tr));
+        await tester.tap(find.bySemanticsLabel('take_quiz'.tr));
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pump(const Duration(milliseconds: 500));
-        expect(find.byType(BahubaliDetailScreen), findsOneWidget);
-        expect(find.byType(QuizIntroScreen), findsNothing);
+        expect(find.byType(QuizIntroScreen), findsOneWidget);
+        expect(
+          tester
+              .widget<QuizIntroScreen>(find.byType(QuizIntroScreen))
+              .variant
+              .name,
+          comic ? 'comic' : 'story',
+        );
         expect(
           comic ? progress.comicPosition(id) : progress.readerPosition(id),
           0,

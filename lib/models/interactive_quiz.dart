@@ -1,0 +1,178 @@
+import 'package:flutter/foundation.dart';
+import 'quiz.dart';
+
+enum QuizVariant { story, comic }
+
+enum QuizQuestionType {
+  singleChoice,
+  trueFalse,
+  multiSelect,
+  ordering,
+  matching,
+  whoWhat,
+  value,
+  comicScene,
+}
+
+/// Structured extension of the legacy Quiz contract; old MCQ data is unchanged.
+class InteractiveQuiz extends Quiz {
+  final QuizQuestionType type;
+  final Map<String, String> items;
+  final Map<String, String> rightItems;
+  final List<String> correctIds;
+  final Map<String, String> correctPairs;
+  final String hint, correctFeedback, incorrectFeedback, instruction;
+  final String? imagePath;
+  final bool bottomPanel;
+
+  InteractiveQuiz({
+    required super.id,
+    required super.storyId,
+    required super.question,
+    required this.type,
+    required this.items,
+    this.rightItems = const {},
+    this.correctIds = const [],
+    this.correctPairs = const {},
+    required this.hint,
+    required this.correctFeedback,
+    required this.incorrectFeedback,
+    this.instruction = '',
+    this.imagePath,
+    this.bottomPanel = false,
+  }) : super(
+         options: items.values.toList(),
+         correctOptionIndex: items.keys.toList().indexOf(
+           correctIds.firstOrNull ?? '',
+         ),
+       );
+
+  QuizAnswer get solution => QuizAnswer(ids: correctIds, pairs: correctPairs);
+  bool accepts(QuizAnswer answer) => type == QuizQuestionType.matching
+      ? mapEquals(answer.pairs, correctPairs)
+      : type == QuizQuestionType.ordering
+      ? listEquals(answer.ids, correctIds)
+      : setEquals(answer.ids.toSet(), correctIds.toSet());
+}
+
+/// Stable item identifiers keep review answers independent of the display locale.
+class QuizAnswer {
+  final List<String> ids;
+  final Map<String, String> pairs;
+  QuizAnswer({
+    List<String> ids = const [],
+    Map<String, String> pairs = const {},
+  }) : ids = List.unmodifiable(ids),
+       pairs = Map.unmodifiable(pairs);
+  Map<String, dynamic> toJson() => {'ids': ids, 'pairs': pairs};
+  factory QuizAnswer.fromJson(Map<String, dynamic> json) => QuizAnswer(
+    ids: List<String>.from(json['ids'] as List),
+    pairs: Map<String, String>.from(json['pairs'] as Map),
+  );
+}
+
+/// Reusable attempt state. Submission and advancement are separate, idempotent
+/// actions. This class never writes progress; the screen saves one finished run.
+class InteractiveQuizSession extends ChangeNotifier {
+  final List<InteractiveQuiz> questions;
+  InteractiveQuizSession(this.questions) {
+    _prepare();
+  }
+  int index = 0;
+  bool submitted = false, hintVisible = false, finished = false;
+  QuizAnswer answer = QuizAnswer();
+  final Map<String, QuizAnswer> answers = {};
+  InteractiveQuiz get question => questions[index];
+  int get score =>
+      questions
+          .where((q) => answers.containsKey(q.id) && q.accepts(answers[q.id]!))
+          .length *
+      10;
+  bool get canSubmit => question.type == QuizQuestionType.matching
+      ? answer.pairs.length == question.items.length
+      : answer.ids.isNotEmpty;
+  void _prepare() {
+    answer = QuizAnswer(
+      ids: question.type == QuizQuestionType.ordering
+          ? question.items.keys.toList()
+          : [],
+    );
+    submitted = false;
+    hintVisible = false;
+  }
+
+  void choose(String id) {
+    if (submitted || finished || !question.items.containsKey(id)) return;
+    final ids = question.type == QuizQuestionType.multiSelect
+        ? [...answer.ids]
+        : <String>[];
+    if (ids.contains(id)) {
+      ids.remove(id);
+    } else {
+      ids.add(id);
+    }
+    answer = QuizAnswer(ids: ids);
+    notifyListeners();
+  }
+
+  void reorder(int from, int to) {
+    if (submitted || finished || question.type != QuizQuestionType.ordering) {
+      return;
+    }
+    if (from < 0 ||
+        to < 0 ||
+        from >= answer.ids.length ||
+        to >= answer.ids.length) {
+      return;
+    }
+    final ids = [...answer.ids];
+    ids.insert(to, ids.removeAt(from));
+    answer = QuizAnswer(ids: ids);
+    notifyListeners();
+  }
+
+  void match(String left, String right) {
+    if (submitted ||
+        finished ||
+        !question.items.containsKey(left) ||
+        !question.rightItems.containsKey(right)) {
+      return;
+    }
+    final pairs = {...answer.pairs}
+      ..removeWhere((key, value) => value == right || key == left);
+    pairs[left] = right;
+    answer = QuizAnswer(pairs: pairs);
+    notifyListeners();
+  }
+
+  void revealHint() {
+    hintVisible = true;
+    notifyListeners();
+  }
+
+  void submit() {
+    if (submitted || finished || !canSubmit) return;
+    answers[question.id] = answer;
+    submitted = true;
+    notifyListeners();
+  }
+
+  void next() {
+    if (!submitted || finished) return;
+    if (index == questions.length - 1) {
+      finished = true;
+    } else {
+      index++;
+      _prepare();
+    }
+    notifyListeners();
+  }
+
+  void restart() {
+    index = 0;
+    finished = false;
+    answers.clear();
+    _prepare();
+    notifyListeners();
+  }
+}

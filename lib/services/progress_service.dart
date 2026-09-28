@@ -1,3 +1,6 @@
+import '../models/interactive_quiz.dart';
+import '../models/quiz_variant_progress.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -783,17 +786,36 @@ class ProgressService extends GetxService {
     required String storyTitle,
     required int score,
     required int total,
+    String? quizId,
+    Map<String, QuizAnswer> answers = const {},
   }) {
     final previousStage = avatarStage;
+    final previous = _results[storyId];
+    final variants = {...?previous?.quizVariants};
+    if (quizId != null) {
+      final oldBest = variants[quizId]?.bestScore ?? 0;
+      variants[quizId] = QuizVariantProgress(
+        latestScore: score,
+        bestScore: score > oldBest ? score : oldBest,
+        answers: answers,
+      );
+      score = variants.values.fold<int>(
+        0,
+        (best, variant) => variant.bestScore > best ? variant.bestScore : best,
+      );
+    }
     _results[storyId] = StoryProgress(
       storyId: storyId,
       storyTitle: storyTitle,
+      quizVariants: variants,
       score: score,
       total: total,
       stars: starsForScore(score, total),
       completedAt: DateTime.now(),
     );
-    if (score == total) perfectScoreCount.value++;
+    if (score == total && (quizId == null || previous?.score != total)) {
+      perfectScoreCount.value++;
+    }
     final code = Get.locale?.languageCode;
     if (code != null) languagesCompleted.add(code);
 

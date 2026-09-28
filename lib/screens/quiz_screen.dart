@@ -1,3 +1,5 @@
+import '../models/interactive_quiz.dart';
+import 'interactive_quiz_screen.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -68,16 +70,28 @@ class QuizController extends GetxController {
 
 class QuizScreen extends StatelessWidget {
   final String storyId;
+  final QuizVariant variant;
   late final QuizController controller;
 
   final LanguageService languageService = Get.find<LanguageService>();
 
-  QuizScreen({super.key, this.storyId = 'bahubali'}) {
-    controller = Get.put(QuizController(storyId));
+  QuizScreen({
+    super.key,
+    this.storyId = 'bahubali',
+    this.variant = QuizVariant.story,
+  }) {
+    if (quizForStory(storyId, variant: variant).firstOrNull
+        is! InteractiveQuiz) {
+      controller = Get.put(QuizController(storyId));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (quizForStory(storyId, variant: variant).firstOrNull
+        is InteractiveQuiz) {
+      return InteractiveQuizScreen(storyId: storyId, variant: variant);
+    }
     return Obx(() {
       languageService.currentLocale.value;
       final questions = quizForStory(storyId);

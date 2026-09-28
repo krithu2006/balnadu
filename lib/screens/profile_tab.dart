@@ -9,6 +9,9 @@ import '../data/badges.dart';
 import '../data/sample_stories.dart';
 import '../models/badge_def.dart';
 import '../models/story_progress.dart';
+import '../models/interactive_quiz.dart';
+import '../data/interactive_quiz_repository.dart';
+import 'interactive_quiz_screen.dart';
 import '../services/glossary_service.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
@@ -968,27 +971,66 @@ class _ProgressCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _homeStoryTitle(progress.storyId),
-                    style: Theme.of(context).textTheme.titleMedium,
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _homeStoryTitle(progress.storyId),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${'score_label'.tr}: ${progress.score}/${progress.total}',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.inkSoft,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${'score_label'.tr}: ${progress.score}/${progress.total}',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
-                  ),
-                ],
-              ),
+                ),
+                StarRating(stars: progress.stars, size: 22),
+              ],
             ),
-            StarRating(stars: progress.stars, size: 22),
+            for (final variant in QuizVariant.values)
+              if (progress.quizVariants[quizVariantId(
+                    progress.storyId,
+                    variant,
+                  )]
+                  case final result?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'iq_${variant.name}'.tr,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      Text(
+                        'iq_latest_best'.trParams({
+                          'latest': '${result.latestScore}',
+                          'best': '${result.bestScore}',
+                        }),
+                      ),
+                      TextButton(
+                        onPressed: () => Get.to(
+                          () => QuizReviewScreen(
+                            storyId: progress.storyId,
+                            variant: variant,
+                            answers: result.answers,
+                          ),
+                        ),
+                        child: Text('iq_review'.tr),
+                      ),
+                    ],
+                  ),
+                ),
           ],
         ),
       ),

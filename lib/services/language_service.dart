@@ -1,3 +1,4 @@
+import '../data/interactive_quiz_translations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +10,7 @@ class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
     'en_US': {
+      ...interactiveQuizEN,
       ...parshvanathEnglish,
       'app_title': 'Balnadu',
       'profile_switch_title': 'Switch Profile',
@@ -959,6 +961,7 @@ class AppTranslations extends Translations {
       'final_s2_q10_d': 'Arishtanemi',
     },
     'hi_IN': {
+      ...interactiveQuizHI,
       ...parshvanathHindi,
       'app_title': 'Balnadu',
       'profile_switch_title': 'प्रोफ़ाइल बदलें',
@@ -1762,6 +1765,7 @@ class AppTranslations extends Translations {
       'final_s2_q10_d': 'अरिष्टनेमि',
     },
     'kn_IN': {
+      ...interactiveQuizKN,
       ...parshvanathKannada,
       'app_title': 'Balnadu',
       'profile_switch_title': 'ಪ್ರೊಫೈಲ್ ಬದಲಿಸಿ',

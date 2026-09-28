@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 
 import '../models/quiz.dart';
 import 'parshvanath_quiz.dart';
+import '../models/interactive_quiz.dart';
+import 'interactive_quiz_repository.dart';
 
 /// Builds the ten-question final quiz for Bahubali. The first eight entries
 /// retain the existing questions; the last two are chapter questions from
@@ -41,11 +43,13 @@ List<Quiz> shravanabelagolaQuiz() => _quizForKeys(
   answers: const [2, 3, 1, 1, 0, 0, 2, 1, 1, 3],
 );
 
-List<Quiz> quizForStory(String storyId) => switch (storyId) {
+List<Quiz> quizForStory(
+  String storyId, {
+  QuizVariant variant = QuizVariant.story,
+}) => switch (storyId) {
   'shravanabelagola' => shravanabelagolaQuiz(),
   'parshvanath' => parshvanathFinalQuiz(),
-  // Approved three-language quiz content is still pending.
-  'sukumaraswami' => const [],
+  'sukumaraswami' => interactiveQuizForStory(storyId, variant: variant),
   _ => bahubaliQuiz(),
 };
 
