@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../data/sample_comic.dart';
 import '../data/parshvanath_comic.dart';
 import '../data/sukumaraswami_comic.dart';
+import '../data/chanakya_comic.dart';
 import '../data/parshvanath_translations.dart';
 import '../data/sample_stories.dart';
 import '../data/sample_quiz.dart';
@@ -192,6 +193,7 @@ class ComicReaderScreen extends StatelessWidget {
         'shravanabelagola' => shravanabelagolaComicPages(),
         'parshvanath' => parshvanathComicPages(),
         'sukumaraswami' => sukumaraswamiComicPages(),
+        'chanakya_muni' => chanakyaComicPages(),
         _ => bahubaliStoryComicPages(),
       };
       controller.pageChapters = pages

@@ -58,6 +58,7 @@ void main() {
         'shravanabelagola',
         'parshvanath',
         id,
+        'chanakya_muni',
       ]);
       final story = storyForId(id);
       expect(story.id, id);

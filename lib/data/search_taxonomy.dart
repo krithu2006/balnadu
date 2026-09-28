@@ -23,6 +23,21 @@ const List<SearchTag> virtueTags = [
     icon: Icons.self_improvement_rounded,
   ),
   SearchTag(
+    id: 'Vairagya',
+    labelKey: 'virtue_vairagya',
+    icon: Icons.air_rounded,
+  ),
+  SearchTag(
+    id: 'InnerPeace',
+    labelKey: 'virtue_inner_peace',
+    icon: Icons.spa_rounded,
+  ),
+  SearchTag(
+    id: 'Tapas',
+    labelKey: 'virtue_tapas',
+    icon: Icons.self_improvement_rounded,
+  ),
+  SearchTag(
     id: 'Forgiveness',
     labelKey: 'virtue_forgiveness',
     icon: Icons.handshake_rounded,
@@ -66,6 +81,11 @@ const List<SearchTag> virtueTags = [
 ];
 
 const List<SearchTag> characterTags = [
+  SearchTag(id: 'Chanakya', labelKey: 'char_chanakya'),
+  SearchTag(id: 'ChandraguptaMaurya', labelKey: 'char_chandragupta_maurya'),
+  SearchTag(id: 'Nanda', labelKey: 'char_nanda'),
+  SearchTag(id: 'Bindusara', labelKey: 'char_bindusara'),
+  SearchTag(id: 'Subandhu', labelKey: 'char_subandhu'),
   SearchTag(id: 'Bahubali', labelKey: 'char_bahubali'),
   SearchTag(id: 'Bharata', labelKey: 'char_bharata'),
   SearchTag(id: 'Rishabhanatha', labelKey: 'char_rishabhanatha'),

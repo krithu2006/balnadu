@@ -6,8 +6,10 @@ import 'parshvanath_story.dart';
 import 'parshvanath_translations.dart';
 import 'shravanabelagola_story.dart';
 import 'sukumaraswami_story.dart';
+import 'chanakya_story.dart';
 
 export 'sukumaraswami_story.dart' show sukumaraswamiStory;
+export 'chanakya_story.dart' show chanakyaMuniStory;
 
 /// Builds the Bahubali library entry from its one, localized prose source.
 Story bahubaliStory() => Story(
@@ -100,11 +102,13 @@ List<Story> allStories() => [
   shravanabelagolaStory(),
   parshvanathStory(),
   sukumaraswamiStory(),
+  chanakyaMuniStory(),
 ];
 
 Story storyForId(String id) => switch (id) {
   'shravanabelagola' => shravanabelagolaStory(),
   'parshvanath' => parshvanathStory(),
   'sukumaraswami' => sukumaraswamiStory(),
+  'chanakya_muni' => chanakyaMuniStory(),
   _ => bahubaliStory(),
 };

@@ -66,7 +66,11 @@ Future<void> _openReader(WidgetTester tester, {Finder? button}) async {
     final card = find.text('bahubali_short_title'.tr);
     await tester.ensureVisible(card.first);
     await tester.pumpAndSettle();
-    await tester.tap(card.first);
+    // ensureVisible can align the title underneath Home's floating header.
+    // Return the list toward its top padding so the card can receive taps.
+    await tester.drag(find.byType(ListView).first, const Offset(0, 180));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('story_thumbnail_bahubali')));
     await tester.pumpAndSettle();
   }
   final target = button ?? find.text('read_story'.tr);

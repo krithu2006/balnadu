@@ -7,6 +7,7 @@ class Story {
   final String subtitle;
   final String description;
   final String coverImagePath;
+  final String heroImagePath;
 
   /// Optional wide artwork behind compact story cards. Empty uses plain glass.
   final String cardBannerPath;
@@ -40,6 +41,7 @@ class Story {
     this.subtitle = '',
     required this.description,
     required this.coverImagePath,
+    this.heroImagePath = '',
     this.cardBannerPath = '',
     this.cardDescription = '',
     required this.pages,
@@ -79,6 +81,7 @@ class Story {
       subtitle: json['subtitle'] as String? ?? '',
       description: json['description'] as String,
       coverImagePath: json['coverImagePath'] as String,
+      heroImagePath: json['heroImagePath'] as String? ?? '',
       cardBannerPath: json['cardBannerPath'] as String? ?? '',
       cardDescription: json['cardDescription'] as String? ?? '',
       pages: (json['pages'] as List)
@@ -104,6 +107,7 @@ class Story {
       'subtitle': subtitle,
       'description': description,
       'coverImagePath': coverImagePath,
+      'heroImagePath': heroImagePath,
       'cardBannerPath': cardBannerPath,
       'cardDescription': cardDescription,
       'pages': pages.map((p) => p.toJson()).toList(),

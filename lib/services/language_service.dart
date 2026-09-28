@@ -1,3 +1,4 @@
+import '../data/chanakya_translations.dart';
 import '../data/interactive_quiz_translations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
@@ -10,6 +11,7 @@ class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
     'en_US': {
+      ...chanakyaTagsEN,
       ...interactiveQuizEN,
       ...parshvanathEnglish,
       'app_title': 'Balnadu',
@@ -961,6 +963,7 @@ class AppTranslations extends Translations {
       'final_s2_q10_d': 'Arishtanemi',
     },
     'hi_IN': {
+      ...chanakyaTagsHI,
       ...interactiveQuizHI,
       ...parshvanathHindi,
       'app_title': 'Balnadu',
@@ -1765,6 +1768,7 @@ class AppTranslations extends Translations {
       'final_s2_q10_d': 'अरिष्टनेमि',
     },
     'kn_IN': {
+      ...chanakyaTagsKN,
       ...interactiveQuizKN,
       ...parshvanathKannada,
       'app_title': 'Balnadu',
