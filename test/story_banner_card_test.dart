@@ -16,6 +16,7 @@ const banners = {
   'parshvanath': 'assets/images/story_banners/parshvanatha_banner.jpg',
   'sukumaraswami': 'assets/images/story_banners/sukumara_swami_banner.jpg',
   'chanakya_muni': 'assets/images/story_banners/chanakya_muni_banner.jpg',
+  'gajakumara_muni': 'assets/images/story_banners/gajakumara_muni_banner.jpg',
 };
 
 Widget app(Locale locale, AppPalette palette, Widget child) {
@@ -45,6 +46,7 @@ void main() {
         'Parshvanatha Swami',
         'Sukumara Swami',
         'Chanakya Muni',
+        'Gajakumara Muni — The Victory of Forgiveness',
       ],
       'hi': [
         'बाहुबली स्वामी',
@@ -52,6 +54,7 @@ void main() {
         'पार्श्वनाथ स्वामी',
         'सुकुमार स्वामी',
         'चाणक्य मुनि',
+        'गजकुमार मुनि — क्षमा की विजय',
       ],
       'kn': [
         'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
@@ -59,6 +62,7 @@ void main() {
         'ಪಾರ್ಶ್ವನಾಥ ಸ್ವಾಮಿ',
         'ಸುಕುಮಾರ ಸ್ವಾಮಿ',
         'ಚಾಣಕ್ಯ ಮುನಿ',
+        'ಗಜಕುಮಾರ ಮುನಿ — ಕ್ಷಮೆಯ ವಿಜಯ',
       ],
     };
     for (final locale in LanguageService.supported) {

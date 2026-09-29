@@ -256,7 +256,7 @@ const chanakyaHI = <String, String>{
   "chanakya_c9_b":
       "जो चाणक्य कभी अपने शत्रुओं का विनाश करते थे, वही अब अपने सबसे बड़े शत्रु को क्षमा कर रहे थे।",
   "chanakya_c10_t":
-      "लपटों के बीच भी चाणक्य मुनि ने अपना मन आत्मा और कर्मक्षय के चिंतन में स्थिर रखा।\n\n### DIALOGUE 1\n\nSpeaker:\nChanakya Muni\n\nEnglish:\n“This fire can burn my body, but not my immortal soul.”\n\nKannada:\n“ಈ ಬೆಂಕಿಯು ನನ್ನ ಶರೀರವನ್ನು ಮಾತ್ರ ಸುಡಬಲ್ಲದು, ನನ್ನ ಅಮರವಾದ ಆತ್ಮವನ್ನಲ್ಲ.”\n\nHindi:\n“यह अग्नि मेरे शरीर को जला सकती है, मेरी अमर आत्मा को नहीं।”\n\n### DIALOGUE 2\n\nSpeaker:\nChanakya Muni\n\nEnglish:\n“This suffering is an opportunity for my karmas to be exhausted.”\n\nKannada:\n“ಈ ಕಷ್ಟವು ನನ್ನ ಕರ್ಮಗಳನ್ನು ಕಳೆಯಲು ಬಂದ ಅವಕಾಶ.”\n\nHindi:\n“यह कष्ट मेरे कर्मों के क्षय का अवसर है।”\n\n### ART PROMPT\n\nSpiritual close-to-medium polished 2D comic panel of Chanakya Muni sitting completely still amid warm peripheral flames. Preserve the same mature lean Indian facial identity and simple unornamented non-sect-specific Jain ascetic appearance. His face is serene and deeply inward. Leave large uncluttered darker areas above and beside him for Flutter to place two short thought bubbles. Do not show supernatural soul imagery, karma particles, halos, gods, Tirthankaras, Buddha imagery or invented symbols. No generated text, no watermark.\n\n---",
+      "लपटों के बीच भी चाणक्य मुनि ने अपना मन आत्मा और कर्मक्षय के चिंतन में स्थिर रखा।",
   "chanakya_c10_t_d1":
       "“यह अग्नि मेरे शरीर को जला सकती है, मेरी अमर आत्मा को नहीं।”",
   "chanakya_c10_t_d1_speaker": "चाणक्य मुनि",

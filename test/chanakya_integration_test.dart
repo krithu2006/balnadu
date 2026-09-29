@@ -126,10 +126,84 @@ void main() {
       expect(panel['artPrompt'], contains('no political shikha'));
     }
     final pages = chanakyaComicPages();
-    expect(pages[0].bottom!.captionAnchor, PanelAnchor.topCenter);
-    expect(pages[4].top!.speechBubbles.single.position, PanelAnchor.topCenter);
-    expect(pages[4].bottom!.captionAnchor, PanelAnchor.topCenter);
-    expect(pages[10].top!.captionAnchor, PanelAnchor.topCenter);
+    expect(pages[0].top!.heightWeight, 690);
+    expect(pages[0].bottom!.captionSafeZone!.top, greaterThan(.75));
+    expect(pages[4].top!.speechBubbles.single.safeZone!.top, greaterThan(.5));
+    expect(pages[4].bottom!.captionSafeZone, isNotNull);
+    expect(pages[9].top!.captionSafeZone, isNotNull);
+    expect(
+      pages.every((page) => page.aspectRatio == comicPageAspectRatio),
+      isTrue,
+    );
+  });
+
+  test('Chanakya comic pockets protect faces and important gestures', () {
+    final pages = chanakyaComicPages();
+    Rect bounds(ComicOverlayZone zone) =>
+        Rect.fromLTWH(zone.left, zone.top, zone.width, zone.height);
+    // Independently measured artwork landmarks, including air around the head.
+    const protected = <String, List<Rect>>{
+      '5_t': [
+        Rect.fromLTRB(.20, .02, .53, .55),
+        Rect.fromLTRB(.60, .02, .86, .55),
+      ],
+      '9_t': [Rect.fromLTRB(.10, .01, .49, .72)],
+      '9_b': [Rect.fromLTRB(.12, .06, .52, .71)],
+      '10_t': [Rect.fromLTRB(.08, .01, .45, .73)],
+      '10_b': [Rect.fromLTRB(.12, .07, .49, .74)],
+    };
+    for (var index = 0; index < pages.length; index++) {
+      for (var side = 0; side < 2; side++) {
+        final panel = pages[index].panels[side];
+        final key = '${index + 1}_${side == 0 ? 't' : 'b'}';
+        expect(
+          panel.captionSafeZone,
+          isNotNull,
+          reason: '$key narration must float inside its painted panel',
+        );
+        final zones = [
+          if (panel.captionSafeZone != null) panel.captionSafeZone!,
+          ...panel.speechBubbles.map((bubble) => bubble.safeZone!),
+        ];
+        for (var z = 0; z < zones.length; z++) {
+          final rectangle = bounds(zones[z]);
+          expect(
+            const Rect.fromLTWH(0, 0, 1, 1).contains(rectangle.topLeft),
+            isTrue,
+          );
+          expect(rectangle.right, lessThanOrEqualTo(1));
+          expect(rectangle.bottom, lessThanOrEqualTo(1));
+          for (final landmark in protected[key] ?? <Rect>[]) {
+            expect(
+              rectangle.overlaps(landmark),
+              isFalse,
+              reason: '$key protected character',
+            );
+          }
+          for (var other = z + 1; other < zones.length; other++) {
+            expect(
+              rectangle.overlaps(bounds(zones[other])),
+              isFalse,
+              reason: '$key overlapping text pockets',
+            );
+          }
+        }
+      }
+    }
+    expect(pages[4].top!.speechBubbles.single.tail, BubbleTail.topRight);
+    final reflections = pages[9].top!.speechBubbles;
+    expect(
+      reflections.map((bubble) => bubble.kind),
+      everyElement(BubbleKind.thought),
+    );
+    expect(reflections[0].tail, BubbleTail.leftDown);
+    expect(reflections[1].tail, BubbleTail.leftUp);
+    for (final locale in LanguageService.supported) {
+      final narration = chanakyaTextFor(locale.languageCode)['chanakya_c10_t']!;
+      expect(narration, isNot(contains('###')));
+      expect(narration, isNot(contains('ART PROMPT')));
+      expect(narration.length, lessThan(200));
+    }
   });
 
   for (final locale in LanguageService.supported) {
@@ -282,6 +356,32 @@ void main() {
     });
   }
 
+  for (final locale in LanguageService.supported) {
+    testWidgets('${locale.languageCode} all 11 comic pages fit 320dp', (
+      tester,
+    ) async {
+      await initialize();
+      smallPhone(tester);
+      Get.locale = locale;
+      Get.find<LanguageService>().currentLocale.value = locale;
+      await tester.pumpWidget(
+        app(ComicReaderScreen(story: storyForId(id)), locale),
+      );
+      await dismissBadgeDialogs(tester);
+      final controller = Get.find<ComicController>();
+      for (var index = 0; index < 11; index++) {
+        controller.currentPage.value = index;
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${locale.languageCode} comic page ${index + 1}',
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('Home and Discover include Chanakya through registry', (
     tester,
   ) async {
@@ -349,6 +449,10 @@ void main() {
     expect(Get.find<ReaderController>().currentPage.value, 6);
     Get.back();
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('story_detail_read_comic')),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const ValueKey('story_detail_read_comic')));
     await tester.pump(const Duration(milliseconds: 500));
     await dismissBadgeDialogs(tester);

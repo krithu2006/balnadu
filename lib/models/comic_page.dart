@@ -24,26 +24,50 @@ enum PanelAnchor {
   midRight,
 }
 
-/// Which side of a speech bubble points back toward its speaker.
-enum BubbleTail { topLeft, topRight, bottomLeft, bottomRight }
+/// Where a short speech pointer or thought chain points toward its speaker.
+enum BubbleTail { topLeft, topRight, bottomLeft, bottomRight, leftUp, leftDown }
+
+enum BubbleKind { speech, thought }
+
+/// A measured empty rectangle in one artwork panel, in normalized coordinates.
+/// Its height is a hard boundary, including the bubble's tail. Text may wrap
+/// within this pocket but must never expand into the adjacent character.
+class ComicOverlayZone {
+  final double left, top, width, height;
+
+  const ComicOverlayZone(this.left, this.top, this.width, this.height)
+    : assert(left >= 0 && top >= 0),
+      assert(width > 0 && height > 0),
+      assert(left + width <= 1.001 && top + height <= 1.001);
+}
 
 class SpeechBubble {
   final String character;
   final String line;
   final PanelAnchor position;
   final BubbleTail tail;
+  final BubbleKind kind;
   final double maxWidthFactor;
   final double textScale;
+  final ComicOverlayZone? safeZone;
+  final double? tailTipFraction;
 
   const SpeechBubble({
     required this.character,
     required this.line,
     required this.position,
     required this.tail,
+    this.kind = BubbleKind.speech,
     this.maxWidthFactor = .42,
     this.textScale = 1,
+    this.safeZone,
+    this.tailTipFraction,
   }) : assert(maxWidthFactor > 0 && maxWidthFactor <= 1),
-       assert(textScale > 0);
+       assert(textScale > 0),
+       assert(
+         tailTipFraction == null ||
+             (tailTipFraction >= 0 && tailTipFraction <= 1),
+       );
 }
 
 /// Text and placement information for one visible panel.
@@ -53,6 +77,10 @@ class ComicPanel {
   final double captionWidthFactor;
   final double captionTextScale;
   final List<SpeechBubble> speechBubbles;
+  final ComicOverlayZone? captionSafeZone;
+
+  /// Relative artwork height; equal panels remain the default for other stories.
+  final int heightWeight;
 
   const ComicPanel({
     this.captions = const [],
@@ -60,8 +88,11 @@ class ComicPanel {
     this.captionWidthFactor = .5,
     this.captionTextScale = 1,
     this.speechBubbles = const [],
+    this.captionSafeZone,
+    this.heightWeight = 1,
   }) : assert(captionWidthFactor > 0 && captionWidthFactor <= 1),
-       assert(captionTextScale > 0);
+       assert(captionTextScale > 0),
+       assert(heightWeight > 0);
 
   static const silent = ComicPanel();
 }
