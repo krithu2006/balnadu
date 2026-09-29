@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
-import '../data/search_taxonomy.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
@@ -11,7 +10,11 @@ import '../widgets/decorations.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
-import '../widgets/story_image.dart';
+import '../widgets/home_story_cards.dart';
+import '../widgets/glass.dart';
+import 'settings_screen.dart';
+import 'about_page.dart';
+import 'parent_gate_screen.dart';
 import '../models/story.dart';
 import '../services/profile_service.dart';
 import 'story_reader_screen.dart';
@@ -236,15 +239,6 @@ Story? homeFeaturedStory(List<Story> stories, ProgressService progress) {
   return stories.first;
 }
 
-String homeVirtueLabel(Story story) {
-  if (story.virtues.isEmpty) return story.storyCardDescription;
-  final id = story.virtues.first;
-  for (final tag in virtueTags) {
-    if (tag.id == id) return tag.labelKey.tr;
-  }
-  return id;
-}
-
 class _HomeTab extends StatelessWidget {
   final ValueChanged<int> onTabSelected;
   final List<Story> Function() storyCatalog;
@@ -258,515 +252,407 @@ class _HomeTab extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
-    return Obx(() {
-      Get.find<LanguageService>().currentLocale.value;
-      final progress = Get.find<ProgressService>();
-      // Register both maps as reactive dependencies while the Home tab is shown.
-      progress.readerPositions.length;
-      progress.comicPositions.length;
-      final stories = storyCatalog();
-      final journeys = homeJourneys(stories, progress);
-      final featured = homeFeaturedStory(stories, progress);
-      final profiles = Get.find<ProfileService>();
-      profiles.activeProfileId.value;
-      final name = profiles.profiles.isEmpty
-          ? ''
-          : profiles.activeProfile.name.trim();
-      final width = MediaQuery.sizeOf(context).width;
-      final inset = width <= 360 ? 16.0 : 22.0;
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.cream, AppColors.creamTint],
-          ),
-        ),
-        child: SafeArea(
-          child: ListView(
-            key: const ValueKey('home_scroll'),
-            padding: EdgeInsets.only(
-              top: 12,
-              bottom: kGlassNavContentUnderlapPadding,
-            ),
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: inset),
-                child: Row(
-                  children: [
-                    const BalnaduWordmark(height: 36),
-                    const Spacer(),
-                    IconButton(
-                      key: const ValueKey('home_profile_shortcut'),
-                      tooltip: 'profile'.tr,
-                      onPressed: () => onTabSelected(2),
-                      icon: Icon(
-                        Icons.account_circle_outlined,
-                        color: AppColors.maroon,
-                        size: 27,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(inset, 21, inset, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name.isEmpty
-                          ? 'home_welcome_back'.tr
-                          : 'home_welcome_name'.trParams({'name': name}),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.inkSoft,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'home_choose_journey'.tr,
-                      style: AppFonts.display(
-                        Get.locale,
-                        base: TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w800,
-                          height: 1.18,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 28),
-              if (journeys.isNotEmpty) ...[
-                _HomeSectionTitle('home_continue_journey'.tr, inset: inset),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: MediaQuery.textScalerOf(context).scale(1) > 1.2
-                      ? 205
-                      : 170,
-                  child: ListView.separated(
-                    padding: EdgeInsets.symmetric(horizontal: inset),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: journeys.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (_, index) {
-                      final journey = journeys[index];
-                      return SizedBox(
-                        width: (width - inset * 2).clamp(260.0, 340.0),
-                        child: _ContinueCard(
-                          journey: journey,
-                          onTap: () => journey.comic
-                              ? Get.to(
-                                  () => ComicReaderScreen(story: journey.story),
-                                )
-                              : Get.to(
-                                  () => StoryReaderScreen(story: journey.story),
-                                ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 27),
-              ],
-              if (featured != null) ...[
-                _HomeSectionTitle(
-                  journeys.isEmpty
-                      ? 'home_start_journey'.tr
-                      : 'home_featured'.tr,
-                  inset: inset,
-                ),
-                const SizedBox(height: 12),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: inset),
-                  child: _FeaturedStoryCard(
-                    story: featured,
-                    onTap: () => _openStory(featured),
-                  ),
-                ),
-                const SizedBox(height: 29),
-              ],
-              if (stories.isNotEmpty) ...[
-                _HomeSectionTitle('home_explore_stories'.tr, inset: inset),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: MediaQuery.textScalerOf(context).scale(1) > 1.2
-                      ? 300
-                      : 248,
-                  child: SingleChildScrollView(
-                    key: const ValueKey('home_explore_shelf'),
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.symmetric(horizontal: inset),
-                    child: Row(
-                      children: [
-                        for (final story in stories) ...[
-                          SizedBox(
-                            width: 246,
-                            child: _ExploreStoryCard(
-                              story: story,
-                              progress: progress,
-                              onTap: () => _openStory(story),
-                            ),
-                          ),
-                          if (story != stories.last) const SizedBox(width: 13),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    });
-  }
-}
-
-class _HomeSectionTitle extends StatelessWidget {
-  final String title;
-  final double inset;
-  const _HomeSectionTitle(this.title, {required this.inset});
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: inset),
-    child: Text(
-      title,
-      style: AppFonts.display(
-        Get.locale,
-        base: TextStyle(
-          color: AppColors.ink,
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) => Obx(() {
+    Get.find<LanguageService>().currentLocale.value;
+    final progress = Get.find<ProgressService>();
+    final stories = storyCatalog();
+    final journeys = homeJourneys(stories, progress);
+    final featured = homeFeaturedStory(stories, progress);
+    final profiles = Get.find<ProfileService>();
+    final name = profiles.profiles.isEmpty
+        ? ''
+        : profiles.activeProfile.name.trim();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.cream, AppColors.creamTint, AppColors.cream],
         ),
       ),
-    ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -100,
+            right: -100,
+            width: 390,
+            height: 460,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColors.maroon.withValues(alpha: .09),
+                      AppColors.maroon.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Positioned(
+            top: 20,
+            right: -70,
+            width: 340,
+            height: 340,
+            child: IgnorePointer(
+              child: CustomPaint(painter: LotusWatermarkPainter()),
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: ResponsiveContent(
+              maxWidth: 900,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final inset = constraints.maxWidth <= 360 ? 16.0 : 22.0;
+                  final available = constraints.maxWidth - inset * 2;
+                  return ListView(
+                    key: const ValueKey('home_scroll'),
+                    padding: EdgeInsets.fromLTRB(
+                      inset,
+                      14,
+                      inset,
+                      kGlassNavContentUnderlapPadding +
+                          MediaQuery.paddingOf(context).bottom +
+                          22,
+                    ),
+                    children: [
+                      Row(
+                        key: const ValueKey('home_brand_header'),
+                        children: [
+                          const BalnaduWordmark(height: 47),
+                          const Spacer(),
+                          GlassSurface.chrome(
+                            borderRadius: BorderRadius.circular(25),
+                            fill: AppColors.creamCard.withValues(alpha: .76),
+                            boxShadow: const [],
+                            child: IconButton(
+                              key: const ValueKey('home_utility_menu_button'),
+                              tooltip: 'home_menu'.tr,
+                              onPressed: () => _showHomeMenu(context),
+                              icon: Icon(
+                                Icons.menu_rounded,
+                                color: AppColors.ink,
+                                size: 23,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 25),
+                      Text(
+                        name.isEmpty
+                            ? 'home_welcome_back'.tr
+                            : 'home_welcome_name'.trParams({'name': name}),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.inkSoft,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'home_choose_journey'.tr,
+                        style: AppFonts.display(
+                          Get.locale,
+                          base: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 29,
+                            height: 1.12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      if (journeys.isNotEmpty) ...[
+                        _FloatingHeading(
+                          'home_continue_journey'.tr,
+                          icon: Icons.bookmark_border_rounded,
+                        ),
+                        const SizedBox(height: 12),
+                        SingleChildScrollView(
+                          key: const ValueKey('home_continue_shelf'),
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final journey in journeys) ...[
+                                SizedBox(
+                                  width:
+                                      (journeys.length == 1
+                                              ? available
+                                              : available - 22)
+                                          .clamp(240.0, 420.0),
+                                  child: HomeContinuationCard(
+                                    story: journey.story,
+                                    comic: journey.comic,
+                                    index: journey.index,
+                                    onTap: () => journey.comic
+                                        ? Get.to(
+                                            () => ComicReaderScreen(
+                                              story: journey.story,
+                                            ),
+                                          )
+                                        : Get.to(
+                                            () => StoryReaderScreen(
+                                              story: journey.story,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                if (journey != journeys.last)
+                                  const SizedBox(width: 12),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                      if (featured != null) ...[
+                        HomeSpotlightCard(
+                          story: featured,
+                          starting: journeys.isEmpty,
+                          onTap: () => _openStory(featured),
+                        ),
+                        const SizedBox(height: 28),
+                      ],
+                      if (stories.isNotEmpty) ...[
+                        _FloatingHeading(
+                          'home_explore_stories'.tr,
+                          icon: Icons.auto_stories_outlined,
+                        ),
+                        const SizedBox(height: 15),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final columns = constraints.maxWidth >= 720 ? 2 : 1;
+                            final cardWidth =
+                                (constraints.maxWidth - (columns - 1) * 16) /
+                                columns;
+                            return Wrap(
+                              key: const ValueKey('home_explore_stories'),
+                              spacing: 16,
+                              runSpacing: 16,
+                              children: [
+                                for (final story in stories)
+                                  SizedBox(
+                                    width: cardWidth,
+                                    child: HomeLandscapeStoryCard(
+                                      story: story,
+                                      started:
+                                          progress.readerPosition(story.id) >
+                                              0 ||
+                                          progress.comicPosition(story.id) > 0,
+                                      onTap: () => _openStory(story),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  });
+}
+
+class _FloatingHeading extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  const _FloatingHeading(this.title, {required this.icon});
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, color: AppColors.maroon, size: 19),
+      const SizedBox(width: 9),
+      Flexible(
+        child: Text(
+          title,
+          style: AppFonts.display(
+            Get.locale,
+            base: TextStyle(
+              color: AppColors.ink,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 14),
+      SizedBox(
+        width: 28,
+        child: Divider(color: AppColors.maroon.withValues(alpha: .3)),
+      ),
+    ],
   );
 }
 
-class _ContinueCard extends StatelessWidget {
-  final HomeJourney journey;
-  final VoidCallback onTap;
-  const _ContinueCard({required this.journey, required this.onTap});
-  @override
-  Widget build(BuildContext context) {
-    final story = journey.story;
-    final total = journey.total;
-    final current = journey.index + 1;
-    final label = journey.comic
-        ? 'comic_page_progress'.trParams({'n': '$current', 'total': '$total'})
-        : 'resume_at_scene'.trParams({'n': '$current', 'total': '$total'});
-    return Semantics(
-      button: true,
-      label:
-          '${story.title}, ${journey.comic ? 'comic_button'.tr : 'read'.tr}, $label',
-      child: Material(
-        color: AppColors.creamCard,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey(
-            'home_continue_${journey.comic ? 'comic' : 'story'}_${story.id}',
+enum _HomeMenuAction { switchChild, parents, settings, about }
+
+Future<void> _showHomeMenu(BuildContext context) async {
+  final action = await showGeneralDialog<_HomeMenuAction>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'close'.tr,
+    barrierColor: AppColors.ink.withValues(alpha: .12),
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200),
+    transitionBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween(begin: const Offset(0, -.025), end: Offset.zero)
+                .animate(
+                  CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                  ),
+                ),
+            child: child,
           ),
-          onTap: onTap,
-          child: Column(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 92,
-                      child: ExcludeSemantics(
-                        child: StoryImage(imagePath: story.coverImagePath),
-                      ),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(15, 12, 10, 9),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              journey.comic ? 'comic_button'.tr : 'read'.tr,
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: AppColors.maroon,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              story.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+        ),
+    pageBuilder: (context, animation, secondaryAnimation) => SafeArea(
+      child: Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 72, 16, 16),
+          child: SizedBox(
+            width: 294,
+            child: Material(
+              color: Colors.transparent,
+              child: GlassSurface.overlay(
+                key: const ValueKey('home_utility_menu'),
+                fill: AppColors.creamCard.withValues(alpha: .94),
+                padding: const EdgeInsets.fromLTRB(10, 7, 10, 12),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'home_menu'.tr,
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(
                                     color: AppColors.ink,
                                     fontWeight: FontWeight.w800,
                                   ),
                             ),
-                            const Spacer(),
-                            Text(
-                              label,
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(color: AppColors.inkSoft),
+                          ),
+                          IconButton(
+                            key: const ValueKey('home_menu_close'),
+                            tooltip: 'close'.tr,
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: Icon(
+                              Icons.close_rounded,
+                              color: AppColors.inkSoft,
+                              size: 21,
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                      _MenuEntry(
+                        action: _HomeMenuAction.switchChild,
+                        icon: Icons.switch_account_outlined,
+                        label: 'profile_switch_title'.tr,
+                      ),
+                      _MenuEntry(
+                        action: _HomeMenuAction.parents,
+                        icon: Icons.family_restroom_rounded,
+                        label: 'home_parent_menu'.tr,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        child: Divider(
+                          height: 1,
+                          color: AppColors.ink.withValues(alpha: .1),
                         ),
                       ),
-                    ),
-                  ],
+                      _MenuEntry(
+                        action: _HomeMenuAction.settings,
+                        icon: Icons.tune_rounded,
+                        label: 'settings_title'.tr,
+                      ),
+                      _MenuEntry(
+                        action: _HomeMenuAction.about,
+                        icon: Icons.info_outline_rounded,
+                        label: 'settings_about_section'.tr,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: current / total,
-                          minHeight: 5,
-                          backgroundColor: AppColors.creamWarm,
-                          color: AppColors.maroon,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'home_continue_action'.tr,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: AppColors.maroon,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 18,
-                      color: AppColors.maroon,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
-    );
+    ),
+  );
+  if (!context.mounted) return;
+  switch (action) {
+    case _HomeMenuAction.switchChild:
+      await showProfileSwitcherSheet(context);
+    case _HomeMenuAction.parents:
+      Get.to(() => const ParentGateScreen());
+    case _HomeMenuAction.settings:
+      Get.to(() => const SettingsScreen());
+    case _HomeMenuAction.about:
+      Get.to(() => const AboutPage());
+    case null:
+      break;
   }
 }
 
-class _FeaturedStoryCard extends StatelessWidget {
-  final Story story;
-  final VoidCallback onTap;
-  const _FeaturedStoryCard({required this.story, required this.onTap});
+class _MenuEntry extends StatelessWidget {
+  final _HomeMenuAction action;
+  final IconData icon;
+  final String label;
+  const _MenuEntry({
+    required this.action,
+    required this.icon,
+    required this.label,
+  });
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.creamCard,
-    borderRadius: BorderRadius.circular(25),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      key: ValueKey('home_featured_${story.id}'),
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => InkWell(
+    key: ValueKey('home_menu_${action.name}'),
+    borderRadius: BorderRadius.circular(16),
+    onTap: () => Navigator.of(context).pop(action),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
+      child: Row(
         children: [
-          SizedBox(
-            height: 150,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ExcludeSemantics(
-                  child: StoryImage(
-                    key: ValueKey('story_banner_${story.id}'),
-                    cacheWidth: 900,
-                    imagePath: story.cardBannerPath.isNotEmpty
-                        ? story.cardBannerPath
-                        : story.coverImagePath,
-                  ),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        AppColors.maroonDeep.withValues(alpha: .36),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+          Icon(icon, color: AppColors.maroon, size: 21),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  story.title,
-                  style: AppFonts.display(
-                    Get.locale,
-                    base: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  story.storyCardDescription,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: AppColors.inkSoft),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (story.virtues.isNotEmpty)
-                      Text(
-                        homeVirtueLabel(story),
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(color: AppColors.maroon),
-                      ),
-                    Text(
-                      'home_explore_action'.tr,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: AppColors.maroon,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          Icon(
+            Icons.chevron_right_rounded,
+            color: AppColors.inkFaint,
+            size: 19,
           ),
         ],
       ),
     ),
   );
-}
-
-class _ExploreStoryCard extends StatelessWidget {
-  final Story story;
-  final ProgressService progress;
-  final VoidCallback onTap;
-  const _ExploreStoryCard({
-    required this.story,
-    required this.progress,
-    required this.onTap,
-  });
-  @override
-  Widget build(BuildContext context) {
-    final started =
-        progress.readerPosition(story.id) > 0 ||
-        progress.comicPosition(story.id) > 0;
-    return Material(
-      color: AppColors.creamCard,
-      borderRadius: BorderRadius.circular(21),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: ValueKey('home_story_${story.id}'),
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 140,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ExcludeSemantics(
-                    child: StoryImage(
-                      key: ValueKey('story_banner_${story.id}'),
-                      cacheWidth: 600,
-                      imagePath: story.cardBannerPath.isNotEmpty
-                          ? story.cardBannerPath
-                          : story.coverImagePath,
-                    ),
-                  ),
-                  Positioned(
-                    left: 12,
-                    bottom: 10,
-                    child: Container(
-                      width: 49,
-                      height: 49,
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        color: AppColors.creamCard,
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(11),
-                        child: ExcludeSemantics(
-                          child: StoryImage(
-                            key: ValueKey('story_thumbnail_${story.id}'),
-                            cacheWidth: 130,
-                            imagePath: story.coverImagePath,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(13, 12, 13, 13),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    story.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          started
-                              ? 'home_in_progress'.tr
-                              : homeVirtueLabel(story),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(color: AppColors.inkSoft),
-                        ),
-                      ),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 18,
-                        color: AppColors.maroon,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

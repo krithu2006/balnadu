@@ -63,14 +63,13 @@ int get _sceneCount => bahubaliStory().pages.length;
 /// before tapping.
 Future<void> _openReader(WidgetTester tester, {Finder? button}) async {
   if (button == null) {
-    final card = find.text('bahubali_short_title'.tr);
-    await tester.ensureVisible(card.first);
-    await tester.pumpAndSettle();
-    // ensureVisible can align the title underneath Home's floating header.
-    // Return the list toward its top padding so the card can receive taps.
-    await tester.drag(find.byType(ListView).first, const Offset(0, 180));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('story_thumbnail_bahubali')));
+    final card = find.byKey(const ValueKey('home_story_bahubali'));
+    await tester.scrollUntilVisible(
+      card,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(card);
     await tester.pumpAndSettle();
   }
   final target = button ?? find.text('read_story'.tr);

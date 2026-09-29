@@ -13,6 +13,13 @@ import 'package:jain_stories_app/screens/home_screen.dart';
 import 'package:jain_stories_app/screens/story_detail_screen.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
+import 'package:jain_stories_app/screens/settings_screen.dart';
+import 'package:jain_stories_app/screens/about_page.dart';
+import 'package:jain_stories_app/screens/parent_gate_screen.dart';
+import 'package:jain_stories_app/screens/family_dashboard_screen.dart';
+import 'package:jain_stories_app/services/parent_service.dart';
+import 'package:jain_stories_app/services/theme_service.dart';
+import 'package:jain_stories_app/widgets/home_story_cards.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
@@ -26,7 +33,9 @@ Future<ProgressService> prepare() async {
   Get.testMode = true;
   Get.reset();
   await Get.putAsync(() => ProfileService().init());
-  Get.put(LanguageService());
+  await Get.putAsync(() => LanguageService().init());
+  await Get.putAsync(() => AppThemeService().init());
+  await Get.putAsync(() => ParentService().init());
   await Get.putAsync(() => SettingsService().init());
   Get.put(AudioPlayerService());
   Get.put(GlossaryService());
@@ -46,12 +55,21 @@ Future<void> showHome(
   tester.view.devicePixelRatio = 1;
   AppColors.palette = palette;
   Get.find<LanguageService>().currentLocale.value = locale;
+  var theme = AppTheme.forLocale(locale, palette);
+  if (const bool.fromEnvironment('HOME_REVIEW') &&
+      locale.languageCode == 'hi') {
+    // Headless Flutter has no Android system-font fallback for Nunito.
+    theme = theme.copyWith(
+      textTheme: theme.textTheme.apply(fontFamily: 'ReviewDevanagari'),
+    );
+  }
   await tester.pumpWidget(
     GetMaterialApp(
+      debugShowCheckedModeBanner: false,
       translations: AppTranslations(),
       locale: locale,
       fallbackLocale: LanguageService.english,
-      theme: AppTheme.forLocale(locale, palette),
+      theme: theme,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(
           context,
@@ -65,10 +83,16 @@ Future<void> showHome(
 }
 
 void main() {
+  const reviewEnabled = bool.fromEnvironment('HOME_REVIEW');
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
-    // Widget tests use Ahem by default. Load readable local fonts so the
-    // review PNGs show actual hierarchy and localized text.
+    if (!reviewEnabled) return;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async =>
+              Directory('artifacts/home-redesign-v2/fonts').absolute.path,
+        );
     Future<void> load(String family, String path) async {
       final bytes = await File(path).readAsBytes();
       await (FontLoader(
@@ -76,36 +100,34 @@ void main() {
       )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
     }
 
-    String systemFont(String family) {
-      final result = Process.runSync('fc-match', ['-f', '%{file}', family]);
-      if (result.exitCode != 0) {
-        throw StateError('Missing review font: $family');
-      }
-      return (result.stdout as String).trim();
-    }
-
     final flutterBin = (Process.runSync('which', ['flutter']).stdout as String)
         .trim();
     final flutterRoot = File(flutterBin).resolveSymbolicLinksSync();
-    final materialIcons =
-        '${File(flutterRoot).parent.parent.path}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
-    await load('MaterialIcons', materialIcons);
-    final latin = systemFont('Noto Sans');
-    final devanagari = systemFont('Noto Sans Devanagari');
-    final kannada = systemFont('Noto Sans Kannada');
-    final serif = systemFont('Noto Serif');
-    for (final (family, path) in <(String, String)>[
-      ('Baloo2', latin),
-      ('Nunito', latin),
-      ('BalooTamma2', kannada),
-      ('NotoSansKannada', kannada),
-      ('Lora', serif),
+    await load(
+      'MaterialIcons',
+      '${File(flutterRoot).parent.parent.path}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    );
+    await load(
+      'ReviewDevanagari',
+      'artifacts/home-redesign-v2/fonts/NotoSansDevanagari_regular.ttf',
+    );
+    for (final family in [
+      'Baloo2',
+      'Nunito',
+      'BalooTamma2',
+      'NotoSansKannada',
     ]) {
-      final isMixed = family == 'Baloo2' || family == 'Nunito';
-      await load(family, path);
-      final variantPath = isMixed ? devanagari : path;
-      for (final weight in ['regular', '500', '600', '700', '800', '900']) {
-        await load('${family}_$weight', variantPath);
+      final regular = 'artifacts/home-redesign-v2/fonts/${family}_regular.ttf';
+      // Nunito is Latin-only; use Android's Noto equivalent for Devanagari fallback.
+      final fallback = family == 'Nunito'
+          ? 'artifacts/home-redesign-v2/fonts/NotoSansDevanagari_regular.ttf'
+          : regular;
+      await load(family, fallback);
+      for (final weight in ['regular', '500', '600', '700', '800']) {
+        await load(
+          '${family}_$weight',
+          'artifacts/home-redesign-v2/fonts/${family}_$weight.ttf',
+        );
       }
     }
   });
@@ -239,7 +261,7 @@ void main() {
     expect(find.byType(BahubaliDetailScreen), findsOneWidget);
     Get.back();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('home_profile_shortcut')));
+    await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('Profile'), findsWidgets);
   });
@@ -277,6 +299,142 @@ void main() {
       }
     }
   });
+  testWidgets(
+    'returning Home fits large text at 320, 360 and 390dp in all languages',
+    (tester) async {
+      final progress = await prepare();
+      progress.saveReaderPosition('shravanabelagola', 2);
+      progress.saveComicPosition('sukumaraswami', 2);
+      for (final locale in LanguageService.supported) {
+        for (final width in [320.0, 360.0, 390.0]) {
+          await showHome(tester, locale: locale, width: width, textScale: 2);
+          expect(tester.takeException(), isNull);
+          await tester.drag(
+            find.byKey(const ValueKey('home_scroll')),
+            const Offset(0, -600),
+          );
+          await tester.pumpAndSettle();
+          for (final story in allStories()) {
+            await tester.scrollUntilVisible(
+              find.byKey(ValueKey('home_story_${story.id}')),
+              300,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+          }
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'landscape cards contain the banner, portrait, full title and caption',
+    (tester) async {
+      await prepare();
+      await showHome(tester);
+      await tester.drag(
+        find.byKey(const ValueKey('home_scroll')),
+        const Offset(0, -450),
+      );
+      await tester.pumpAndSettle();
+      for (final story in allStories()) {
+        final card = find.widgetWithText(HomeLandscapeStoryCard, story.title);
+        expect(card, findsOneWidget);
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.byKey(ValueKey('story_banner_${story.id}')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.byKey(ValueKey('story_thumbnail_${story.id}')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.text(story.storyCardDescription),
+          ),
+          findsOneWidget,
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'floating utility menu opens, closes, and has no header profile icon',
+    (tester) async {
+      await prepare();
+      await showHome(tester, width: 320, textScale: 1.5);
+      final header = find.byKey(const ValueKey('home_brand_header'));
+      expect(
+        find.descendant(
+          of: header,
+          matching: find.byIcon(Icons.account_circle_outlined),
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('home_utility_menu_button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('home_utility_menu')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('home_menu_close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('home_utility_menu')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('home_utility_menu_button')));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 600));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('home_utility_menu')), findsNothing);
+    },
+  );
+
+  for (final action in ['switchChild', 'parents', 'settings', 'about']) {
+    testWidgets('utility menu routes $action through existing navigation', (
+      tester,
+    ) async {
+      await prepare();
+      await showHome(tester);
+      await tester.tap(find.byKey(const ValueKey('home_utility_menu_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('home_menu_$action')));
+      await tester.pumpAndSettle();
+      switch (action) {
+        case 'switchChild':
+          expect(find.text('profile_add_new'.tr), findsOneWidget);
+        case 'parents':
+          expect(find.byType(FamilyDashboardScreen), findsOneWidget);
+        case 'settings':
+          expect(find.byType(SettingsScreen), findsOneWidget);
+        case 'about':
+          expect(find.byType(AboutPage), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('parent menu retains PIN gate when the lock is enabled', (
+    tester,
+  ) async {
+    await prepare();
+    final parent = Get.find<ParentService>();
+    await parent.setPin('1234');
+    await parent.setPinLockEnabled(true);
+    await showHome(tester);
+    await tester.tap(find.byKey(const ValueKey('home_utility_menu_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('home_menu_parents')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PinUnlockScreen), findsOneWidget);
+    expect(find.byType(FamilyDashboardScreen), findsNothing);
+  });
+
   final reviews =
       <
         ({
@@ -291,7 +449,7 @@ void main() {
         (
           file: 'brand-new-light',
           locale: LanguageService.english,
-          palette: AppPalette.light,
+          palette: AppColorTheme.signature.palette(false),
           width: 390,
           story: false,
           comic: false,
@@ -299,7 +457,7 @@ void main() {
         (
           file: 'brand-new-dark',
           locale: LanguageService.english,
-          palette: AppPalette.dark,
+          palette: AppColorTheme.signature.palette(true),
           width: 390,
           story: false,
           comic: false,
@@ -307,7 +465,7 @@ void main() {
         (
           file: 'returning-story-light',
           locale: LanguageService.english,
-          palette: AppPalette.light,
+          palette: AppColorTheme.signature.palette(false),
           width: 390,
           story: true,
           comic: false,
@@ -315,7 +473,7 @@ void main() {
         (
           file: 'returning-story-comic-dark',
           locale: LanguageService.english,
-          palette: AppPalette.dark,
+          palette: AppColorTheme.signature.palette(true),
           width: 390,
           story: true,
           comic: true,
@@ -323,7 +481,7 @@ void main() {
         (
           file: 'narrow-320',
           locale: LanguageService.english,
-          palette: AppPalette.light,
+          palette: AppColorTheme.signature.palette(false),
           width: 320,
           story: false,
           comic: false,
@@ -331,29 +489,74 @@ void main() {
         (
           file: 'hindi-light',
           locale: LanguageService.hindi,
-          palette: AppPalette.light,
+          palette: AppColorTheme.signature.palette(false),
           width: 390,
+          story: false,
+          comic: false,
+        ),
+        (
+          file: 'kannada-dark',
+          locale: LanguageService.kannada,
+          palette: AppColorTheme.peacock.palette(true),
+          width: 360,
           story: false,
           comic: false,
         ),
       ];
   for (final review in reviews) {
     testWidgets('review render ${review.file}', (tester) async {
-      final progress = await prepare();
-      if (review.story) progress.saveReaderPosition('bahubali', 3);
-      if (review.comic) progress.saveComicPosition('bahubali', 4);
-      await showHome(
-        tester,
-        locale: review.locale,
-        palette: review.palette,
-        width: review.width,
-        height: 1200,
-      );
-      await tester.pump(const Duration(milliseconds: 300));
+      debugDisableShadows = false;
+      try {
+        final progress = await prepare();
+        if (review.story) progress.saveReaderPosition('bahubali', 3);
+        if (review.comic) progress.saveComicPosition('bahubali', 4);
+        await showHome(
+          tester,
+          locale: review.locale,
+          palette: review.palette,
+          width: review.width,
+          height: 1200,
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        await expectLater(
+          find.byType(Scaffold).first,
+          matchesGoldenFile('../artifacts/home-redesign-v2/${review.file}.png'),
+        );
+      } finally {
+        debugDisableShadows = true;
+      }
+    }, skip: !reviewEnabled);
+  }
+  testWidgets('review render phone viewport', (tester) async {
+    debugDisableShadows = false;
+    try {
+      await prepare();
+      await showHome(tester, palette: AppColorTheme.signature.palette(false));
       await expectLater(
         find.byType(Scaffold).first,
-        matchesGoldenFile('../artifacts/home-redesign/${review.file}.png'),
+        matchesGoldenFile('../artifacts/home-redesign-v2/phone-390.png'),
       );
-    });
-  }
+    } finally {
+      debugDisableShadows = true;
+    }
+  }, skip: !reviewEnabled);
+  testWidgets('review render floating menu', (tester) async {
+    debugDisableShadows = false;
+    try {
+      await prepare();
+      await showHome(
+        tester,
+        height: 1000,
+        palette: AppColorTheme.signature.palette(false),
+      );
+      await tester.tap(find.byKey(const ValueKey('home_utility_menu_button')));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(Navigator).first,
+        matchesGoldenFile('../artifacts/home-redesign-v2/menu-open.png'),
+      );
+    } finally {
+      debugDisableShadows = true;
+    }
+  }, skip: !reviewEnabled);
 }

@@ -205,18 +205,18 @@ void main() {
     await tester.pumpWidget(app(HomeScreen(), LanguageService.english));
     await tester.pumpAndSettle();
     final title = find.byKey(const ValueKey('home_story_sukumaraswami'));
-    final shelf = find.byKey(const ValueKey('home_explore_shelf'));
-    await tester.drag(find.byKey(const ValueKey('home_scroll')), const Offset(0, -500));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(shelf);
-    await tester.scrollUntilVisible(
-      title,
-      220,
-      scrollable: find
-          .descendant(of: shelf, matching: find.byType(Scrollable))
-          .first,
-    );
-    await tester.tap(title);
+    for (
+      var step = 0;
+      step < 12 && title.hitTestable().evaluate().isEmpty;
+      step++
+    ) {
+      await tester.drag(
+        find.byKey(const ValueKey('home_scroll')),
+        const Offset(0, -240),
+      );
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(title.hitTestable());
     await tester.pumpAndSettle();
     expect(find.byType(BahubaliDetailScreen), findsOneWidget);
     expect(

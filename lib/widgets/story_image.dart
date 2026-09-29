@@ -10,6 +10,7 @@ class StoryImage extends StatelessWidget {
   final BorderRadius? borderRadius;
   final BoxFit fit;
   final int? cacheWidth;
+  final Alignment alignment;
 
   const StoryImage({
     super.key,
@@ -17,6 +18,7 @@ class StoryImage extends StatelessWidget {
     this.borderRadius,
     this.fit = BoxFit.cover,
     this.cacheWidth,
+    this.alignment = Alignment.center,
   });
 
   /// Resolves the right provider for a network URL or a bundled asset.
@@ -33,6 +35,7 @@ class StoryImage extends StatelessWidget {
         ? Image.network(
             imagePath,
             fit: fit,
+            alignment: alignment,
             cacheWidth: cacheWidth,
             loadingBuilder: (context, child, progress) {
               if (progress == null) return child;
@@ -44,6 +47,7 @@ class StoryImage extends StatelessWidget {
         : Image.asset(
             imagePath,
             fit: fit,
+            alignment: alignment,
             cacheWidth: cacheWidth,
             errorBuilder: (context, error, stackTrace) =>
                 const _PlaceholderIllustration(),
