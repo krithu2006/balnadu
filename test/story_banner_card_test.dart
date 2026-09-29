@@ -46,7 +46,7 @@ void main() {
         'Parshvanatha Swami',
         'Sukumara Swami',
         'Chanakya Muni',
-        'Gajakumara Muni — The Victory of Forgiveness',
+        'Gajakumara Muni',
       ],
       'hi': [
         'बाहुबली स्वामी',
@@ -54,7 +54,7 @@ void main() {
         'पार्श्वनाथ स्वामी',
         'सुकुमार स्वामी',
         'चाणक्य मुनि',
-        'गजकुमार मुनि — क्षमा की विजय',
+        'गजकुमार मुनि',
       ],
       'kn': [
         'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
@@ -62,7 +62,7 @@ void main() {
         'ಪಾರ್ಶ್ವನಾಥ ಸ್ವಾಮಿ',
         'ಸುಕುಮಾರ ಸ್ವಾಮಿ',
         'ಚಾಣಕ್ಯ ಮುನಿ',
-        'ಗಜಕುಮಾರ ಮುನಿ — ಕ್ಷಮೆಯ ವಿಜಯ',
+        'ಗಜಕುಮಾರ ಮುನಿ',
       ],
     };
     for (final locale in LanguageService.supported) {

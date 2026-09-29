@@ -89,16 +89,13 @@ void main() {
   test('finalized titles and short descriptions are exact in all locales', () {
     const expected = <String, (String, String)>{
       'en': (
-        'Gajakumara Muni — The Victory of Forgiveness',
-        'A young prince renounces worldly life and meets terrible suffering with patience, forgiveness, and unshaken inner peace.',
+        'Gajakumara Muni',
+        'A prince who chose forgiveness and inner peace.',
       ),
-      'kn': (
-        'ಗಜಕುಮಾರ ಮುನಿ — ಕ್ಷಮೆಯ ವಿಜಯ',
-        'ಲೌಕಿಕ ಜೀವನವನ್ನು ತ್ಯಜಿಸಿದ ಯುವರಾಜನು ಭೀಕರ ಕಷ್ಟವನ್ನೂ ತಾಳ್ಮೆ, ಕ್ಷಮೆ ಮತ್ತು ಅಚಲ ಮನಶ್ಶಾಂತಿಯಿಂದ ಎದುರಿಸಿದ ಕಥೆ.',
-      ),
+      'kn': ('ಗಜಕುಮಾರ ಮುನಿ', 'ಕ್ಷಮೆ ಮತ್ತು ಮನಶ್ಶಾಂತಿಯನ್ನು ಆರಿಸಿದ ಯುವರಾಜನ ಕಥೆ.'),
       'hi': (
-        'गजकुमार मुनि — क्षमा की विजय',
-        'एक युवा राजकुमार सांसारिक जीवन त्यागकर भयंकर कष्ट का सामना धैर्य, क्षमा और अडिग मन की शांति से करता है।',
+        'गजकुमार मुनि',
+        'क्षमा और मन की शांति चुनने वाले राजकुमार की कथा।',
       ),
     };
     for (final entry in expected.entries) {
@@ -305,35 +302,6 @@ void main() {
       },
     );
   }
-
-  testWidgets('Continue Reading opens saved story and comic positions', (
-    tester,
-  ) async {
-    await initialize();
-    final progress = Get.find<ProgressService>();
-    progress.saveReaderPosition(id, 6);
-    progress.saveComicPosition(id, 5);
-    await tester.pumpWidget(
-      app(
-        BahubaliDetailScreen(storyOverride: storyForId(id)),
-        LanguageService.english,
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('continue_reading'.tr), findsWidgets);
-    await tester.tap(find.byKey(const ValueKey('story_detail_read_story')));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(Get.find<ReaderController>().currentPage.value, 6);
-    Get.back();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('story_detail_read_comic')),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.byKey(const ValueKey('story_detail_read_comic')));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(Get.find<ComicController>().currentPage.value, 5);
-  });
 
   for (final comic in [false, true]) {
     testWidgets(

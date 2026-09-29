@@ -1,8 +1,7 @@
 // Finalized Gajakumara text supplied in CODEX_PROMPT_GAJAKUMARA_MUNI.md.
 const gajakumaraEN = <String, String>{
-  "gaja_title": "Gajakumara Muni — The Victory of Forgiveness",
-  "gaja_description":
-      "A young prince renounces worldly life and meets terrible suffering with patience, forgiveness, and unshaken inner peace.",
+  "gaja_title": "Gajakumara Muni",
+  "gaja_description": "A prince who chose forgiveness and inner peace.",
   "gaja_p1":
       "In Dwarakavati, Gajakumara was born as the beloved son of Vasudeva and Devaki. He grew into a very handsome and courageous young prince. His parents chose Somashri, the beautiful daughter of a Brahmin named Somasharma, as his bride. Their engagement was completed, and the wedding was drawing near.",
   "gaja_p2":
@@ -64,9 +63,8 @@ const gajakumaraEN = <String, String>{
 };
 
 const gajakumaraKN = <String, String>{
-  "gaja_title": "ಗಜಕುಮಾರ ಮುನಿ — ಕ್ಷಮೆಯ ವಿಜಯ",
-  "gaja_description":
-      "ಲೌಕಿಕ ಜೀವನವನ್ನು ತ್ಯಜಿಸಿದ ಯುವರಾಜನು ಭೀಕರ ಕಷ್ಟವನ್ನೂ ತಾಳ್ಮೆ, ಕ್ಷಮೆ ಮತ್ತು ಅಚಲ ಮನಶ್ಶಾಂತಿಯಿಂದ ಎದುರಿಸಿದ ಕಥೆ.",
+  "gaja_title": "ಗಜಕುಮಾರ ಮುನಿ",
+  "gaja_description": "ಕ್ಷಮೆ ಮತ್ತು ಮನಶ್ಶಾಂತಿಯನ್ನು ಆರಿಸಿದ ಯುವರಾಜನ ಕಥೆ.",
   "gaja_p1":
       "ದ್ವಾರಕಾವತಿಯಲ್ಲಿ ವಸುದೇವ ಮತ್ತು ದೇವಕಿಯ ಪ್ರೀತಿಯ ಮಗನಾಗಿ ಗಜಕುಮಾರನು ಜನಿಸಿದನು. ಅವನು ಬೆಳೆದಂತೆ ಅತ್ಯಂತ ಸುಂದರ ಮತ್ತು ಪರಾಕ್ರಮಿ ಯುವರಾಜನಾದನು. ಅವನ ತಂದೆ-ತಾಯಿಗಳು ಸೋಮಶರ್ಮ ಎಂಬ ಬ್ರಾಹ್ಮಣನ ಸುಂದರ ಪುತ್ರಿ ಸೋಮಶ್ರೀಯನ್ನು ವಧುವಾಗಿ ಆರಿಸಿದರು. ನಿಶ್ಚಿತಾರ್ಥವೂ ಮುಗಿದು, ಮದುವೆ ಸಮೀಪಿಸಿತು.",
   "gaja_p2":
@@ -126,9 +124,8 @@ const gajakumaraKN = <String, String>{
 };
 
 const gajakumaraHI = <String, String>{
-  "gaja_title": "गजकुमार मुनि — क्षमा की विजय",
-  "gaja_description":
-      "एक युवा राजकुमार सांसारिक जीवन त्यागकर भयंकर कष्ट का सामना धैर्य, क्षमा और अडिग मन की शांति से करता है।",
+  "gaja_title": "गजकुमार मुनि",
+  "gaja_description": "क्षमा और मन की शांति चुनने वाले राजकुमार की कथा।",
   "gaja_p1":
       "द्वारकावती में गजकुमार का जन्म वसुदेव और देवकी के प्रिय पुत्र के रूप में हुआ। वह बड़ा होकर अत्यंत सुंदर और वीर युवक बना। उसके माता-पिता ने ब्राह्मण सोमशर्मा की सुंदर पुत्री सोमश्री को उसकी वधू चुना। सगाई हो चुकी थी और विवाह का दिन निकट था।",
   "gaja_p2":

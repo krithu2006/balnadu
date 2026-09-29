@@ -74,7 +74,7 @@ void main() {
         'Compassion that protects all lives.',
         'A gentle journey from comfort toward inner peace.',
         'A wise minister who chose vairagya, meditation, and forgiveness.',
-        'A young prince renounces worldly life and meets terrible suffering with patience, forgiveness, and unshaken inner peace.',
+        'A prince who chose forgiveness and inner peace.',
       ],
       LanguageService.hindi: const [
         'वैराग्य और विजय की एक कालातीत कथा।',
@@ -82,7 +82,7 @@ void main() {
         'वह करुणा जो हर जीवन की रक्षा करती है।',
         'सुख-सुविधाओं से मन की शांति तक की यात्रा।',
         'वैराग्य, ध्यान और क्षमा को अपनाने वाले ज्ञानी मंत्री की कथा।',
-        'एक युवा राजकुमार सांसारिक जीवन त्यागकर भयंकर कष्ट का सामना धैर्य, क्षमा और अडिग मन की शांति से करता है।',
+        'क्षमा और मन की शांति चुनने वाले राजकुमार की कथा।',
       ],
       LanguageService.kannada: const [
         'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
@@ -90,7 +90,7 @@ void main() {
         'ಎಲ್ಲ ಜೀವಗಳನ್ನು ಕಾಪಾಡುವ ಕರುಣೆ.',
         'ಸುಖಸೌಕರ್ಯದಿಂದ ಮನದ ಶಾಂತಿಯೆಡೆಗಿನ ಪಯಣ.',
         'ವೈರಾಗ್ಯ, ಧ್ಯಾನ ಮತ್ತು ಕ್ಷಮೆಯನ್ನು ಆರಿಸಿದ ಜ್ಞಾನಿ ಮಂತ್ರಿಯ ಕಥೆ.',
-        'ಲೌಕಿಕ ಜೀವನವನ್ನು ತ್ಯಜಿಸಿದ ಯುವರಾಜನು ಭೀಕರ ಕಷ್ಟವನ್ನೂ ತಾಳ್ಮೆ, ಕ್ಷಮೆ ಮತ್ತು ಅಚಲ ಮನಶ್ಶಾಂತಿಯಿಂದ ಎದುರಿಸಿದ ಕಥೆ.',
+        'ಕ್ಷಮೆ ಮತ್ತು ಮನಶ್ಶಾಂತಿಯನ್ನು ಆರಿಸಿದ ಯುವರಾಜನ ಕಥೆ.',
       ],
     };
 
