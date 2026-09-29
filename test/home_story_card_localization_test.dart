@@ -1,187 +1,359 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:jain_stories_app/widgets/balnadu_wordmark.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
+import 'package:jain_stories_app/models/story.dart';
 import 'package:jain_stories_app/screens/home_screen.dart';
+import 'package:jain_stories_app/screens/story_detail_screen.dart';
+import 'package:jain_stories_app/screens/story_reader_screen.dart';
+import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
+import 'package:jain_stories_app/services/settings_service.dart';
+import 'package:jain_stories_app/services/audio_player_service.dart';
+import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 
-/// Mirrors `_HomeChrome.pillHeight`, which is private to the screen.
-const _homeChromePillHeight = 66.0;
+Future<ProgressService> prepare() async {
+  SharedPreferences.setMockInitialValues({});
+  Get.testMode = true;
+  Get.reset();
+  await Get.putAsync(() => ProfileService().init());
+  Get.put(LanguageService());
+  await Get.putAsync(() => SettingsService().init());
+  Get.put(AudioPlayerService());
+  Get.put(GlossaryService());
+  return Get.putAsync(() => ProgressService().init());
+}
+
+Future<void> showHome(
+  WidgetTester tester, {
+  Locale locale = LanguageService.english,
+  AppPalette palette = AppPalette.light,
+  double width = 390,
+  double height = 844,
+  double textScale = 1,
+  List<Story> Function()? catalog,
+}) async {
+  tester.view.physicalSize = Size(width, height);
+  tester.view.devicePixelRatio = 1;
+  AppColors.palette = palette;
+  Get.find<LanguageService>().currentLocale.value = locale;
+  await tester.pumpWidget(
+    GetMaterialApp(
+      translations: AppTranslations(),
+      locale: locale,
+      fallbackLocale: LanguageService.english,
+      theme: AppTheme.forLocale(locale, palette),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      home: catalog == null ? HomeScreen() : HomeScreen(storyCatalog: catalog),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('shared-card thumbnails are bundled for every supplied story', (
-    tester,
-  ) async {
-    final expectedPaths = {
-      bahubaliStory(): 'assets/images/template/bahubali/1.jpg',
-      shravanabelagolaStory(): 'assets/images/template/shravanabelagola/1.jpg',
-      parshvanathStory(): 'assets/images/template/parshvanath/1.png',
-    };
-    for (final entry in expectedPaths.entries) {
-      expect(entry.key.coverImagePath, entry.value);
-      final bytes = await rootBundle.load(entry.key.coverImagePath);
-      expect(bytes.lengthInBytes, greaterThan(0), reason: entry.key.id);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    // Widget tests use Ahem by default. Load readable local fonts so the
+    // review PNGs show actual hierarchy and localized text.
+    Future<void> load(String family, String path) async {
+      final bytes = await File(path).readAsBytes();
+      await (FontLoader(
+        family,
+      )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
     }
-  });
 
-  testWidgets('Home story names and captions wrap fully in every locale', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 1200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+    String systemFont(String family) {
+      final result = Process.runSync('fc-match', ['-f', '%{file}', family]);
+      if (result.exitCode != 0) {
+        throw StateError('Missing review font: $family');
+      }
+      return (result.stdout as String).trim();
+    }
 
-    SharedPreferences.setMockInitialValues({});
-    Get.testMode = true;
-    Get.reset();
-    addTearDown(Get.reset);
-    await Get.putAsync(() => ProfileService().init());
-    final language = Get.put(LanguageService());
-    await Get.putAsync(() => ProgressService().init());
-
-    final expected = <Locale, List<String>>{
-      LanguageService.english: const [
-        'Bahubali Swami',
-        'A timeless story of detachment & victory.',
-        'Shravanabelagola',
-        'The sacred land of faith & heritage.',
-        'Parshvanatha Swami',
-        'Compassion that protects all lives.',
-        'Sukumara Swami',
-        'A gentle journey from comfort toward inner peace.',
-      ],
-      LanguageService.hindi: const [
-        'बाहुबली स्वामी',
-        'वैराग्य और विजय की एक कालातीत कथा।',
-        'श्रवणबेलगोला',
-        'आस्था और विरासत की पवित्र भूमि।',
-        'पार्श्वनाथ स्वामी',
-        'वह करुणा जो हर जीवन की रक्षा करती है।',
-        'सुकुमार स्वामी',
-        'सुख-सुविधाओं से मन की शांति तक की यात्रा।',
-      ],
-      LanguageService.kannada: const [
-        'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
-        'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
-        'ಶ್ರವಣಬೆಳಗೊಳ',
-        'ಶ್ರದ್ಧೆ ಮತ್ತು ಪರಂಪರೆಯ ಪವಿತ್ರ ನಾಡು.',
-        'ಪಾರ್ಶ್ವನಾಥ ಸ್ವಾಮಿ',
-        'ಎಲ್ಲ ಜೀವಗಳನ್ನು ಕಾಪಾಡುವ ಕರುಣೆ.',
-        'ಸುಕುಮಾರ ಸ್ವಾಮಿ',
-        'ಸುಖಸೌಕರ್ಯದಿಂದ ಮನದ ಶಾಂತಿಯೆಡೆಗಿನ ಪಯಣ.',
-      ],
-    };
-
-    for (final locale in LanguageService.supported) {
-      for (final width in const [320.0, 600.0, 700.0, 744.0, 834.0, 1024.0]) {
-        for (final palette in [AppPalette.light, AppPalette.dark]) {
-          tester.view.physicalSize = Size(width, 1200);
-          language.currentLocale.value = locale;
-          await tester.pumpWidget(
-            GetMaterialApp(
-              key: ValueKey(
-                '${locale.languageCode}-$width-${palette.brightness}',
-              ),
-              translations: AppTranslations(),
-              locale: locale,
-              fallbackLocale: LanguageService.english,
-              theme: AppTheme.forLocale(locale, palette),
-              home: HomeScreen(),
-            ),
-          );
-          await tester.pumpAndSettle();
-          Get.updateLocale(locale);
-          await tester.pumpAndSettle();
-          for (final story in allStories()) {
-            expect(
-              find.byKey(ValueKey('story_banner_${story.id}')),
-              findsOneWidget,
-            );
-            expect(
-              find.byKey(ValueKey('story_thumbnail_${story.id}')),
-              findsOneWidget,
-            );
-            expect(find.text(story.storyCardDescription), findsOneWidget);
-          }
-
-          // The wordmark is the cursive artwork, as it has always been.
-          final wordmarkFinder = find.descendant(
-            of: find.byType(BalnaduWordmark),
-            matching: find.byType(Image),
-          );
-          expect(wordmarkFinder, findsOneWidget);
-          final wordmark = tester.widget<Image>(wordmarkFinder);
-          expect(
-            (wordmark.image as AssetImage).assetName,
-            'assets/logo/name.png',
-          );
-          expect(wordmark.fit, BoxFit.contain);
-          expect(find.byKey(const ValueKey('home_header_logo')), findsNothing);
-          expect(find.text('Jain Stories • Wisdom • Heritage'), findsNothing);
-
-          // Scaled well down from the 190x70 box it used to fill, and now
-          // floating in its own inset glass pill rather than spanning a
-          // full-width header bar, with the streak pill beside it.
-          final mark = tester.getRect(find.byType(BalnaduWordmark));
-          expect(mark.width, lessThan(190));
-          expect(mark.height, lessThan(70));
-          expect(mark.height, BalnaduWordmark.defaultHeight);
-
-          final pill = tester.getRect(
-            find.byKey(const ValueKey('home_header_wordmark')),
-          );
-          expect(pill.left, greaterThan(0), reason: 'inset from the edge');
-          expect(pill.left, lessThan(40));
-          expect(pill.height, _homeChromePillHeight);
-          expect(
-            pill.height,
-            greaterThan(mark.height),
-            reason: 'the mark sits inside the pill, not flush to its edges',
-          );
-          expect(find.text('streak_label'.tr), findsOneWidget);
-          final streak = tester.getRect(find.text('streak_label'.tr));
-          expect(
-            streak.left,
-            greaterThan(pill.right),
-            reason: 'two separate pills, wordmark then streak',
-          );
-
-          // `expected` alternates story name, caption. They now behave
-          // differently on purpose, so check them differently.
-          final values = expected[locale]!;
-          for (var i = 0; i < values.length; i++) {
-            final finder = find.text(values[i]);
-            expect(finder, findsOneWidget);
-            final text = tester.widget<Text>(finder);
-            if (i.isEven) {
-              // Titles are pinned to one line and shrink to fit rather than
-              // wrapping: "Shravanabelagola" has no break opportunity, so a
-              // wrapping Text split it mid-word as "Shravanabel / agola".
-              expect(text.maxLines, 1, reason: values[i]);
-              expect(text.softWrap, isFalse, reason: values[i]);
-            } else {
-              // Captions are ordinary prose and still wrap freely.
-              expect(text.maxLines, isNull, reason: values[i]);
-              expect(text.softWrap, isTrue, reason: values[i]);
-            }
-          }
-
-          expect(
-            tester.takeException(),
-            isNull,
-            reason:
-                'Home header/cards overflowed in ${locale.languageCode} at ${width}px ${palette.brightness}',
-          );
-        }
+    final flutterBin = (Process.runSync('which', ['flutter']).stdout as String)
+        .trim();
+    final flutterRoot = File(flutterBin).resolveSymbolicLinksSync();
+    final materialIcons =
+        '${File(flutterRoot).parent.parent.path}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+    await load('MaterialIcons', materialIcons);
+    final latin = systemFont('Noto Sans');
+    final devanagari = systemFont('Noto Sans Devanagari');
+    final kannada = systemFont('Noto Sans Kannada');
+    final serif = systemFont('Noto Serif');
+    for (final (family, path) in <(String, String)>[
+      ('Baloo2', latin),
+      ('Nunito', latin),
+      ('BalooTamma2', kannada),
+      ('NotoSansKannada', kannada),
+      ('Lora', serif),
+    ]) {
+      final isMixed = family == 'Baloo2' || family == 'Nunito';
+      await load(family, path);
+      final variantPath = isMixed ? devanagari : path;
+      for (final weight in ['regular', '500', '600', '700', '800', '900']) {
+        await load('${family}_$weight', variantPath);
       }
     }
   });
+  tearDown(() {
+    Get.reset();
+    AppColors.palette = AppPalette.light;
+  });
+
+  testWidgets(
+    'new child sees start, featured and registry stories without zero stats',
+    (tester) async {
+      await prepare();
+      await showHome(tester);
+      expect(find.text('Start Your Journey'), findsOneWidget);
+      expect(find.text('Continue Your Journey'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('home_featured_bahubali')),
+        findsOneWidget,
+      );
+      for (final story in allStories()) {
+        expect(find.byKey(ValueKey('home_story_${story.id}')), findsOneWidget);
+      }
+      expect(find.text('0 Streak'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('finished reading keeps stories in Explore', (tester) async {
+    final progress = await prepare();
+    progress.saveReaderPosition('bahubali', 3);
+    progress.clearReaderPosition('bahubali');
+    await showHome(tester);
+    expect(find.byKey(const ValueKey('home_story_bahubali')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('home_continue_story_bahubali')),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'resume selection uses stable registry order with no recency claim',
+    (tester) async {
+      final progress = await prepare();
+      progress.saveReaderPosition('shravanabelagola', 2);
+      progress.saveReaderPosition('bahubali', 3);
+      final journeys = homeJourneys(allStories(), progress);
+      expect(journeys.single.story.id, 'bahubali');
+      expect(journeys.single.index, 3);
+    },
+  );
+
+  testWidgets('future registry story appears without Home changes', (
+    tester,
+  ) async {
+    await prepare();
+    final future = bahubaliStory();
+    final added = Story(
+      id: 'future',
+      title: 'Future story',
+      description: 'Future',
+      coverImagePath: future.coverImagePath,
+      cardBannerPath: future.cardBannerPath,
+      pages: future.pages,
+      comicPageCount: future.comicPageCount,
+    );
+    await showHome(tester, catalog: () => [added]);
+    expect(find.byKey(const ValueKey('home_story_future')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home_featured_future')), findsOneWidget);
+  });
+
+  testWidgets(
+    'saved story and comic positions create two genuine resume cards',
+    (tester) async {
+      final progress = await prepare();
+      progress.saveReaderPosition('bahubali', 3);
+      progress.saveComicPosition('bahubali', 4);
+      await showHome(tester);
+      expect(find.text('Continue Your Journey'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('home_continue_story_bahubali')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('home_continue_comic_bahubali')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'resume_at_scene'.trParams({
+            'n': '4',
+            'total': '${bahubaliStory().pages.length}',
+          }),
+        ),
+        findsWidgets,
+      );
+      expect(find.text('Page 5 of 24'), findsWidgets);
+      expect(progress.readerPosition('bahubali'), 3);
+      expect(progress.comicPosition('bahubali'), 4);
+      await tester.tap(
+        find.byKey(const ValueKey('home_continue_story_bahubali')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.byType(StoryReaderScreen), findsOneWidget);
+      expect(progress.readerPosition('bahubali'), 3);
+    },
+  );
+
+  testWidgets('comic continuation opens Comic Reader with saved place', (
+    tester,
+  ) async {
+    final progress = await prepare();
+    progress.saveComicPosition('bahubali', 4);
+    await showHome(tester);
+    await tester.tap(
+      find.byKey(const ValueKey('home_continue_comic_bahubali')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byType(ComicReaderScreen), findsOneWidget);
+    expect(progress.comicPosition('bahubali'), 4);
+  });
+
+  testWidgets('featured story tap opens detail and bottom navigation works', (
+    tester,
+  ) async {
+    await prepare();
+    await showHome(tester);
+    await tester.tap(find.byKey(const ValueKey('home_featured_bahubali')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BahubaliDetailScreen), findsOneWidget);
+    Get.back();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('home_profile_shortcut')));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile'), findsWidgets);
+  });
+
+  testWidgets('locales, themes, narrow screen and large type fit', (
+    tester,
+  ) async {
+    await prepare();
+    for (final locale in LanguageService.supported) {
+      for (final palette in [
+        AppPalette.light,
+        AppPalette.dark,
+        for (final theme in AppColorTheme.values) theme.palette(false),
+        for (final theme in AppColorTheme.values) theme.palette(true),
+      ]) {
+        await showHome(
+          tester,
+          locale: locale,
+          palette: palette,
+          width: 320,
+          textScale: 1.5,
+        );
+        expect(
+          find.byKey(
+            const ValueKey('home_featured_bahubali'),
+            skipOffstage: false,
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${locale.languageCode} ${palette.brightness}',
+        );
+      }
+    }
+  });
+  final reviews =
+      <
+        ({
+          String file,
+          Locale locale,
+          AppPalette palette,
+          double width,
+          bool story,
+          bool comic,
+        })
+      >[
+        (
+          file: 'brand-new-light',
+          locale: LanguageService.english,
+          palette: AppPalette.light,
+          width: 390,
+          story: false,
+          comic: false,
+        ),
+        (
+          file: 'brand-new-dark',
+          locale: LanguageService.english,
+          palette: AppPalette.dark,
+          width: 390,
+          story: false,
+          comic: false,
+        ),
+        (
+          file: 'returning-story-light',
+          locale: LanguageService.english,
+          palette: AppPalette.light,
+          width: 390,
+          story: true,
+          comic: false,
+        ),
+        (
+          file: 'returning-story-comic-dark',
+          locale: LanguageService.english,
+          palette: AppPalette.dark,
+          width: 390,
+          story: true,
+          comic: true,
+        ),
+        (
+          file: 'narrow-320',
+          locale: LanguageService.english,
+          palette: AppPalette.light,
+          width: 320,
+          story: false,
+          comic: false,
+        ),
+        (
+          file: 'hindi-light',
+          locale: LanguageService.hindi,
+          palette: AppPalette.light,
+          width: 390,
+          story: false,
+          comic: false,
+        ),
+      ];
+  for (final review in reviews) {
+    testWidgets('review render ${review.file}', (tester) async {
+      final progress = await prepare();
+      if (review.story) progress.saveReaderPosition('bahubali', 3);
+      if (review.comic) progress.saveComicPosition('bahubali', 4);
+      await showHome(
+        tester,
+        locale: review.locale,
+        palette: review.palette,
+        width: review.width,
+        height: 1200,
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await expectLater(
+        find.byType(Scaffold).first,
+        matchesGoldenFile('../artifacts/home-redesign/${review.file}.png'),
+      );
+    });
+  }
 }

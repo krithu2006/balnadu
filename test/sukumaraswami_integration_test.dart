@@ -204,11 +204,17 @@ void main() {
     smallPhone(tester);
     await tester.pumpWidget(app(HomeScreen(), LanguageService.english));
     await tester.pumpAndSettle();
-    final title = find.text('Sukumara Swami');
+    final title = find.byKey(const ValueKey('home_story_sukumaraswami'));
+    final shelf = find.byKey(const ValueKey('home_explore_shelf'));
+    await tester.drag(find.byKey(const ValueKey('home_scroll')), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(shelf);
     await tester.scrollUntilVisible(
       title,
-      240,
-      scrollable: find.byType(Scrollable).first,
+      220,
+      scrollable: find
+          .descendant(of: shelf, matching: find.byType(Scrollable))
+          .first,
     );
     await tester.tap(title);
     await tester.pumpAndSettle();
