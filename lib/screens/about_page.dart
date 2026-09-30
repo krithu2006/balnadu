@@ -276,18 +276,7 @@ class _AboutIdentityCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: Image.asset(
-                            AppColors.isDark
-                                ? 'assets/logo/app_logo_adaptive.png'
-                                : 'assets/logo/app_logo_mark.png',
-                            width: constraints.maxWidth < 340 ? 58 : 66,
-                            height: constraints.maxWidth < 340 ? 58 : 66,
-                            fit: BoxFit.cover,
-                            semanticLabel: 'Balnadu',
-                          ),
-                        ),
+                        const AboutBrandIcon(),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -331,6 +320,47 @@ class _AboutIdentityCard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The authored brand image with a theme-aware frame, including safe circular reuse.
+class AboutBrandIcon extends StatelessWidget {
+  final bool circular;
+
+  const AboutBrandIcon({super.key, this.circular = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = AppColors.palette.glassGlow;
+    return ExcludeSemantics(
+      // The adjacent app title already supplies the identity label.
+      child: SizedBox(
+        width: 84,
+        height: 84,
+        child: GlassSurface(
+          key: const ValueKey('about_brand_frame'),
+          borderRadius: BorderRadius.circular(circular ? 42 : 20),
+          fill: accent.withValues(alpha: dark ? .18 : .07),
+          border: Border.all(color: accent.withValues(alpha: dark ? .65 : .40)),
+          boxShadow: [
+            BoxShadow(
+              color: accent.withValues(alpha: dark ? .10 : .08),
+              blurRadius: 12,
+              spreadRadius: -2,
+            ),
+          ],
+          // The entire square fits inside the circle with room at its corners.
+          padding: EdgeInsets.all(circular ? 14 : 6),
+          child: Image.asset(
+            'assets/logo/app_logo_mark.png',
+            key: const ValueKey('about_brand_image'),
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
           ),
         ),
       ),

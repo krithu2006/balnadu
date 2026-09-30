@@ -10,6 +10,7 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:jain_stories_app/widgets/glass.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -61,7 +62,12 @@ void main() {
     }
   });
 
-  for (final (width, scale) in [(320.0, 1.0), (320.0, 1.8), (400.0, 1.0)]) {
+  for (final (width, scale) in [
+    (320.0, 1.0),
+    (320.0, 1.8),
+    (400.0, 1.0),
+    (800.0, 1.8),
+  ]) {
     testWidgets('identity card fits width $width at text scale $scale', (
       tester,
     ) async {
@@ -116,6 +122,37 @@ void main() {
           find.byKey(const ValueKey('about_identity_card')),
           findsOneWidget,
         );
+        final logo = tester.widget<Image>(
+          find.byKey(const ValueKey('about_brand_image')),
+        );
+        expect(
+          (logo.image as AssetImage).assetName,
+          'assets/logo/app_logo_mark.png',
+        );
+        expect(logo.fit, BoxFit.contain);
+        expect(logo.color, isNull);
+        expect(logo.opacity, isNull);
+        expect(logo.excludeFromSemantics, isTrue);
+        expect(tester.getSize(find.byType(AboutBrandIcon)), const Size(84, 84));
+        final frame = tester.widget<GlassSurface>(
+          find.byKey(const ValueKey('about_brand_frame')),
+        );
+        expect(frame.borderRadius, BorderRadius.circular(20));
+        final frameBounds = tester.getRect(find.byType(AboutBrandIcon));
+        final imageBounds = tester.getRect(
+          find.byKey(const ValueKey('about_brand_image')),
+        );
+        final clip = frame.borderRadius.toRRect(frameBounds);
+        for (final corner in [
+          imageBounds.topLeft,
+          imageBounds.topRight,
+          imageBounds.bottomLeft,
+          imageBounds.bottomRight,
+        ]) {
+          expect(clip.contains(corner), isTrue);
+        }
+        expect(frame.fill!.a, greaterThan(0));
+        expect(frame.fill!.a, lessThan(1));
         expect(
           tester.takeException(),
           isNull,
@@ -126,6 +163,42 @@ void main() {
     await pumpAbout(tester, mode: AppThemeMode.system);
     expect(find.byKey(const ValueKey('about_identity_card')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('circular logo contains the complete artwork in both modes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
+      await pumpAbout(tester, mode: mode, textScale: 1.8);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: Get.find<AppThemeService>().themeData,
+          home: const Center(child: AboutBrandIcon(circular: true)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final frame = tester.getRect(find.byType(AboutBrandIcon));
+      final image = tester.getRect(
+        find.byKey(const ValueKey('about_brand_image')),
+      );
+      expect(frame.size, const Size(84, 84));
+      expect(image.center, frame.center);
+      // All image corners fit within the circle, so no authored pixels are cut.
+      for (final corner in [
+        image.topLeft,
+        image.topRight,
+        image.bottomLeft,
+        image.bottomRight,
+      ]) {
+        expect((corner - frame.center).distance, lessThan(frame.width / 2));
+      }
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('whole contributor rows open exact external profiles with semantics', (
