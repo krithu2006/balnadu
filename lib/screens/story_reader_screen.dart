@@ -22,6 +22,7 @@ import '../widgets/decorations.dart';
 import '../widgets/glossary_text.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
+import '../widgets/vertical_flow_view.dart';
 import '../widgets/scene_decor.dart';
 import '../widgets/story_image.dart';
 import 'quiz_intro_screen.dart';
@@ -31,6 +32,9 @@ class ReaderController extends GetxController {
 
   ReaderController(this.storyId);
 
+  // Snapshot on opening: changing Settings never swaps an active gesture.
+  late final ReaderStyle readerStyle;
+  final VerticalFlowController verticalController = VerticalFlowController();
   final PageFlipViewController flipController = PageFlipViewController();
   final RxInt currentPage = 0.obs;
 
@@ -110,6 +114,9 @@ class ReaderController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    readerStyle = Get.isRegistered<SettingsService>()
+        ? Get.find<SettingsService>().readerStyle.value
+        : ReaderStyle.pageFlip;
     _openedAt = DateTime.now();
     initialPage = Get.find<ProgressService>().readerPosition(storyId);
     currentPage.value = initialPage;
@@ -1297,23 +1304,39 @@ class _BookStackState extends State<_BookStack> {
                 width: 1.4,
               ),
               boxShadow: const [],
-              child: PageFlipView(
-                paperColor: AppColors.creamCard,
-                controller: controller.flipController,
-                onPageChanged: controller.onPageChanged,
-                onPastLastPage: controller.finishStory,
-                initialPage: controller.initialPage,
-                pages: story.pages
-                    .asMap()
-                    .entries
-                    .map<Widget>(
-                      (entry) => _BookPageSurface(
-                        page: entry.value,
-                        pageIndex: entry.key,
+              child: controller.readerStyle == ReaderStyle.verticalFlow
+                  ? VerticalFlowView(
+                      controller: controller.verticalController,
+                      currentPage: controller.currentPage.value,
+                      itemCount: pageCount,
+                      pageLabel: (index) => 'comic_page_progress'.trParams({
+                        'n': '${index + 1}',
+                        'total': '$pageCount',
+                      }),
+                      onPageChanged: controller.onPageChanged,
+                      onPastLastPage: controller.finishStory,
+                      itemBuilder: (_, index) => _BookPageSurface(
+                        page: story.pages[index],
+                        pageIndex: index,
                       ),
                     )
-                    .toList(),
-              ),
+                  : PageFlipView(
+                      paperColor: AppColors.creamCard,
+                      controller: controller.flipController,
+                      onPageChanged: controller.onPageChanged,
+                      onPastLastPage: controller.finishStory,
+                      initialPage: controller.initialPage,
+                      pages: story.pages
+                          .asMap()
+                          .entries
+                          .map<Widget>(
+                            (entry) => _BookPageSurface(
+                              page: entry.value,
+                              pageIndex: entry.key,
+                            ),
+                          )
+                          .toList(),
+                    ),
             ),
           ),
         ),
@@ -1337,7 +1360,9 @@ class _BookStackState extends State<_BookStack> {
                       icon: Icons.chevron_left_rounded,
                       isPrimary: false,
                       semanticLabel: 'previous'.tr,
-                      onTap: controller.flipController.flipPrevious,
+                      onTap: controller.readerStyle == ReaderStyle.verticalFlow
+                          ? controller.verticalController.previous
+                          : controller.flipController.flipPrevious,
                     ),
                   ),
                 ),
@@ -1362,7 +1387,9 @@ class _BookStackState extends State<_BookStack> {
                             ? 'finish'.tr
                             : 'take_quiz'.tr)
                       : 'next'.tr,
-                  onTap: controller.flipController.flipNext,
+                  onTap: controller.readerStyle == ReaderStyle.verticalFlow
+                      ? controller.verticalController.next
+                      : controller.flipController.flipNext,
                 ),
               ),
             ],

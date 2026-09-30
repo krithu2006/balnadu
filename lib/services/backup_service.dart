@@ -354,7 +354,11 @@ class BackupService {
   }
 
   static Map<String, dynamic> _validatePreferences(Object? value) {
-    final data = _object(value, const {
+    // Older version-1 backups did not include this optional preference.
+    final migrated = _object(value, null);
+    migrated.putIfAbsent('readerStyle', () => 'pageFlip');
+    final data = _object(migrated, const {
+      'readerStyle',
       'textSize',
       'audioNarrationEnabled',
       'autoplayNarration',
@@ -376,6 +380,10 @@ class BackupService {
       throw const FormatException('Invalid backup');
     }
     return {
+      'readerStyle': _enumName(data['readerStyle'], {
+        'pageFlip',
+        'verticalFlow',
+      }),
       'textSize': _enumName(data['textSize'], {'small', 'medium', 'large'}),
       'audioNarrationEnabled': audioEnabled,
       'autoplayNarration': autoplay,

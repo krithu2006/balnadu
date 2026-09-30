@@ -86,6 +86,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       titleKey: 'settings_reading_section',
                       child: Column(
                         children: [
+                          _ReadingStyleRow(settings: settings),
+                          _CardDivider(),
                           _LanguageSettingRow(),
                           _CardDivider(),
                           _SegmentedSettingRow(
@@ -1624,4 +1626,53 @@ class _ActionButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Compact selector; open readers adopt this preference on their next opening.
+class _ReadingStyleRow extends StatelessWidget {
+  final SettingsService settings;
+  const _ReadingStyleRow({required this.settings});
+
+  @override
+  Widget build(BuildContext context) => Obx(
+    () => Material(
+      color: Colors.transparent,
+      child: ListTile(
+        key: const ValueKey('settings_reader_style'),
+        leading: Icon(Icons.auto_stories_outlined, color: AppColors.goldText),
+        title: Text('settings_reader_style'.tr),
+        subtitle: Text('reader_style_${settings.readerStyle.value.name}'.tr),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          builder: (sheetContext) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final style in ReaderStyle.values)
+                  ListTile(
+                    key: ValueKey('reader_style_${style.name}'),
+                    leading: Icon(
+                      style == ReaderStyle.pageFlip
+                          ? Icons.auto_stories_outlined
+                          : Icons.swipe_up_rounded,
+                    ),
+                    title: Text('reader_style_${style.name}'.tr),
+                    subtitle: Text('reader_style_${style.name}_hint'.tr),
+                    trailing: settings.readerStyle.value == style
+                        ? const Icon(Icons.check_rounded)
+                        : null,
+                    selected: settings.readerStyle.value == style,
+                    onTap: () {
+                      settings.setReaderStyle(style);
+                      Navigator.pop(sheetContext);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

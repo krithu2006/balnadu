@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'profile_service.dart';
 
+enum ReaderStyle { pageFlip, verticalFlow }
+
 enum ReaderTextSize { small, medium, large }
 
 extension ReaderTextSizeMetrics on ReaderTextSize {
@@ -49,6 +51,7 @@ extension LineSpacingMetrics on LineSpacing {
 /// App-wide preferences (as opposed to [ProgressService], which tracks
 /// earned progress). Backed by SharedPreferences so they survive a restart.
 class SettingsService extends GetxService {
+  static const _keyReaderStyle = 'settings_reader_style';
   static const _keyTextSize = 'settings_text_size';
   static const _keyAudioNarration = 'settings_audio_narration';
   static const _keyAutoplay = 'settings_autoplay_narration';
@@ -73,6 +76,7 @@ class SettingsService extends GetxService {
   late ProfileService _profiles;
   Worker? _profileWorker;
 
+  final Rx<ReaderStyle> readerStyle = ReaderStyle.pageFlip.obs;
   final Rx<ReaderTextSize> textSize = ReaderTextSize.medium.obs;
   final RxBool audioNarrationEnabled = true.obs;
   final RxBool autoplayNarration = false.obs;
@@ -109,6 +113,10 @@ class SettingsService extends GetxService {
   String _key(String key) => _profiles.scopedKey(key);
 
   void _loadActiveProfile() {
+    readerStyle.value = ReaderStyle.values.firstWhere(
+      (style) => style.name == _prefs.getString(_key(_keyReaderStyle)),
+      orElse: () => ReaderStyle.pageFlip,
+    );
     final storedSize = _prefs.getString(_key(_keyTextSize));
     textSize.value = ReaderTextSize.values.firstWhere(
       (s) => s.name == storedSize,
@@ -166,6 +174,11 @@ class SettingsService extends GetxService {
         _prefs.getBool(_key(_keyBadgeNotifications)) ?? false;
     newStoryNotificationsEnabled.value =
         _prefs.getBool(_key(_keyNewStoryNotifications)) ?? false;
+  }
+
+  void setReaderStyle(ReaderStyle style) {
+    readerStyle.value = style;
+    _prefs.setString(_key(_keyReaderStyle), style.name);
   }
 
   void setTextSize(ReaderTextSize size) {
@@ -242,6 +255,7 @@ class SettingsService extends GetxService {
   }
 
   Map<String, dynamic> exportBackupData() => {
+    'readerStyle': readerStyle.value.name,
     'textSize': textSize.value.name,
     'audioNarrationEnabled': audioNarrationEnabled.value,
     'autoplayNarration': autoplayNarration.value,
@@ -259,6 +273,9 @@ class SettingsService extends GetxService {
   };
 
   Future<void> restoreBackupData(Map<String, dynamic> data) async {
+    readerStyle.value = ReaderStyle.values.byName(
+      data['readerStyle'] as String? ?? 'pageFlip',
+    );
     textSize.value = ReaderTextSize.values.byName(data['textSize'] as String);
     audioNarrationEnabled.value = data['audioNarrationEnabled'] as bool;
     autoplayNarration.value = data['autoplayNarration'] as bool;
@@ -280,6 +297,7 @@ class SettingsService extends GetxService {
         data['newStoryNotificationsEnabled'] as bool;
 
     await Future.wait([
+      _prefs.setString(_key(_keyReaderStyle), readerStyle.value.name),
       _prefs.setString(_key(_keyTextSize), textSize.value.name),
       _prefs.setBool(_key(_keyAudioNarration), audioNarrationEnabled.value),
       _prefs.setBool(_key(_keyAutoplay), autoplayNarration.value),

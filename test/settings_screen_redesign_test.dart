@@ -59,6 +59,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Voice preference'), findsNothing);
+    await tester.ensureVisible(find.text('Advanced narration settings'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Advanced narration settings'));
     await tester.pumpAndSettle();
     expect(find.text('Voice preference'), findsOneWidget);

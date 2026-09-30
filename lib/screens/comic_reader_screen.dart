@@ -19,11 +19,13 @@ import '../models/story.dart';
 import '../models/story_chapter.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
+import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/chapter_complete_toast.dart';
 import '../widgets/glass.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
+import '../widgets/vertical_flow_view.dart';
 import '../widgets/story_image.dart';
 import 'quiz_intro_screen.dart';
 
@@ -41,6 +43,9 @@ class ComicController extends GetxController {
 
   ComicController(this.storyId);
 
+  // Snapshot on opening: changing Settings never swaps an active gesture.
+  late final ReaderStyle readerStyle;
+  final VerticalFlowController verticalController = VerticalFlowController();
   final PageFlipViewController flipController = PageFlipViewController();
   final RxInt currentPage = 0.obs;
 
@@ -98,6 +103,9 @@ class ComicController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    readerStyle = Get.isRegistered<SettingsService>()
+        ? Get.find<SettingsService>().readerStyle.value
+        : ReaderStyle.pageFlip;
     _openedAt = DateTime.now();
     initialPage = Get.find<ProgressService>().comicPosition(storyId);
     currentPage.value = initialPage;
@@ -777,6 +785,10 @@ class _ComicBookStackState extends State<_ComicBookStack> {
         widget.transformationController.value == Matrix4.identity();
 
     void previousPage() {
+      if (controller.readerStyle == ReaderStyle.verticalFlow) {
+        if (canTurn) controller.verticalController.previous();
+        return;
+      }
       if (staticCover && realPage == 1) {
         if (canTurn) controller.onPageChanged(0);
         return;
@@ -785,6 +797,10 @@ class _ComicBookStackState extends State<_ComicBookStack> {
     }
 
     void nextPage() {
+      if (controller.readerStyle == ReaderStyle.verticalFlow) {
+        if (canTurn) controller.verticalController.next();
+        return;
+      }
       if (showStaticCover) {
         if (canTurn) controller.onPageChanged(1);
         return;
@@ -840,7 +856,26 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                               border: Border.all(color: Colors.black, width: 4),
                             ),
                           ),
-                          if (showStaticCover)
+                          if (controller.readerStyle ==
+                              ReaderStyle.verticalFlow)
+                            VerticalFlowView(
+                              controller: controller.verticalController,
+                              currentPage: realPage,
+                              itemCount: pageCount,
+                              pageLabel: (index) =>
+                                  'comic_page_progress'.trParams({
+                                    'n': '${index + 1}',
+                                    'total': '$pageCount',
+                                  }),
+                              turnsEnabled: canTurn,
+                              onPageChanged: controller.onPageChanged,
+                              onPastLastPage: controller.finishComic,
+                              itemBuilder: (_, index) => ComicPageView(
+                                page: pages[index],
+                                decodeWidth: width,
+                              ),
+                            )
+                          else if (showStaticCover)
                             ComicPageView(
                               key: const ValueKey('shravan_static_cover'),
                               page: pages.first,
