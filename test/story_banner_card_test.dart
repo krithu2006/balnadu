@@ -17,6 +17,7 @@ const banners = {
   'sukumaraswami': 'assets/images/story_banners/sukumara_swami_banner.jpg',
   'chanakya_muni': 'assets/images/story_banners/chanakya_muni_banner.jpg',
   'gajakumara_muni': 'assets/images/story_banners/gajakumara_muni_banner.jpg',
+  'chilataputra': 'assets/images/story_banners/chilataputra_banner.png',
 };
 
 Widget app(Locale locale, AppPalette palette, Widget child) {
@@ -47,6 +48,7 @@ void main() {
         'Sukumara Swami',
         'Chanakya Muni',
         'Gajakumara Muni',
+        'Chilataputra Swami',
       ],
       'hi': [
         'बाहुबली स्वामी',
@@ -55,6 +57,7 @@ void main() {
         'सुकुमार स्वामी',
         'चाणक्य मुनि',
         'गजकुमार मुनि',
+        'चिलातपुत्र स्वामी',
       ],
       'kn': [
         'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
@@ -63,6 +66,7 @@ void main() {
         'ಸುಕುಮಾರ ಸ್ವಾಮಿ',
         'ಚಾಣಕ್ಯ ಮುನಿ',
         'ಗಜಕುಮಾರ ಮುನಿ',
+        'ಚಿಲಾತಪುತ್ರ ಸ್ವಾಮಿ',
       ],
     };
     for (final locale in LanguageService.supported) {

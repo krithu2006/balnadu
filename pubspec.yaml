@@ -93,13 +93,14 @@ flutter:
   # holds files needs its own entry, or the scene art and narration won't make
   # it into the bundle.
   assets:
-    - assets/logo/app_logo_mark.png
+    - assets/logo/app_logo.png
     - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png
     - assets/images/
     - assets/images/avatars/
     - assets/images/avatar_banners/
     - assets/images/story_banners/
+    - assets/images/story_thumbnails/
     - assets/images/contributors/
     - assets/images/template/bahubali/
     - assets/images/template/parshvanath/
@@ -110,8 +111,10 @@ flutter:
     - assets/images/stories/sukumaraswami/
     - assets/images/stories/chanakya_muni/
     - assets/images/stories/gajakumara_muni/
+    - assets/images/stories/chilataputra/
     - assets/images/comics/chanakya_muni/
     - assets/images/comics/gajakumara_muni/
+    - assets/images/comics/chilataputra/
     - assets/images/comics/sukumaraswami/
     - assets/images/stories/shravanabelagola/
     - assets/images/comics/bahubali/
@@ -147,28 +150,40 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/logo/app_logo_mark.png"
-  image_path_android: "assets/logo/app_blue.png"
+  image_path: "assets/logo/app_logo.png"
+  image_path_android: "assets/logo/app_logo.png"
   min_sdk_android: 21
-  adaptive_icon_background: "#A0D7FA"
-  adaptive_icon_foreground: "assets/logo/app_blue.png"
-  adaptive_icon_foreground_inset: 0
+  adaptive_icon_background: "#04365F"
+  adaptive_icon_foreground: "assets/logo/app_logo.png"
+  adaptive_icon_foreground_inset: 16
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/logo/app_logo.png"
+  windows:
+    generate: true
+    image_path: "assets/logo/app_logo.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/logo/app_logo.png"
 
 flutter_native_splash:
   color: "#FEF1E1"
   color_dark: "#17110E"
-  image: assets/logo/app_logo_mark.png
-  image_dark: assets/logo/app_logo_mark.png
+  image: assets/logo/app_logo.png
+  image_dark: assets/logo/app_logo.png
   android: true
   ios: true
   web: false
+  android_screen_orientation: portrait
   android_gravity: center
   ios_content_mode: center
 
   android_12:
     color: "#FEF1E1"
     color_dark: "#17110E"
-    image: assets/logo/app_logo_mark.png
-    image_dark: assets/logo/app_logo_mark.png
+    image: assets/logo/app_logo.png
+    image_dark: assets/logo/app_logo.png
     icon_background_color: "#FEF1E1"
     icon_background_color_dark: "#17110E"

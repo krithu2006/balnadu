@@ -1,8 +1,13 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/screens/about_page.dart';
@@ -10,7 +15,6 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
-import 'package:jain_stories_app/widgets/glass.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +25,7 @@ void main() {
     double textScale = 1,
     AppThemeMode mode = AppThemeMode.light,
     AppColorTheme color = AppColorTheme.signature,
+    GlobalKey? captureKey,
   }) async {
     SharedPreferences.setMockInitialValues({});
     Get.reset();
@@ -40,13 +45,51 @@ void main() {
             data: MediaQuery.of(
               context,
             ).copyWith(textScaler: TextScaler.linear(textScale)),
-            child: const AboutPage(),
+            child: captureKey == null
+                ? const AboutPage()
+                : RepaintBoundary(key: captureKey, child: const AboutPage()),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  // Optional actual About-page captures, using the app widget tree and fonts.
+  // ABOUT_REVIEW_DIR=/tmp/about-review flutter test test/about_page_test.dart
+  setUpAll(() async {
+    if (Platform.environment['ABOUT_REVIEW_DIR'] == null) return;
+    GoogleFonts.config.allowRuntimeFetching = false;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => Directory('artifacts/home-redesign-v2/fonts').absolute.path,
+    );
+    final flutterBin = (Process.runSync('which', ['flutter']).stdout as String)
+        .trim();
+    final flutterRoot = File(flutterBin).resolveSymbolicLinksSync();
+    final fonts = <String, String>{
+      'MaterialIcons':
+          '${File(flutterRoot).parent.parent.path}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    };
+    for (final file in Directory(
+      'artifacts/home-redesign-v2/fonts',
+    ).listSync().whereType<File>()) {
+      if (!file.path.endsWith('.ttf')) continue;
+      final name = file.uri.pathSegments.last.replaceAll('.ttf', '');
+      fonts[name] = file.path;
+      if (name.endsWith('_regular')) {
+        fonts[name.replaceAll('_regular', '')] = file.path;
+      }
+    }
+    for (final entry in fonts.entries) {
+      final data = await File(entry.value).readAsBytes();
+      await (FontLoader(
+        entry.key,
+      )..addFont(Future.value(ByteData.sublistView(data)))).load();
+    }
+  });
 
   tearDown(Get.reset);
 
@@ -61,6 +104,45 @@ void main() {
       messenger.setMockMethodCallHandler(channel, null);
     }
   });
+
+  for (final width in [360.0, 390.0]) {
+    for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
+      testWidgets('About identity capture at ${width.toInt()}dp ${mode.name}', (
+        tester,
+      ) async {
+        final directory = Platform.environment['ABOUT_REVIEW_DIR'];
+        if (directory == null) return;
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final captureKey = GlobalKey();
+        await pumpAbout(tester, mode: mode, captureKey: captureKey);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)),
+        );
+        await tester.pumpAndSettle();
+        final logo = find.byKey(const ValueKey('about_brand_image'));
+        final logoRect = tester.getRect(logo);
+        expect(logoRect.width, inInclusiveRange(112, 120));
+        expect(logoRect.height, inInclusiveRange(112, 120));
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(milliseconds: 100));
+        final boundary =
+            captureKey.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        await tester.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 2);
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          await Directory(directory).create(recursive: true);
+          await File(
+            '$directory/about_${width.toInt()}_${mode.name}.png',
+          ).writeAsBytes(bytes!.buffer.asUint8List());
+          image.dispose();
+        });
+      });
+    }
+  }
 
   for (final (width, scale) in [
     (320.0, 1.0),
@@ -127,32 +209,17 @@ void main() {
         );
         expect(
           (logo.image as AssetImage).assetName,
-          'assets/logo/app_logo_mark.png',
+          'assets/logo/app_logo_adaptive.png',
         );
         expect(logo.fit, BoxFit.contain);
         expect(logo.color, isNull);
         expect(logo.opacity, isNull);
         expect(logo.excludeFromSemantics, isTrue);
-        expect(tester.getSize(find.byType(AboutBrandIcon)), const Size(84, 84));
-        final frame = tester.widget<GlassSurface>(
-          find.byKey(const ValueKey('about_brand_frame')),
-        );
-        expect(frame.borderRadius, BorderRadius.circular(20));
-        final frameBounds = tester.getRect(find.byType(AboutBrandIcon));
-        final imageBounds = tester.getRect(
+        final logoBounds = tester.getRect(
           find.byKey(const ValueKey('about_brand_image')),
         );
-        final clip = frame.borderRadius.toRRect(frameBounds);
-        for (final corner in [
-          imageBounds.topLeft,
-          imageBounds.topRight,
-          imageBounds.bottomLeft,
-          imageBounds.bottomRight,
-        ]) {
-          expect(clip.contains(corner), isTrue);
-        }
-        expect(frame.fill!.a, greaterThan(0));
-        expect(frame.fill!.a, lessThan(1));
+        expect(logoBounds.size, tester.getSize(find.byType(AboutBrandIcon)));
+        expect(find.byKey(const ValueKey('about_brand_frame')), findsNothing);
         expect(
           tester.takeException(),
           isNull,
@@ -165,40 +232,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('circular logo contains the complete artwork in both modes', (
+  testWidgets('brand logo has no tile, plate, border, or clipping', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 900);
+    tester.view.physicalSize = const Size(390, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
-      await pumpAbout(tester, mode: mode, textScale: 1.8);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: Get.find<AppThemeService>().themeData,
-          home: const Center(child: AboutBrandIcon(circular: true)),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final frame = tester.getRect(find.byType(AboutBrandIcon));
-      final image = tester.getRect(
-        find.byKey(const ValueKey('about_brand_image')),
-      );
-      expect(frame.size, const Size(84, 84));
-      expect(image.center, frame.center);
-      // All image corners fit within the circle, so no authored pixels are cut.
-      for (final corner in [
-        image.topLeft,
-        image.topRight,
-        image.bottomLeft,
-        image.bottomRight,
-      ]) {
-        expect((corner - frame.center).distance, lessThan(frame.width / 2));
-      }
-      expect(tester.takeException(), isNull);
-    }
+    await pumpAbout(tester);
+    final imageFinder = find.byKey(const ValueKey('about_brand_image'));
+    final imageRect = tester.getRect(imageFinder);
+    expect(imageRect.width, greaterThanOrEqualTo(112));
+    expect(imageRect.height, greaterThanOrEqualTo(112));
+    expect(find.byKey(const ValueKey('about_brand_frame')), findsNothing);
+    expect(
+      find.ancestor(
+        of: imageFinder,
+        matching: find.byKey(const ValueKey('about_brand_frame')),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('whole contributor rows open exact external profiles with semantics', (

@@ -75,6 +75,7 @@ void main() {
         'A gentle journey from comfort toward inner peace.',
         'A wise minister who chose vairagya, meditation, and forgiveness.',
         'A prince who chose forgiveness and inner peace.',
+        'A prince who chose renunciation and inner peace.',
       ],
       LanguageService.hindi: const [
         'वैराग्य और विजय की एक कालातीत कथा।',
@@ -83,6 +84,7 @@ void main() {
         'सुख-सुविधाओं से मन की शांति तक की यात्रा।',
         'वैराग्य, ध्यान और क्षमा को अपनाने वाले ज्ञानी मंत्री की कथा।',
         'क्षमा और मन की शांति चुनने वाले राजकुमार की कथा।',
+        'एक राजकुमार जिसने त्याग और समभाव का मार्ग चुना।',
       ],
       LanguageService.kannada: const [
         'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
@@ -91,6 +93,7 @@ void main() {
         'ಸುಖಸೌಕರ್ಯದಿಂದ ಮನದ ಶಾಂತಿಯೆಡೆಗಿನ ಪಯಣ.',
         'ವೈರಾಗ್ಯ, ಧ್ಯಾನ ಮತ್ತು ಕ್ಷಮೆಯನ್ನು ಆರಿಸಿದ ಜ್ಞಾನಿ ಮಂತ್ರಿಯ ಕಥೆ.',
         'ಕ್ಷಮೆ ಮತ್ತು ಮನಶ್ಶಾಂತಿಯನ್ನು ಆರಿಸಿದ ಯುವರಾಜನ ಕಥೆ.',
+        'ತ್ಯಾಗ ಮತ್ತು ಸಮಭಾವದ ಮಾರ್ಗವನ್ನು ಆರಿಸಿಕೊಂಡ ರಾಜಕುಮಾರ.',
       ],
     };
 
@@ -189,7 +192,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     const sections = [
-      (labelKey: 'search_virtues_label', firstId: 'Ahimsa', lastId: 'Patience'),
+      (
+        labelKey: 'search_virtues_label',
+        firstId: 'Ahimsa',
+        lastId: 'BhedaVijnana',
+      ),
       (
         labelKey: 'search_characters_label',
         firstId: 'Bahubali',

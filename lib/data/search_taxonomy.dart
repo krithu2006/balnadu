@@ -78,6 +78,16 @@ const List<SearchTag> virtueTags = [
     labelKey: 'virtue_patience',
     icon: Icons.hourglass_bottom_rounded,
   ),
+  SearchTag(
+    id: 'Ratnatraya',
+    labelKey: 'virtue_ratnatraya',
+    icon: Icons.auto_awesome_rounded,
+  ),
+  SearchTag(
+    id: 'BhedaVijnana',
+    labelKey: 'virtue_bheda_vijnana',
+    icon: Icons.self_improvement_rounded,
+  ),
 ];
 
 const List<SearchTag> characterTags = [

@@ -60,6 +60,7 @@ void main() {
         id,
         'chanakya_muni',
         'gajakumara_muni',
+        'chilataputra',
       ]);
       final story = storyForId(id);
       expect(story.id, id);

@@ -62,6 +62,26 @@ flutter build apk --release
 flutter build web --release
 ```
 
+## Regenerating brand icons
+
+The launcher, splash, About identity, and web icons use the unchanged
+`assets/logo/app_logo.png`. The transparent `app_logo_adaptive.png` remains in
+the share card; `name.png` remains the wordmark.
+
+```bash
+flutter pub get
+dart run flutter_launcher_icons
+dart run flutter_native_splash:create
+python3 tool/finish_brand_icons.py
+```
+
+The last step requires Pillow, adds padding to web maskable icons, syncs the
+public favicon/icons in `client/`, and writes `build/branding/icon-review.png`.
+Run it after every launcher regeneration: the upstream generator emits identical
+regular and maskable web icons. Android uses a 16% foreground inset on a deep
+blue background; the review sheet approximates common launcher masks. Check the
+installed APK on a phone as launcher rendering can vary.
+
 ## Project layout
 
 ```text

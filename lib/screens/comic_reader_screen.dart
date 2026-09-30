@@ -11,6 +11,7 @@ import '../data/parshvanath_comic.dart';
 import '../data/sukumaraswami_comic.dart';
 import '../data/chanakya_comic.dart';
 import '../data/gajakumara_comic.dart';
+import '../data/chilataputra_comic.dart';
 import '../data/parshvanath_translations.dart';
 import '../data/sample_stories.dart';
 import '../data/sample_quiz.dart';
@@ -204,6 +205,7 @@ class ComicReaderScreen extends StatelessWidget {
         'sukumaraswami' => sukumaraswamiComicPages(),
         'chanakya_muni' => chanakyaComicPages(),
         'gajakumara_muni' => gajakumaraComicPages(),
+        'chilataputra' => chilataputraComicPages(),
         _ => bahubaliStoryComicPages(),
       };
       controller.pageChapters = pages
@@ -1132,6 +1134,7 @@ class ComicPageView extends StatelessWidget {
                 _ComicPageArt(
                   imagePath: page.imagePath,
                   decodeWidth: decodeWidth,
+                  panelCount: page.panels.isEmpty ? 3 : page.panels.length,
                 ),
                 if (page.layout != ComicPageLayout.titleCard)
                   Column(
@@ -1158,14 +1161,19 @@ class ComicPageView extends StatelessWidget {
   }
 }
 
-/// The page artwork, falling back to a three-panel placeholder while the real
+/// The page artwork, falling back to a matching panel placeholder while the real
 /// `comic_page_N.png` files haven't been dropped in yet — so caption and
 /// bubble placement can be checked against the panel boundaries right away.
 class _ComicPageArt extends StatelessWidget {
   final String imagePath;
   final int decodeWidth;
+  final int panelCount;
 
-  const _ComicPageArt({required this.imagePath, required this.decodeWidth});
+  const _ComicPageArt({
+    required this.imagePath,
+    required this.decodeWidth,
+    required this.panelCount,
+  });
 
   @override
   Widget build(BuildContext context) => Image.asset(
@@ -1185,7 +1193,7 @@ class _ComicPageArt extends StatelessWidget {
             : KeyedSubtree(key: const ValueKey('comic-art'), child: child),
       );
     },
-    errorBuilder: (_, _, _) => const _PlaceholderComicPage(),
+    errorBuilder: (_, _, _) => _PlaceholderComicPage(panelCount: panelCount),
   );
 }
 
@@ -1254,11 +1262,12 @@ class _ComicPageLoading extends StatelessWidget {
   }
 }
 
-/// Stand-in page art: three stacked panels with black gutters, exactly the
-/// layout the generated pages use. Deliberately plain — it exists to make the
+/// Stand-in page art: matches the page panel count with black gutters. Deliberately plain — it exists to make the
 /// panel boundaries visible, and disappears the moment a real page ships.
 class _PlaceholderComicPage extends StatelessWidget {
-  const _PlaceholderComicPage();
+  final int panelCount;
+
+  const _PlaceholderComicPage({required this.panelCount});
 
   static const _panelTints = [
     [ComicInk.placeholderA, ComicInk.placeholderB],
@@ -1272,7 +1281,7 @@ class _PlaceholderComicPage extends StatelessWidget {
       color: Colors.black,
       child: Column(
         children: [
-          for (var i = 0; i < 3; i++) ...[
+          for (var i = 0; i < panelCount; i++) ...[
             if (i > 0) const SizedBox(height: 5),
             Expanded(
               child: DecoratedBox(

@@ -52,6 +52,7 @@ List<Quiz> quizForStory(
   'sukumaraswami' => interactiveQuizForStory(storyId, variant: variant),
   'chanakya_muni' => const [],
   'gajakumara_muni' => const [],
+  'chilataputra' => const [],
   _ => bahubaliQuiz(),
 };
 
