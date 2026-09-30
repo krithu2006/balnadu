@@ -162,11 +162,20 @@ class _VerticalFlowViewState extends State<VerticalFlowView> {
                   ? 0.0
                   : distance.abs().clamp(0.0, 1.0);
               final outgoing = index == _committed;
-              return Transform.scale(
-                scale: 1 - amount * (outgoing ? .03 : .02),
-                child: Opacity(
-                  opacity: 1 - amount * (outgoing ? .30 : .25),
-                  child: child,
+              // The PageView supplies the finger-driven travel. These local
+              // transforms add a visible sheet depth without rebuilding the
+              // reader chrome or running a blur on every drag frame.
+              return Transform.translate(
+                key: ValueKey('vertical_flow_page_$index'),
+                offset: Offset(0, reduceMotion ? 0 : -distance * 18),
+                child: Transform.scale(
+                  key: ValueKey('vertical_flow_scale_$index'),
+                  scale: 1 - amount * (outgoing ? .045 : .04),
+                  child: Opacity(
+                    key: ValueKey('vertical_flow_opacity_$index'),
+                    opacity: 1 - amount * .40,
+                    child: child,
+                  ),
                 ),
               );
             },

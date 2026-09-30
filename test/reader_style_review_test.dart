@@ -10,6 +10,8 @@ import 'package:jain_stories_app/screens/story_reader_screen.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/settings_screen.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
+import 'package:jain_stories_app/services/progress_service.dart';
+import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/widgets/page_flip_view.dart';
 import 'package:jain_stories_app/widgets/vertical_flow_view.dart';
@@ -156,4 +158,81 @@ void main() {
     await capture(tester, key, 'settings');
     expect(tester.takeException(), isNull);
   });
+  for (final dark in [false, true]) {
+    testWidgets('polished selector ${dark ? 'dark' : 'light'} capture', (
+      tester,
+    ) async {
+      final theme = await initialize();
+      theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        GetMaterialApp(
+          translations: AppTranslations(),
+          locale: const Locale('en'),
+          theme: theme.themeData,
+          builder: (_, child) => RepaintBoundary(key: key, child: child),
+          home: SettingsScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('settings_reader_style')));
+      await tester.pumpAndSettle();
+      await capture(tester, key, 'selector_${dark ? 'dark' : 'light'}');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final device in <(String, Size, ReaderStyle)>[
+    ('phone', const Size(360, 780), ReaderStyle.verticalFlow),
+    ('tablet', const Size(600, 900), ReaderStyle.verticalFlow),
+    ('mi_tab', const Size(1100, 1400), ReaderStyle.verticalFlow),
+    ('tablet_page_flip', const Size(1100, 1400), ReaderStyle.pageFlip),
+  ]) {
+    testWidgets('polished illustrated story ${device.$1} capture', (
+      tester,
+    ) async {
+      final theme = await initialize();
+      final progress = Get.find<ProgressService>();
+      progress.saveReaderPosition('bahubali', 3);
+      progress.earlyBirdAchieved.value = true;
+      progress.nightOwlAchieved.value = true;
+      Get.find<SettingsService>().setReaderStyle(device.$3);
+      tester.view.physicalSize = device.$2;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        GetMaterialApp(
+          translations: AppTranslations(),
+          locale: const Locale('en'),
+          theme: theme.themeData,
+          builder: (_, child) => RepaintBoundary(key: key, child: child),
+          home: StoryReaderScreen(storyId: 'bahubali'),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await capture(tester, key, 'story_${device.$1}_centered');
+      if (device.$1 == 'phone') {
+        final flow = find.byType(VerticalFlowView);
+        final gesture = await tester.startGesture(
+          tester.getTopLeft(flow) + const Offset(8, 110),
+        );
+        await gesture.moveBy(const Offset(0, -30));
+        await tester.pump();
+        await gesture.moveBy(const Offset(0, -270));
+        await tester.pump();
+        await capture(tester, key, 'story_phone_drag_50');
+        await gesture.up();
+        await tester.pump(const Duration(seconds: 1));
+        await capture(tester, key, 'story_phone_settled');
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 }

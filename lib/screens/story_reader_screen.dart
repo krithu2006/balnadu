@@ -1138,7 +1138,7 @@ class StoryReaderScreen extends StatelessWidget {
                         child: Align(
                           alignment: Alignment.topCenter,
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 960),
+                            constraints: const BoxConstraints(maxWidth: 820),
                             child: _BookStack(
                               story: story,
                               controller: controller,
@@ -1493,22 +1493,26 @@ class _BookPageContent extends StatelessWidget {
       builder: (context, constraints) {
         final art = _ReaderIllustration(imagePath: page.imagePath);
         final prose = _ProseText(page: page, pageIndex: pageIndex);
-        // Landscape and tablet spreads give the artwork its own column. On
-        // phones the art is bounded by the available height so large type can
-        // always scroll within a usable text viewport.
-        if (constraints.maxWidth >= 640) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 38, child: art),
-              Expanded(flex: 62, child: prose),
-            ],
-          );
-        }
+        // Story artwork is authored as landscape. Bound its height as well
+        // as its width so every device retains a landscape image above a
+        // scrollable prose area, including short landscape viewports.
+        final imageWidth = math.min(
+          (constraints.maxWidth - 20).clamp(0.0, double.infinity),
+          (constraints.maxHeight * .54 * 16 / 9).clamp(0.0, double.infinity),
+        );
         return Column(
           children: [
-            Expanded(flex: 38, child: art),
-            Expanded(flex: 62, child: prose),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+              child: Center(
+                child: SizedBox(
+                  width: imageWidth,
+                  height: imageWidth * 9 / 16,
+                  child: art,
+                ),
+              ),
+            ),
+            Expanded(child: prose),
           ],
         );
       },
@@ -1523,45 +1527,44 @@ class _ReaderIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
-      child: DecoratedBox(
-        key: const ValueKey('story_illustration_frame'),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppColors.gold.withValues(alpha: .96),
-              AppColors.saffronDeep.withValues(alpha: .92),
-              AppColors.goldDeep.withValues(alpha: .98),
-            ],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.goldDeep.withValues(alpha: isDark ? .28 : .16),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
+    return DecoratedBox(
+      key: const ValueKey('story_illustration_frame'),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.gold.withValues(alpha: .96),
+            AppColors.saffronDeep.withValues(alpha: .92),
+            AppColors.goldDeep.withValues(alpha: .98),
           ],
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(1.4),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(19),
-              border: Border.all(
-                color: AppColors.creamCard.withValues(alpha: .72),
-                width: .8,
-              ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.goldDeep.withValues(alpha: isDark ? .28 : .16),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(1.4),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(
+              color: AppColors.creamCard.withValues(alpha: .72),
+              width: .8,
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(3),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(15),
-                child: StoryImage(imagePath: imagePath, fit: BoxFit.cover),
-              ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(3),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              // Two older illustrations are closer to 4:3. Contain keeps
+              // their full composition inside the shared landscape frame.
+              child: StoryImage(imagePath: imagePath, fit: BoxFit.contain),
             ),
           ),
         ),
@@ -1630,7 +1633,8 @@ class _ProseText extends StatelessWidget {
           pageIndex: pageIndex,
           highlight: _highlightForPage(pageIndex),
           centerWhenShort: centerWhenShort,
-          child: Center(
+          child: Align(
+            alignment: centerWhenShort ? Alignment.center : Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 580),
               child: Column(
@@ -1744,7 +1748,9 @@ class _NarrationScrollViewState extends State<_NarrationScrollView> {
             // scenes get the same intentional vertical balance as an
             // illustrated spread rather than sitting at the top of a tall
             // page card.
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            constraints: BoxConstraints(
+              minHeight: widget.centerWhenShort ? constraints.maxHeight : 0,
+            ),
             child: widget.centerWhenShort
                 ? Center(child: widget.child)
                 : widget.child,
