@@ -395,6 +395,42 @@ void main() {
     },
   );
 
+  testWidgets('Home language shortcut reuses picker and persists EN/HI/KN', (
+    tester,
+  ) async {
+    await prepare();
+    final language = Get.find<LanguageService>();
+    await showHome(tester);
+    await tester.tap(find.byKey(const ValueKey('home_utility_menu_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home_menu_language')), findsOneWidget);
+    expect(find.text('EN'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('home_menu_language')));
+    await tester.pumpAndSettle();
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('हिंदी'), findsOneWidget);
+    expect(find.text('ಕನ್ನಡ'), findsOneWidget);
+    await tester.tap(find.text('ಕನ್ನಡ'));
+    await tester.pumpAndSettle();
+    expect(language.currentLocale.value, LanguageService.kannada);
+    expect(Get.locale, LanguageService.kannada);
+    expect(find.text('KN'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home_utility_menu')), findsOneWidget);
+    expect(
+      (await SharedPreferences.getInstance()).getString(
+        Get.find<ProfileService>().scopedKey('settings_locale_code'),
+      ),
+      'kn',
+    );
+    await tester.tap(find.byKey(const ValueKey('home_menu_language')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('हिंदी'));
+    await tester.pumpAndSettle();
+    expect(language.currentLocale.value, LanguageService.hindi);
+    expect(find.text('HI'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final action in ['switchChild', 'parents', 'settings', 'about']) {
     testWidgets('utility menu routes $action through existing navigation', (
       tester,
@@ -554,6 +590,35 @@ void main() {
       await expectLater(
         find.byType(Navigator).first,
         matchesGoldenFile('../artifacts/home-redesign-v2/menu-open.png'),
+      );
+    } finally {
+      debugDisableShadows = true;
+    }
+  }, skip: !reviewEnabled);
+  testWidgets('review render dark floating menu and language selector', (
+    tester,
+  ) async {
+    debugDisableShadows = false;
+    try {
+      await prepare();
+      await showHome(
+        tester,
+        height: 1000,
+        palette: AppColorTheme.signature.palette(true),
+      );
+      await tester.tap(find.byKey(const ValueKey('home_utility_menu_button')));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(Navigator).first,
+        matchesGoldenFile('../artifacts/home-redesign-v2/menu-open-dark.png'),
+      );
+      await tester.tap(find.byKey(const ValueKey('home_menu_language')));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(Navigator).first,
+        matchesGoldenFile(
+          '../artifacts/home-redesign-v2/menu-language-selector.png',
+        ),
       );
     } finally {
       debugDisableShadows = true;

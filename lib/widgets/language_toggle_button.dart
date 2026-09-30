@@ -29,28 +29,11 @@ class LanguageToggleButton extends StatelessWidget {
       final current = language.currentLocale.value;
       final locked = parent?.languageLocked.value ?? false;
 
-      return PopupMenuButton<Locale>(
-        key: popupKey,
-        tooltip: 'Language',
-        enabled: !locked,
-        position: PopupMenuPosition.under,
-        offset: const Offset(0, 6),
-        elevation: 0,
-        color: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        padding: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        itemBuilder: (context) => [
-          PopupMenuItem<Locale>(
-            enabled: false,
-            padding: EdgeInsets.zero,
-            height: 162,
-            child: _LanguagePopupPanel(
-              current: current,
-              onSelected: language.setLanguage,
-            ),
-          ),
-        ],
+      return LanguageSelectorMenu(
+        popupKey: popupKey,
+        current: current,
+        locked: locked,
+        onSelected: language.setLanguage,
         child: Semantics(
           button: !locked,
           enabled: !locked,
@@ -101,6 +84,47 @@ class LanguageToggleButton extends StatelessWidget {
       );
     });
   }
+}
+
+/// Shared popup presentation for language controls with different triggers.
+class LanguageSelectorMenu extends StatelessWidget {
+  final Key? popupKey;
+  final Locale current;
+  final bool locked;
+  final ValueChanged<Locale> onSelected;
+  final Widget child;
+
+  const LanguageSelectorMenu({
+    super.key,
+    required this.current,
+    required this.locked,
+    required this.onSelected,
+    required this.child,
+    this.popupKey,
+  });
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<Locale>(
+    key: popupKey,
+    tooltip: 'Language',
+    enabled: !locked,
+    position: PopupMenuPosition.under,
+    offset: const Offset(0, 6),
+    elevation: 0,
+    color: Colors.transparent,
+    surfaceTintColor: Colors.transparent,
+    padding: EdgeInsets.zero,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+    itemBuilder: (context) => [
+      PopupMenuItem<Locale>(
+        enabled: false,
+        padding: EdgeInsets.zero,
+        height: 162,
+        child: _LanguagePopupPanel(current: current, onSelected: onSelected),
+      ),
+    ],
+    child: child,
+  );
 }
 
 class _LanguagePopupPanel extends StatelessWidget {

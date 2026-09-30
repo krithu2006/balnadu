@@ -153,6 +153,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    final settings = Get.find<SettingsService>();
+    await capture(tester, key, 'settings_page_flip');
+    settings.setReaderStyle(ReaderStyle.verticalFlow);
+    await tester.pumpAndSettle();
+    await capture(tester, key, 'settings_vertical_flow');
     await tester.tap(find.byKey(const ValueKey('settings_reader_style')));
     await tester.pumpAndSettle();
     await capture(tester, key, 'settings');

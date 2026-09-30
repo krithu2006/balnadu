@@ -42,6 +42,16 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
+            expect(
+              (tester
+                          .widget<ListTile>(
+                            find.byKey(const ValueKey('settings_reader_style')),
+                          )
+                          .leading
+                      as Icon)
+                  .icon,
+              Icons.auto_stories_outlined,
+            );
             await tester.tap(
               find.byKey(const ValueKey('settings_reader_style')),
             );
@@ -75,11 +85,35 @@ void main() {
               findsOneWidget,
             );
             expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+            expect(
+              find.descendant(
+                of: find.byKey(const ValueKey('reader_style_pageFlip')),
+                matching: find.byIcon(Icons.auto_stories_outlined),
+              ),
+              findsOneWidget,
+            );
+            expect(
+              find.descendant(
+                of: find.byKey(const ValueKey('reader_style_verticalFlow')),
+                matching: find.byIcon(Icons.vertical_align_top_rounded),
+              ),
+              findsOneWidget,
+            );
             await tester.tap(
               find.byKey(const ValueKey('reader_style_verticalFlow')),
             );
             await tester.pumpAndSettle();
             expect(settings.readerStyle.value, ReaderStyle.verticalFlow);
+            expect(
+              (tester
+                          .widget<ListTile>(
+                            find.byKey(const ValueKey('settings_reader_style')),
+                          )
+                          .leading
+                      as Icon)
+                  .icon,
+              Icons.vertical_align_top_rounded,
+            );
             expect(
               find.byKey(const ValueKey('reader_style_glass_sheet')),
               findsNothing,

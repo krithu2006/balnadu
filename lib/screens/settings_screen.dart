@@ -1639,7 +1639,10 @@ class _ReadingStyleRow extends StatelessWidget {
       color: Colors.transparent,
       child: ListTile(
         key: const ValueKey('settings_reader_style'),
-        leading: Icon(Icons.auto_stories_outlined, color: AppColors.goldText),
+        leading: Icon(
+          _readerStyleIcon(settings.readerStyle.value),
+          color: AppColors.goldText,
+        ),
         title: Text('settings_reader_style'.tr),
         subtitle: Text('reader_style_${settings.readerStyle.value.name}'.tr),
         trailing: const Icon(Icons.chevron_right_rounded),
@@ -1648,7 +1651,7 @@ class _ReadingStyleRow extends StatelessWidget {
           backgroundColor: Colors.transparent,
           elevation: 0,
           barrierColor: Colors.black.withValues(
-            alpha: Theme.of(context).brightness == Brightness.dark ? .30 : .18,
+            alpha: Theme.of(context).brightness == Brightness.dark ? .20 : .12,
           ),
           constraints: const BoxConstraints(maxWidth: 560),
           sheetAnimationStyle: const AnimationStyle(
@@ -1663,7 +1666,9 @@ class _ReadingStyleRow extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
                 child: GlassSurface.overlay(
                   key: const ValueKey('reader_style_glass_sheet'),
-                  fill: AppColors.glassFill,
+                  fill: AppColors.glassFill.withValues(
+                    alpha: AppColors.isDark ? .52 : .42,
+                  ),
                   border: Border.all(
                     color: AppColors.glassBorder.withValues(alpha: .55),
                     width: 1,
@@ -1727,7 +1732,7 @@ class _ReadingStyleOption extends StatelessWidget {
     child: Material(
       key: ValueKey('reader_style_${style.name}'),
       color: selected
-          ? AppColors.goldTintSoft.withValues(alpha: .48)
+          ? AppColors.goldTintSoft.withValues(alpha: .28)
           : Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -1743,9 +1748,7 @@ class _ReadingStyleOption extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                style == ReaderStyle.pageFlip
-                    ? Icons.auto_stories_outlined
-                    : Icons.swipe_up_rounded,
+                _readerStyleIcon(style),
                 color: selected ? AppColors.goldText : AppColors.inkSoft,
               ),
               const SizedBox(width: 14),
@@ -1772,3 +1775,8 @@ class _ReadingStyleOption extends StatelessWidget {
     ),
   );
 }
+
+IconData _readerStyleIcon(ReaderStyle style) => switch (style) {
+  ReaderStyle.pageFlip => Icons.auto_stories_outlined,
+  ReaderStyle.verticalFlow => Icons.vertical_align_top_rounded,
+};

@@ -17,6 +17,8 @@ import 'about_page.dart';
 import 'parent_gate_screen.dart';
 import '../models/story.dart';
 import '../services/profile_service.dart';
+import '../services/parent_service.dart';
+import '../widgets/language_toggle_button.dart';
 import 'story_reader_screen.dart';
 import 'comic_reader_screen.dart';
 import 'profile_tab.dart';
@@ -530,7 +532,9 @@ Future<void> _showHomeMenu(BuildContext context) async {
               color: Colors.transparent,
               child: GlassSurface.overlay(
                 key: const ValueKey('home_utility_menu'),
-                fill: AppColors.creamCard.withValues(alpha: .94),
+                fill: AppColors.creamCard.withValues(
+                  alpha: AppColors.isDark ? .86 : .88,
+                ),
                 padding: const EdgeInsets.fromLTRB(10, 7, 10, 12),
                 child: SingleChildScrollView(
                   child: Column(
@@ -572,6 +576,7 @@ Future<void> _showHomeMenu(BuildContext context) async {
                         icon: Icons.family_restroom_rounded,
                         label: 'home_parent_menu'.tr,
                       ),
+                      const _HomeLanguageEntry(),
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -655,4 +660,46 @@ class _MenuEntry extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _HomeLanguageEntry extends StatelessWidget {
+  const _HomeLanguageEntry();
+
+  @override
+  Widget build(BuildContext context) {
+    final language = Get.find<LanguageService>();
+    final parent = Get.isRegistered<ParentService>()
+        ? Get.find<ParentService>()
+        : null;
+    return Obx(() {
+      final locale = language.currentLocale.value;
+      final locked = parent?.languageLocked.value ?? false;
+      return LanguageSelectorMenu(
+        popupKey: const ValueKey('home_menu_language_selector'),
+        current: locale,
+        locked: locked,
+        onSelected: language.setLanguage,
+        child: Padding(
+          key: const ValueKey('home_menu_language'),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
+          child: Row(
+            children: [
+              Icon(Icons.language_rounded, color: AppColors.maroon, size: 21),
+              const SizedBox(width: 14),
+              Expanded(child: Text('settings_language'.tr)),
+              Text(
+                locale.languageCode.toUpperCase(),
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: AppColors.goldText,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right_rounded, color: AppColors.inkSoft),
+            ],
+          ),
+        ),
+      );
+    });
+  }
 }
