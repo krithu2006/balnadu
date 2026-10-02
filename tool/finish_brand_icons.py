@@ -23,7 +23,7 @@ for relative in ('favicon.png', 'icons/Icon-192.png', 'icons/Icon-512.png',
     if target.parent.exists():
         shutil.copyfile(ROOT / 'web' / relative, target)
 
-sheet = Image.new('RGB', (900, 560), '#e5e0d8')
+sheet = Image.new('RGB', (980, 540), '#e5e0d8')
 draw = ImageDraw.Draw(sheet)
 # Android's 108-unit layer has a central 72-unit mask viewport.
 layer = Image.new('RGB', (432, 432), background)
@@ -43,15 +43,20 @@ for i, shape in enumerate(('Circle', 'Rounded square', 'Squircle')):
             for x in range(220):
                 if abs((x-109.5)/109.5)**4 + abs((y-109.5)/109.5)**4 <= 1:
                     mask.putpixel((x, y), 255)
-    sheet.paste(viewport, (30+i*290, 40), mask)
-    draw.text((30+i*290, 275), shape, fill='black')
-for i, color in enumerate(('#fef1e1', '#17110e')):
-    x = 30+i*290
-    draw.rounded_rectangle((x, 325, x+220, 510), 20, fill=color)
-    sheet.paste(source.resize((72, 72), Image.Resampling.LANCZOS), (x+74, 365))
-    draw.text((x, 520), 'About logo at 72px: '+('light' if i == 0 else 'dark'), fill='black')
-sheet.paste(Image.open(ROOT/'web/icons/Icon-maskable-192.png'), (610, 325))
-draw.text((610, 520), 'Web maskable (20% total padding)', fill='black')
+    sheet.paste(viewport, (20+i*290, 24), mask)
+    draw.text((20+i*290, 255), shape+' mask', fill='black')
+
+# Show generated raster assets enlarged with nearest-neighbour resampling so
+# the source pixel sizes and small-size detail can be judged honestly.
+samples = [
+    ('Small launcher · 48px', Image.open(ROOT/'android/app/src/main/res/mipmap-mdpi/ic_launcher.png').convert('RGBA'), (48, 48), 96, 20),
+    ('Favicon · 32px', Image.open(ROOT/'web/favicon.png').convert('RGBA'), (32, 32), 96, 250),
+    ('Web maskable · 192px', Image.open(ROOT/'web/icons/Icon-maskable-192.png').convert('RGBA'), (192, 192), 144, 520),
+]
+for label, image, _, display, x in samples:
+    sample = image.resize((display, display), Image.Resampling.NEAREST)
+    sheet.paste(sample, (x, 320), sample if sample.mode == 'RGBA' else None)
+    draw.text((x, 478), label, fill='black')
 output = ROOT / 'build/branding/icon-review.png'
 output.parent.mkdir(parents=True, exist_ok=True)
 sheet.save(output)
