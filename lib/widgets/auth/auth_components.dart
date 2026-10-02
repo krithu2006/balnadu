@@ -1,6 +1,9 @@
+import '../../services/auth_copy.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:get/get.dart';
+import '../../theme/app_theme.dart';
+import 'auth_feedback_banner.dart';
 
 class AuthHeading extends StatelessWidget {
   const AuthHeading(this.text, {super.key, this.centered = false});
@@ -15,12 +18,15 @@ class AuthHeading extends StatelessWidget {
             (bounds.maxWidth / 8.3 / MediaQuery.textScalerOf(context).scale(1))
                 .clamp(20.0, 42.0);
       }
-      TextStyle style() => GoogleFonts.lora(
-        fontSize: size,
-        height: 1.12,
-        fontWeight: FontWeight.w400,
-        color: Theme.of(context).colorScheme.onSurface,
-      );
+      TextStyle style() => AppFonts.quote(
+        Get.locale,
+        base: TextStyle(
+          fontSize: size,
+          height: 1.12,
+          fontWeight: FontWeight.w400,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+      ).copyWith(fontStyle: FontStyle.normal);
       while (size > 20) {
         final painter = TextPainter(
           text: TextSpan(text: text, style: style()),
@@ -95,7 +101,7 @@ class AuthPrimaryButton extends StatelessWidget {
                   ? CircularProgressIndicator(
                       strokeWidth: 2,
                       color: ink,
-                      semanticsLabel: 'Please wait',
+                      semanticsLabel: authText('auth_wait'),
                     )
                   : google
                   ? Image.asset(
@@ -124,6 +130,7 @@ class AuthTextField extends StatefulWidget {
     required this.validator,
     this.password = false,
     this.enabled = true,
+    this.autofocus = false,
     this.focusNode,
     this.keyboardType,
     this.autofillHints,
@@ -134,7 +141,7 @@ class AuthTextField extends StatefulWidget {
   final IconData icon;
   final TextEditingController controller;
   final String? Function(String?) validator;
-  final bool password, enabled;
+  final bool password, enabled, autofocus;
   final FocusNode? focusNode;
   final TextInputType? keyboardType;
   final Iterable<String>? autofillHints;
@@ -221,11 +228,12 @@ class _AuthTextFieldState extends State<AuthTextField> {
                 controller: widget.controller,
                 focusNode: focus,
                 enabled: widget.enabled,
+                autofocus: widget.autofocus,
                 validator: widget.validator,
                 errorBuilder: (context, message) => Semantics(
                   liveRegion: true,
                   child: Text(
-                    message,
+                    authMessage(message),
                     style: TextStyle(
                       color: colors.onSurfaceVariant,
                       fontSize: 13,
@@ -273,8 +281,12 @@ class _AuthTextFieldState extends State<AuthTextField> {
                           style: IconButton.styleFrom(
                             minimumSize: const Size(48, 48),
                           ),
-                          tooltip:
-                              '${obscured ? 'Show' : 'Hide'} ${widget.label.toLowerCase()}',
+                          tooltip: authText(
+                            obscured
+                                ? 'auth_show_password'
+                                : 'auth_hide_password',
+                            {'field': widget.label.toLowerCase()},
+                          ),
                           onPressed: widget.enabled
                               ? () => setState(() => obscured = !obscured)
                               : null,
@@ -298,24 +310,15 @@ class _AuthTextFieldState extends State<AuthTextField> {
 }
 
 class AuthError extends StatelessWidget {
-  const AuthError(this.message, {super.key});
+  const AuthError(this.message, {super.key, this.onRetry});
   final String? message;
+  final VoidCallback? onRetry;
   @override
-  Widget build(BuildContext context) => message == null
-      ? const SizedBox.shrink()
-      : Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              message!,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface,
-                height: 1.4,
-              ),
-            ),
-          ),
-        );
+  Widget build(BuildContext context) => AuthFeedbackBanner(
+    message: message,
+    title: authText('auth_signin_error_title'),
+    onRetry: onRetry,
+  );
 }
 
 class AuthDivider extends StatelessWidget {
@@ -331,7 +334,7 @@ class AuthDivider extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              'or continue with',
+              authText('auth_divider'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),

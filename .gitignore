@@ -83,3 +83,4 @@ prototypes/
 # Zoho Catalyst local CLI metadata (the deployable catalyst.json is tracked)
 .catalystrc
 .catalyst/
+/docs 

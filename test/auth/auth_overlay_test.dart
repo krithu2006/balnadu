@@ -120,7 +120,8 @@ void main() {
     expect(find.byType(Dialog), findsOneWidget);
     await tap(tester, 'Send reset link');
     expect(backend.resetCalls, 1);
-    expect(find.text('Password reset email sent'), findsOneWidget);
+    expect(find.text('Reset link sent'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   for (final entry in ['Begin the journey', 'I already have an account']) {

@@ -1,3 +1,4 @@
+import '../services/auth_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -29,19 +30,19 @@ class AuthGate extends StatelessWidget {
                 const Text('Balnadu'),
                 const SizedBox(height: 20),
                 Semantics(
-                  label: 'Opening Balnadu',
+                  label: authText('auth_opening'),
                   child: const CircularProgressIndicator(),
                 ),
                 if (Get.isRegistered<CloudSyncService>() &&
                     Get.find<CloudSyncService>().message.value != null) ...[
                   const SizedBox(height: 16),
                   Text(
-                    Get.find<CloudSyncService>().message.value!,
+                    authMessage(Get.find<CloudSyncService>().message.value!),
                     textAlign: TextAlign.center,
                   ),
                   TextButton(
                     onPressed: Get.find<CloudSyncService>().reviewConflict,
-                    child: const Text('Try again'),
+                    child: Text(authText('auth_try_again')),
                   ),
                 ],
               ],

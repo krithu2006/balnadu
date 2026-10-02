@@ -1,3 +1,4 @@
+import '../../services/auth_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -6,16 +7,17 @@ import '../../services/cloud_sync_service.dart';
 import '../../screens/auth/auth_screen.dart';
 import '../../theme/app_theme.dart';
 import '../glass.dart';
+import 'change_password_dialog.dart';
 
 class GoogleAuthButton extends StatelessWidget {
   const GoogleAuthButton({
     super.key,
     required this.auth,
-    this.label = 'Continue with Google',
+    this.label,
     this.compact = false,
   });
   final AuthService auth;
-  final String label;
+  final String? label;
   final bool compact;
 
   @override
@@ -53,7 +55,7 @@ class GoogleAuthButton extends StatelessWidget {
                 ? CircularProgressIndicator(
                     strokeWidth: 2,
                     color: foreground,
-                    semanticsLabel: 'Signing in',
+                    semanticsLabel: authText('auth_signing_in'),
                   )
                 : Image.asset(
                     'assets/logo/google_g.png',
@@ -64,7 +66,7 @@ class GoogleAuthButton extends StatelessWidget {
           Flexible(
             fit: compact ? FlexFit.loose : FlexFit.tight,
             child: Text(
-              label,
+              label ?? authText('auth_google_continue'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: foreground,
@@ -93,7 +95,7 @@ class AccountSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Account',
+          authText('auth_account'),
           style: AppFonts.display(
             Get.locale,
             base: TextStyle(
@@ -123,10 +125,10 @@ class AccountSection extends StatelessWidget {
                         children: [
                           Text(
                             account == null
-                                ? 'Guest mode'
+                                ? authText('auth_guest')
                                 : (account.name?.trim().isNotEmpty == true
                                       ? account.name!
-                                      : 'Parent / Guardian'),
+                                      : authText('auth_parent')),
                             style: text.bodyMedium?.copyWith(
                               color: AppColors.ink,
                               fontSize: 17,
@@ -137,13 +139,29 @@ class AccountSection extends StatelessWidget {
                           if (account == null || account.email != null)
                             Text(
                               account == null
-                                  ? 'Using Balnadu without an online account'
+                                  ? authText('auth_guest_account')
                                   : account.email!,
                               style: text.bodySmall?.copyWith(
                                 color: AppColors.inkSoft,
                                 height: 1.3,
                               ),
                             ),
+                          if (account != null &&
+                              account.providerIds.isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              account.canChangePassword
+                                  ? account.providerIds.contains('google.com')
+                                        ? authText('auth_email_google')
+                                        : authText('auth_email_password')
+                                  : account.providerIds.contains('google.com')
+                                  ? authText('auth_google_account')
+                                  : authText('auth_parent_account'),
+                              style: text.labelSmall?.copyWith(
+                                color: AppColors.inkSoft,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -152,13 +170,13 @@ class AccountSection extends StatelessWidget {
                 if (account == null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'Progress is stored on this device.',
+                    authText('auth_local_progress'),
                     style: text.bodySmall?.copyWith(color: AppColors.inkSoft),
                   ),
                   const SizedBox(height: 12),
                   GoogleAuthButton(
                     auth: auth,
-                    label: 'Sign in with Google',
+                    label: authText('auth_google_signin'),
                     compact: true,
                   ),
                   TextButton(
@@ -173,34 +191,20 @@ class AccountSection extends StatelessWidget {
                               builder: (_) => AuthScreen(auth: auth),
                             ),
                           ),
-                    child: const Text('More sign-in options'),
+                    child: Text(authText('auth_more_options')),
                   ),
                 ],
                 if (account != null && Get.isRegistered<CloudSyncService>())
-                  _SyncStatus(sync: Get.find<CloudSyncService>(), auth: auth),
-                if (account != null &&
-                    !Get.isRegistered<CloudSyncService>()) ...[
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: auth.busy.value ? null : auth.signOut,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        foregroundColor: AppColors.inkSoft,
-                      ),
-                      icon: const Icon(Icons.logout_rounded, size: 18),
-                      label: Text(
-                        auth.busy.value ? 'Please wait…' : 'Sign out',
-                      ),
-                    ),
-                  ),
-                ],
+                  _SyncStatus(sync: Get.find<CloudSyncService>()),
+                if (account != null) _AccountActions(auth: auth),
                 if (auth.error.value != null) ...[
                   const SizedBox(height: 8),
                   Semantics(
                     liveRegion: true,
-                    child: Text(auth.error.value!, style: text.bodySmall),
+                    child: Text(
+                      authMessage(auth.error.value!),
+                      style: text.bodySmall,
+                    ),
                   ),
                 ],
               ],
@@ -245,9 +249,8 @@ class _AccountAvatar extends StatelessWidget {
 }
 
 class _SyncStatus extends StatelessWidget {
-  const _SyncStatus({required this.sync, required this.auth});
+  const _SyncStatus({required this.sync});
   final CloudSyncService sync;
-  final AuthService auth;
 
   @override
   Widget build(BuildContext context) => Obx(() {
@@ -300,7 +303,7 @@ class _SyncStatus extends StatelessWidget {
                 child: Semantics(
                   liveRegion: true,
                   child: Text(
-                    sync.statusLabel,
+                    authMessage(sync.statusLabel),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: color,
                       fontWeight: FontWeight.w700,
@@ -314,18 +317,37 @@ class _SyncStatus extends StatelessWidget {
         if (sync.message.value != null) ...[
           const SizedBox(height: 8),
           Text(
-            sync.message.value!,
+            authMessage(sync.message.value!),
             style: Theme.of(
               context,
             ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
           ),
         ],
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 12,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
+      ],
+    );
+  });
+}
+
+class _AccountActions extends StatelessWidget {
+  const _AccountActions({required this.auth});
+  final AuthService auth;
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final sync = Get.isRegistered<CloudSyncService>()
+        ? Get.find<CloudSyncService>()
+        : null;
+    final busy =
+        auth.busy.value || sync?.status.value == CloudSyncStatus.syncing;
+    final attention = sync?.status.value == CloudSyncStatus.needsAttention;
+    final failed = sync?.status.value == CloudSyncStatus.offline;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (sync != null)
             FilledButton.icon(
               style: FilledButton.styleFrom(
                 minimumSize: const Size(48, 48),
@@ -346,24 +368,43 @@ class _SyncStatus extends StatelessWidget {
               ),
               label: Text(
                 attention
-                    ? 'Review sync'
+                    ? authText('auth_sync_review')
                     : failed
-                    ? 'Retry sync'
-                    : 'Sync now',
+                    ? authText('auth_sync_retry')
+                    : authText('auth_sync_now'),
               ),
             ),
-            TextButton.icon(
-              onPressed: auth.busy.value ? null : auth.signOut,
-              style: TextButton.styleFrom(
+          if (auth.account.value?.canChangePassword == true)
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
                 minimumSize: const Size(48, 48),
-                foregroundColor: AppColors.inkSoft,
+                foregroundColor: AppColors.ink,
+                side: BorderSide(color: AppColors.glassBorder),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
-              icon: const Icon(Icons.logout_rounded, size: 18),
-              label: Text(auth.busy.value ? 'Please wait…' : 'Sign out'),
+              onPressed: auth.busy.value
+                  ? null
+                  : () => showChangePasswordDialog(context, auth),
+              icon: const Icon(Icons.lock_reset_rounded, size: 18),
+              label: Text(authText('auth_change_title')),
             ),
-          ],
-        ),
-      ],
+          TextButton.icon(
+            onPressed: auth.busy.value ? null : auth.signOut,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              foregroundColor: AppColors.inkSoft,
+            ),
+            icon: const Icon(Icons.logout_rounded, size: 18),
+            label: Text(
+              auth.busy.value
+                  ? authText('auth_wait')
+                  : authText('auth_signout'),
+            ),
+          ),
+        ],
+      ),
     );
   });
 }

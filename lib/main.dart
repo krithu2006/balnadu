@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home_screen.dart';
 import 'auth/auth_gate.dart';
 import 'services/auth_service.dart';
+import 'services/auth_session_cloud_repository.dart';
 import 'services/cloud_sync_service.dart';
 import 'services/cloud_local_store.dart';
 import 'services/cloud_progress_repository.dart';
@@ -51,7 +52,10 @@ void main() async {
   Get.put(
     CloudSyncService(
       auth: auth,
-      repository: FirestoreCloudProgressRepository(),
+      repository: AuthSessionCloudRepository(
+        auth: auth,
+        repository: FirestoreCloudProgressRepository(),
+      ),
       local: PreferencesAccountStore(await SharedPreferences.getInstance()),
       beforeSpaceSwitch: () => WidgetsBinding.instance.endOfFrame,
     ).init(),

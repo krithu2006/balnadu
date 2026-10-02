@@ -9,6 +9,16 @@ class FakeAuthBackend implements AuthBackend {
   Completer<void>? signInPending;
   int signInCalls = 0;
   int signOutCalls = 0;
+  Object? verifyFailure;
+  int verifyCalls = 0;
+  void Function()? beforeVerifyFailure;
+  @override
+  Future<void> verifyCurrentLogin(String uid) async {
+    verifyCalls++;
+    beforeVerifyFailure?.call();
+    if (verifyFailure != null) throw verifyFailure!;
+  }
+
   int createCalls = 0;
   int emailLoginCalls = 0;
   int resetCalls = 0;
@@ -16,6 +26,23 @@ class FakeAuthBackend implements AuthBackend {
   String? submittedEmail;
   String? submittedPassword;
   Completer<void>? emailPending;
+  int changePasswordCalls = 0;
+  String? changedUid;
+  String? submittedCurrentPassword;
+  String? submittedNewPassword;
+  @override
+  Future<void> changePassword({
+    required String uid,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    changePasswordCalls++;
+    changedUid = uid;
+    submittedCurrentPassword = currentPassword;
+    submittedNewPassword = newPassword;
+    if (emailPending != null) await emailPending!.future;
+    if (failure != null) throw failure!;
+  }
 
   @override
   Future<ParentAccount> createAccountWithEmailPassword({
@@ -33,6 +60,7 @@ class FakeAuthBackend implements AuthBackend {
       uid: 'email-parent-uid',
       name: name,
       email: email,
+      providerIds: const ['password'],
     );
     changes.add(value);
     return value;
@@ -48,7 +76,13 @@ class FakeAuthBackend implements AuthBackend {
     submittedPassword = password;
     if (emailPending != null) await emailPending!.future;
     if (failure != null) throw failure!;
-    changes.add(ParentAccount(uid: 'email-parent-uid', email: email));
+    changes.add(
+      ParentAccount(
+        uid: 'email-parent-uid',
+        email: email,
+        providerIds: const ['password'],
+      ),
+    );
   }
 
   @override
@@ -75,7 +109,11 @@ class FakeAuthBackend implements AuthBackend {
     if (signInPending != null) await signInPending!.future;
     if (failure != null) throw failure!;
     changes.add(
-      const ParentAccount(name: 'Parent', email: 'parent@example.com'),
+      const ParentAccount(
+        name: 'Parent',
+        email: 'parent@example.com',
+        providerIds: ['google.com'],
+      ),
     );
   }
 

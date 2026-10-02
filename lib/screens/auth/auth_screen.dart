@@ -1,3 +1,4 @@
+import '../../services/auth_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -18,14 +19,14 @@ class BalnaduAuthLogo extends StatelessWidget {
     width: size,
     height: size,
     fit: BoxFit.contain,
-    semanticLabel: 'Balnadu logo',
+    semanticLabel: authText('auth_logo'),
   );
 }
 
 enum _EntryPage { welcome, create, login }
 
-/// Exactly three presentation states. Firebase's existing auth stream still
-/// controls the gate and UID ownership; no child or cloud state lives here.
+/// Three entry pages and the sign-in recovery prompt share the existing route.
+/// Firebase controls the gate and UID ownership; no progress state lives here.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key, required this.auth});
   final AuthService auth;
@@ -36,6 +37,7 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   _EntryPage page = _EntryPage.welcome;
   bool goingBack = false;
+  bool acknowledgedSignIn = false;
   void show(_EntryPage next) {
     if (widget.auth.busy.value || next == page) return;
     FocusManager.instance.primaryFocus?.unfocus();
@@ -129,7 +131,54 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: fade,
                     );
                   },
-                  child: page == _EntryPage.welcome
+                  child:
+                      widget.auth.signInAgainRequired.value &&
+                          !acknowledgedSignIn
+                      ? Center(
+                          child: SingleChildScrollView(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 440,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const BalnaduAuthLogo(size: 72),
+                                    const SizedBox(height: 24),
+                                    AuthHeading(
+                                      authText('auth_signin_again_title'),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      authText('auth_signin_again_message'),
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    AuthPrimaryButton(
+                                      label: authText('auth_signin'),
+                                      onPressed: widget.auth.busy.value
+                                          ? null
+                                          : () {
+                                              setState(() {
+                                                acknowledgedSignIn = true;
+                                                page = _EntryPage.login;
+                                              });
+                                            },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      : page == _EntryPage.welcome
                       ? _WelcomePage(
                           key: ValueKey(page),
                           auth: widget.auth,
@@ -194,13 +243,10 @@ class _WelcomePage extends StatelessWidget {
                     ).textTheme.titleMedium?.copyWith(letterSpacing: 1.6),
                   ),
                   const SizedBox(height: 28),
-                  const AuthHeading(
-                    'Stories that grow with them',
-                    centered: true,
-                  ),
+                  AuthHeading(authText('auth_welcome_title'), centered: true),
                   const SizedBox(height: 20),
                   Text(
-                    "Discover timeless Jain stories, build good habits, and keep every child's journey safe.",
+                    authText('auth_welcome_description'),
                     textAlign: TextAlign.center,
                     style: Theme.of(
                       context,
@@ -213,12 +259,12 @@ class _WelcomePage extends StatelessWidget {
                       children: [
                         AuthError(auth.error.value),
                         AuthPrimaryButton(
-                          label: 'Begin the journey',
+                          label: authText('auth_begin'),
                           onPressed: auth.busy.value ? null : create,
                         ),
                         const SizedBox(height: 12),
                         AuthPrimaryButton(
-                          label: 'I already have an account',
+                          label: authText('auth_have_account'),
                           filled: false,
                           onPressed: auth.busy.value ? null : login,
                         ),
@@ -229,13 +275,13 @@ class _WelcomePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Parent or guardian account',
+                    authText('auth_parent_helper'),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Guest progress stays on this device.',
+                    authText('auth_guest_helper'),
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -332,7 +378,7 @@ class _AccountPageState extends State<_AccountPage> {
                               minimumSize: const Size(48, 48),
                             ),
                             key: const ValueKey('auth_back'),
-                            tooltip: 'Back',
+                            tooltip: authText('auth_back'),
                             onPressed: busy ? null : widget.back,
                             icon: const Icon(Icons.arrow_back_rounded),
                           ),
@@ -342,13 +388,15 @@ class _AccountPageState extends State<_AccountPage> {
                       ),
                       const SizedBox(height: 22),
                       AuthHeading(
-                        widget.create ? 'Create your account' : 'Welcome back',
+                        widget.create
+                            ? authText('auth_create_title')
+                            : authText('auth_welcome_back'),
                       ),
                       const SizedBox(height: 12),
                       Text(
                         widget.create
-                            ? "Save each child's reading journey and continue on any device."
-                            : "Continue your family's Balnadu journey.",
+                            ? authText('auth_create_description')
+                            : authText('auth_login_description'),
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           fontSize: 16,
                           height: 1.5,
@@ -358,8 +406,8 @@ class _AccountPageState extends State<_AccountPage> {
                       if (widget.create) ...[
                         AuthTextField(
                           key: const ValueKey('auth_name'),
-                          label: 'Full name',
-                          hint: 'Your name',
+                          label: authText('auth_name'),
+                          hint: authText('auth_name_hint'),
                           icon: Icons.person_outline,
                           controller: name,
                           focusNode: nameFocus,
@@ -372,8 +420,8 @@ class _AccountPageState extends State<_AccountPage> {
                       ],
                       AuthTextField(
                         key: const ValueKey('auth_email'),
-                        label: 'Email',
-                        hint: 'you@example.com',
+                        label: authText('auth_email'),
+                        hint: authText('auth_email_hint'),
                         icon: Icons.email_outlined,
                         controller: email,
                         focusNode: emailFocus,
@@ -386,10 +434,10 @@ class _AccountPageState extends State<_AccountPage> {
                       const SizedBox(height: 18),
                       AuthTextField(
                         key: const ValueKey('auth_password'),
-                        label: 'Password',
+                        label: authText('auth_password'),
                         hint: widget.create
-                            ? 'At least 8 characters'
-                            : 'Your password',
+                            ? authText('auth_password_min_hint')
+                            : authText('auth_password_hint'),
                         icon: Icons.lock_outline,
                         controller: password,
                         focusNode: passwordFocus,
@@ -412,8 +460,8 @@ class _AccountPageState extends State<_AccountPage> {
                         const SizedBox(height: 18),
                         AuthTextField(
                           key: const ValueKey('auth_confirmation'),
-                          label: 'Confirm password',
-                          hint: 'Re-enter your password',
+                          label: authText('auth_confirm_password'),
+                          hint: authText('auth_confirm_hint'),
                           icon: Icons.lock_outline,
                           controller: confirmation,
                           focusNode: confirmationFocus,
@@ -439,20 +487,30 @@ class _AccountPageState extends State<_AccountPage> {
                                     widget.auth,
                                     email.text,
                                   ),
-                            child: const Text('Forgot password?'),
+                            child: Text(authText('auth_forgot')),
                           ),
                         ),
                       const SizedBox(height: 24),
-                      AuthError(widget.auth.error.value),
+                      AuthError(
+                        widget.auth.error.value,
+                        onRetry: busy
+                            ? null
+                            : () {
+                                widget.auth.error.value = null;
+                                emailFocus.requestFocus();
+                              },
+                      ),
                       AuthPrimaryButton(
-                        label: widget.create ? 'Create account' : 'Log in',
+                        label: widget.create
+                            ? authText('auth_create')
+                            : authText('auth_login'),
                         loading:
                             busy && widget.auth.emailOperation.value != null,
                         onPressed: busy ? null : submit,
                       ),
                       const AuthDivider(),
                       AuthPrimaryButton(
-                        label: 'Continue with Google',
+                        label: authText('auth_google_continue'),
                         filled: false,
                         google: true,
                         loading:
@@ -466,8 +524,8 @@ class _AccountPageState extends State<_AccountPage> {
                         children: [
                           Text(
                             widget.create
-                                ? 'Already have an account?'
-                                : 'New here?',
+                                ? authText('auth_already_account')
+                                : authText('auth_new_here'),
                           ),
                           TextButton(
                             style: TextButton.styleFrom(
@@ -475,7 +533,9 @@ class _AccountPageState extends State<_AccountPage> {
                             ),
                             onPressed: busy ? null : widget.switchPage,
                             child: Text(
-                              widget.create ? 'Log in' : 'Create account',
+                              widget.create
+                                  ? authText('auth_login')
+                                  : authText('auth_create'),
                             ),
                           ),
                         ],
@@ -500,6 +560,6 @@ class _GuestAction extends StatelessWidget {
   Widget build(BuildContext context) => TextButton(
     onPressed: auth.busy.value ? null : auth.continueAsGuest,
     style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-    child: const Text('Continue as guest'),
+    child: Text(authText('auth_guest_continue')),
   );
 }

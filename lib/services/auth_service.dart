@@ -1,3 +1,4 @@
+import 'auth_copy.dart';
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -12,11 +13,22 @@ import '../firebase_options.dart';
 import 'auth_validation.dart';
 
 class ParentAccount {
-  const ParentAccount({this.uid, this.name, this.email, this.photoUrl});
+  const ParentAccount({
+    this.uid,
+    this.name,
+    this.email,
+    this.photoUrl,
+    this.providerIds = const [],
+  });
   final String? uid;
   final String? name;
   final String? email;
   final String? photoUrl;
+  final List<String> providerIds;
+  bool get canChangePassword =>
+      providerIds.contains('password') &&
+      uid != null &&
+      email?.isNotEmpty == true;
 }
 
 /// SDK boundary. Tests inject an offline backend without initializing Firebase.
@@ -35,14 +47,24 @@ abstract class AuthBackend {
     required String password,
   });
   Future<void> sendPasswordResetEmail(String email);
+  Future<void> verifyCurrentLogin(String uid);
+  Future<void> changePassword({
+    required String uid,
+    required String currentPassword,
+    required String newPassword,
+  });
 }
 
 class FirebaseAuthBackend implements AuthBackend {
+  FirebaseAuthBackend({FirebaseAuth? auth}) {
+    _auth = auth;
+  }
   FirebaseAuth? _auth;
   static Future<void>? _googleInitialization;
 
   @override
   Future<void> initialize() async {
+    if (_auth != null) return;
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
@@ -58,6 +80,9 @@ class FirebaseAuthBackend implements AuthBackend {
             name: user.displayName,
             email: user.email,
             photoUrl: user.photoURL,
+            providerIds: user.providerData
+                .map((provider) => provider.providerId)
+                .toList(growable: false),
           ),
   );
 
@@ -81,6 +106,9 @@ class FirebaseAuthBackend implements AuthBackend {
       name: name,
       email: user.email,
       photoUrl: user.photoURL,
+      providerIds: user.providerData
+          .map((provider) => provider.providerId)
+          .toList(growable: false),
     );
   }
 
@@ -95,6 +123,51 @@ class FirebaseAuthBackend implements AuthBackend {
   @override
   Future<void> sendPasswordResetEmail(String email) =>
       _auth!.sendPasswordResetEmail(email: email);
+
+  @override
+  Future<void> verifyCurrentLogin(String uid) async {
+    final user = _auth!.currentUser;
+    if (user == null || user.uid != uid) return;
+    // Only called after a server authorization failure, never on a Sync tap.
+    await user.getIdToken(true);
+  }
+
+  @override
+  Future<void> changePassword({
+    required String uid,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final user = _auth!.currentUser;
+    if (user == null || user.uid != uid) {
+      throw FirebaseAuthException(code: 'user-token-expired');
+    }
+    if (user.email == null ||
+        !user.providerData.any((p) => p.providerId == 'password')) {
+      throw FirebaseAuthException(code: 'operation-not-allowed');
+    }
+    final credential = EmailAuthProvider.credential(
+      email: user.email!,
+      password: currentPassword,
+    );
+    Future<void> reauthenticate() async {
+      await user.reauthenticateWithCredential(credential);
+      if (_auth!.currentUser?.uid != uid) {
+        throw FirebaseAuthException(code: 'user-token-expired');
+      }
+    }
+
+    await reauthenticate();
+    try {
+      await user.updatePassword(newPassword);
+    } on FirebaseAuthException catch (exception) {
+      if (exception.code != 'requires-recent-login') rethrow;
+      // Firebase remains the authority. Renew credentials once if the recent
+      // login requirement changes between verification and the update.
+      await reauthenticate();
+      await user.updatePassword(newPassword);
+    }
+  }
 
   @override
   Future<void> signIn() async {
@@ -129,16 +202,15 @@ class FirebaseAuthBackend implements AuthBackend {
   }
 }
 
-enum EmailAuthOperation { create, login, reset }
+enum EmailAuthOperation { create, login, reset, changePassword }
 
 class AuthService extends GetxService {
   AuthService({required this.backend});
   static const guestPreferenceKey = 'auth_guest_mode';
-  static const configurationMessage =
-      "Google sign-in isn't ready on this device yet.";
-  static const networkMessage =
-      'Please check your internet connection and try again.';
-  static const genericMessage = "We couldn't sign you in. Please try again.";
+  static String get configurationMessage =>
+      authText('auth_error_google_unavailable');
+  static String get networkMessage => authText('auth_error_connection');
+  static String get genericMessage => authText('auth_error_signin');
 
   final AuthBackend backend;
   final resolved = false.obs;
@@ -147,12 +219,81 @@ class AuthService extends GetxService {
   final account = Rxn<ParentAccount>();
   final error = RxnString();
   final emailOperation = Rxn<EmailAuthOperation>();
+  final signInAgainRequired = false.obs;
+  String? _endingUid;
+  String? _lastAccountUid;
+  int _explicitSessionChoice = 0;
   SharedPreferences? _prefs;
   StreamSubscription<ParentAccount?>? _subscription;
   Timer? _resolutionTimeout;
   bool _ready = false;
 
-  bool get canEnter => resolved.value && (account.value != null || guest.value);
+  bool get canEnter =>
+      resolved.value &&
+      !signInAgainRequired.value &&
+      (account.value != null || guest.value);
+
+  static bool isInvalidLogin(Object exception) =>
+      exception is FirebaseAuthException &&
+      const {
+        'user-token-expired',
+        'invalid-user-token',
+        'user-disabled',
+        'user-not-found',
+      }.contains(exception.code);
+
+  /// Returns true only after Firebase confirms the same account is no longer
+  /// usable. Offline, permission, and stale-account failures do not end a login.
+  Future<bool> confirmCurrentLogin(String uid) async {
+    if (account.value?.uid != uid) return false;
+    final choice = _explicitSessionChoice;
+    try {
+      await backend.verifyCurrentLogin(uid);
+    } catch (exception) {
+      if (choice != _explicitSessionChoice) return false;
+      // The Firebase SDK can publish null before throwing the refresh error.
+      return handleInvalidLogin(
+        exception,
+        uid,
+        allowSignedOut: account.value == null && _lastAccountUid == uid,
+      );
+    }
+    return false;
+  }
+
+  Future<bool> handleInvalidLogin(
+    Object exception,
+    String uid, {
+    bool allowSignedOut = false,
+  }) async {
+    if (!isInvalidLogin(exception) ||
+        (account.value?.uid != uid &&
+            !(allowSignedOut &&
+                account.value == null &&
+                _lastAccountUid == uid))) {
+      return false;
+    }
+    if (_endingUid == uid) return true;
+    _endingUid = uid;
+    signInAgainRequired.value = true;
+    error.value = null;
+    try {
+      await _setGuest(false);
+      if (account.value?.uid == uid) await backend.signOut();
+    } catch (_) {
+      // The confirmed invalid account must not keep accessing account screens.
+      // All progress remains in the existing UID cache; no data is removed.
+    } finally {
+      if (account.value?.uid == uid) {
+        account.value = null;
+      } else if (account.value != null) {
+        signInAgainRequired.value = false;
+      }
+      resolved.value = true;
+      _endingUid = null;
+    }
+    return true;
+  }
 
   Future<AuthService> init() async {
     try {
@@ -160,11 +301,22 @@ class AuthService extends GetxService {
       guest.value = _prefs!.getBool(guestPreferenceKey) ?? false;
       await backend.initialize().timeout(const Duration(seconds: 12));
       _ready = true;
-      _subscription = backend.accountChanges.listen((value) {
-        _resolutionTimeout?.cancel();
-        account.value = value;
-        resolved.value = true;
-      }, onError: (Object _) => _startupFailed());
+      _subscription = backend.accountChanges.listen(
+        (value) {
+          _resolutionTimeout?.cancel();
+          account.value = value;
+          if (value?.uid != null) _lastAccountUid = value!.uid;
+          resolved.value = true;
+        },
+        onError: (Object exception) {
+          final uid = account.value?.uid;
+          if (uid != null && isInvalidLogin(exception)) {
+            unawaited(handleInvalidLogin(exception, uid));
+          } else {
+            _startupFailed();
+          }
+        },
+      );
       _resolutionTimeout = Timer(const Duration(seconds: 12), () {
         if (!resolved.value) _startupFailed();
       });
@@ -189,13 +341,15 @@ class AuthService extends GetxService {
 
   Future<void> continueAsGuest() async {
     if (busy.value) return;
+    _explicitSessionChoice++;
     busy.value = true;
     error.value = null;
     try {
       await _setGuest(true);
+      signInAgainRequired.value = false;
       resolved.value = true;
     } catch (_) {
-      error.value = 'We couldn’t save your choice. Please try again.';
+      error.value = authText('auth_error_guest');
     } finally {
       busy.value = false;
     }
@@ -203,6 +357,7 @@ class AuthService extends GetxService {
 
   Future<void> signInWithGoogle() async {
     if (busy.value) return;
+    _explicitSessionChoice++;
     busy.value = true;
     error.value = null;
     try {
@@ -212,6 +367,7 @@ class AuthService extends GetxService {
       }
       await backend.signIn();
       await _setGuest(false);
+      signInAgainRequired.value = false;
     } catch (exception) {
       error.value = friendlyError(exception);
     } finally {
@@ -221,13 +377,14 @@ class AuthService extends GetxService {
 
   Future<void> signOut() async {
     if (busy.value) return;
+    _explicitSessionChoice++;
     busy.value = true;
     error.value = null;
     try {
       await _setGuest(false);
       await backend.signOut();
     } catch (_) {
-      error.value = 'We couldn’t sign you out. Please try again.';
+      error.value = authText('auth_error_signout');
     } finally {
       busy.value = false;
     }
@@ -239,19 +396,30 @@ class AuthService extends GetxService {
     bool entersAccount = true,
   }) async {
     if (busy.value) return false;
+    if (entersAccount) _explicitSessionChoice++;
     busy.value = true;
     emailOperation.value = operation;
     error.value = null;
+    final startingUid = account.value?.uid;
     try {
       if (!_ready) {
-        error.value = "Account sign-in isn't ready on this device yet.";
+        error.value = authText('auth_error_account_unavailable');
         return false;
       }
       await action();
-      if (entersAccount) await _setGuest(false);
+      if (entersAccount) {
+        await _setGuest(false);
+        signInAgainRequired.value = false;
+      }
       return true;
     } catch (exception) {
-      error.value = friendlyEmailError(exception);
+      if (!entersAccount &&
+          operation == EmailAuthOperation.changePassword &&
+          startingUid != null &&
+          await handleInvalidLogin(exception, startingUid)) {
+        return false;
+      }
+      error.value = friendlyEmailError(exception, operation: operation);
       return false;
     } finally {
       emailOperation.value = null;
@@ -309,41 +477,91 @@ class AuthService extends GetxService {
 
   Future<bool> sendPasswordResetEmail(String email) async {
     if (busy.value) return false;
-    final invalid = AuthValidation.email(email);
+    final invalid = AuthValidation.resetEmail(email);
     if (invalid != null) {
       error.value = invalid;
       return false;
     }
     return _emailAction(
       EmailAuthOperation.reset,
-      () =>
-          backend.sendPasswordResetEmail(AuthValidation.normalizeEmail(email)),
+      () => backend.sendPasswordResetEmail(email.trim()),
       entersAccount: false,
     );
   }
 
-  static String friendlyEmailError(Object exception) {
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmation,
+  }) async {
+    if (busy.value) return false;
+    final user = account.value;
+    if (user?.canChangePassword != true) {
+      error.value = authText('auth_error_password_provider');
+      return false;
+    }
+    final invalid =
+        AuthValidation.currentPassword(currentPassword) ??
+        AuthValidation.password(newPassword) ??
+        AuthValidation.confirmation(confirmation, newPassword);
+    if (invalid != null) {
+      error.value = invalid;
+      return false;
+    }
+    return _emailAction(EmailAuthOperation.changePassword, () async {
+      await backend.changePassword(
+        uid: user!.uid!,
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      if (account.value?.uid != user.uid) {
+        throw FirebaseAuthException(code: 'user-token-expired');
+      }
+    }, entersAccount: false);
+  }
+
+  static String friendlyEmailError(
+    Object exception, {
+    EmailAuthOperation? operation,
+  }) {
     if (exception is FirebaseAuthException) {
+      if (operation == EmailAuthOperation.reset &&
+          !const {
+            'invalid-email',
+            'network-request-failed',
+            'too-many-requests',
+          }.contains(exception.code)) {
+        return authText('auth_reset_error_message');
+      }
+      if (operation == EmailAuthOperation.changePassword) {
+        final specific = switch (exception.code) {
+          'wrong-password' ||
+          'invalid-credential' => authText('auth_error_current'),
+          'requires-recent-login' => authText('auth_error_recent'),
+          'user-token-expired' ||
+          'user-not-found' => authText('auth_error_session'),
+          'operation-not-allowed' => authText('auth_error_change_unavailable'),
+          _ => null,
+        };
+        if (specific != null) return specific;
+      }
       return switch (exception.code) {
-        'email-already-in-use' => 'An account already exists with this email.',
-        'invalid-email' => 'Enter a valid email address.',
-        'weak-password' => 'Choose a stronger password.',
+        'email-already-in-use' => authText('auth_error_email_exists'),
+        'invalid-email' => authText('auth_validate_email'),
+        'weak-password' => authText('auth_error_weak'),
         'user-not-found' ||
         'wrong-password' ||
-        'invalid-credential' => 'Email or password is incorrect.',
-        'too-many-requests' => 'Too many attempts. Please try again later.',
-        'network-request-failed' =>
-          "You're offline. Check your connection and try again.",
+        'invalid-credential' => authText('auth_signin_error_message'),
+        'too-many-requests' => authText('auth_error_attempts'),
+        'network-request-failed' => authText('auth_error_network'),
         'account-exists-with-different-credential' ||
-        'credential-already-in-use' =>
-          'This email already has an account. Try signing in with Google.',
-        'user-disabled' =>
-          'This account is unavailable. Please contact support.',
-        'operation-not-allowed' => "Email sign-in isn't available right now.",
-        _ => "We couldn't complete that request. Please try again.",
+        'credential-already-in-use' => authText('auth_error_other_provider'),
+        'user-disabled' => authText('auth_error_disabled'),
+        'operation-not-allowed' => authText('auth_error_email_unavailable'),
+        _ => authText('auth_error_generic'),
       };
     }
-    return "We couldn't complete that request. Please try again.";
+    return authText('auth_error_generic');
   }
 
   static String? friendlyError(Object exception) {
@@ -366,8 +584,7 @@ class AuthService extends GetxService {
       return switch (exception.code) {
         'popup-closed-by-user' || 'cancelled-popup-request' => null,
         'account-exists-with-different-credential' ||
-        'credential-already-in-use' =>
-          'This email already has an account. Try signing in with Google.',
+        'credential-already-in-use' => authText('auth_error_other_provider'),
         'network-request-failed' => networkMessage,
         'operation-not-allowed' ||
         'invalid-credential' ||

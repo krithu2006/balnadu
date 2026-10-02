@@ -100,12 +100,12 @@ void main() {
   );
 
   test(
-    'reset request normalizes email without signing in or clearing guest',
+    'reset request trims email without changing its address or guest state',
     () async {
       await auth.continueAsGuest();
       expect(await auth.sendPasswordResetEmail(' Parent@Example.com '), isTrue);
       expect(backend.resetCalls, 1);
-      expect(backend.submittedEmail, 'parent@example.com');
+      expect(backend.submittedEmail, 'Parent@Example.com');
       expect(auth.account.value, isNull);
       expect(auth.guest.value, isTrue);
     },
@@ -171,9 +171,12 @@ void main() {
     'email-already-in-use': 'An account already exists with this email.',
     'invalid-email': 'Enter a valid email address.',
     'weak-password': 'Choose a stronger password.',
-    'user-not-found': 'Email or password is incorrect.',
-    'wrong-password': 'Email or password is incorrect.',
-    'invalid-credential': 'Email or password is incorrect.',
+    'user-not-found':
+        'The email or password is incorrect. Please check and try again.',
+    'wrong-password':
+        'The email or password is incorrect. Please check and try again.',
+    'invalid-credential':
+        'The email or password is incorrect. Please check and try again.',
     'too-many-requests': 'Too many attempts. Please try again later.',
     'network-request-failed':
         "You're offline. Check your connection and try again.",
@@ -373,7 +376,12 @@ void main() {
       await tap(tester, 'I already have an account');
       await fill(tester, create: false);
       await tap(tester, 'Log in');
-      expect(find.text('Email or password is incorrect.'), findsOneWidget);
+      expect(
+        find.text(
+          'The email or password is incorrect. Please check and try again.',
+        ),
+        findsOneWidget,
+      );
       expect(
         tester.widget<TextFormField>(field('auth_email')).controller!.text,
         ' Parent@Example.COM ',
@@ -394,7 +402,8 @@ void main() {
       await enter(tester, 'reset_email', ' Parent@Example.COM ');
       await tap(tester, 'Send reset link');
       expect(backend.resetCalls, 1);
-      expect(find.text('Password reset email sent'), findsOneWidget);
+      expect(find.text('Reset link sent'), findsOneWidget);
+      await tap(tester, 'OK');
       expect(find.text('Welcome back'), findsOneWidget);
       expect(auth.account.value, isNull);
     },

@@ -1,3 +1,4 @@
+import '../data/auth_translations.dart';
 import 'tracked_preferences.dart';
 import '../data/chanakya_translations.dart';
 import '../data/interactive_quiz_translations.dart';
@@ -12,6 +13,7 @@ class AppTranslations extends Translations {
   @override
   Map<String, Map<String, String>> get keys => {
     'en_US': {
+      ...authEnglish,
       ...chanakyaTagsEN,
       ...interactiveQuizEN,
       ...parshvanathEnglish,
@@ -986,6 +988,7 @@ class AppTranslations extends Translations {
       'final_s2_q10_d': 'Arishtanemi',
     },
     'hi_IN': {
+      ...authHindi,
       ...chanakyaTagsHI,
       ...interactiveQuizHI,
       ...parshvanathHindi,
@@ -1813,6 +1816,7 @@ class AppTranslations extends Translations {
       'final_s2_q10_d': 'अरिष्टनेमि',
     },
     'kn_IN': {
+      ...authKannada,
       ...chanakyaTagsKN,
       ...interactiveQuizKN,
       ...parshvanathKannada,

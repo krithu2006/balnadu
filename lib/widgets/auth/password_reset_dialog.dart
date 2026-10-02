@@ -1,8 +1,10 @@
+import '../../services/auth_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../services/auth_service.dart';
 import '../../services/auth_validation.dart';
 import 'auth_components.dart';
+import 'password_dialog_components.dart';
 
 Future<void> showPasswordResetDialog(
   BuildContext context,
@@ -10,15 +12,12 @@ Future<void> showPasswordResetDialog(
   String email,
 ) async {
   auth.error.value = null;
-  final sent = await showDialog<bool>(
+  await showDialog<void>(
     context: context,
+    barrierDismissible: false,
     builder: (_) => PasswordResetDialog(auth: auth, initialEmail: email),
   );
-  if (sent == true && context.mounted) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Password reset email sent')));
-  }
+  auth.error.value = null;
 }
 
 class PasswordResetDialog extends StatefulWidget {
@@ -36,6 +35,7 @@ class PasswordResetDialog extends StatefulWidget {
 class _PasswordResetDialogState extends State<PasswordResetDialog> {
   final form = GlobalKey<FormState>();
   late final email = TextEditingController(text: widget.initialEmail);
+  bool sent = false;
   @override
   void dispose() {
     email.dispose();
@@ -46,76 +46,79 @@ class _PasswordResetDialogState extends State<PasswordResetDialog> {
     if (widget.auth.busy.value || !form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
     final success = await widget.auth.sendPasswordResetEmail(email.text);
-    if (success && mounted) Navigator.of(context).pop(true);
+    if (success && mounted) setState(() => sent = true);
   }
 
   @override
   Widget build(BuildContext context) => Obx(() {
-    final colors = Theme.of(context).colorScheme;
     final busy = widget.auth.busy.value;
     return PopScope(
       canPop: !busy,
-      child: Dialog(
-        backgroundColor: colors.surface.withValues(alpha: .96),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: colors.onSurface.withValues(alpha: .12)),
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: AutofillGroup(
-            child: Form(
-              key: form,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Reset password',
-                    style: Theme.of(context).textTheme.titleLarge,
+      child: sent
+          ? PasswordSuccessDialog(
+              title: authText('auth_reset_success_title'),
+              actionLabel: authText('auth_ok'),
+              message: authText('auth_reset_success_message'),
+              onDone: () => Navigator.of(context).pop(),
+            )
+          : PasswordDialogFrame(
+              title: authText('auth_reset_title'),
+              icon: Icons.mark_email_read_outlined,
+              description: authText('auth_reset_description'),
+              child: AutofillGroup(
+                child: Form(
+                  key: form,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AuthTextField(
+                        key: const ValueKey('reset_email'),
+                        label: authText('auth_email'),
+                        hint: authText('auth_email_hint'),
+                        icon: Icons.email_outlined,
+                        controller: email,
+                        validator: AuthValidation.resetEmail,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        enabled: !busy,
+                        autofocus: widget.initialEmail.trim().isEmpty,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: send,
+                      ),
+                      const SizedBox(height: 20),
+                      PasswordErrorBanner(
+                        widget.auth.error.value,
+                        title: authText('auth_reset_error_title'),
+                        onRetry: busy
+                            ? null
+                            : () {
+                                widget.auth.error.value = null;
+                              },
+                      ),
+                      AuthPrimaryButton(
+                        label: authText('auth_reset_send'),
+                        loading: busy,
+                        onPressed: busy ? null : send,
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          foregroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant,
+                        ),
+                        onPressed: busy
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        child: Text(authText('auth_cancel')),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  const Text('Enter the email linked to your Balnadu account.'),
-                  const SizedBox(height: 24),
-                  AuthTextField(
-                    key: const ValueKey('reset_email'),
-                    label: 'Email',
-                    hint: 'you@example.com',
-                    icon: Icons.email_outlined,
-                    controller: email,
-                    validator: AuthValidation.email,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    enabled: !busy,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: send,
-                  ),
-                  const SizedBox(height: 20),
-                  AuthError(widget.auth.error.value),
-                  AuthPrimaryButton(
-                    label: 'Send reset link',
-                    loading: busy,
-                    onPressed: busy ? null : send,
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: busy
-                        ? null
-                        : () {
-                            widget.auth.error.value = null;
-                            Navigator.of(context).pop(false);
-                          },
-                    child: const Text('Cancel'),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-      ),
     );
   });
 }
