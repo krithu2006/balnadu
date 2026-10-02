@@ -1,3 +1,4 @@
+import 'tracked_preferences.dart';
 import '../data/chanakya_translations.dart';
 import '../data/interactive_quiz_translations.dart';
 import 'package:flutter/widgets.dart';
@@ -2666,13 +2667,13 @@ class LanguageService extends GetxService {
     'kn': 'ಕನ್ನಡ',
   };
 
-  late SharedPreferences _prefs;
+  late TrackedPreferences _prefs;
   late ProfileService _profiles;
   Worker? _profileWorker;
   final Rx<Locale> currentLocale = english.obs;
 
   Future<LanguageService> init() async {
-    _prefs = await SharedPreferences.getInstance();
+    _prefs = TrackedPreferences(await SharedPreferences.getInstance());
     _profiles = Get.find<ProfileService>();
     _loadActiveProfile();
     _profileWorker = ever<String>(
@@ -2751,6 +2752,8 @@ class LanguageService extends GetxService {
     _applyLocale(locale);
     await _prefs.setString(_key(_keyLocaleCode), code);
   }
+
+  void reloadFromStorage() => _loadActiveProfile();
 
   @override
   void onClose() {

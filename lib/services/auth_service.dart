@@ -11,7 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../firebase_options.dart';
 
 class ParentAccount {
-  const ParentAccount({this.name, this.email, this.photoUrl});
+  const ParentAccount({this.uid, this.name, this.email, this.photoUrl});
+  final String? uid;
   final String? name;
   final String? email;
   final String? photoUrl;
@@ -42,6 +43,7 @@ class FirebaseAuthBackend implements AuthBackend {
     (user) => user == null
         ? null
         : ParentAccount(
+            uid: user.uid,
             name: user.displayName,
             email: user.email,
             photoUrl: user.photoURL,

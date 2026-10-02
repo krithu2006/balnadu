@@ -1,3 +1,4 @@
+import 'tracked_preferences.dart';
 import 'dart:convert';
 
 import 'package:get/get.dart';
@@ -6,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/local_profile.dart';
 import '../models/avatar_family.dart';
 
-/// Owns the small, device-only profile registry and which child is active.
+/// Owns the local profile registry and which child is active.
 ///
 /// There is intentionally no account, network request, or authentication
 /// here. Every child-owned SharedPreferences value is saved through
@@ -72,7 +73,7 @@ class ProfileService extends GetxService {
     'parent_language_locked',
   };
 
-  late SharedPreferences _prefs;
+  late TrackedPreferences _prefs;
 
   final RxList<LocalProfile> profiles = <LocalProfile>[].obs;
   final RxString activeProfileId = ''.obs;
@@ -135,7 +136,7 @@ class ProfileService extends GetxService {
       'profile_${profileId}_$key';
 
   Future<ProfileService> init() async {
-    _prefs = await SharedPreferences.getInstance();
+    _prefs = TrackedPreferences(await SharedPreferences.getInstance());
     await _loadOrMigrate();
     return this;
   }
@@ -250,6 +251,23 @@ class ProfileService extends GetxService {
     await _prefs.setString(_activeProfileKey, id);
     await _prefs.setStringList(_recentProfilesKey, recentProfileIds.toList());
     activeProfileId.value = id;
+  }
+
+  Future<void> reloadFromStorage() => _loadOrMigrate();
+
+  Future<void> deleteProfile(String id) async {
+    if (profiles.length <= 1 || !profiles.any((profile) => profile.id == id)) {
+      return;
+    }
+    if (activeProfileId.value == id) {
+      await switchProfile(
+        profiles.firstWhere((profile) => profile.id != id).id,
+      );
+    }
+    profiles.removeWhere((profile) => profile.id == id);
+    recentProfileIds.remove(id);
+    await _prefs.setStringList(_recentProfilesKey, recentProfileIds.toList());
+    await _persistProfiles();
   }
 
   /// Selects the most recently used other profile, falling back to another

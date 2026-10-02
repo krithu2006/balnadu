@@ -1,6 +1,6 @@
 import 'avatar_family.dart';
 
-/// A child profile stored only on this device.
+/// Local child identity; portable metadata can follow the parent's account.
 ///
 /// This deliberately contains identity metadata only. Reading progress and
 /// preferences stay in SharedPreferences too, but are namespaced by [id].

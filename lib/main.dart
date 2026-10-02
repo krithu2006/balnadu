@@ -3,10 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/home_screen.dart';
 import 'auth/auth_gate.dart';
 import 'services/auth_service.dart';
+import 'services/cloud_sync_service.dart';
+import 'services/cloud_local_store.dart';
+import 'services/cloud_progress_repository.dart';
+import 'widgets/auth/cloud_sync_conflict.dart';
 import 'screens/search_tab.dart';
 import 'services/audio_player_service.dart';
 import 'services/glossary_service.dart';
@@ -43,6 +48,13 @@ void main() async {
   // toggles (both of which can reconstruct HomeScreen's tab widgets).
   Get.put(SearchTabController());
   final auth = Get.put(AuthService(backend: FirebaseAuthBackend()));
+  Get.put(
+    CloudSyncService(
+      auth: auth,
+      repository: FirestoreCloudProgressRepository(),
+      local: PreferencesAccountStore(await SharedPreferences.getInstance()),
+    ).init(),
+  );
   unawaited(auth.init());
   runApp(const MyApp());
   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -83,7 +95,12 @@ class MyApp extends StatelessWidget {
         builder: (context, child) => AuthGate(
           auth: Get.find<AuthService>(),
           child: Stack(
-            children: [?child, if (quietHoursActive) const QuietHoursBlocker()],
+            children: [
+              ?child,
+              if (quietHoursActive) const QuietHoursBlocker(),
+              if (Get.isRegistered<CloudSyncService>())
+                const CloudSyncConflictPresenter(),
+            ],
           ),
         ),
       );

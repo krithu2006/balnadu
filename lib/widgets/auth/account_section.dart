@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../services/auth_service.dart';
+import '../../services/cloud_sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../glass.dart';
 
@@ -170,12 +171,18 @@ class AccountSection extends StatelessWidget {
                 ),
                 if (account == null) ...[
                   const SizedBox(height: 8),
+                  Text(
+                    'Progress is stored on this device.',
+                    style: text.bodySmall,
+                  ),
                   GoogleAuthButton(
                     auth: auth,
                     label: 'Sign in with Google',
                     compact: true,
                   ),
                 ],
+                if (account != null && Get.isRegistered<CloudSyncService>())
+                  _SyncStatus(sync: Get.find<CloudSyncService>()),
                 if (auth.error.value != null) ...[
                   const SizedBox(height: 8),
                   Semantics(
@@ -222,4 +229,40 @@ class _AccountAvatar extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SyncStatus extends StatelessWidget {
+  const _SyncStatus({required this.sync});
+  final CloudSyncService sync;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final attention = sync.status.value == CloudSyncStatus.needsAttention;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 8),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            sync.statusLabel,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        if (sync.message.value != null)
+          Text(
+            sync.message.value!,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        TextButton(
+          onPressed: sync.status.value == CloudSyncStatus.syncing
+              ? null
+              : attention
+              ? sync.reviewConflict
+              : sync.syncNow,
+          child: Text(attention ? 'Review sync' : 'Sync now'),
+        ),
+      ],
+    );
+  });
 }

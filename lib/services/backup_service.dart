@@ -17,6 +17,7 @@ import 'local_notification_service.dart';
 import 'progress_service.dart';
 import 'settings_service.dart';
 import 'theme_service.dart';
+import 'tracked_preferences.dart';
 
 class ValidatedBalnaduBackup {
   final String appVersion;
@@ -120,7 +121,10 @@ class BackupService {
     );
   }
 
-  Future<void> restore(ValidatedBalnaduBackup backup) async {
+  Future<void> restore(ValidatedBalnaduBackup backup) =>
+      TrackedPreferences.batch(() => _restore(backup));
+
+  Future<void> _restore(ValidatedBalnaduBackup backup) async {
     final previous = createBackup()['data'] as Map<String, dynamic>;
     try {
       await _apply(

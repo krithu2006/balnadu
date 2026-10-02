@@ -1,3 +1,4 @@
+import 'tracked_preferences.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -72,7 +73,7 @@ class SettingsService extends GetxService {
   static const defaultDailyReminderHour = 19;
   static const defaultDailyReminderMinute = 0;
 
-  late SharedPreferences _prefs;
+  late TrackedPreferences _prefs;
   late ProfileService _profiles;
   Worker? _profileWorker;
 
@@ -100,7 +101,7 @@ class SettingsService extends GetxService {
   final RxBool newStoryNotificationsEnabled = false.obs;
 
   Future<SettingsService> init() async {
-    _prefs = await SharedPreferences.getInstance();
+    _prefs = TrackedPreferences(await SharedPreferences.getInstance());
     _profiles = Get.find<ProfileService>();
     _loadActiveProfile();
     _profileWorker = ever<String>(

@@ -1,0 +1,328 @@
+import 'dart:convert';
+
+import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/cloud_account_snapshot.dart';
+import '../models/local_profile.dart';
+import '../theme/app_theme.dart';
+import 'language_service.dart';
+import 'local_notification_service.dart';
+import 'profile_service.dart';
+import 'progress_service.dart';
+import 'settings_service.dart';
+import 'theme_service.dart';
+
+abstract class LocalAccountStore {
+  String? get owner;
+  int get baseRevision;
+  bool get dirty;
+  Future<CloudAccountSnapshot> capture();
+  Future<void> restore(
+    CloudAccountSnapshot snapshot,
+    String uid,
+    bool Function() stillCurrent,
+  );
+  Future<void> associate(String uid, int revision, {required bool dirty});
+  Future<void> markDirty();
+  bool tracks(String key);
+}
+
+class _Field {
+  const _Field(this.name, this.key, this.fallback, {this.json = false});
+  final String name;
+  final String key;
+  final Object? fallback;
+  final bool json;
+}
+
+/// Maps ONLY the backup whitelist to its existing per-profile storage keys.
+/// Restore validates every child before touching storage, then refreshes the
+/// existing services. It never switches through profiles to serialize them.
+class PreferencesAccountStore implements LocalAccountStore {
+  PreferencesAccountStore(this.prefs);
+  final SharedPreferences prefs;
+  static const ownerKey = 'cloud_sync_local_owner';
+  static const revisionKey = 'cloud_sync_base_revision';
+  static const dirtyKey = 'cloud_sync_dirty';
+  static const recoveryKey = 'cloud_sync_before_restore';
+  static const profilesKey = 'local_child_profiles_v1';
+  static const activeKey = 'local_active_child_profile_v1';
+
+  static const progressFields = [
+    _Field('childName', 'progress_child_name', ''),
+    _Field('avatarId', 'progress_avatar_id', 'cat'),
+    _Field(
+      'lastCelebratedAvatarStage',
+      'progress_avatar_evolution_celebrated',
+      0,
+    ),
+    _Field('quizResults', 'progress_results', [], json: true),
+    _Field('currentStreak', 'progress_current_streak', 0),
+    _Field('longestStreak', 'progress_longest_streak', 0),
+    _Field('lastOpenedAt', 'progress_last_opened_date', null),
+    _Field('earnedBadges', 'progress_earned_badges', []),
+    _Field('badgeEarnedAt', 'progress_badge_earned_at', {}, json: true),
+    _Field('pinnedBadges', 'progress_pinned_badges', []),
+    _Field('perfectScoreCount', 'progress_perfect_score_count', 0),
+    _Field('languagesCompleted', 'progress_languages_completed', []),
+    _Field('comicLanguagesCompleted', 'progress_comic_languages_completed', []),
+    _Field('comicsCompleted', 'progress_comics_completed', 0),
+    _Field('comicPagesTurned', 'progress_comic_pages_turned', 0),
+    _Field('earlyBirdAchieved', 'progress_early_bird', false),
+    _Field('nightOwlAchieved', 'progress_night_owl', false),
+    _Field('totalReadingSeconds', 'progress_total_reading_seconds', 0),
+    _Field('todayReadingSeconds', 'progress_daily_reading_seconds', 0),
+    _Field('dailyReadingDate', 'progress_daily_reading_date', null),
+    _Field(
+      'languageReadCounts',
+      'progress_language_read_counts',
+      {},
+      json: true,
+    ),
+    _Field('wordsLearned', 'progress_words_learned', []),
+    _Field('readerPositions', 'progress_reader_positions', {}, json: true),
+    _Field('comicPositions', 'progress_comic_positions', {}, json: true),
+    _Field(
+      'readingSecondsByStory',
+      'progress_reading_seconds_by_story',
+      {},
+      json: true,
+    ),
+    _Field(
+      'storyReadingSecondsByStory',
+      'progress_story_reading_seconds_by_story',
+      {},
+      json: true,
+    ),
+    _Field(
+      'comicReadingSecondsByStory',
+      'progress_comic_reading_seconds_by_story',
+      {},
+      json: true,
+    ),
+    _Field('openedDates', 'progress_opened_dates', []),
+    _Field('readingDates', 'progress_reading_dates', []),
+  ];
+  static const preferenceFields = [
+    _Field('readerStyle', 'settings_reader_style', 'pageFlip'),
+    _Field('textSize', 'settings_text_size', 'medium'),
+    _Field('audioNarrationEnabled', 'settings_audio_narration', true),
+    _Field('autoplayNarration', 'settings_autoplay_narration', false),
+    _Field('narrationVoiceGender', 'settings_narration_voice_gender', 'male'),
+    _Field('narrationSpeechRate', 'settings_narration_speech_rate', .50),
+    _Field('narrationPitch', 'settings_narration_pitch', 1.05),
+    _Field('lineSpacing', 'settings_line_spacing', 'normal'),
+    _Field('dyslexiaFriendlyFont', 'settings_dyslexia_font', false),
+    _Field('dailyReminderEnabled', 'settings_daily_reminder', false),
+    _Field('dailyReminderHour', 'settings_daily_reminder_hour', 19),
+    _Field('dailyReminderMinute', 'settings_daily_reminder_minute', 0),
+    _Field('streakRiskWarningEnabled', 'settings_streak_risk_warning', false),
+    _Field('badgeNotificationsEnabled', 'settings_badge_notifications', false),
+    _Field(
+      'newStoryNotificationsEnabled',
+      'settings_new_story_notifications',
+      false,
+    ),
+  ];
+
+  @override
+  String? get owner => prefs.getString(ownerKey);
+  @override
+  int get baseRevision => prefs.getInt(revisionKey) ?? 0;
+  @override
+  bool get dirty => prefs.getBool(dirtyKey) ?? false;
+
+  String _key(String id, String key) => ProfileService.scopedKeyFor(id, key);
+
+  Map<String, dynamic> _read(String id, List<_Field> fields) => {
+    for (final field in fields)
+      field.name: field.json && prefs.getString(_key(id, field.key)) != null
+          ? jsonDecode(prefs.getString(_key(id, field.key))!)
+          : prefs.get(_key(id, field.key)) ?? field.fallback,
+  };
+
+  @override
+  Future<CloudAccountSnapshot> capture() async {
+    final profiles = Get.find<ProfileService>().profiles;
+    final children = <Map<String, dynamic>>[];
+    for (final profile in profiles) {
+      final progress = _read(profile.id, progressFields);
+      progress['childName'] =
+          prefs.getString(_key(profile.id, 'progress_child_name')) ??
+          profile.name;
+      progress['avatarId'] =
+          prefs.getString(_key(profile.id, 'progress_avatar_id')) ??
+          profile.avatarId;
+      progress['avatarMode'] = profile.avatarMode.name;
+      final preferences = _read(profile.id, preferenceFields);
+      if (preferences['narrationVoiceGender'] == 'systemDefault') {
+        preferences['narrationVoiceGender'] = 'male';
+      }
+      preferences['narrationSpeechRate'] =
+          (preferences['narrationSpeechRate'] as num)
+              .clamp(.35, .70)
+              .toDouble();
+      preferences['narrationPitch'] = (preferences['narrationPitch'] as num)
+          .clamp(.90, 1.20)
+          .toDouble();
+      final portableProfile = {
+        'id': profile.id,
+        'name': progress['childName'],
+        'avatarId': progress['avatarId'],
+        'avatarMode': profile.avatarMode.name,
+        'createdAt': profile.createdAt,
+      };
+      children.add({
+        'profile': portableProfile,
+        'backup': CloudAccountSnapshot.backupEnvelope(progress, preferences, {
+          'mode':
+              prefs.getString(_key(profile.id, 'settings_theme_mode')) ??
+              'system',
+          'colorTheme': AppColorTheme.fromStored(
+            prefs.getString(_key(profile.id, 'settings_color_theme')),
+          ).name,
+        }, prefs.getString(_key(profile.id, 'settings_locale_code')) ?? 'en'),
+      });
+    }
+    return CloudAccountSnapshot.validate({
+      'schemaVersion': 1,
+      'activeProfileId': Get.find<ProfileService>().activeProfileId.value,
+      'children': children,
+    });
+  }
+
+  static CloudAccountSnapshot emptySnapshot() => CloudAccountSnapshot.validate({
+    'schemaVersion': 1,
+    'activeProfileId': 'profile_1',
+    'children': [
+      {
+        'profile': {
+          'id': 'profile_1',
+          'name': '',
+          'avatarId': 'cat',
+          'avatarMode': 'family',
+          'createdAt': DateTime.now().toIso8601String(),
+        },
+        'backup': CloudAccountSnapshot.backupEnvelope(
+          {
+            for (final field in progressFields) field.name: field.fallback,
+            'avatarMode': 'family',
+          },
+          {for (final field in preferenceFields) field.name: field.fallback},
+          {'mode': 'system', 'colorTheme': 'signature'},
+          'en',
+        ),
+      },
+    ],
+  });
+
+  @override
+  bool tracks(String key) =>
+      key == profilesKey ||
+      key == activeKey ||
+      [
+        ...progressFields,
+        ...preferenceFields,
+      ].any((field) => key.endsWith('_${field.key}')) ||
+      key.endsWith('_settings_theme_mode') ||
+      key.endsWith('_settings_color_theme') ||
+      key.endsWith('_settings_locale_code');
+
+  Future<void> _put(String key, Object? value) async {
+    final success = switch (value) {
+      null => await prefs.remove(key),
+      String value => await prefs.setString(key, value),
+      bool value => await prefs.setBool(key, value),
+      int value => await prefs.setInt(key, value),
+      double value => await prefs.setDouble(key, value),
+      List value => await prefs.setStringList(key, value.cast<String>()),
+      _ => throw const FormatException('Unsupported local value'),
+    };
+    if (!success) throw StateError('Could not persist local state');
+  }
+
+  @override
+  Future<void> restore(
+    CloudAccountSnapshot snapshot,
+    String uid,
+    bool Function() stillCurrent,
+  ) async {
+    snapshot = CloudAccountSnapshot.validate(snapshot.toJson());
+    if (!stillCurrent()) throw StateError('Cloud session changed');
+    final writes = <String, Object?>{};
+    final profiles = <Map<String, dynamic>>[];
+    for (final child in snapshot.children) {
+      final profile = Map<String, dynamic>.from(child['profile']);
+      final id = profile['id'] as String;
+      // A path is preserved only on the owning device, and never leaves it.
+      final photo = owner == uid
+          ? prefs.getString(_key(id, 'progress_avatar_photo_path')) ?? ''
+          : '';
+      profile['avatarPhotoPath'] = photo;
+      profile['avatarMode'] = photo.isEmpty ? 'family' : 'custom';
+      profiles.add(LocalProfile.fromJson(profile).toJson());
+      writes[_key(id, 'progress_avatar_photo_path')] = photo;
+      writes[_key(id, 'progress_avatar_evolution_pending_from')] = null;
+      final data = (child['backup'] as Map)['data'] as Map;
+      for (final (fields, source) in [
+        (progressFields, data['progress'] as Map),
+        (preferenceFields, data['preferences'] as Map),
+      ]) {
+        for (final field in fields) {
+          final value = source[field.name];
+          writes[_key(id, field.key)] = field.json ? jsonEncode(value) : value;
+        }
+      }
+      writes[_key(id, 'settings_locale_code')] = data['language'];
+      writes[_key(id, 'settings_theme_mode')] = (data['theme'] as Map)['mode'];
+      writes[_key(id, 'settings_color_theme')] =
+          (data['theme'] as Map)['colorTheme'];
+    }
+    writes[profilesKey] = jsonEncode(profiles);
+    writes[activeKey] = snapshot.activeProfileId;
+    writes['local_recent_child_profiles_v1'] = <String>[];
+    final before = {for (final key in writes.keys) key: prefs.get(key)};
+    // Device-only recovery checkpoint, not part of cloud or exported backup.
+    await _put(recoveryKey, jsonEncode({'owner': owner, 'values': before}));
+    if (!stillCurrent()) throw StateError('Cloud session changed');
+    try {
+      await Future.wait(
+        writes.entries.map((entry) => _put(entry.key, entry.value)),
+      );
+      if (!stillCurrent()) throw StateError('Cloud session changed');
+      await _refresh();
+      if (!stillCurrent()) throw StateError('Cloud session changed');
+    } catch (_) {
+      await Future.wait(
+        before.entries.map((entry) => _put(entry.key, entry.value)),
+      );
+      await _refresh();
+      rethrow;
+    }
+  }
+
+  Future<void> _refresh() async {
+    await Get.find<ProfileService>().reloadFromStorage();
+    Get.find<ProgressService>().reloadFromStorage();
+    Get.find<SettingsService>().reloadFromStorage();
+    Get.find<AppThemeService>().reloadFromStorage();
+    Get.find<LanguageService>().reloadFromStorage();
+    if (Get.isRegistered<LocalNotificationService>()) {
+      await Get.find<LocalNotificationService>().syncActiveProfileSchedules();
+    }
+  }
+
+  @override
+  Future<void> markDirty() => _put(dirtyKey, true);
+  @override
+  Future<void> associate(
+    String uid,
+    int revision, {
+    required bool dirty,
+  }) async {
+    await _put(ownerKey, uid);
+    await _put(revisionKey, revision);
+    await _put(dirtyKey, dirty);
+  }
+}

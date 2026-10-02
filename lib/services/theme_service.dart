@@ -1,3 +1,4 @@
+import 'tracked_preferences.dart';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
@@ -17,7 +18,7 @@ class AppThemeService extends GetxService {
   static const _keyThemeMode = 'settings_theme_mode';
   static const _keyColorTheme = 'settings_color_theme';
 
-  late SharedPreferences _prefs;
+  late TrackedPreferences _prefs;
   late ProfileService _profiles;
   Worker? _profileWorker;
 
@@ -29,7 +30,7 @@ class AppThemeService extends GetxService {
   final RxBool isDark = false.obs;
 
   Future<AppThemeService> init() async {
-    _prefs = await SharedPreferences.getInstance();
+    _prefs = TrackedPreferences(await SharedPreferences.getInstance());
     _profiles = Get.find<ProfileService>();
     _loadActiveProfile();
 
@@ -114,6 +115,8 @@ class AppThemeService extends GetxService {
     AppColors.palette = colorTheme.value.palette(dark);
     isDark.value = dark;
   }
+
+  void reloadFromStorage() => _loadActiveProfile();
 
   @override
   void onClose() {

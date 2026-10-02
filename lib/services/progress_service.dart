@@ -1,3 +1,4 @@
+import 'tracked_preferences.dart';
 import '../models/interactive_quiz.dart';
 import '../models/quiz_variant_progress.dart';
 
@@ -76,7 +77,7 @@ class ProgressService extends GetxService {
   /// profile-scoped key of its own rather than a change to any existing one.
   String get _keyReadingDates => _profiles.scopedKey('progress_reading_dates');
 
-  late SharedPreferences _prefs;
+  late TrackedPreferences _prefs;
   late ProfileService _profiles;
   Worker? _profileWorker;
 
@@ -164,7 +165,7 @@ class ProgressService extends GetxService {
   DateTime? _lastOpenedDate;
 
   Future<ProgressService> init() async {
-    _prefs = await SharedPreferences.getInstance();
+    _prefs = TrackedPreferences(await SharedPreferences.getInstance());
     _profiles = Get.find<ProfileService>();
     _load();
     _profileWorker = ever<String>(_profiles.activeProfileId, (_) => _load());
@@ -835,7 +836,9 @@ class ProgressService extends GetxService {
     }
   }
 
-  Future<void> resetProgress() async {
+  Future<void> resetProgress() => TrackedPreferences.batch(_resetProgress);
+
+  Future<void> _resetProgress() async {
     _results.clear();
     currentStreak.value = 0;
     longestStreak.value = 0;
