@@ -63,6 +63,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '297202746238',
     projectId: 'balnadu-studio',
     storageBucket: 'balnadu-studio.firebasestorage.app',
+    androidClientId: '297202746238-v7rvbfflljvghtkigkegbs71j4192ite.apps.googleusercontent.com',
     iosClientId: '297202746238-4ehkh5q2q3ajc7dloqid2i04jbvnm0lt.apps.googleusercontent.com',
     iosBundleId: 'com.example.jainStoriesApp',
   );
@@ -72,6 +73,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '297202746238',
     projectId: 'balnadu-studio',
     storageBucket: 'balnadu-studio.firebasestorage.app',
+    androidClientId: '297202746238-v7rvbfflljvghtkigkegbs71j4192ite.apps.googleusercontent.com',
     iosClientId: '297202746238-4ehkh5q2q3ajc7dloqid2i04jbvnm0lt.apps.googleusercontent.com',
     iosBundleId: 'com.example.jainStoriesApp',
   );
