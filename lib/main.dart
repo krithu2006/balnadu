@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import 'screens/home_screen.dart';
+import 'auth/auth_gate.dart';
+import 'services/auth_service.dart';
 import 'screens/search_tab.dart';
 import 'services/audio_player_service.dart';
 import 'services/glossary_service.dart';
@@ -40,6 +42,8 @@ void main() async {
   // Long-lived UI state that should survive tab switches and locale
   // toggles (both of which can reconstruct HomeScreen's tab widgets).
   Get.put(SearchTabController());
+  final auth = Get.put(AuthService(backend: FirebaseAuthBackend()));
+  unawaited(auth.init());
   runApp(const MyApp());
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(notifications.syncOnLaunch());
@@ -75,9 +79,12 @@ class MyApp extends StatelessWidget {
         translations: AppTranslations(),
         locale: locale,
         fallbackLocale: LanguageService.english,
-        home: HomeScreen(),
-        builder: (context, child) => Stack(
-          children: [?child, if (quietHoursActive) const QuietHoursBlocker()],
+        home: Builder(builder: (_) => HomeScreen()),
+        builder: (context, child) => AuthGate(
+          auth: Get.find<AuthService>(),
+          child: Stack(
+            children: [?child, if (quietHoursActive) const QuietHoursBlocker()],
+          ),
         ),
       );
     });

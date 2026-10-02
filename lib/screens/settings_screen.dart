@@ -10,6 +10,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_info.dart';
+import '../services/auth_service.dart';
+import '../widgets/auth/account_section.dart';
 import '../services/language_service.dart';
 import '../services/local_notification_service.dart';
 import '../services/backup_service.dart';
@@ -81,6 +83,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
                   children: [
                     _SettingsHeader(),
+                    if (Get.isRegistered<AuthService>()) ...[
+                      const SizedBox(height: 24),
+                      AccountSection(auth: Get.find<AuthService>()),
+                    ],
                     const SizedBox(height: 28),
                     _Section(
                       titleKey: 'settings_reading_section',

@@ -1,4 +1,4 @@
-package com.example.jain_stories_app
+package com.balnadu.app
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine

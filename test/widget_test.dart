@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/main.dart';
+import 'package:jain_stories_app/services/auth_service.dart';
+import 'auth/fake_auth_backend.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
 import 'package:jain_stories_app/services/audio_player_service.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
@@ -30,6 +32,14 @@ void main() {
     await Get.putAsync(() => AudioPlayerService().init());
     Get.put(GlossaryService());
     Get.put(SearchTabController());
+    final backend = FakeAuthBackend();
+    final auth = await Get.putAsync(() => AuthService(backend: backend).init());
+    backend.resolve();
+    await auth.continueAsGuest();
+    addTearDown(() async {
+      auth.onClose();
+      await backend.changes.close();
+    });
   });
 
   testWidgets('app boots to the Home tab with the story card', (tester) async {

@@ -1,4 +1,4 @@
-package com.example.jain_stories_app
+package com.balnadu.app
 
 import java.io.File
 import org.junit.Assert.*

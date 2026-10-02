@@ -11,6 +11,8 @@ import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
 import 'package:jain_stories_app/widgets/page_flip_view.dart';
 import 'package:jain_stories_app/main.dart';
+import 'package:jain_stories_app/services/auth_service.dart';
+import 'auth/fake_auth_backend.dart';
 import 'package:jain_stories_app/screens/quiz_intro_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
@@ -106,6 +108,14 @@ void main() {
     await Get.putAsync(() => AudioPlayerService().init());
     Get.put(GlossaryService());
     Get.put(SearchTabController());
+    final backend = FakeAuthBackend();
+    final auth = await Get.putAsync(() => AuthService(backend: backend).init());
+    backend.resolve();
+    await auth.continueAsGuest();
+    addTearDown(() async {
+      auth.onClose();
+      await backend.changes.close();
+    });
   });
 
   void useTallPhone(WidgetTester tester) {

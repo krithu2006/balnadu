@@ -60,6 +60,10 @@ dependencies:
   timezone: ^0.11.1
   flutter_timezone: ^5.1.0
   file_picker: ^13.1.0
+  firebase_core: ^4.15.0
+  firebase_auth: ^6.7.0
+  google_sign_in: ^7.2.0
+  cloud_firestore: ^6.10.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -96,6 +100,7 @@ flutter:
     - assets/logo/app_logo.png
     - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png
+    - assets/logo/google_g.png
     - assets/images/
     - assets/images/avatars/
     - assets/images/avatar_banners/
