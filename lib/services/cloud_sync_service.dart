@@ -9,7 +9,14 @@ import 'cloud_local_store.dart';
 import 'cloud_progress_repository.dart';
 import 'tracked_preferences.dart';
 
-enum CloudSyncStatus { localOnly, syncing, synced, offline, needsAttention }
+enum CloudSyncStatus {
+  localOnly,
+  pending,
+  syncing,
+  synced,
+  offline,
+  needsAttention,
+}
 
 class SyncConflict {
   const SyncConflict({
@@ -33,15 +40,20 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
     required this.local,
     this.debounce = const Duration(seconds: 2),
     this.retryDelay = const Duration(seconds: 30),
+    this.beforeSpaceSwitch,
   });
   final AuthService auth;
   final CloudProgressRepository repository;
   final LocalAccountStore local;
   final Duration debounce;
   final Duration retryDelay;
+  final Future<void> Function()? beforeSpaceSwitch;
   final status = CloudSyncStatus.localOnly.obs;
   final conflict = Rxn<SyncConflict>();
   final message = RxnString();
+  final contextReady = false.obs;
+  Future<void> _spaceTransition = Future.value();
+  bool _sessionStarted = false;
   Worker? _authWorker;
   StreamSubscription<LocalDataChange>? _changes;
   Timer? _timer;
@@ -52,22 +64,30 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
   CloudAccountRecord? _known;
   bool _initialized = false;
   bool _applying = false;
+  bool _associating = false;
   bool _paused = false;
 
   String get statusLabel => switch (status.value) {
     CloudSyncStatus.localOnly => 'Progress is stored on this device.',
+    CloudSyncStatus.pending => 'Sync needed',
     CloudSyncStatus.syncing => 'Syncing…',
     CloudSyncStatus.synced => 'Synced',
-    CloudSyncStatus.offline => 'Offline — saved on this device',
-    CloudSyncStatus.needsAttention => 'Sync needs attention',
+    CloudSyncStatus.offline => 'Sync failed',
+    CloudSyncStatus.needsAttention => 'Choose progress',
   };
 
   CloudSyncService init() {
     _changes = TrackedPreferences.changes.stream.listen((change) {
-      if (!local.tracks(change.key)) return;
+      if (_applying || !local.tracks(change.key)) return;
       _localSerial++;
       unawaited(local.markDirty());
-      if (_uid != null && !_applying && !_paused && conflict.value == null) {
+      if (contextReady.value &&
+          _uid != null &&
+          !_paused &&
+          conflict.value == null) {
+        if (status.value == CloudSyncStatus.synced) {
+          status.value = CloudSyncStatus.pending;
+        }
         _schedule(debounce);
       }
     });
@@ -79,7 +99,8 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
 
   void _accountChanged() {
     final uid = auth.account.value?.uid;
-    if (uid == _uid) return;
+    if (_sessionStarted && uid == _uid) return;
+    _sessionStarted = true;
     _timer?.cancel();
     _epoch++;
     _uid = uid;
@@ -88,11 +109,51 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
     _paused = false;
     conflict.value = null;
     message.value = null;
-    status.value = uid == null
-        ? CloudSyncStatus.localOnly
-        : CloudSyncStatus.syncing;
-    if (uid != null) unawaited(syncNow());
+    contextReady.value = false;
+    status.value = CloudSyncStatus.syncing;
+    final epoch = _epoch;
+    _spaceTransition = _spaceTransition
+        .then((_) async {
+          // Only local mutations delay switching. A slow network request must
+          // not hold guest entry hostage; epoch guards reject its late result.
+          while (_applying || _associating || TrackedPreferences.isBatching) {
+            await Future<void>.delayed(const Duration(milliseconds: 1));
+            if (!_currentNullable(uid, epoch)) return;
+          }
+          if (!_currentNullable(uid, epoch)) return;
+          // AuthGate removes the old app subtree first. Its dispose callbacks
+          // must save final reader state into the outgoing workspace.
+          await beforeSpaceSwitch?.call();
+          if (!_currentNullable(uid, epoch)) return;
+          _applying = true;
+          try {
+            await local.switchSpace(uid);
+            if (!_currentNullable(uid, epoch)) return;
+            contextReady.value = true;
+            status.value = uid == null
+                ? CloudSyncStatus.localOnly
+                : CloudSyncStatus.syncing;
+          } finally {
+            _applying = false;
+          }
+        })
+        .catchError((Object _) {
+          if (!_currentNullable(uid, epoch)) return;
+          message.value =
+              'Your saved progress could not be opened. Please try again.';
+          status.value = CloudSyncStatus.needsAttention;
+        });
+    unawaited(
+      _spaceTransition.then((_) {
+        if (_currentNullable(uid, epoch) && contextReady.value && uid != null) {
+          unawaited(syncNow());
+        }
+      }),
+    );
   }
+
+  bool _currentNullable(String? uid, int epoch) =>
+      _epoch == epoch && _uid == uid && auth.account.value?.uid == uid;
 
   bool _current(String uid, int epoch) =>
       _epoch == epoch && _uid == uid && auth.account.value?.uid == uid;
@@ -112,6 +173,8 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
   }
 
   Future<void> syncNow() async {
+    if (!contextReady.value) await _spaceTransition;
+    if (!contextReady.value) return;
     final uid = _uid;
     final epoch = _epoch;
     if (uid == null ||
@@ -282,14 +345,19 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
     int serial, {
     bool preserveDirty = false,
   }) async {
-    await local.associate(
-      uid,
-      revision,
-      dirty: preserveDirty || serial != _localSerial,
-    );
-    // Storage metadata itself awaits multiple writes. A local save in that
-    // interval must not have its dirty flag cleared by the older upload.
-    if (serial != _localSerial) await local.markDirty();
+    _associating = true;
+    try {
+      await local.associate(
+        uid,
+        revision,
+        dirty: preserveDirty || serial != _localSerial,
+      );
+      // Storage metadata itself awaits multiple writes. A local save in that
+      // interval must not have its dirty flag cleared by the older upload.
+      if (serial != _localSerial) await local.markDirty();
+    } finally {
+      _associating = false;
+    }
   }
 
   Future<void> useAccountProgress() async {
@@ -344,28 +412,19 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
   Future<void> keepDeviceProgress() async {
     final choice = conflict.value;
     if (choice == null || _uid != choice.uid) return;
-    if (choice.foreignOwner) {
-      conflict.value = null;
-      _paused = true;
-      status.value = CloudSyncStatus.needsAttention;
-      message.value =
-          'Device progress stays local. Use account progress to enable sync for this account.';
-      return;
-    }
-    final epoch = _epoch;
     conflict.value = null;
-    _known = choice.account;
-    _initialized = true;
-    await local.markDirty();
-    // CAS still protects against another device changing the account while the
-    // choice was open. A newer revision requires another explicit choice.
-    await syncNow();
-    if (_current(choice.uid, epoch) && status.value == CloudSyncStatus.synced) {
-      message.value = null;
-    }
+    _paused = true;
+    status.value = CloudSyncStatus.needsAttention;
+    message.value =
+        'Device progress stays local. Use account progress to enable sync for this account.';
   }
 
   void reviewConflict() {
+    if (!contextReady.value) {
+      _sessionStarted = false;
+      _accountChanged();
+      return;
+    }
     _paused = false;
     _initialized = false;
     conflict.value = null;

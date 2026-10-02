@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/cloud_sync_service.dart';
+import '../../screens/auth/auth_screen.dart';
 import '../../theme/app_theme.dart';
 import '../glass.dart';
 
@@ -106,7 +107,7 @@ class AccountSection extends StatelessWidget {
         const SizedBox(height: 10),
         GlassSurface(
           borderRadius: BorderRadius.circular(20),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          padding: const EdgeInsets.all(18),
           child: SizedBox(
             width: double.infinity,
             child: Column(
@@ -126,11 +127,10 @@ class AccountSection extends StatelessWidget {
                                 : (account.name?.trim().isNotEmpty == true
                                       ? account.name!
                                       : 'Parent / Guardian'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                             style: text.bodyMedium?.copyWith(
                               color: AppColors.ink,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -139,8 +139,6 @@ class AccountSection extends StatelessWidget {
                               account == null
                                   ? 'Using Balnadu without an online account'
                                   : account.email!,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                               style: text.bodySmall?.copyWith(
                                 color: AppColors.inkSoft,
                                 height: 1.3,
@@ -149,40 +147,55 @@ class AccountSection extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (account != null) ...[
-                      const SizedBox(width: 4),
-                      SizedBox(
-                        width: 84,
-                        child: TextButton(
-                          onPressed: auth.busy.value ? null : auth.signOut,
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(80, 48),
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            foregroundColor: AppColors.saffronText,
-                          ),
-                          child: Text(
-                            auth.busy.value ? 'Please wait…' : 'Sign out',
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
                 if (account == null) ...[
                   const SizedBox(height: 8),
                   Text(
                     'Progress is stored on this device.',
-                    style: text.bodySmall,
+                    style: text.bodySmall?.copyWith(color: AppColors.inkSoft),
                   ),
+                  const SizedBox(height: 12),
                   GoogleAuthButton(
                     auth: auth,
                     label: 'Sign in with Google',
                     compact: true,
                   ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      foregroundColor: AppColors.inkSoft,
+                    ),
+                    onPressed: auth.busy.value
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => AuthScreen(auth: auth),
+                            ),
+                          ),
+                    child: const Text('More sign-in options'),
+                  ),
                 ],
                 if (account != null && Get.isRegistered<CloudSyncService>())
-                  _SyncStatus(sync: Get.find<CloudSyncService>()),
+                  _SyncStatus(sync: Get.find<CloudSyncService>(), auth: auth),
+                if (account != null &&
+                    !Get.isRegistered<CloudSyncService>()) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: auth.busy.value ? null : auth.signOut,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        foregroundColor: AppColors.inkSoft,
+                      ),
+                      icon: const Icon(Icons.logout_rounded, size: 18),
+                      label: Text(
+                        auth.busy.value ? 'Please wait…' : 'Sign out',
+                      ),
+                    ),
+                  ),
+                ],
                 if (auth.error.value != null) ...[
                   const SizedBox(height: 8),
                   Semantics(
@@ -215,8 +228,8 @@ class _AccountAvatar extends StatelessWidget {
     );
     return ClipOval(
       child: SizedBox(
-        width: 40,
-        height: 40,
+        width: 48,
+        height: 48,
         child: url == null || url!.isEmpty
             ? fallback
             : Image.network(
@@ -232,35 +245,123 @@ class _AccountAvatar extends StatelessWidget {
 }
 
 class _SyncStatus extends StatelessWidget {
-  const _SyncStatus({required this.sync});
+  const _SyncStatus({required this.sync, required this.auth});
   final CloudSyncService sync;
+  final AuthService auth;
 
   @override
   Widget build(BuildContext context) => Obx(() {
     final attention = sync.status.value == CloudSyncStatus.needsAttention;
+    final busy = sync.status.value == CloudSyncStatus.syncing;
+    final failed = sync.status.value == CloudSyncStatus.offline;
+    final icon = switch (sync.status.value) {
+      CloudSyncStatus.synced => Icons.cloud_done_outlined,
+      CloudSyncStatus.syncing => Icons.sync_rounded,
+      CloudSyncStatus.pending => Icons.cloud_upload_outlined,
+      CloudSyncStatus.offline => Icons.cloud_off_outlined,
+      CloudSyncStatus.needsAttention => Icons.help_outline_rounded,
+      CloudSyncStatus.localOnly => Icons.phone_android_outlined,
+    };
+    final color = failed
+        ? Theme.of(context).colorScheme.error
+        : attention || sync.status.value == CloudSyncStatus.pending
+        ? AppColors.saffronText
+        : sync.status.value == CloudSyncStatus.synced
+        ? Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFFBDD4B4)
+              : const Color(0xFF385934)
+        : AppColors.ink;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 8),
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            sync.statusLabel,
-            style: Theme.of(context).textTheme.bodySmall,
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.glassBorder),
+          ),
+          child: Row(
+            children: [
+              if (busy)
+                SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: color,
+                  ),
+                )
+              else
+                Icon(icon, size: 22, color: color),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    sync.statusLabel,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        if (sync.message.value != null)
+        if (sync.message.value != null) ...[
+          const SizedBox(height: 8),
           Text(
             sync.message.value!,
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
           ),
-        TextButton(
-          onPressed: sync.status.value == CloudSyncStatus.syncing
-              ? null
-              : attention
-              ? sync.reviewConflict
-              : sync.syncNow,
-          child: Text(attention ? 'Review sync' : 'Sync now'),
+        ],
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                backgroundColor: AppColors.saffron,
+                foregroundColor: const Color(0xFF281B12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: busy
+                  ? null
+                  : attention
+                  ? sync.reviewConflict
+                  : sync.syncNow,
+              icon: Icon(
+                attention ? Icons.tune_rounded : Icons.sync_rounded,
+                size: 18,
+              ),
+              label: Text(
+                attention
+                    ? 'Review sync'
+                    : failed
+                    ? 'Retry sync'
+                    : 'Sync now',
+              ),
+            ),
+            TextButton.icon(
+              onPressed: auth.busy.value ? null : auth.signOut,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                foregroundColor: AppColors.inkSoft,
+              ),
+              icon: const Icon(Icons.logout_rounded, size: 18),
+              label: Text(auth.busy.value ? 'Please wait…' : 'Sign out'),
+            ),
+          ],
         ),
       ],
     );

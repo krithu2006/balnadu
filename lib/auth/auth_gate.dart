@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../screens/auth/auth_screen.dart';
 import '../services/auth_service.dart';
+import '../services/cloud_sync_service.dart';
 import '../theme/app_theme.dart';
 
 /// Surrounds the existing Navigator so sign-out also discards pushed routes.
@@ -13,7 +14,9 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Obx(() {
-    if (!auth.resolved.value) {
+    if (!auth.resolved.value ||
+        (Get.isRegistered<CloudSyncService>() &&
+            !Get.find<CloudSyncService>().contextReady.value)) {
       return Scaffold(
         backgroundColor: AppColors.cream,
         body: SafeArea(
@@ -29,6 +32,18 @@ class AuthGate extends StatelessWidget {
                   label: 'Opening Balnadu',
                   child: const CircularProgressIndicator(),
                 ),
+                if (Get.isRegistered<CloudSyncService>() &&
+                    Get.find<CloudSyncService>().message.value != null) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    Get.find<CloudSyncService>().message.value!,
+                    textAlign: TextAlign.center,
+                  ),
+                  TextButton(
+                    onPressed: Get.find<CloudSyncService>().reviewConflict,
+                    child: const Text('Try again'),
+                  ),
+                ],
               ],
             ),
           ),

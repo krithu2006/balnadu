@@ -53,6 +53,7 @@ void main() async {
       auth: auth,
       repository: FirestoreCloudProgressRepository(),
       local: PreferencesAccountStore(await SharedPreferences.getInstance()),
+      beforeSpaceSwitch: () => WidgetsBinding.instance.endOfFrame,
     ).init(),
   );
   unawaited(auth.init());

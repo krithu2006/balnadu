@@ -100,33 +100,64 @@ class CloudSyncConflictDialog extends StatelessWidget {
     backgroundColor: Colors.transparent,
     child: GlassSurface(
       borderRadius: BorderRadius.circular(24),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Progress found',
+              'Choose which progress to use',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
             Text(
               foreignOwner
-                  ? 'This device has progress from another account. Use this account’s progress to sync. Keeping device progress leaves it local and does not copy it to this account.'
-                  : 'Balnadu found progress on this device and in your account. Choose which progress to use. Your current device data is saved locally before a restore.',
+                  ? 'This device has progress from another account. Choose whether to continue with it or with this signed-in account’s saved progress.'
+                  : 'We found progress on this device and progress saved in this account. Choose the one you want to continue with.',
               style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'The other progress is kept safely. Choosing account progress saves a local recovery copy before replacing what is on this device.',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 20),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.saffron),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
+                backgroundColor: AppColors.saffron,
+                foregroundColor: const Color(0xFF281B12),
+              ),
               onPressed: useAccount,
               child: const Text('Use account progress'),
             ),
             const SizedBox(height: 8),
+            Text(
+              'Continue with this account’s saved progress. It replaces the progress currently shown on this device.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 20),
             OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.ink,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
+              ),
               onPressed: keepDevice,
               child: const Text('Keep this device progress'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Continue with what is on this device. This does not copy it to your account; cloud sync stays paused.',
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
         ),

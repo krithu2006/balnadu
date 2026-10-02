@@ -141,6 +141,8 @@ class ParentService extends GetxService with WidgetsBindingObserver {
     languageLocked.value = _prefs.getBool(_key(_keyLanguageLocked)) ?? false;
   }
 
+  void reloadFromStorage() => _loadActiveProfileControls();
+
   bool get isPinSet => _pin.value.length == 4;
   bool get hasRecoveryQuestion =>
       recoveryQuestion.value.trim().isNotEmpty && _recoveryAnswer.isNotEmpty;

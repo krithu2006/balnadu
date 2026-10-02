@@ -9,9 +9,11 @@ import '../theme/app_theme.dart';
 import 'language_service.dart';
 import 'local_notification_service.dart';
 import 'profile_service.dart';
+import 'parent_service.dart';
 import 'progress_service.dart';
 import 'settings_service.dart';
 import 'theme_service.dart';
+import 'tracked_preferences.dart';
 
 abstract class LocalAccountStore {
   String? get owner;
@@ -26,6 +28,7 @@ abstract class LocalAccountStore {
   Future<void> associate(String uid, int revision, {required bool dirty});
   Future<void> markDirty();
   bool tracks(String key);
+  Future<void> switchSpace(String? uid);
 }
 
 class _Field {
@@ -48,6 +51,98 @@ class PreferencesAccountStore implements LocalAccountStore {
   static const recoveryKey = 'cloud_sync_before_restore';
   static const profilesKey = 'local_child_profiles_v1';
   static const activeKey = 'local_active_child_profile_v1';
+  static const spaceKey = 'cloud_sync_active_space_v1';
+  static const transitionKey = 'cloud_sync_space_transition_v1';
+  static String cacheKey(String? uid) => uid == null
+      ? 'cloud_sync_space_guest_v1'
+      : 'cloud_sync_space_uid_${base64Url.encode(utf8.encode(uid))}_v1';
+
+  bool _spaceValue(String key) =>
+      key.startsWith('profile_') ||
+      ProfileService.legacyScopedKeys.contains(key) ||
+      {
+        profilesKey,
+        activeKey,
+        'local_recent_child_profiles_v1',
+        ownerKey,
+        revisionKey,
+        dirtyKey,
+        recoveryKey,
+      }.contains(key);
+
+  Map<String, Object?> _spaceValues() => {
+    for (final key in prefs.getKeys().where(_spaceValue)) key: prefs.get(key),
+  };
+
+  /// Existing services continue using their working keys. Durable device-only
+  /// snapshots preserve every child key (including photos/parent controls),
+  /// separately for guest and each Firebase UID; none enters the cloud schema.
+  @override
+  Future<void> switchSpace(String? uid) async {
+    final pending = prefs.getString(transitionKey);
+    if (pending != null) {
+      final journal = jsonDecode(pending) as Map;
+      if (prefs.getString(spaceKey) != journal['target']) {
+        final saved = Map<String, dynamic>.from(
+          jsonDecode(prefs.getString(journal['previous'] as String)!) as Map,
+        );
+        for (final key in {..._spaceValues().keys, ...saved.keys}) {
+          await _put(key, saved[key]);
+        }
+        await _refresh();
+      }
+      await _put(transitionKey, null);
+    }
+    final target = cacheKey(uid);
+    final previous = prefs.getString(spaceKey) ?? cacheKey(owner);
+    final before = _spaceValues();
+    await _put(previous, jsonEncode(before));
+    if (previous == target) {
+      await _put(spaceKey, target);
+      return;
+    }
+    final raw = prefs.getString(target);
+    final values = raw == null
+        ? <String, dynamic>{
+            profilesKey: jsonEncode(
+              emptySnapshot().profiles.map((p) => p.toJson()).toList(),
+            ),
+            activeKey: 'profile_1',
+            ownerKey: ?uid,
+            revisionKey: 0,
+            dirtyKey: false,
+          }
+        : Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    if (values.keys.any((key) => !_spaceValue(key)) ||
+        values[ownerKey] != uid) {
+      throw const FormatException('Invalid local progression cache');
+    }
+    try {
+      await _put(
+        transitionKey,
+        jsonEncode({'previous': previous, 'target': target}),
+      );
+      await TrackedPreferences.batch(() async {
+        for (final key in {...before.keys, ...values.keys}) {
+          await _put(key, values[key]);
+        }
+        await _refresh();
+        // Commit the active marker last. On interruption the outgoing cache
+        // remains intact and startup can recover it before showing the app.
+        await _put(spaceKey, target);
+      });
+    } catch (_) {
+      for (final key in {...values.keys, ...before.keys}) {
+        await _put(key, before[key]);
+      }
+      await _refresh();
+      await _put(transitionKey, null);
+      rethrow;
+    }
+    // Cleanup follows the commit. A failed cleanup leaves a recoverable
+    // journal, rather than rolling back values under the new active marker.
+    await _put(transitionKey, null);
+  }
 
   static const progressFields = [
     _Field('childName', 'progress_child_name', ''),
@@ -308,6 +403,9 @@ class PreferencesAccountStore implements LocalAccountStore {
     Get.find<SettingsService>().reloadFromStorage();
     Get.find<AppThemeService>().reloadFromStorage();
     Get.find<LanguageService>().reloadFromStorage();
+    if (Get.isRegistered<ParentService>()) {
+      Get.find<ParentService>().reloadFromStorage();
+    }
     if (Get.isRegistered<LocalNotificationService>()) {
       await Get.find<LocalNotificationService>().syncActiveProfileSchedules();
     }

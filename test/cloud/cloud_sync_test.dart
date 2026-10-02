@@ -170,7 +170,9 @@ Future<Harness> setup({
       retryDelay: const Duration(hours: 1),
     ).init(),
   );
-  return Harness(prefs, local, backend, auth, repo, sync);
+  final harness = Harness(prefs, local, backend, auth, repo, sync);
+  await harness.settled();
+  return harness;
 }
 
 CloudAccountSnapshot named(String name) {
@@ -189,7 +191,7 @@ void main() {
   tearDown(() async => Get.reset());
 
   test(
-    'first migration write failure remains pending without prior tracked changes',
+    'new account write failure remains pending without uploading guest data',
     () async {
       final h = await setup();
       await h.prefs.setString(
@@ -205,11 +207,11 @@ void main() {
       expect(h.local.dirty, isTrue);
       h.repo.failSave = false;
       await h.push();
-      expect(
-        h.repo.accounts['A']!.snapshot.profiles.first.name,
-        'Existing Guest',
-      );
+      expect(h.repo.accounts['A']!.snapshot.profiles.first.name, '');
       expect(h.local.dirty, isFalse);
+      await h.auth.signOut();
+      await h.settled();
+      expect(h.progress.childName.value, 'Existing Guest');
     },
   );
 
@@ -337,7 +339,7 @@ void main() {
       h.repo.fetchFailure = const FormatException('Unsupported cloud schema');
       await h.login();
       expect(h.sync.status.value, CloudSyncStatus.needsAttention);
-      expect(h.progress.childName.value, 'Device');
+      expect(h.progress.childName.value, isEmpty);
       expect(h.repo.writes, isEmpty);
       expect(h.sync.message.value, isNot(contains('FormatException')));
     },
@@ -433,19 +435,20 @@ void main() {
   ) async {
     final h = (await tester.runAsync(setup))!;
     await tester.runAsync(() async {
+      await h.login();
       h.progress.setChildName('Device');
       await h.flush();
-      h.repo.accounts['A'] = CloudAccountRecord(1, named('Cloud'));
+      h.repo.accounts['A'] = CloudAccountRecord(2, named('Cloud'));
+      await h.push();
     });
     await tester.pumpWidget(
       GetMaterialApp(home: const Scaffold(body: CloudSyncConflictPresenter())),
     );
-    await tester.runAsync(h.login);
     await tester.pumpAndSettle();
-    expect(find.text('Progress found'), findsOneWidget);
+    expect(find.text('Choose which progress to use'), findsOneWidget);
     await tester.runAsync(h.auth.signOut);
     await tester.pumpAndSettle();
-    expect(find.text('Progress found'), findsNothing);
+    expect(find.text('Choose which progress to use'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -462,17 +465,20 @@ void main() {
   });
 
   test(
-    'empty cloud migrates all meaningful guest children with stable IDs',
+    'guest children stay local with stable IDs when an account is created',
     () async {
       final h = await setup();
       h.progress.setChildName('Child One');
       await h.profiles.createProfile(name: 'Child Two', avatarId: 'cat');
       final ids = h.profiles.profiles.map((p) => p.id).toList();
       await h.login();
-      expect(h.repo.accounts['A']!.snapshot.profiles.map((p) => p.id), ids);
+      expect(h.repo.accounts['A']!.snapshot.hasMeaningfulData, isFalse);
       expect(h.local.owner, 'A');
       expect(h.local.dirty, isFalse);
       expect(h.repo.writes, ['A']);
+      await h.auth.signOut();
+      await h.settled();
+      expect(h.profiles.profiles.map((p) => p.id), ids);
     },
   );
 
@@ -494,13 +500,14 @@ void main() {
     'meaningful local and cloud require a choice without overwrites',
     () async {
       final h = await setup();
+      await h.login();
       h.progress.setChildName('Device Child');
       await h.flush();
-      h.repo.accounts['A'] = CloudAccountRecord(1, named('Cloud Child'));
-      await h.login();
+      h.repo.accounts['A'] = CloudAccountRecord(2, named('Cloud Child'));
+      await h.push();
       expect(h.sync.conflict.value, isNotNull);
       expect(h.progress.childName.value, 'Device Child');
-      expect(h.repo.writes, isEmpty);
+      expect(h.repo.writes, ['A']);
     },
   );
 
@@ -508,36 +515,39 @@ void main() {
     'use account progress re-fetches latest validated state with checkpoint',
     () async {
       final h = await setup();
+      await h.login();
       h.progress.setChildName('Device Child');
       await h.flush();
-      h.repo.accounts['A'] = CloudAccountRecord(1, named('Cloud Child'));
-      await h.login();
-      h.repo.accounts['A'] = CloudAccountRecord(2, named('Newest Cloud'));
+      h.repo.accounts['A'] = CloudAccountRecord(2, named('Cloud Child'));
+      await h.push();
+      h.repo.accounts['A'] = CloudAccountRecord(3, named('Newest Cloud'));
       await h.sync.useAccountProgress();
       expect(h.progress.childName.value, 'Newest Cloud');
-      expect(h.local.baseRevision, 2);
+      expect(h.local.baseRevision, 3);
       expect(
         h.prefs.getString(PreferencesAccountStore.recoveryKey),
         contains('Device Child'),
       );
-      expect(h.repo.writes, isEmpty);
+      expect(h.repo.writes, ['A']);
     },
   );
 
   test(
-    'keep device progress explicitly replaces current account snapshot',
+    'keep device progress pauses sync and never replaces account snapshot',
     () async {
       final h = await setup();
+      await h.login();
       h.progress.setChildName('Device Child');
       await h.flush();
-      h.repo.accounts['A'] = CloudAccountRecord(1, named('Cloud Child'));
-      await h.login();
+      h.repo.accounts['A'] = CloudAccountRecord(2, named('Cloud Child'));
+      await h.push();
       await h.sync.keepDeviceProgress();
-      expect(
-        h.repo.accounts['A']!.snapshot.profiles.first.name,
-        'Device Child',
-      );
-      expect(h.local.baseRevision, 2);
+      expect(h.repo.accounts['A']!.snapshot.profiles.first.name, 'Cloud Child');
+      expect(h.local.baseRevision, 1);
+      expect(h.progress.childName.value, 'Device Child');
+      h.progress.saveReaderPosition('bahubali', 2);
+      await h.push();
+      expect(h.repo.writes, ['A']);
     },
   );
 
@@ -545,24 +555,31 @@ void main() {
     'A data cannot automatically migrate to B even when B cloud is empty',
     () async {
       final h = await setup();
-      h.progress.setChildName('A Child');
       await h.login();
+      h.progress.setChildName('A Child');
+      await h.push();
       await h.auth.signOut();
       await h.login('B');
-      expect(h.sync.conflict.value!.foreignOwner, isTrue);
-      expect(h.repo.writes, ['A']);
-      await h.sync.keepDeviceProgress();
+      expect(h.sync.conflict.value, isNull);
+      expect(h.progress.childName.value, isEmpty);
       h.progress.saveReaderPosition('bahubali', 2);
       await h.push();
-      expect(h.local.owner, 'A');
-      expect(h.repo.accounts['B'], isNull);
+      expect(h.local.owner, 'B');
+      expect(h.repo.accounts['A']!.snapshot.profiles.first.name, 'A Child');
+      expect(
+        progressOf(
+          h.repo.accounts['B']!.snapshot,
+        )['readerPositions']['bahubali'],
+        2,
+      );
     },
   );
 
   test('choosing B account restores B without altering A cloud', () async {
     final h = await setup();
-    h.progress.setChildName('A Child');
     await h.login();
+    h.progress.setChildName('A Child');
+    await h.push();
     h.repo.accounts['B'] = CloudAccountRecord(4, named('B Child'));
     await h.auth.signOut();
     await h.login('B');
@@ -576,8 +593,9 @@ void main() {
     'choosing an empty B account creates fresh state and retains A checkpoint',
     () async {
       final h = await setup();
-      h.progress.setChildName('A Child');
       await h.login();
+      h.progress.setChildName('A Child');
+      await h.push();
       await h.auth.signOut();
       await h.login('B');
       await h.sync.useAccountProgress();
@@ -585,7 +603,7 @@ void main() {
       expect(h.local.owner, 'B');
       expect(h.repo.accounts['B']!.snapshot.hasMeaningfulData, isFalse);
       expect(
-        h.prefs.getString(PreferencesAccountStore.recoveryKey),
+        h.prefs.getString(PreferencesAccountStore.cacheKey('A')),
         contains('A Child'),
       );
     },
@@ -597,6 +615,7 @@ void main() {
       final h = await setup();
       await h.login();
       await h.auth.signOut();
+      await h.settled();
       final reads = h.repo.reads.length;
       h.progress.saveReaderPosition('bahubali', 2);
       await h.push();
@@ -617,9 +636,14 @@ void main() {
     await h.auth.signOut();
     h.repo.pendingSave!.complete();
     await operation;
+    await h.settled();
     expect(h.repo.writes.length, 1);
     expect(h.sync.status.value, CloudSyncStatus.localOnly);
-    expect(h.local.dirty, isTrue);
+    expect(h.local.dirty, isFalse);
+    expect(
+      h.prefs.getString(PreferencesAccountStore.cacheKey('A')),
+      contains('bahubali'),
+    );
   });
 
   test('signout during fetch never restores stale account data', () async {
@@ -630,7 +654,7 @@ void main() {
     await h.flush();
     await h.auth.signOut();
     h.repo.pendingFetch!.complete();
-    await h.flush();
+    await h.settled();
     expect(h.progress.childName.value, isEmpty);
     expect(h.local.owner, isNull);
   });
@@ -691,11 +715,12 @@ void main() {
 
   test('profile deletion removes only current UID child', () async {
     final h = await setup();
+    await h.login();
     final child = await h.profiles.createProfile(
       name: 'Second',
       avatarId: 'cat',
     );
-    await h.login();
+    await h.push();
     h.repo.accounts['B'] = CloudAccountRecord(1, await h.local.capture());
     await h.profiles.deleteProfile(child!.id);
     await h.push();
@@ -726,9 +751,10 @@ void main() {
     'signed-in reset syncs empty progression while keeping identity/preferences',
     () async {
       final h = await setup();
+      await h.login();
       h.progress.setChildName('Child');
       h.progress.saveReaderPosition('bahubali', 2);
-      await h.login();
+      await h.push();
       await h.progress.resetProgress();
       await h.push();
       final snapshot = h.repo.accounts['A']!.snapshot;
@@ -884,7 +910,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Progress found'), findsOneWidget);
+      expect(find.text('Choose which progress to use'), findsOneWidget);
       expect(find.textContaining('does not copy'), findsOneWidget);
       await tester.tap(find.text('Use account progress'));
       expect(selected, 'account');
