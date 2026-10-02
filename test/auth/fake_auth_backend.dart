@@ -9,6 +9,55 @@ class FakeAuthBackend implements AuthBackend {
   Completer<void>? signInPending;
   int signInCalls = 0;
   int signOutCalls = 0;
+  int createCalls = 0;
+  int emailLoginCalls = 0;
+  int resetCalls = 0;
+  String? submittedName;
+  String? submittedEmail;
+  String? submittedPassword;
+  Completer<void>? emailPending;
+
+  @override
+  Future<ParentAccount> createAccountWithEmailPassword({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    createCalls++;
+    submittedName = name;
+    submittedEmail = email;
+    submittedPassword = password;
+    if (emailPending != null) await emailPending!.future;
+    if (failure != null) throw failure!;
+    final value = ParentAccount(
+      uid: 'email-parent-uid',
+      name: name,
+      email: email,
+    );
+    changes.add(value);
+    return value;
+  }
+
+  @override
+  Future<void> signInWithEmailPassword({
+    required String email,
+    required String password,
+  }) async {
+    emailLoginCalls++;
+    submittedEmail = email;
+    submittedPassword = password;
+    if (emailPending != null) await emailPending!.future;
+    if (failure != null) throw failure!;
+    changes.add(ParentAccount(uid: 'email-parent-uid', email: email));
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    resetCalls++;
+    submittedEmail = email;
+    if (emailPending != null) await emailPending!.future;
+    if (failure != null) throw failure!;
+  }
 
   @override
   Future<void> initialize() async {

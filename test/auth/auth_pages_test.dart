@@ -46,7 +46,7 @@ void main() {
 
   testWidgets('first launch shows Welcome and no auth forms', (tester) async {
     await tester.pumpWidget(app());
-    expect(find.text('Jain Stories\nfor Young Minds'), findsOneWidget);
+    expect(find.text('Stories that grow with them'), findsOneWidget);
     expect(find.text('Begin the journey'), findsOneWidget);
     expect(find.text('I already have an account'), findsOneWidget);
     expect(find.text('Continue with Google'), findsNothing);
@@ -62,13 +62,13 @@ void main() {
       await tester.pumpWidget(app());
       await tap(tester, entry);
       expect(
-        find.text(firstTime ? 'Join\nBalnadu' : 'Welcome\nBack'),
+        find.text(firstTime ? 'Create your account' : 'Welcome back'),
         findsOneWidget,
       );
       expect(find.text('Begin the journey'), findsNothing);
       expect(find.byType(AuthScreen), findsOneWidget);
       expect(backend.signInCalls, 0);
-      expect(find.byType(TextField), findsNothing);
+      expect(find.byType(TextField), findsNWidgets(firstTime ? 4 : 2));
       await tester.ensureVisible(find.byKey(const ValueKey('auth_back')));
       await tester.tap(find.byKey(const ValueKey('auth_back')));
       await tester.pumpAndSettle();
@@ -110,7 +110,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(app());
         if (entry != null) await tap(tester, entry);
-        await tap(tester, 'Continue without an account');
+        await tap(tester, 'Continue as guest');
         expect(find.text('Existing child startup'), findsOneWidget);
         expect(
           (await SharedPreferences.getInstance()).getBool(
@@ -128,7 +128,7 @@ void main() {
     await tester.ensureVisible(find.text('Begin the journey'));
     await tester.tap(find.text('Begin the journey'));
     await tester.pump();
-    expect(find.text('Join\nBalnadu'), findsOneWidget);
+    expect(find.text('Create your account'), findsOneWidget);
     final switcher = tester.widget<AnimatedSwitcher>(
       find.byType(AnimatedSwitcher),
     );
@@ -175,7 +175,7 @@ void main() {
       await tester.pumpWidget(app(scale: 1.5));
       for (final entry in ['Begin the journey', 'I already have an account']) {
         await tap(tester, entry);
-        await tester.ensureVisible(find.text('Continue without an account'));
+        await tester.ensureVisible(find.text('Continue as guest'));
         expect(tester.takeException(), isNull);
         await tester.ensureVisible(find.byKey(const ValueKey('auth_back')));
         await tester.tap(find.byKey(const ValueKey('auth_back')));

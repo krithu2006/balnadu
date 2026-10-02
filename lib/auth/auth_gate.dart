@@ -35,6 +35,17 @@ class AuthGate extends StatelessWidget {
         ),
       );
     }
-    return auth.canEnter ? child : AuthScreen(auth: auth);
+    if (auth.canEnter) return child;
+
+    // GetMaterialApp.builder places this gate above the app Navigator. When
+    // signed out, that Navigator is unmounted, so auth needs its own route for
+    // tooltips, text selection and password-reset dialogs to find an Overlay.
+    // AuthScreen still switches its three pages internally on this one route.
+    return Navigator(
+      onGenerateRoute: (_) => MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/auth'),
+        builder: (_) => AuthScreen(auth: auth),
+      ),
+    );
   });
 }

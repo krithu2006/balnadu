@@ -66,8 +66,8 @@ void main() {
   ) async {
     backend.resolve();
     await tester.pumpWidget(app());
-    await tester.ensureVisible(find.text('Continue without an account'));
-    await tester.tap(find.text('Continue without an account'));
+    await tester.ensureVisible(find.text('Continue as guest'));
+    await tester.tap(find.text('Continue as guest'));
     await tester.pumpAndSettle();
     expect(find.text('Local child startup'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();

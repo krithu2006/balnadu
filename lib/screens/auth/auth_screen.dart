@@ -1,75 +1,94 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/auth_service.dart';
+import '../../services/auth_validation.dart';
+import '../../services/theme_service.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/decorations.dart';
+import '../../widgets/auth/auth_components.dart';
+import '../../widgets/auth/password_reset_dialog.dart';
 
 class BalnaduAuthLogo extends StatelessWidget {
-  const BalnaduAuthLogo({super.key});
-
+  const BalnaduAuthLogo({super.key, this.size = 96});
+  final double size;
   @override
   Widget build(BuildContext context) => Image.asset(
     'assets/logo/app_logo_adaptive.png',
-    width: 96,
-    height: 96,
+    width: size,
+    height: size,
     fit: BoxFit.contain,
     semanticLabel: 'Balnadu logo',
   );
 }
 
-enum _EntryPage { welcome, returningParent, firstTimeParent }
+enum _EntryPage { welcome, create, login }
 
-/// Three presentation states inside the existing authentication gate.
-/// Account state, Google sign-in and guest persistence remain in AuthService.
+/// Exactly three presentation states. Firebase's existing auth stream still
+/// controls the gate and UID ownership; no child or cloud state lives here.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key, required this.auth});
   final AuthService auth;
-
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  _EntryPage _page = _EntryPage.welcome;
-  bool _goingBack = false;
-
-  void _show(_EntryPage page) {
-    if (widget.auth.busy.value || page == _page) return;
+  _EntryPage page = _EntryPage.welcome;
+  bool goingBack = false;
+  void show(_EntryPage next) {
+    if (widget.auth.busy.value || next == page) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    widget.auth.error.value = null;
     setState(() {
-      _goingBack = page == _EntryPage.welcome;
-      _page = page;
+      goingBack = next == _EntryPage.welcome;
+      page = next;
     });
+  }
+
+  AppPalette get palette {
+    if (Get.isRegistered<AppThemeService>()) {
+      return Get.find<AppThemeService>().colorTheme.value.palette(true);
+    }
+    final current = AppColors.palette;
+    return AppColorTheme.values
+        .firstWhere(
+          (theme) =>
+              theme.palette(AppColors.isDark).background ==
+                  current.background &&
+              theme.palette(AppColors.isDark).primaryAccent ==
+                  current.primaryAccent,
+          orElse: () => AppColorTheme.signature,
+        )
+        .palette(true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = palette;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return PopScope(
-      canPop: _page == _EntryPage.welcome,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _show(_EntryPage.welcome);
-      },
-      child: Scaffold(
-        backgroundColor: AppColors.cream,
-        body: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [AppColors.creamWarm, AppColors.cream, AppColors.cream],
-              stops: const [0, .55, 1],
-            ),
-          ),
-          child: Stack(
-            children: [
-              const Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(painter: LotusWatermarkPainter()),
+    return Theme(
+      data: AppTheme.forLocale(Get.locale, colors),
+      child: Obx(
+        () => PopScope(
+          canPop: page == _EntryPage.welcome && !widget.auth.busy.value,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) show(_EntryPage.welcome);
+          },
+          child: Scaffold(
+            backgroundColor: colors.background,
+            body: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(-.6, -.8),
+                  radius: 1.4,
+                  colors: [
+                    Color.lerp(colors.background, colors.surfaceVariant, .45)!,
+                    colors.background,
+                  ],
                 ),
               ),
-              SafeArea(
+              child: SafeArea(
                 child: AnimatedSwitcher(
                   duration: reduceMotion
                       ? Duration.zero
@@ -86,439 +105,401 @@ class _AuthScreenState extends State<AuthScreen> {
                     ],
                   ),
                   transitionBuilder: (child, animation) {
-                    final incoming = child.key == ValueKey(_page);
-                    final direction = _goingBack ? -1.0 : 1.0;
-                    final offset =
-                        Tween<Offset>(
-                          begin: Offset(
-                            (incoming ? direction : -direction) * .07,
-                            0,
-                          ),
-                          end: Offset.zero,
-                        ).animate(
-                          CurvedAnimation(
-                            parent: animation,
-                            curve: Curves.easeOutCubic,
-                          ),
-                        );
-                    return FadeTransition(
+                    final fade = FadeTransition(
                       opacity: animation,
-                      child: SlideTransition(position: offset, child: child),
+                      child: child,
+                    );
+                    if (reduceMotion) return fade;
+                    final incoming = child.key == ValueKey(page);
+                    final direction = goingBack ? -1.0 : 1.0;
+                    return SlideTransition(
+                      position:
+                          Tween<Offset>(
+                            begin: Offset(
+                              (incoming ? direction : -direction) * .07,
+                              0,
+                            ),
+                            end: Offset.zero,
+                          ).animate(
+                            CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOutCubic,
+                            ),
+                          ),
+                      child: fade,
                     );
                   },
-                  child: _pageContent(context, key: ValueKey(_page)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _pageContent(BuildContext context, {required Key key}) {
-    final welcome = _page == _EntryPage.welcome;
-    final firstTime = _page == _EntryPage.firstTimeParent;
-    final text = Theme.of(context).textTheme;
-    final muted = text.bodyMedium?.copyWith(
-      color: AppColors.inkSoft,
-      height: 1.5,
-    );
-    return LayoutBuilder(
-      key: key,
-      builder: (context, viewport) {
-        final width = viewport.maxWidth.clamp(0.0, 460.0);
-        final headingSize = width < 350 ? 42.0 : (width < 410 ? 48.0 : 54.0);
-        final title = GoogleFonts.lora(
-          fontSize: welcome ? (headingSize - 6).clamp(42.0, 54.0) : headingSize,
-          height: 1.12,
-          fontWeight: FontWeight.w400,
-          color: AppColors.ink,
-        );
-        return SingleChildScrollView(
-          key: ValueKey('auth_scroll_${_page.name}'),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: (viewport.maxHeight - 40).clamp(
-                      0.0,
-                      double.infinity,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (welcome)
-                        Padding(
-                          padding: EdgeInsets.only(
-                            top: (viewport.maxHeight * .09).clamp(20.0, 76.0),
-                          ),
-                          child: Column(
-                            children: [
-                              const BalnaduAuthLogo(),
-                              const SizedBox(height: 16),
-                              Text(
-                                'Balnadu',
-                                style: AppFonts.display(
-                                  Get.locale,
-                                  base: TextStyle(
-                                    fontSize: 24,
-                                    color: AppColors.ink,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 22),
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  'Jain Stories\nfor Young Minds',
-                                  textAlign: TextAlign.center,
-                                  style: title,
-                                ),
-                              ),
-                              const SizedBox(height: 20),
-                              Text(
-                                'Stories, comics and learning journeys\ninspired by Jain values.',
-                                textAlign: TextAlign.center,
-                                style: muted,
-                              ),
-                            ],
-                          ),
+                  child: page == _EntryPage.welcome
+                      ? _WelcomePage(
+                          key: ValueKey(page),
+                          auth: widget.auth,
+                          create: () => show(_EntryPage.create),
+                          login: () => show(_EntryPage.login),
                         )
-                      else
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Obx(
-                              () => IconButton(
-                                key: const ValueKey('auth_back'),
-                                tooltip: 'Back to welcome',
-                                onPressed: widget.auth.busy.value
-                                    ? null
-                                    : () => _show(_EntryPage.welcome),
-                                style: IconButton.styleFrom(
-                                  foregroundColor: AppColors.inkSoft,
-                                  padding: EdgeInsets.zero,
-                                ),
-                                icon: const Icon(Icons.arrow_back_rounded),
-                              ),
-                            ),
-                            SizedBox(
-                              height: (viewport.maxHeight * .045).clamp(
-                                20.0,
-                                40.0,
-                              ),
-                            ),
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                firstTime ? 'Join\nBalnadu' : 'Welcome\nBack',
-                                style: title,
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            Text(
-                              firstTime
-                                  ? 'A parent or guardian account keeps access simple while your child continues using their local profile.'
-                                  : "Continue your family's Balnadu journey.",
-                              style: muted,
-                            ),
-                          ],
-                        ),
-                      if (firstTime)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 28),
-                          child: Column(
-                            children: [
-                              _Benefit(
-                                icon: Icons.verified_user_outlined,
-                                title: 'Parent access',
-                                description:
-                                    'Sign in securely with your Google account.',
-                              ),
-                              SizedBox(height: 20),
-                              _Benefit(
-                                icon: Icons.face_rounded,
-                                title: 'Child-friendly',
-                                description:
-                                    'Children continue using their Balnadu profiles.',
-                              ),
-                              SizedBox(height: 20),
-                              _Benefit(
-                                icon: Icons.menu_book_outlined,
-                                title: 'Offline friendly',
-                                description:
-                                    'Local reading progress remains on this device.',
-                              ),
-                            ],
+                      : _AccountPage(
+                          key: ValueKey(page),
+                          auth: widget.auth,
+                          create: page == _EntryPage.create,
+                          back: () => show(_EntryPage.welcome),
+                          switchPage: () => show(
+                            page == _EntryPage.create
+                                ? _EntryPage.login
+                                : _EntryPage.create,
                           ),
-                        )
-                      else
-                        SizedBox(
-                          height: (viewport.maxHeight * .055).clamp(24.0, 50.0),
                         ),
-                      Obx(
-                        () => Column(
-                          children: [
-                            if (welcome) ...[
-                              _EntryButton(
-                                label: 'Begin the journey',
-                                filled: true,
-                                onPressed: widget.auth.busy.value
-                                    ? null
-                                    : () => _show(_EntryPage.firstTimeParent),
-                              ),
-                              const SizedBox(height: 14),
-                              _EntryButton(
-                                label: 'I already have an account',
-                                onPressed: widget.auth.busy.value
-                                    ? null
-                                    : () => _show(_EntryPage.returningParent),
-                              ),
-                              const SizedBox(height: 10),
-                              TextButton(
-                                onPressed: widget.auth.busy.value
-                                    ? null
-                                    : widget.auth.continueAsGuest,
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(double.infinity, 48),
-                                  foregroundColor: AppColors.inkSoft,
-                                ),
-                                child: const Text(
-                                  'Continue without an account',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ] else ...[
-                              if (!firstTime) ...[
-                                Text(
-                                  'Sign in as a parent or guardian',
-                                  style: muted,
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 14),
-                              ],
-                              _EntryButton(
-                                label: 'Continue with Google',
-                                google: true,
-                                loading: widget.auth.busy.value,
-                                onPressed: widget.auth.busy.value
-                                    ? null
-                                    : widget.auth.signInWithGoogle,
-                              ),
-                              if (firstTime) ...[
-                                const SizedBox(height: 10),
-                                Text(
-                                  'For parents and guardians',
-                                  style: text.bodySmall?.copyWith(
-                                    color: AppColors.inkSoft,
-                                  ),
-                                ),
-                              ],
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 18,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Divider(
-                                        color: AppColors.glassBorder,
-                                      ),
-                                    ),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                      ),
-                                      child: Text('or', style: muted),
-                                    ),
-                                    Expanded(
-                                      child: Divider(
-                                        color: AppColors.glassBorder,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              _EntryButton(
-                                label: 'Continue without an account',
-                                onPressed: widget.auth.busy.value
-                                    ? null
-                                    : widget.auth.continueAsGuest,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                firstTime
-                                    ? 'You can sign in later from Settings.'
-                                    : 'Use Balnadu offline and sign in later.',
-                                textAlign: TextAlign.center,
-                                style: text.bodySmall?.copyWith(
-                                  color: AppColors.inkSoft,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ],
-                            if (widget.auth.error.value != null) ...[
-                              const SizedBox(height: 12),
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  widget.auth.error.value!,
-                                  textAlign: TextAlign.center,
-                                  style: text.bodySmall?.copyWith(
-                                    color: AppColors.ink,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            const SizedBox(height: 24),
-                            Text(
-                              'Progress stays on this device.',
-                              textAlign: TextAlign.center,
-                              style: text.bodySmall?.copyWith(
-                                color: AppColors.inkSoft,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
-class _Benefit extends StatelessWidget {
-  const _Benefit({
-    required this.icon,
-    required this.title,
-    required this.description,
+class _WelcomePage extends StatelessWidget {
+  const _WelcomePage({
+    super.key,
+    required this.auth,
+    required this.create,
+    required this.login,
   });
-  final IconData icon;
-  final String title;
-  final String description;
-
+  final AuthService auth;
+  final VoidCallback create, login;
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(top: 3),
-        child: Icon(icon, size: 23, color: AppColors.saffronText),
-      ),
-      const SizedBox(width: 16),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => SingleChildScrollView(
+      primary: false,
+      key: const ValueKey('auth_scroll_welcome'),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (bounds.maxHeight - 44).clamp(0, double.infinity),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: BalnaduAuthLogo()),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Balnadu',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleMedium?.copyWith(letterSpacing: 1.6),
+                  ),
+                  const SizedBox(height: 28),
+                  const AuthHeading(
+                    'Stories that grow with them',
+                    centered: true,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    "Discover timeless Jain stories, build good habits, and keep every child's journey safe.",
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyLarge?.copyWith(fontSize: 16, height: 1.6),
+                  ),
+                  const SizedBox(height: 36),
+                  Obx(
+                    () => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AuthError(auth.error.value),
+                        AuthPrimaryButton(
+                          label: 'Begin the journey',
+                          onPressed: auth.busy.value ? null : create,
+                        ),
+                        const SizedBox(height: 12),
+                        AuthPrimaryButton(
+                          label: 'I already have an account',
+                          filled: false,
+                          onPressed: auth.busy.value ? null : login,
+                        ),
+                        const SizedBox(height: 8),
+                        _GuestAction(auth: auth),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Parent or guardian account',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Guest progress stays on this device.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              description,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.inkSoft,
-                height: 1.4,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
-    ],
+    ),
   );
 }
 
-class _EntryButton extends StatelessWidget {
-  const _EntryButton({
-    required this.label,
-    this.onPressed,
-    this.filled = false,
-    this.google = false,
-    this.loading = false,
+class _AccountPage extends StatefulWidget {
+  const _AccountPage({
+    super.key,
+    required this.auth,
+    required this.create,
+    required this.back,
+    required this.switchPage,
   });
-  final String label;
-  final VoidCallback? onPressed;
-  final bool filled;
-  final bool google;
-  final bool loading;
+  final AuthService auth;
+  final bool create;
+  final VoidCallback back, switchPage;
+  @override
+  State<_AccountPage> createState() => _AccountPageState();
+}
+
+class _AccountPageState extends State<_AccountPage> {
+  final scroll = ScrollController(keepScrollOffset: false);
+  final form = GlobalKey<FormState>();
+  final name = TextEditingController(), email = TextEditingController();
+  final password = TextEditingController(),
+      confirmation = TextEditingController();
+  final nameFocus = FocusNode(), emailFocus = FocusNode();
+  final passwordFocus = FocusNode(), confirmationFocus = FocusNode();
+  @override
+  void dispose() {
+    scroll.dispose();
+    for (final controller in [name, email, password, confirmation]) {
+      controller.dispose();
+    }
+    for (final focus in [
+      nameFocus,
+      emailFocus,
+      passwordFocus,
+      confirmationFocus,
+    ]) {
+      focus.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    if (widget.auth.busy.value || !form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    final success = widget.create
+        ? await widget.auth.createAccountWithEmailPassword(
+            name: name.text,
+            email: email.text,
+            password: password.text,
+          )
+        : await widget.auth.signInWithEmailPassword(
+            email: email.text,
+            password: password.text,
+          );
+    if (success) TextInput.finishAutofillContext();
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final textColor = filled ? AppColors.palette.onButton : AppColors.ink;
-    final style = TextStyle(
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-      color: textColor,
-    );
-    final child = Stack(
-      alignment: Alignment.center,
-      children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: google ? 30 : 0),
-          child: Text(label, style: style, textAlign: TextAlign.center),
-        ),
-        if (google)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: loading
-                  ? CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: textColor,
-                      semanticsLabel: 'Signing in',
-                    )
-                  : Image.asset(
-                      'assets/logo/google_g.png',
-                      excludeFromSemantics: true,
-                    ),
-            ),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => SingleChildScrollView(
+      primary: false,
+      controller: scroll,
+      key: ValueKey('auth_scroll_${widget.create ? 'create' : 'login'}'),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            child: Obx(() {
+              final busy = widget.auth.busy.value;
+              return AutofillGroup(
+                child: Form(
+                  key: form,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                            ),
+                            key: const ValueKey('auth_back'),
+                            tooltip: 'Back',
+                            onPressed: busy ? null : widget.back,
+                            icon: const Icon(Icons.arrow_back_rounded),
+                          ),
+                          const Spacer(),
+                          const BalnaduAuthLogo(size: 40),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+                      AuthHeading(
+                        widget.create ? 'Create your account' : 'Welcome back',
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        widget.create
+                            ? "Save each child's reading journey and continue on any device."
+                            : "Continue your family's Balnadu journey.",
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontSize: 16,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      if (widget.create) ...[
+                        AuthTextField(
+                          key: const ValueKey('auth_name'),
+                          label: 'Full name',
+                          hint: 'Your name',
+                          icon: Icons.person_outline,
+                          controller: name,
+                          focusNode: nameFocus,
+                          validator: AuthValidation.name,
+                          enabled: !busy,
+                          autofillHints: const [AutofillHints.name],
+                          onSubmitted: emailFocus.requestFocus,
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+                      AuthTextField(
+                        key: const ValueKey('auth_email'),
+                        label: 'Email',
+                        hint: 'you@example.com',
+                        icon: Icons.email_outlined,
+                        controller: email,
+                        focusNode: emailFocus,
+                        validator: AuthValidation.email,
+                        enabled: !busy,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        onSubmitted: passwordFocus.requestFocus,
+                      ),
+                      const SizedBox(height: 18),
+                      AuthTextField(
+                        key: const ValueKey('auth_password'),
+                        label: 'Password',
+                        hint: widget.create
+                            ? 'At least 8 characters'
+                            : 'Your password',
+                        icon: Icons.lock_outline,
+                        controller: password,
+                        focusNode: passwordFocus,
+                        validator: AuthValidation.password,
+                        password: true,
+                        enabled: !busy,
+                        autofillHints: [
+                          widget.create
+                              ? AutofillHints.newPassword
+                              : AutofillHints.password,
+                        ],
+                        textInputAction: widget.create
+                            ? TextInputAction.next
+                            : TextInputAction.done,
+                        onSubmitted: widget.create
+                            ? confirmationFocus.requestFocus
+                            : submit,
+                      ),
+                      if (widget.create) ...[
+                        const SizedBox(height: 18),
+                        AuthTextField(
+                          key: const ValueKey('auth_confirmation'),
+                          label: 'Confirm password',
+                          hint: 'Re-enter your password',
+                          icon: Icons.lock_outline,
+                          controller: confirmation,
+                          focusNode: confirmationFocus,
+                          validator: (value) =>
+                              AuthValidation.confirmation(value, password.text),
+                          password: true,
+                          enabled: !busy,
+                          autofillHints: const [AutofillHints.newPassword],
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: submit,
+                        ),
+                      ] else
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                            ),
+                            onPressed: busy
+                                ? null
+                                : () => showPasswordResetDialog(
+                                    context,
+                                    widget.auth,
+                                    email.text,
+                                  ),
+                            child: const Text('Forgot password?'),
+                          ),
+                        ),
+                      const SizedBox(height: 24),
+                      AuthError(widget.auth.error.value),
+                      AuthPrimaryButton(
+                        label: widget.create ? 'Create account' : 'Log in',
+                        loading:
+                            busy && widget.auth.emailOperation.value != null,
+                        onPressed: busy ? null : submit,
+                      ),
+                      const AuthDivider(),
+                      AuthPrimaryButton(
+                        label: 'Continue with Google',
+                        filled: false,
+                        google: true,
+                        loading:
+                            busy && widget.auth.emailOperation.value == null,
+                        onPressed: busy ? null : widget.auth.signInWithGoogle,
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            widget.create
+                                ? 'Already have an account?'
+                                : 'New here?',
+                          ),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                            ),
+                            onPressed: busy ? null : widget.switchPage,
+                            child: Text(
+                              widget.create ? 'Log in' : 'Create account',
+                            ),
+                          ),
+                        ],
+                      ),
+                      _GuestAction(auth: widget.auth),
+                    ],
+                  ),
+                ),
+              );
+            }),
           ),
-      ],
-    );
-    final buttonStyle = OutlinedButton.styleFrom(
-      backgroundColor: filled
-          ? AppColors.palette.buttonFill
-          : AppColors.glassFill.withValues(alpha: .12),
-      foregroundColor: textColor,
-      disabledForegroundColor: textColor.withValues(alpha: .65),
-      minimumSize: const Size(double.infinity, 58),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
+        ),
       ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      side: BorderSide(
-        color: filled
-            ? Colors.transparent
-            : AppColors.inkSoft.withValues(alpha: .35),
-      ),
-    );
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: buttonStyle,
-      child: child,
-    );
-  }
+    ),
+  );
+}
+
+class _GuestAction extends StatelessWidget {
+  const _GuestAction({required this.auth});
+  final AuthService auth;
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: auth.busy.value ? null : auth.continueAsGuest,
+    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+    child: const Text('Continue as guest'),
+  );
 }

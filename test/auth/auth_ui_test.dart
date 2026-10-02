@@ -163,7 +163,10 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(find.text('Continue with Google'), findsOneWidget);
-          expect(find.byType(TextField), findsNothing);
+          expect(
+            find.byType(TextField),
+            findsNWidgets(action.startsWith('I ') ? 2 : 4),
+          );
           await capture(
             tester,
             '${action.startsWith('I ') ? 'returning' : 'first-time'}-${width.toInt()}-${dark ? 'dark' : 'light'}',
@@ -188,10 +191,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Progress stays on this device.'));
+    await tester.ensureVisible(
+      find.text('Guest progress stays on this device.'),
+    );
     expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('Continue without an account'));
-    await tester.tap(find.text('Continue without an account'));
+    await tester.ensureVisible(find.text('Continue as guest'));
+    await tester.tap(find.text('Continue as guest'));
     await tester.pumpAndSettle();
     expect(auth.guest.value, isTrue);
   });
