@@ -1,9 +1,10 @@
-# Miscellaneous
+# OS/editor junk and local history
 *.class
-*.log
 *.pyc
 *.swp
 .DS_Store
+Thumbs.db
+Desktop.ini
 .atom/
 .build/
 .buildlog/
@@ -17,6 +18,14 @@ migrate_working_dir/
 *.ipr
 *.iws
 .idea/
+
+# Local logs, Python helper caches and temporary editor files
+*.log
+__pycache__/
+*.tmp
+*.temp
+*.swo
+*~
 
 # The .vscode folder contains launch configuration and tasks you configure in
 # VS Code which you may wish to be included in version control, so this line
@@ -44,6 +53,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+*.apk
+*.aab
+
+# Android machine-specific SDK paths and Kotlin caches
+/android/local.properties
+/android/.kotlin/
 
 # Secrets and signing material — never commit these
 .env
@@ -61,6 +76,7 @@ android/app/upload-keystore.jks
 .codex-remote-attachments/
 screenshots/
 /artifacts/avatar-review/
+/artifacts/about-logo-review/
 /artifacts/chanakya-manual-replacement-pack/
 /artifacts/chanakya-manual-replacement-pack.zip
 /artifacts/chanakya-placement-review/
@@ -76,14 +92,9 @@ screenshots/
 /artifacts/story-banner-review/
 /artifacts/vertical-flow-polish/
 /artifacts/vertical-flow-review/
-/android/.kotlin/
-/docs/vertical-flow-review.md
-/VERTICAL_FLOW_POLISH_REVIEW.md
-prototypes/
 # Zoho Catalyst local CLI metadata (the deployable catalyst.json is tracked)
 .catalystrc
 .catalyst/
-/docs 
-VISUAL_POLISH_REVIEW.md
-test/visual_polish_review_test.dart
-tool/visual_polish_review.ps1
+# Keep docs/reports, reusable review scripts, tests and launcher source assets
+# eligible for version control. Only their generated output directories above
+# are ignored.

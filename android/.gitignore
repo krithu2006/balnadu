@@ -1,8 +1,7 @@
-gradle-wrapper.jar
+# The Gradle wrapper scripts/JAR belong in version control.
+# Only local Gradle state, captures and machine paths are ignored.
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/
