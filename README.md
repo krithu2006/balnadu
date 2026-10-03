@@ -64,23 +64,49 @@ flutter build web --release
 
 ## Regenerating brand icons
 
-The launcher, splash, About identity, and web icons use the unchanged
-`assets/logo/app_logo.png`. The transparent `app_logo_adaptive.png` remains in
-the share card; `name.png` remains the wordmark.
+`assets/logo/app_logo.png` is the master artwork. The deterministic Dart tool
+extracts and centers its circular emblem without redrawing the brand, then calls
+`flutter_launcher_icons` and finishes the round/maskable assets:
 
 ```bash
 flutter pub get
-dart run flutter_launcher_icons
-dart run flutter_native_splash:create
-python3 tool/finish_brand_icons.py
+dart run tool/regenerate_brand_icons.dart
+flutter analyze
+flutter run
 ```
 
-The last step requires Pillow, adds padding to web maskable icons, syncs the
-public favicon/icons in `client/`, and writes `build/branding/icon-review.png`.
-Run it after every launcher regeneration: the upstream generator emits identical
-regular and maskable web icons. Android uses a 16% foreground inset on a deep
-blue background; the review sheet approximates common launcher masks. Check the
-installed APK on a phone as launcher rendering can vary.
+The generated launcher inputs live in `assets/logo/launcher/`. The standard icon
+uses an opaque warm ivory background (`#FFF6E5`) and an 88% emblem diameter.
+Android's transparent foreground places the emblem in a 64dp circle on the 108dp
+layer, inside the 66dp safe circle. The configured additional inset is zero;
+do not add padding a second time. Android round resources support older circular
+launchers. iOS receives opaque square images and applies its own corner mask.
+The same artwork is generated for Windows, macOS and web; web maskable icons use
+a 76% emblem diameter and the checked-in `client/` public icons are synchronized.
+
+The command verifies generated sizes, Apple/web catalogs, Android references,
+foreground safe area and iOS opacity. It writes the actual generated icon preview
+at `build/branding/icon-review.png`, showing four masks on three backgrounds.
+Validate existing outputs with:
+
+```bash
+dart run tool/regenerate_brand_icons.dart --validate
+flutter build apk --debug
+```
+
+On macOS with Xcode, use `flutter build ios --no-codesign` to validate the iOS build.
+A launcher change requires rebuilding/reinstalling the app; hot reload does not
+update native icons. If an installed launcher caches the old icon, first rebuild
+and restart the launcher/device. Avoid uninstalling unless local progress is backed up.
+
+The crop coordinates are authored for this specific artwork. If a future source
+changes the composition, review the crop and preview before publishing. The source,
+`app_logo_adaptive.png` used by existing UI, and splash configuration remain separate.
+Do not regenerate splash assets merely to refresh launcher icons. The former
+`tool/finish_brand_icons.py` entry point now forwards to the full Dart pipeline
+and no longer requires Pillow.
+
+Design reference: [Android adaptive icon safe areas](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive).
 
 ## Project layout
 
