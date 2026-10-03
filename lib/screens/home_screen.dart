@@ -110,9 +110,18 @@ class HomeScreen extends StatelessWidget {
       context,
     ); // Repaint palette colors even when brightness is unchanged.
     final tabs = [
-      _HomeTab(onTabSelected: controller.changeTab, storyCatalog: storyCatalog),
+      KeyedSubtree(
+        key: const PageStorageKey('home_navigation_page'),
+        child: _HomeTab(
+          onTabSelected: controller.changeTab,
+          storyCatalog: storyCatalog,
+        ),
+      ),
       const SearchTab(),
-      const ProfileTab(),
+      const KeyedSubtree(
+        key: PageStorageKey('profile_navigation_page'),
+        child: ProfileTab(),
+      ),
     ];
 
     return Obx(() {

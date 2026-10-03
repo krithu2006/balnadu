@@ -20,6 +20,7 @@ import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/theme_picker.dart';
+import 'package:jain_stories_app/widgets/glass_nav_cluster.dart';
 import 'package:jain_stories_app/widgets/auth/password_reset_dialog.dart';
 import 'color_theme_test.dart' show initialize;
 import 'auth/fake_auth_backend.dart';
@@ -123,6 +124,7 @@ void main() {
       'dialog',
       'theme_picker',
       'palettes',
+      'nav_material',
     ]) {
       testWidgets('$area ${dark ? 'dark' : 'light'} review', (tester) async {
         debugDisableShadows = false;
@@ -166,8 +168,36 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final key = GlobalKey();
+        final navSelection = ValueNotifier(0);
+        addTearDown(navSelection.dispose);
         final Widget screen;
         switch (area) {
+          case 'nav_material':
+            screen = Scaffold(
+              body: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/stories/vidyucchora/story/story_07.jpg',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Center(
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: navSelection,
+                      builder: (_, selected, _) => GlassNavCluster(
+                        selectedIndex: selected,
+                        onDestinationSelected: (value) =>
+                            navSelection.value = value,
+                        homeLabel: 'Home',
+                        profileLabel: 'Profile',
+                        searchLabel: 'Search',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
           case 'palettes':
             screen = _PaletteGallery(dark: dark);
           case 'detail':
@@ -241,6 +271,61 @@ void main() {
             ).writeAsBytes(bytes!.buffer.asUint8List());
             image.dispose();
           });
+          if (area == 'nav_material') {
+            final track = find.byKey(const ValueKey('nav_home_profile_glass'));
+            final travel = (tester.getSize(track).width - 10) / 2;
+            final gesture = await tester.startGesture(
+              tester.getCenter(find.byKey(navToggleThumbKey)),
+            );
+            var previous = 0.0;
+            for (final progress in [.15, .35, .5, .72]) {
+              await gesture.moveBy(Offset((progress - previous) * travel, 0));
+              previous = progress;
+              await tester.pump(const Duration(milliseconds: 30));
+              expect(navSelection.value, progress >= .55 ? 2 : 0);
+              await tester.runAsync(() async {
+                final boundary =
+                    key.currentContext!.findRenderObject()!
+                        as RenderRepaintBoundary;
+                final image = await boundary.toImage(pixelRatio: 1.5);
+                final bytes = await image.toByteData(
+                  format: ui.ImageByteFormat.png,
+                );
+                await File(
+                  '$output/drag_${dark ? 'dark' : 'light'}_$progress.png',
+                ).writeAsBytes(bytes!.buffer.asUint8List());
+                image.dispose();
+              });
+            }
+            await gesture.cancel();
+            await tester.pumpAndSettle();
+            navSelection.value = 2;
+            await tester.pump();
+            for (final frame in [80, 170, 340]) {
+              await tester.pump(
+                Duration(
+                  milliseconds: frame == 80
+                      ? 80
+                      : frame == 170
+                      ? 90
+                      : 170,
+                ),
+              );
+              await tester.runAsync(() async {
+                final boundary =
+                    key.currentContext!.findRenderObject()!
+                        as RenderRepaintBoundary;
+                final image = await boundary.toImage(pixelRatio: 1.5);
+                final bytes = await image.toByteData(
+                  format: ui.ImageByteFormat.png,
+                );
+                await File(
+                  '$output/lens_${dark ? 'dark' : 'light'}_${frame}ms.png',
+                ).writeAsBytes(bytes!.buffer.asUint8List());
+                image.dispose();
+              });
+            }
+          }
         }
         debugDisableShadows = true;
         expect(tester.takeException(), isNull);
