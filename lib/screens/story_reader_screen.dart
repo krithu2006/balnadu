@@ -15,6 +15,8 @@ import '../models/story_page.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
+import '../services/narration_configuration.dart';
+export '../services/narration_configuration.dart' show NarrationVoiceSelection;
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/adaptive_title.dart';
@@ -70,7 +72,6 @@ class ReaderController extends GetxController {
   bool _utteranceStarted = false;
   bool _preferredVoiceActive = false;
   bool _fallbackAttempted = false;
-  final Map<String, NarrationVoiceSelection?> _voiceCache = {};
   String? _activeDisplayedText;
   String? _activeSpokenText;
   List<_SpokenWordMap> _spokenWordMap = const [];
@@ -252,78 +253,24 @@ class ReaderController extends GetxController {
       await _tts.stop();
       if (request != _narrationRequest) return;
       isNarrating.value = true;
-      // Resolve a locale-matching voice before speaking. This prevents an
-      // engine from silently retaining the previous language when a locale
-      // switch or language configuration fails.
-      final voiceSelection = await _preferredVoice(locale, genderPreference);
-      final preferredVoice = voiceSelection?.voice;
-      _ttsLog('voice lookup result for $locale: $voiceSelection');
+      final setup = await NarrationConfiguration.apply(
+        _tts,
+        locale: locale,
+        gender: genderPreference,
+        speechRate: savedRate,
+        pitch: pitch,
+        isCurrent: () => request == _narrationRequest,
+      );
       if (request != _narrationRequest) return;
-      if (genderPreference == NarrationVoiceGender.female &&
-          (voiceSelection == null || !voiceSelection.matchesGenderPreference)) {
-        _showFemaleVoiceFallback();
-      }
-
-      dynamic languageResult;
-      var languageConfigured = false;
-      try {
-        languageResult = await _tts.setLanguage(locale);
-        // flutter_tts_web always returns 1 even when it found no matching
-        // browser voice. On web, only a successfully selected matching voice
-        // proves that the requested language is actually configured.
-        languageConfigured =
-            !kIsWeb && (languageResult == 1 || languageResult == true);
-        _ttsLog(
-          'setLanguage locale=$locale returned=$languageResult '
-          'accepted=$languageConfigured',
-        );
-      } catch (error) {
-        _ttsLog('setLanguage locale=$locale threw: $error');
-      }
-
-      var selectedPreferredVoice = false;
-      if (preferredVoice != null) {
-        try {
-          final voiceResult = await _tts.setVoice(preferredVoice);
-          // flutter_tts_web applies the voice but returns void/null.
-          selectedPreferredVoice = kIsWeb
-              ? voiceResult == null || voiceResult == 1
-              : voiceResult == 1 || voiceResult == true;
-          _ttsLog(
-            'setVoice returned $voiceResult (${voiceResult.runtimeType}); '
-            'selected=$selectedPreferredVoice',
-          );
-        } catch (error) {
-          _ttsLog('setVoice failed, using engine default: $error');
-          // Continue with the engine-selected fallback voice.
-        }
-      }
-
-      // Never let a rejected locale silently reuse the previous utterance's
-      // voice. A successfully selected locale-matching voice is sufficient;
-      // otherwise this device genuinely cannot narrate the active language.
-      if (!languageConfigured && !selectedPreferredVoice) {
-        _ttsLog(
-          'no valid locale configuration or matching voice for $locale; '
-          'aborting before speak',
-        );
+      if (!setup.canSpeak) {
         _clearActiveUtterance();
         _showVoiceUnavailable();
         return;
       }
-
-      try {
-        await _tts.setSpeechRate(appliedRate);
-        await _tts.setPitch(pitch);
-        await _tts.setVolume(1.0);
-        _ttsLog(
-          'speak-time tuning appliedRate=$appliedRate pitch=$pitch volume=1.0',
-        );
-      } catch (error) {
-        _ttsLog('rate/pitch/volume configuration failed: $error');
-        // Non-critical tuning must not prevent the engine from speaking.
+      if (!setup.matchesPreference) {
+        _showVoicePreferenceFallback(genderPreference);
       }
-      if (request != _narrationRequest) return;
+      final selectedPreferredVoice = setup.selectedVoice;
 
       _activeTtsRequest = request;
       _activeTtsText = text;
@@ -645,189 +592,33 @@ class ReaderController extends GetxController {
     return (start, end);
   }
 
-  Future<NarrationVoiceSelection?> _preferredVoice(
-    String locale,
-    NarrationVoiceGender genderPreference,
-  ) async {
-    final cacheKey = '$locale:${genderPreference.name}';
-    if (_voiceCache.containsKey(cacheKey)) return _voiceCache[cacheKey];
-    NarrationVoiceSelection? selected;
-    try {
-      // Browser voice lists commonly arrive shortly after page load. Retry a
-      // genuinely empty inventory instead of retaining the previous locale's
-      // voice or declaring the language unavailable on the first tap.
-      for (var attempt = 1; attempt <= 3 && selected == null; attempt++) {
-        final rawVoices = await _tts.getVoices.timeout(
-          const Duration(milliseconds: 900),
-        );
-        if (rawVoices is Iterable) {
-          selected = voiceSelectionFor(
-            rawVoices,
-            locale,
-            genderPreference: genderPreference,
-          );
-          _ttsLog(
-            'voice inventory attempt=$attempt total=${rawVoices.length} '
-            'locale=$locale selected=$selected',
-          );
-        }
-        if (selected == null && attempt < 3) {
-          await Future<void>.delayed(const Duration(milliseconds: 250));
-        }
-      }
-    } catch (error) {
-      _ttsLog('getVoices failed/timed out for $locale: $error');
-      // Voice enumeration is optional; the engine default remains usable.
-    }
-    if (selected != null) _voiceCache[cacheKey] = selected;
-    return selected;
-  }
-
-  /// Picks the best locale match exposed by the platform. Android supplies
-  /// quality/network metadata, while Apple platforms may also supply gender
-  /// and enhanced/premium quality. Female is only a tie-breaker when that
-  /// metadata exists; Android does not expose reliable voice gender.
   static Map<String, String>? preferredVoiceFor(
-    Iterable<dynamic> rawVoices,
+    Iterable<dynamic> voices,
     String locale, {
     NarrationVoiceGender? genderPreference,
   }) => voiceSelectionFor(
-    rawVoices,
+    voices,
     locale,
     genderPreference: genderPreference,
   )?.voice;
 
-  /// Finds a locale voice and records whether a requested gender could be
-  /// positively identified. Android commonly omits gender metadata, so names
-  /// are only best-effort hints and the engine's locale default remains the
-  /// fallback when no matching voice can be proven available.
   static NarrationVoiceSelection? voiceSelectionFor(
-    Iterable<dynamic> rawVoices,
+    Iterable<dynamic> voices,
     String locale, {
     NarrationVoiceGender? genderPreference,
-  }) {
-    final target = _normalizeTtsLocale(locale);
-    final targetLanguage = target.split('-').first;
-    Map<String, String>? best;
-    Map<String, String>? bestGenderMatch;
-    var bestScore = -100000;
-    var bestGenderScore = -100000;
+  }) => NarrationConfiguration.voiceSelectionFor(
+    voices,
+    locale,
+    genderPreference: genderPreference,
+  );
 
-    for (final raw in rawVoices) {
-      if (raw is! Map) continue;
-      final name = raw['name']?.toString();
-      final voiceLocale = raw['locale']?.toString();
-      if (name == null || voiceLocale == null) continue;
-      final normalizedLocale = _normalizeTtsLocale(voiceLocale);
-      if (normalizedLocale.split('-').first != targetLanguage) continue;
+  static double speechRateForPlatform(double rate, {required bool isWeb}) =>
+      NarrationConfiguration.speechRateForPlatform(rate, isWeb: isWeb);
 
-      final values = <String, String>{
-        for (final entry in raw.entries)
-          if (entry.key != null && entry.value != null)
-            entry.key.toString(): entry.value.toString(),
-      };
-      final searchable =
-          '${values['name']} ${values['quality']} '
-                  '${values['features']}'
-              .toLowerCase();
-      var score = normalizedLocale == target ? 160 : 12;
-      score += switch (values['quality']?.toLowerCase()) {
-        'very high' || 'premium' => 70,
-        'high' || 'enhanced' => 50,
-        'normal' || 'default' => 20,
-        'low' => -10,
-        'very low' => -25,
-        _ => 0,
-      };
-      // A network-required voice can disappear or stall after selection. A
-      // locally installed voice is the reliable default for read-aloud; a
-      // network voice remains eligible only when no stronger local match is
-      // available.
-      final networkRequired =
-          values['network_required'] == '1' ||
-          values['network_required']?.toLowerCase() == 'true';
-      score += networkRequired ? -100 : 150;
-      score += switch (values['latency']?.toLowerCase()) {
-        'very low' => 30,
-        'low' => 20,
-        'normal' => 5,
-        'high' => -20,
-        'very high' => -35,
-        _ => 0,
-      };
-      if (searchable.contains('premium')) score += 65;
-      if (searchable.contains('enhanced')) score += 55;
-      if (searchable.contains('neural') || searchable.contains('wavenet')) {
-        score += 60;
-      }
-      if (searchable.contains('network')) score -= 35;
-      if (searchable.contains('natural')) score += 35;
-      final genderHint = _voiceGenderHint(values, searchable);
-      if (genderPreference != null && genderHint != null) {
-        score += genderHint == genderPreference ? 110 : -90;
-      }
-      if (searchable.contains('compact') || searchable.contains('very low')) {
-        score -= 25;
-      }
-
-      if (score > bestScore) {
-        bestScore = score;
-        best = {'name': name, 'locale': voiceLocale};
-      }
-      if (genderPreference != null &&
-          genderHint == genderPreference &&
-          score > bestGenderScore) {
-        bestGenderScore = score;
-        bestGenderMatch = {'name': name, 'locale': voiceLocale};
-      }
-    }
-    final selected = bestGenderMatch ?? best;
-    if (selected == null) return null;
-    return NarrationVoiceSelection(
-      voice: selected,
-      matchesGenderPreference:
-          genderPreference == null || bestGenderMatch != null,
-    );
-  }
-
-  static String _normalizeTtsLocale(String locale) =>
-      locale.replaceAll('_', '-').toLowerCase();
-
-  /// flutter_tts forwards rate directly to Web Speech, whose normal speed is
-  /// 1.0. Native flutter_tts engines use the package's established 0–1 scale,
-  /// where 0.5 is the normal baseline exposed by Settings.
-  static double speechRateForPlatform(
-    double savedRate, {
-    required bool isWeb,
-  }) => isWeb ? (savedRate * 2).clamp(.7, 1.4) : savedRate;
-
-  static NarrationVoiceGender? _voiceGenderHint(
-    Map<String, String> values,
-    String searchable,
-  ) {
-    final metadata = values['gender']?.toLowerCase();
-    if (metadata == 'female') return NarrationVoiceGender.female;
-    if (metadata == 'male') return NarrationVoiceGender.male;
-    if (searchable.contains('female') ||
-        searchable.contains('woman') ||
-        searchable.contains('feminine') ||
-        RegExp(
-          r'\b(samantha|victoria|ava|allison|susan|karen|moira|tessa|veena|lekha|zira|hazel)\b',
-        ).hasMatch(searchable)) {
-      return NarrationVoiceGender.female;
-    }
-    if (RegExp(r'(^|[-_ .])male($|[-_ .])').hasMatch(searchable) ||
-        searchable.contains('man voice') ||
-        searchable.contains('masculine')) {
-      return NarrationVoiceGender.male;
-    }
-    return null;
-  }
-
-  void _showFemaleVoiceFallback() {
+  void _showVoicePreferenceFallback(NarrationVoiceGender gender) {
     Get.snackbar(
-      'settings_female_voice_unavailable'.tr,
-      'settings_female_voice_unavailable_hint'.tr,
+      'settings_${gender.name}_voice_unavailable'.tr,
+      'settings_${gender.name}_voice_unavailable_hint'.tr,
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.maroonSurface,
       colorText: Colors.white,
@@ -952,6 +743,7 @@ class ReaderController extends GetxController {
       }
       if (request != _narrationRequest) return;
       _preferredVoiceActive = false;
+      _showVoicePreferenceFallback(_settings.narrationVoiceGender.value);
       _utteranceStarted = false;
       final result = await _tts.speak(text);
       _ttsLog(
@@ -1026,23 +818,6 @@ NarrationHighlight? _highlightForPage(int pageIndex) {
   if (!Get.isRegistered<ReaderController>()) return null;
   final highlight = Get.find<ReaderController>().narrationHighlight.value;
   return highlight?.pageIndex == pageIndex ? highlight : null;
-}
-
-/// A locale-matching TTS voice plus whether the requested gender could be
-/// positively identified from platform-provided metadata or a voice-name hint.
-class NarrationVoiceSelection {
-  final Map<String, String> voice;
-  final bool matchesGenderPreference;
-
-  const NarrationVoiceSelection({
-    required this.voice,
-    required this.matchesGenderPreference,
-  });
-
-  @override
-  String toString() =>
-      'NarrationVoiceSelection(voice: $voice, matchesGenderPreference: '
-      '$matchesGenderPreference)';
 }
 
 class NarrationHighlight {

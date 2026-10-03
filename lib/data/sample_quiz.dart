@@ -53,6 +53,7 @@ List<Quiz> quizForStory(
   'chanakya_muni' => const [],
   'gajakumara_muni' => const [],
   'chilataputra' => const [],
+  'vidyucchora' => const [],
   _ => bahubaliQuiz(),
 };
 

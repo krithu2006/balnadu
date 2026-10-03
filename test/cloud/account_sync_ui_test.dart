@@ -164,14 +164,12 @@ void main() {
                 ? 'Progress is saved on this device. Try syncing again when you are online.'
                 : null;
             await tester.pump(const Duration(milliseconds: 100));
-            expect(find.text(h.sync.statusLabel), findsOneWidget);
+            expect(find.text(h.sync.statusLabel), findsNothing);
+            expect(find.text('Sync now'), findsNothing);
             expect(find.text('Sign out'), findsOneWidget);
-            final action = find.byType(FilledButton);
+            final action = find.widgetWithText(TextButton, 'Sign out');
             await tester.ensureVisible(action);
-            expect(
-              tester.widget<FilledButton>(action).onPressed,
-              status == CloudSyncStatus.syncing ? isNull : isNotNull,
-            );
+            expect(tester.widget<TextButton>(action).onPressed, isNotNull);
             expect(tester.takeException(), isNull);
             if (width == 390 &&
                 scale == 1 &&

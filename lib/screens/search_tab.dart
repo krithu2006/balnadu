@@ -79,7 +79,13 @@ List<Story> _filterStories(
             story.title.toLowerCase().contains(q) ||
             story.description.toLowerCase().contains(q) ||
             story.characters.any((value) => value.toLowerCase().contains(q)) ||
-            story.virtues.any((value) => value.toLowerCase().contains(q));
+            story.virtues.any((value) => value.toLowerCase().contains(q)) ||
+            [...characterTags, ...virtueTags].any(
+              (tag) =>
+                  (story.characters.contains(tag.id) ||
+                      story.virtues.contains(tag.id)) &&
+                  tag.labelKey.tr.toLowerCase().contains(q),
+            );
         if (!matchesText) return false;
         if (tags.isEmpty) return true;
         final storyTags = {

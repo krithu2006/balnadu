@@ -13,6 +13,21 @@ class SearchTag {
 
 const List<SearchTag> virtueTags = [
   SearchTag(
+    id: 'SelfRestraint',
+    labelKey: 'virtue_self_restraint',
+    icon: Icons.self_improvement_rounded,
+  ),
+  SearchTag(
+    id: 'KeepingWord',
+    labelKey: 'virtue_keeping_word',
+    icon: Icons.handshake_rounded,
+  ),
+  SearchTag(
+    id: 'SpiritualTransformation',
+    labelKey: 'virtue_spiritual_transformation',
+    icon: Icons.spa_rounded,
+  ),
+  SearchTag(
     id: 'Ahimsa',
     labelKey: 'virtue_ahimsa',
     icon: Icons.volunteer_activism_rounded,
@@ -91,6 +106,8 @@ const List<SearchTag> virtueTags = [
 ];
 
 const List<SearchTag> characterTags = [
+  SearchTag(id: 'Vidyucchora', labelKey: 'char_vidyucchora'),
+  SearchTag(id: 'Jayandhara', labelKey: 'char_jayandhara'),
   SearchTag(id: 'Chanakya', labelKey: 'char_chanakya'),
   SearchTag(id: 'ChandraguptaMaurya', labelKey: 'char_chandragupta_maurya'),
   SearchTag(id: 'Nanda', labelKey: 'char_nanda'),

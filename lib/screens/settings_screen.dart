@@ -18,6 +18,7 @@ import '../services/backup_service.dart';
 import '../services/parent_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
+import '../services/narration_configuration.dart';
 import '../services/share_image_cache_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
@@ -74,7 +75,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         backgroundColor: AppColors.cream,
         body: Stack(
           children: [
-            const Positioned.fill(child: GlassPageAtmosphere()),
             Positioned(top: -62, right: -66, child: _MandalaCorner()),
             SafeArea(
               child: ResponsiveContent(
@@ -90,9 +90,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                     const SizedBox(height: 28),
                     _Section(
-                      titleKey: 'settings_appearance',
+                      titleKey: 'settings_reading_section',
                       child: Column(
                         children: [
+                          _ReadingStyleRow(settings: settings),
+                          _CardDivider(),
+                          _LanguageSettingRow(),
+                          _CardDivider(),
                           _SegmentedSettingRow(
                             icon: Icons.light_mode_outlined,
                             label: 'settings_appearance'.tr,
@@ -129,18 +133,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                           ),
-                          _CardDivider(),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    _Section(
-                      titleKey: 'settings_reading_section',
-                      child: Column(
-                        children: [
-                          _ReadingStyleRow(settings: settings),
-                          _CardDivider(),
-                          _LanguageSettingRow(),
                           _CardDivider(),
                           _SegmentedSettingRow(
                             icon: Icons.text_fields_rounded,
@@ -708,44 +700,51 @@ class _NotificationSettingsControls extends StatelessWidget {
       hour: dailyReminderHour,
       minute: dailyReminderMinute,
     );
-    return GridView(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisExtent: 144,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
+    final cells = <Widget>[
+      _NotificationCell(
+        icon: Icons.calendar_month_outlined,
+        label: 'settings_daily_reminder'.tr,
+        value: dailyReminderOn,
+        onChanged: (value) => unawaited(_toggleDaily(context, value)),
+        detail: dailyReminderOn
+            ? MaterialLocalizations.of(context).formatTimeOfDay(reminderTime)
+            : null,
+        onDetailTap: () => unawaited(_changeDailyTime(context)),
       ),
+      _NotificationCell(
+        icon: Icons.shield_outlined,
+        label: 'settings_streak_risk_warning'.tr,
+        value: streakWarningOn,
+        onChanged: (value) => unawaited(_toggleStreak(value)),
+      ),
+      _NotificationCell(
+        icon: Icons.emoji_events_outlined,
+        label: 'settings_badge_notifications'.tr,
+        value: badgeNotificationsOn,
+        onChanged: (value) => unawaited(_toggleBadges(value)),
+      ),
+      _NotificationCell(
+        icon: Icons.auto_stories_outlined,
+        label: 'settings_new_story_notifications'.tr,
+        value: newStoryNotificationsOn,
+        onChanged: (value) => unawaited(_toggleNewStories(value)),
+      ),
+    ];
+    return Column(
       children: [
-        _NotificationCell(
-          icon: Icons.calendar_month_outlined,
-          label: 'settings_daily_reminder'.tr,
-          value: dailyReminderOn,
-          onChanged: (value) => unawaited(_toggleDaily(context, value)),
-          detail: dailyReminderOn
-              ? MaterialLocalizations.of(context).formatTimeOfDay(reminderTime)
-              : null,
-          onDetailTap: () => unawaited(_changeDailyTime(context)),
-        ),
-        _NotificationCell(
-          icon: Icons.shield_outlined,
-          label: 'settings_streak_risk_warning'.tr,
-          value: streakWarningOn,
-          onChanged: (value) => unawaited(_toggleStreak(value)),
-        ),
-        _NotificationCell(
-          icon: Icons.emoji_events_outlined,
-          label: 'settings_badge_notifications'.tr,
-          value: badgeNotificationsOn,
-          onChanged: (value) => unawaited(_toggleBadges(value)),
-        ),
-        _NotificationCell(
-          icon: Icons.auto_stories_outlined,
-          label: 'settings_new_story_notifications'.tr,
-          value: newStoryNotificationsOn,
-          onChanged: (value) => unawaited(_toggleNewStories(value)),
-        ),
+        for (var index = 0; index < cells.length; index += 2) ...[
+          if (index > 0) const SizedBox(height: 8),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: cells[index]),
+                const SizedBox(width: 8),
+                Expanded(child: cells[index + 1]),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -787,14 +786,14 @@ class _NotificationCell extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              GlassIconTile(icon),
+              Icon(icon, color: AppColors.saffronDeep, size: 25),
               Transform.scale(
                 scale: .82,
                 child: Switch(
                   value: value,
                   onChanged: onChanged,
                   activeThumbColor: Colors.white,
-                  activeTrackColor: AppColors.primaryFill,
+                  activeTrackColor: AppColors.brightOrange,
                 ),
               ),
             ],
@@ -891,61 +890,21 @@ class _NarrationSettingsControlsState
     );
     try {
       await _previewTts.stop();
-      dynamic languageResult;
-      try {
-        languageResult = await _previewTts.setLanguage(locale);
-      } catch (_) {
-        // A locale-matching voice selected below may still be usable.
-      }
-      var selectedVoice = false;
-      try {
-        NarrationVoiceSelection? selection;
-        for (var attempt = 1; attempt <= 3 && selection == null; attempt++) {
-          final rawVoices = await _previewTts.getVoices.timeout(
-            const Duration(milliseconds: 900),
-          );
-          if (rawVoices is Iterable) {
-            selection = ReaderController.voiceSelectionFor(
-              rawVoices,
-              locale,
-              genderPreference: widget.gender,
-            );
-          }
-          if (selection == null && attempt < 3) {
-            await Future<void>.delayed(const Duration(milliseconds: 250));
-          }
-        }
-        if (selection != null) {
-          final result = await _previewTts.setVoice(selection.voice);
-          selectedVoice = kIsWeb
-              ? result == null || result == 1
-              : result == 1 || result == true;
-          if (widget.gender == NarrationVoiceGender.female &&
-              !selection.matchesGenderPreference) {
-            _showFemaleVoiceFallback();
-          }
-        }
-        if (widget.gender == NarrationVoiceGender.female && selection == null) {
-          _showFemaleVoiceFallback();
-        }
-      } catch (_) {
-        // A successful native setLanguage can still choose its local default.
-      }
-      final languageConfigured =
-          !kIsWeb && (languageResult == 1 || languageResult == true);
-      if (!languageConfigured && !selectedVoice) {
+      final setup = await NarrationConfiguration.apply(
+        _previewTts,
+        locale: locale,
+        gender: widget.gender,
+        speechRate: widget.speechRate,
+        pitch: widget.pitch,
+        isCurrent: () => mounted && _previewing,
+      );
+      if (!mounted || !_previewing) return;
+      if (!setup.canSpeak) {
         _previewFinished();
         _showPreviewError();
         return;
       }
-      await _previewTts.setSpeechRate(
-        ReaderController.speechRateForPlatform(
-          widget.speechRate,
-          isWeb: kIsWeb,
-        ),
-      );
-      await _previewTts.setPitch(widget.pitch);
-      await _previewTts.setVolume(1.0);
+      if (!setup.matchesPreference) _showVoicePreferenceFallback();
       final result = await _previewTts.speak(sample);
       if (!ReaderController.speakResultWasAccepted(result, isWeb: kIsWeb)) {
         _previewFinished();
@@ -971,11 +930,11 @@ class _NarrationSettingsControlsState
     );
   }
 
-  void _showFemaleVoiceFallback() {
+  void _showVoicePreferenceFallback() {
     if (!mounted) return;
     Get.snackbar(
-      'settings_female_voice_unavailable'.tr,
-      'settings_female_voice_unavailable_hint'.tr,
+      'settings_${widget.gender.name}_voice_unavailable'.tr,
+      'settings_${widget.gender.name}_voice_unavailable_hint'.tr,
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: AppColors.maroonSurface,
       colorText: Colors.white,
@@ -1131,19 +1090,36 @@ class _SettingsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const RoundGlassBackButton(buttonKey: ValueKey('settings_back_button')),
-        const SizedBox(width: 12),
-        Expanded(child: GlassTitlePill('settings_title'.tr)),
-        SizedBox(
-          width:
-              MediaQuery.sizeOf(context).width < 380 ||
-                  MediaQuery.textScalerOf(context).scale(16) > 20
-              ? 0
-              : 60,
-        ),
-      ],
+    return SizedBox(
+      height: 62,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: RoundGlassBackButton(
+              buttonKey: ValueKey('settings_back_button'),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 76),
+            child: Text(
+              'settings_title'.tr,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppFonts.display(
+                Get.locale,
+                base: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1222,7 +1198,7 @@ class _SegmentedSettingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final labelWidget = Row(
       children: [
-        GlassIconTile(icon),
+        Icon(icon, color: AppColors.saffronDeep, size: 25),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -1265,8 +1241,7 @@ class _SegmentedSettingRow extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 360 ||
-            MediaQuery.textScalerOf(context).scale(16) > 20) {
+        if (constraints.maxWidth < 330) {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 11),
             child: Column(
@@ -1299,7 +1274,7 @@ class _LanguageSettingRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 10),
     child: Row(
       children: [
-        const GlassIconTile(Icons.language_rounded),
+        Icon(Icons.language_rounded, color: AppColors.saffronDeep, size: 25),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -1345,7 +1320,7 @@ class _ExpandableRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
-              GlassIconTile(icon),
+              Icon(icon, color: AppColors.saffronDeep, size: 25),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -1422,9 +1397,9 @@ class _Section extends StatelessWidget {
             style: AppFonts.display(
               Get.locale,
               base: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .2,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.1,
                 color: AppColors.saffronText,
               ),
             ),
@@ -1432,7 +1407,7 @@ class _Section extends StatelessWidget {
           const SizedBox(height: 10),
         ],
         GlassSurface(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           padding: padding,
           child: SizedBox(width: double.infinity, child: child),
         ),
@@ -1558,7 +1533,7 @@ class _SwitchRow extends StatelessWidget {
           value: value,
           onChanged: onChanged,
           activeThumbColor: Colors.white,
-          activeTrackColor: AppColors.primaryFill,
+          activeTrackColor: AppColors.brightOrange,
         ),
       ],
     );
@@ -1593,7 +1568,7 @@ class _ActionButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             children: [
-              GlassIconTile(icon, color: fg),
+              Icon(icon, color: fg, size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

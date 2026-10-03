@@ -919,7 +919,7 @@ void main() {
     },
   );
 
-  testWidgets('Account guest copy and signed-in compact sync status', (
+  testWidgets('Account keeps authentication without sync status claims', (
     tester,
   ) async {
     final h = await tester.runAsync(setup);
@@ -931,8 +931,9 @@ void main() {
     expect(find.text('Progress is stored on this device.'), findsOneWidget);
     await tester.runAsync(h.login);
     await tester.pump();
-    expect(find.text('Synced'), findsOneWidget);
-    expect(find.text('Sync now'), findsOneWidget);
+    expect(find.text('Synced'), findsNothing);
+    expect(find.text('Sync now'), findsNothing);
+    expect(find.text('Sign out'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

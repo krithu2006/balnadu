@@ -68,7 +68,7 @@ void main() {
               (widget) =>
                   widget is GlassSurface &&
                   widget.blurSigma == 0 &&
-                  widget.borderRadius == BorderRadius.circular(24),
+                  widget.borderRadius == BorderRadius.circular(20),
             )
             .first;
         final fills = tester

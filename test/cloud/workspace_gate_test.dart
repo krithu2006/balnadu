@@ -143,7 +143,7 @@ void main() {
   );
 
   testWidgets(
-    'Settings retry sync invokes the coordinator and clears failed status',
+    'coordinator retry still works while Settings omits sync controls',
     (tester) async {
       final h = (await tester.runAsync(setup))!;
       await tester.runAsync(h.login);
@@ -157,13 +157,12 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Sync failed'), findsOneWidget);
+      expect(find.text('Sync failed'), findsNothing);
       h.repo.fail = false;
-      await tester.ensureVisible(find.text('Retry sync'));
-      await tester.tap(find.text('Retry sync'));
+      await tester.runAsync(h.sync.syncNow);
       await tester.runAsync(h.flush);
       await tester.pumpAndSettle();
-      expect(find.text('Synced'), findsOneWidget);
+      expect(find.text('Synced'), findsNothing);
       expect(h.repo.writes.length, 2);
       await tester.pumpWidget(const SizedBox.shrink());
     },

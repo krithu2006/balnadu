@@ -76,6 +76,7 @@ void main() {
         'A wise minister who chose vairagya, meditation, and forgiveness.',
         'A prince who chose forgiveness and inner peace.',
         'A prince who chose renunciation and inner peace.',
+        'A clever thief discovers how one small vow and one truthful choice can change an entire life.',
       ],
       LanguageService.hindi: const [
         'वैराग्य और विजय की एक कालातीत कथा।',
@@ -85,6 +86,7 @@ void main() {
         'वैराग्य, ध्यान और क्षमा को अपनाने वाले ज्ञानी मंत्री की कथा।',
         'क्षमा और मन की शांति चुनने वाले राजकुमार की कथा।',
         'एक राजकुमार जिसने त्याग और समभाव का मार्ग चुना।',
+        'एक चतुर चोर जानता है कि एक छोटा-सा व्रत और सत्य बोलने का एक निर्णय पूरे जीवन को बदल सकता है।',
       ],
       LanguageService.kannada: const [
         'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
@@ -94,6 +96,7 @@ void main() {
         'ವೈರಾಗ್ಯ, ಧ್ಯಾನ ಮತ್ತು ಕ್ಷಮೆಯನ್ನು ಆರಿಸಿದ ಜ್ಞಾನಿ ಮಂತ್ರಿಯ ಕಥೆ.',
         'ಕ್ಷಮೆ ಮತ್ತು ಮನಶ್ಶಾಂತಿಯನ್ನು ಆರಿಸಿದ ಯುವರಾಜನ ಕಥೆ.',
         'ತ್ಯಾಗ ಮತ್ತು ಸಮಭಾವದ ಮಾರ್ಗವನ್ನು ಆರಿಸಿಕೊಂಡ ರಾಜಕುಮಾರ.',
+        'ಒಬ್ಬ ಚಾಣಾಕ್ಷ ಕಳ್ಳನು, ಒಂದು ಸಣ್ಣ ವ್ರತ ಮತ್ತು ಒಂದು ಸತ್ಯಸಂಧ ನಿರ್ಧಾರವೇ ಸಂಪೂರ್ಣ ಜೀವನವನ್ನು ಬದಲಾಯಿಸಬಹುದು ಎಂಬುದನ್ನು ಅರಿಯುತ್ತಾನೆ.',
       ],
     };
 
@@ -182,7 +185,25 @@ void main() {
           find.byKey(const ValueKey('discover_story_bahubali')),
         );
         expect(compactCard.width, lessThanOrEqualTo(190));
-        expect(compactCard.height, inInclusiveRange(300, 400));
+        // The approved Vidyucchora caption is longer; the shared rail grows
+        // to its tallest translated caption without clipping or extra space.
+        final contentBottom = stories
+            .map((story) {
+              final card = find.byKey(ValueKey('discover_story_${story.id}'));
+              final caption = find.descendant(
+                of: card,
+                matching: find.text(story.storyCardDescription),
+              );
+              return tester.getRect(caption).bottom - tester.getRect(card).top;
+            })
+            .reduce((a, b) => a > b ? a : b);
+        expect(compactCard.height, greaterThanOrEqualTo(300));
+        expect(
+          compactCard.height,
+          lessThanOrEqualTo(
+            contentBottom + 24 < 300 ? 300 : contentBottom + 24,
+          ),
+        );
 
         final firstChipText = tester.widget<Text>(
           find.text('virtue_ahimsa'.tr),
@@ -273,7 +294,7 @@ void main() {
       );
       final position = tester.state<ScrollableState>(scrollable).position;
       expect(position.maxScrollExtent, greaterThan(0));
-      position.jumpTo(position.maxScrollExtent);
+      await tester.scrollUntilVisible(last, 250, scrollable: scrollable);
       await tester.pumpAndSettle();
       expect(last, findsOneWidget);
       position.jumpTo(0);

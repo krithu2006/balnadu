@@ -9,6 +9,7 @@ import '../data/sample_comic.dart';
 import '../data/parshvanath_comic.dart';
 import '../data/sukumaraswami_comic.dart';
 import '../data/chanakya_comic.dart';
+import '../data/vidyucchora_comic.dart';
 import '../data/gajakumara_comic.dart';
 import '../data/chilataputra_comic.dart';
 import '../data/parshvanath_translations.dart';
@@ -203,6 +204,7 @@ class ComicReaderScreen extends StatelessWidget {
         'parshvanath' => parshvanathComicPages(),
         'sukumaraswami' => sukumaraswamiComicPages(),
         'chanakya_muni' => chanakyaComicPages(),
+        'vidyucchora' => vidyucchoraComicPages(),
         'gajakumara_muni' => gajakumaraComicPages(),
         'chilataputra' => chilataputraComicPages(),
         _ => bahubaliStoryComicPages(),
@@ -228,101 +230,124 @@ class ComicReaderScreen extends StatelessWidget {
         }
       }
 
-      return Scaffold(
-        backgroundColor: isDark ? ComicInk.stage : AppColors.cream,
-        appBar: AppBar(
+      return _ComicReaderBackdrop(
+        child: Scaffold(
           backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          shadowColor: Colors.transparent,
-          iconTheme: IconThemeData(
-            color: isDark ? ComicInk.chrome : AppColors.ink,
-          ),
-          leading: Padding(
-            padding: const EdgeInsets.all(8),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isDark
-                    ? ComicInk.chrome.withValues(alpha: .08)
-                    : AppColors.creamCard.withValues(alpha: .92),
-                border: Border.all(
-                  color: isDark
-                      ? ComicInk.chromeAccent.withValues(alpha: .24)
-                      : AppColors.saffronDeep.withValues(alpha: .45),
-                ),
-              ),
-              child: IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: Get.back,
-                icon: const Icon(Icons.arrow_back_rounded, size: 21),
-              ),
-            ),
-          ),
-          toolbarHeight: 64,
-          titleSpacing: 4,
-          title: Row(
-            children: [
-              Icon(
-                Icons.auto_stories_rounded,
-                size: 19,
-                color: isDark
-                    ? ComicInk.chromeAccent.withValues(alpha: .95)
-                    : AppColors.saffronText,
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      story.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.baloo2(
-                        color: isDark ? ComicInk.chrome : AppColors.ink,
-                        fontSize: 16,
-                        height: 1.05,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: .1,
-                      ),
+          appBar: PreferredSize(
+            preferredSize: const Size.fromHeight(64),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                child: GlassSurface(
+                  key: const ValueKey('comic_floating_header'),
+                  borderRadius: BorderRadius.circular(26),
+                  blurSigma: 8,
+                  boxShadow: const [],
+                  child: AppBar(
+                    primary: false,
+                    scrolledUnderElevation: 0,
+                    backgroundColor: Colors.transparent,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 0,
+                    shadowColor: Colors.transparent,
+                    iconTheme: IconThemeData(
+                      color: isDark ? ComicInk.chrome : AppColors.ink,
                     ),
-                    if (currentChapter != null &&
-                        currentChapter.title.isNotEmpty) ...[
-                      const SizedBox(height: 1),
-                      Text(
-                        currentChapter.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.baloo2(
-                          color:
-                              (isDark
-                                      ? ComicInk.chromeAccent
-                                      : AppColors.inkSoft)
-                                  .withValues(alpha: .86),
-                          fontSize: 11.5,
-                          height: 1.05,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: .15,
+                    leading: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isDark
+                              ? ComicInk.chrome.withValues(alpha: .08)
+                              : AppColors.creamCard.withValues(alpha: .92),
+                          border: Border.all(
+                            color: isDark
+                                ? ComicInk.chromeAccent.withValues(alpha: .24)
+                                : AppColors.saffronDeep.withValues(alpha: .45),
+                          ),
+                        ),
+                        child: IconButton(
+                          tooltip: MaterialLocalizations.of(
+                            context,
+                          ).backButtonTooltip,
+                          onPressed: Get.back,
+                          icon: const Icon(Icons.arrow_back_rounded, size: 21),
                         ),
                       ),
+                    ),
+                    toolbarHeight: 52,
+                    titleSpacing: 4,
+                    title: Row(
+                      children: [
+                        Icon(
+                          Icons.auto_stories_rounded,
+                          size: 19,
+                          color: isDark
+                              ? ComicInk.chromeAccent.withValues(alpha: .95)
+                              : AppColors.saffronText,
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                story.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppFonts.display(
+                                  Get.locale,
+                                  base: TextStyle(
+                                    color: isDark
+                                        ? ComicInk.chrome
+                                        : AppColors.ink,
+                                    fontSize: 16,
+                                    height: 1.05,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: .1,
+                                  ),
+                                ),
+                              ),
+                              if (currentChapter != null &&
+                                  currentChapter.title.isNotEmpty) ...[
+                                const SizedBox(height: 1),
+                                Text(
+                                  currentChapter.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.baloo2(
+                                    color:
+                                        (isDark
+                                                ? ComicInk.chromeAccent
+                                                : AppColors.inkSoft)
+                                            .withValues(alpha: .86),
+                                    fontSize: 11.5,
+                                    height: 1.05,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: .15,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    actions: [
+                      Padding(
+                        padding: EdgeInsets.only(right: 12),
+                        child: LanguageToggleButton(),
+                      ),
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ],
-          ),
-          actions: [
-            Padding(
-              padding: EdgeInsets.only(right: 12),
-              child: LanguageToggleButton(),
             ),
-          ],
-          flexibleSpace: const GlassAppBarBackground(),
-        ),
-        body: _ComicReaderBackdrop(
-          child: _ComicReaderZoomStage(
+          ),
+          body: _ComicReaderZoomStage(
             pages: pages,
             story: story,
             controller: controller,
@@ -1112,7 +1137,8 @@ class ComicPageView extends StatelessWidget {
                             // Share Chanakya's existing comic lettering style.
                             chanakyaStyle:
                                 page.imagePath.contains('/chanakya_muni/') ||
-                                page.imagePath.contains('/gajakumara_muni/'),
+                                page.imagePath.contains('/gajakumara_muni/') ||
+                                page.imagePath.contains('/vidyucchora/'),
                           ),
                         ),
                     ],
@@ -1872,12 +1898,15 @@ class _ComicPageIndicator extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.baloo2(
-                      color: foreground,
-                      fontSize: 11,
-                      height: 1,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: .25,
+                    style: AppFonts.display(
+                      Get.locale,
+                      base: TextStyle(
+                        color: foreground,
+                        fontSize: 11,
+                        height: 1,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: .25,
+                      ),
                     ),
                   ),
                 ),

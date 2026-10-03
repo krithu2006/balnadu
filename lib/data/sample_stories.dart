@@ -9,6 +9,7 @@ import 'sukumaraswami_story.dart';
 import 'chanakya_story.dart';
 import 'gajakumara_story.dart';
 import 'chilataputra_story.dart';
+import 'vidyucchora_story.dart';
 
 export 'sukumaraswami_story.dart' show sukumaraswamiStory;
 export 'chanakya_story.dart' show chanakyaMuniStory;
@@ -109,6 +110,7 @@ List<Story> allStories() => [
   chanakyaMuniStory(),
   gajakumaraMuniStory(),
   chilataputraStory(),
+  vidyucchoraStory(),
 ];
 
 Story storyForId(String id) => switch (id) {
@@ -118,5 +120,6 @@ Story storyForId(String id) => switch (id) {
   'chanakya_muni' => chanakyaMuniStory(),
   'gajakumara_muni' => gajakumaraMuniStory(),
   'chilataputra' => chilataputraStory(),
+  'vidyucchora' => vidyucchoraStory(),
   _ => bahubaliStory(),
 };

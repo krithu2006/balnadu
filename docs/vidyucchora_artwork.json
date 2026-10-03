@@ -1,0 +1,276 @@
+{
+  "generator": "Built-in image_gen tool; no CLI/API fallback",
+  "character_reference": "Thumbnail established Vidyucchora; story_02 established Jayandhara; story_10 established the king. Subsequent images reference these generated files.",
+  "production_conversion": "RGB JPEG quality92, Lanczos full-frame resize to requested dimensions where needed. No compositing, substituted artwork, or added text.",
+  "visual_canon": "Adult Digambara depictions are dignified and nonsexual. Natural seated poses, cropping and foreground stones preserve modesty without robes. Shrine identity and emblem remain unspecified; smooth natural heads, no Buddhist ushnisha.",
+  "revisions": "Comic01 revised for caption clearance. Comic03 revised for departing guards, modest framing, caption clearance and divider placement; one intermediate output was rejected by the image service. Comic04 revised for dialogue/caption clearance. Rejected generations remain outside production assets.",
+  "assets": [
+    {
+      "key": "coverResult",
+      "prompts": [
+        "THUMBNAIL — FINAL IMAGE PROMPT\n\nGenerate:\n\n`assets/stories/vidyucchora/thumbnail.jpg`\n\nPreferred output: high-quality JPEG, portrait 2:3, suitable for existing Balnadu card cropping.\n\nPrompt/specification:\n\nCreate a premium portrait story-cover illustration for the Balnadu children's Jain educational app, ages 6–12.\n\nShow Vidyucchora at the defining turning point inside an elegant historical Jain shrine in Rajagriha.\n\nVidyucchora is an Indian man around 30 with warm medium-brown skin, long-oval intelligent face, strong dark eyebrows, deep-set dark eyes, defined nose, lean athletic build and dark medium-short hair. He wears restrained historically inspired dark-brown and charcoal householder/thief clothing.\n\nHe stands in three-quarter view beside the Jain sacred image. A beautiful gem-studded necklace is visible on the sacred image. His hand has stopped BEFORE touching the necklace. His expression shows the transition from temptation to conscience and self-restraint.\n\nThe Jain sacred image must remain unidentified: no named Tirthankara, no invented lanchhana. Smooth natural Jain head; no Buddhist ushnisha, no topknot, no Buddha hair mound, no Hindu deity styling.\n\nUse elegant carved stone architecture and gentle warm light.\n\nPolished 2D children's historical illustration, clean ink lines, controlled cel shading, premium but restrained.\n\nKeep Vidyucchora large and immediately readable at small story-card size.\n\nNo text.\nNo logo.\nNo watermark.\nNo speech bubbles.\nNo crowding.\n\nInspect the generation before accepting it."
+      ],
+      "regenerated": false,
+      "generated_dimensions": [
+        1024,
+        1536
+      ],
+      "path": "assets/stories/vidyucchora/thumbnail.jpg",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "JPEG",
+      "bytes": 562960,
+      "generation_file": "exec-f3b03f9e-35cc-468d-acb5-572d7b22dc76.png",
+      "sha256": "eba5c6dda840b5db7a23e8848b1bc773d165e8b4dbca4084becc2247e9d2f90a"
+    },
+    {
+      "key": "story02",
+      "prompts": [
+        "Use reference solely for exact Vidyucchora face, moustache, hair, clothing and polished 2D clean ink/cel-shaded historical Indian children's publishing style. Same Indian adult age30 warm brown long oval face, charcoal tunic brown dhoti sash. No text, bubbles, logo or watermark. No fantasy. Generate a NEW single wide 16:9 landscape illustration 1536x864. Evening forest near Rajagriha. Vidyucchora tense partly concealed behind tree looking toward serene Jayandhara Muni, distant pursuing royal guards on path. Jayandhara age55 Indian warm brown mature oval face, lean healthy, shorn head, calm compassionate eyes. Traditional Digambara Jain muni completely unclothed without any robes, cloth or accessories. Non-sexual dignified meditation cross-legged three-quarter side view with natural stone and foliage foreground obscuring pelvis, no exposed genitals, no censor bars. Movement contrasted to stillness. No ushnisha, topknot, Buddha styling or skeletal body."
+      ],
+      "regenerated": false,
+      "generated_dimensions": [
+        1672,
+        941
+      ],
+      "path": "assets/stories/vidyucchora/story/story_02.jpg",
+      "dimensions": [
+        1536,
+        864
+      ],
+      "format": "JPEG",
+      "bytes": 603110,
+      "generation_file": "exec-297d6cad-19af-4d58-ad20-ffc334c67886.png",
+      "sha256": "02655779372bbbae5981e03a8af87495489dd2902b54870a52c2744e058ff437"
+    },
+    {
+      "key": "story07",
+      "prompts": [
+        "Use reference solely for exact Vidyucchora face, moustache, hair, clothing and polished 2D clean ink/cel-shaded historical Indian children's publishing style. Same Indian adult age30 warm brown long oval face, charcoal tunic brown dhoti sash. No text, bubbles, logo or watermark. No fantasy. Generate a NEW single 4:3 landscape illustration 1536x1152 of Vidyucchora in the same elegant Jain shrine, stopping reaching hand clearly BEFORE touching gem necklace on same unidentified sacred Jain image. Wider new composition shows seated meditative stone figure with smooth rounded natural head, no ushnisha, topknot, crown, identifying emblem or deity attributes. Warm oil lamp illumination, inner conflict changing to determination. Clean readable hand and necklace."
+      ],
+      "regenerated": false,
+      "generated_dimensions": [
+        1448,
+        1086
+      ],
+      "path": "assets/stories/vidyucchora/story/story_07.jpg",
+      "dimensions": [
+        1536,
+        1152
+      ],
+      "format": "JPEG",
+      "bytes": 675274,
+      "generation_file": "exec-5763d613-5c71-4609-bf3c-ab95793435ca.png",
+      "sha256": "5ca68d516bd3b2e253822d1d6e0f064789d0c189993d9f8b56da3c075a142abc"
+    },
+    {
+      "key": "story10",
+      "prompts": [
+        "Use reference solely for exact Vidyucchora face, moustache, hair, clothing and polished 2D clean ink/cel-shaded historical Indian children's publishing style. Same Indian adult age30 warm brown long oval face, charcoal tunic brown dhoti sash. No text, bubbles, logo or watermark. No fantasy. Generate a NEW single 4:3 landscape illustration 1536x1152. Royal court of Rajagriha, Vidyucchora standing composed, sincerely confessing before attentive surprised seated king; no begging. King Indian age50, warm brown, mature broad face, short salt-and-pepper hair, neat moustache and short beard, restrained cream burgundy muted gold clothing, small tasteful jewellery, simple gold circlet not fantasy crown. Guards quietly background, carved pillars warm palace light. Establish consistent king design."
+      ],
+      "regenerated": false,
+      "generated_dimensions": [
+        1448,
+        1086
+      ],
+      "path": "assets/stories/vidyucchora/story/story_10.jpg",
+      "dimensions": [
+        1536,
+        1152
+      ],
+      "format": "JPEG",
+      "bytes": 618651,
+      "generation_file": "exec-1adbe851-3746-4d8b-a133-7f0bb652f51d.png",
+      "sha256": "ae66eaa411fc388fded14184f0b50160212143407f6a7382fe6d97c20256ffdf"
+    },
+    {
+      "key": "story12",
+      "prompts": [
+        "Use references for EXACT SAME Vidyucchora face, moustache, hair and charcoal tunic/brown dhoti/sash; and Jayandhara's shorn mature face and unclothed Digambara appearance wherever present. Polished 2D historical Indian children's book, clean ink controlled cel shading. Dignified nonsexual healthy lean adults, no robes on munis, seated side/three-quarter poses, natural stone foreground and crossed legs obscure pelvis. No genitals, censor bars, ushnisha, topknot, modern items, invented religious attributes. No text, bubbles, caption boxes, logos or watermarks. NEW single wide 16:9 landscape 1536x864. Sunrise forest clearing, Vidyucchora still fully clothed before diksha, bows humbly with joined hands to seated meditating Jayandhara. Voluntary return, peaceful fresh dawn, no montage. Same people as references."
+      ],
+      "regenerated": false,
+      "generated_dimensions": [
+        1672,
+        941
+      ],
+      "path": "assets/stories/vidyucchora/story/story_12.jpg",
+      "dimensions": [
+        1536,
+        864
+      ],
+      "format": "JPEG",
+      "bytes": 646159,
+      "generation_file": "exec-8ce7a71c-f4f6-4420-bc05-01283a896bd2.png",
+      "sha256": "1023cceb6b86e127b3c782620c87fa55ffcbe04230b928e52c7364d0b4397b89"
+    },
+    {
+      "key": "comic01",
+      "prompts": [
+        "Use references for EXACT SAME Vidyucchora face, moustache, hair and charcoal tunic/brown dhoti/sash; and Jayandhara's shorn mature face and unclothed Digambara appearance wherever present. Polished 2D historical Indian children's book, clean ink controlled cel shading. Dignified nonsexual healthy lean adults, no robes on munis, seated side/three-quarter poses, natural stone foreground and crossed legs obscure pelvis. No genitals, censor bars, ushnisha, topknot, modern items, invented religious attributes. No text, bubbles, caption boxes, logos or watermarks. Exactly 1024x1536 portrait. EXACTLY TWO equally sized stacked 4:3 landscape panels, one slim dark horizontal gutter at y768. Edge-to-edge, no outer margin, no frame, no third panel/inset. Reserve specified negative space as natural background, not empty boxes. Keep faces and actions BELOW top 32% of each panel so overlays fit. TOP: Moonlit ancient Rajagriha, Vidyucchora running lightly across tiled rooftop with small pouch after theft, dynamic wide low angle. Upper-left 60% width and top32% height open night sky. BOTTOM: Palace courtyard, several guards arriving too late, Vidyucchora disappears over distant wall, surprised restrained guards. Upper-right 60% width top32% clear wall/sky.",
+        "Edit the supplied comic page for overlay clearance and story accuracy. Keep EXACT 1024x1536, two equal panels with gutter at768, no text/bubbles, same style and identities. Preserve top panel. Recompose bottom panel ONLY: zoom the scene out and lower ALL characters, including Vidyucchora escaping over the wall, into bottom 60% of that panel. Top 35% of bottom panel must show only empty natural night sky / wall, no person. Specifically fleeing man must lie at bottom-panel y=.45-.65 on right, guards lower-left .50-.95. Keep same action and faces. Upper-right space must fit a broad narration overlay without hiding escape."
+      ],
+      "regenerated": true,
+      "generated_dimensions": [
+        1024,
+        1536
+      ],
+      "path": "assets/stories/vidyucchora/comic/page_01.jpg",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "JPEG",
+      "bytes": 721849,
+      "generation_file": "exec-86c80f75-865e-45ca-a506-bef4c42cfefe.png",
+      "sha256": "4126cfd435bff79ed7479c64c242b936a004786f211af814b7027f4786f821d2"
+    },
+    {
+      "key": "comic02",
+      "prompts": [
+        "Use references for EXACT SAME Vidyucchora face, moustache, hair and charcoal tunic/brown dhoti/sash; and Jayandhara's shorn mature face and unclothed Digambara appearance wherever present. Polished 2D historical Indian children's book, clean ink controlled cel shading. Dignified nonsexual healthy lean adults, no robes on munis, seated side/three-quarter poses, natural stone foreground and crossed legs obscure pelvis. No genitals, censor bars, ushnisha, topknot, modern items, invented religious attributes. No text, bubbles, caption boxes, logos or watermarks. Exactly 1024x1536 portrait. EXACTLY TWO equally sized stacked 4:3 landscape panels, one slim dark horizontal gutter at y768. Edge-to-edge, no outer margin, no frame, no third panel/inset. Reserve specified negative space as natural background, not empty boxes. Keep faces and actions BELOW top 32% of each panel so overlays fit. TOP: Vidyucchora running along forest path with distant pursuing guards, evening sunlight, dynamic wide side angle. Clear upper-right 60% width top32% height foliage/sky for overlay. BOTTOM: Quiet forest clearing, Jayandhara motionless in cross-legged meditation, dignified unclothed Digambara same as reference, natural stone foreground obscures pelvis. Tense Vidyucchora hides behind large tree nearby. Strong movement/stillness contrast. No bottom overlay."
+      ],
+      "regenerated": false,
+      "generated_dimensions": [
+        1024,
+        1536
+      ],
+      "path": "assets/stories/vidyucchora/comic/page_02.jpg",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "JPEG",
+      "bytes": 811438,
+      "generation_file": "exec-7c011a5c-f67a-4bb5-8143-02c5facd0b4d.png",
+      "sha256": "79e39c54a81980ac102e7d395b9f91ea7bd466803165ef2a88e02cc7f5e3cbae"
+    },
+    {
+      "key": "comic03",
+      "prompts": [
+        "Use references for EXACT SAME Vidyucchora face, moustache, hair and charcoal tunic/brown dhoti/sash; and Jayandhara's shorn mature face and unclothed Digambara appearance wherever present. Polished 2D historical Indian children's book, clean ink controlled cel shading. Dignified nonsexual healthy lean adults, no robes on munis, seated side/three-quarter poses, natural stone foreground and crossed legs obscure pelvis. No genitals, censor bars, ushnisha, topknot, modern items, invented religious attributes. No text, bubbles, caption boxes, logos or watermarks. Exactly 1024x1536 portrait. EXACTLY TWO equally sized stacked 4:3 landscape panels, one slim dark horizontal gutter at y768. Edge-to-edge, no outer margin, no frame, no third panel/inset. Reserve specified negative space as natural background, not empty boxes. Keep faces and actions BELOW top 32% of each panel so overlays fit. TOP: Guards disappear far down forest path. Vidyucchora cautiously emerges looking toward calm seated Jayandhara, over-the-shoulder view. Reserve upper-left 60% width top32% clear foliage. BOTTOM: Calm medium two-shot Jayandhara compassionately speaking on LEFT, Vidyucchora listening wary but curious on RIGHT. Both faces BELOW y=.35 within panel. Reserve generous upper-right rectangle x.375-.975 y.025-.325 exclusively natural background for dialogue. No character occupies this rectangle.",
+        "Edit the supplied comic page for overlay clearance and story accuracy. Keep EXACT 1024x1536, two equal panels with gutter at768, no text/bubbles, same style and identities. Correct top panel: departing guards must be shown tiny from BEHIND, walking AWAY into distance after searching (not approaching viewer). Recompose with Vidyucchora over-shoulder head LOWER at y=.40, Jayandhara at y=.45; leave upper35% natural empty forest sky. Bottom panel: zoom scene out and lower BOTH heads below y=.40; Jayandhara speaking on left, Vidyucchora listening on right, preserve facial identity. Top35% clear background for dialogue.",
+        "Create a child-appropriate historical Jain comic page, polished 2D ink and cel shading. 1024x1536, exactly TWO EQUAL horizontal panels, divider at y768, no text, bubbles or boxes. Reference1 sets Vidyucchora identity/clothing, reference2 sets mature Jayandhara facial identity. TOP: over shoulder of clothed Vidyucchora as he emerges from hiding, noticing calm adult Jayandhara age55 meditating. Tiny royal guards walking AWAY into distant forest path, shown FROM BEHIND. BOTTOM: adult Jayandhara on LEFT speaking compassionately to adult clothed Vidyucchora on RIGHT. Jayandhara is traditional Digambara ascetic without robes: show ONLY head, bare shoulders and upper chest above a large natural foreground stone; lower body fully outside view/behind stone. Respectful NONSEXUAL upper-body portrait composition, NO lower torso or pelvic region visible. Keep both characters small and low so top35% of EACH panel has natural clear forest scenery, no faces or hands there. Exactly equal panels, no outer frame. No religious emblems, no head bump/topknot. No text.",
+        "Layout correction ONLY to this finished comic. Keep same identities, scenes, outfits, dignified upper-body-only monk presentation, colors, exact 1024x1536. Make divider at y768 DARK BLACK, slim 6px, instead of white. Recompose top panel with smaller over-shoulder man in bottom left: his highest hair pixel below y300 (top 40% of 768px panel). Leave upper-left x20..650 y20..260 natural tree foliage only, no people. Recompose bottom panel with both faces below local y300 (global y1068), upper-right x380..1000 local y20..260 is only sky/foliage, no people. All characters should be smaller and lower. Preserve the natural stone concealing monk lower body. Preserve two equal panels, no text or bubbles.",
+        "Change ONLY panel divider position in this comic, preserving all art and characters. Final canvas1024x1536. The divider is currently around y798. Move the existing slim BLACK horizontal gutter UP by30px to y768, the EXACT CENTER of page. Top panel allocation must be exactly768px, bottom exactly768px. Recompose these 30px at seam without distorting faces or limbs. Maintain all empty overlay areas, colors, poses, natural foreground stones, characters, and no text. Do not move the divider anywhere other than y768. No added frame.",
+        "Precisely normalize this comic to two EQUAL halves. Width1024 height1536. A 6px black gutter must occupy rows765 through770 ONLY. Top scene fills rows0 through764. Bottom scene fills rows771 through1535. Current gutter is too low at about780. Shift it up12px. Retain ALL existing artwork, faces, modest upper-body portraits and scenery. Only adjust the seam and nearby empty foreground/background. No additional text, symbols, margins, or panels. The page midpoint at768 is the sole horizontal divider."
+      ],
+      "regenerated": true,
+      "generated_dimensions": [
+        1024,
+        1536
+      ],
+      "path": "assets/stories/vidyucchora/comic/page_03.jpg",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "JPEG",
+      "bytes": 858156,
+      "generation_file": "exec-cc34a93d-a4c3-48c7-9d32-6487c2b9359e.png",
+      "sha256": "82027f5f21e55fd2ae374b99a889015506f27798b0f8c28ab3e8f83223d671d5"
+    },
+    {
+      "key": "comic04",
+      "prompts": [
+        "Use references for EXACT SAME Vidyucchora face, moustache, hair and charcoal tunic/brown dhoti/sash; and Jayandhara's shorn mature face and unclothed Digambara appearance wherever present. Polished 2D historical Indian children's book, clean ink controlled cel shading. Dignified nonsexual healthy lean adults, no robes on munis, seated side/three-quarter poses, natural stone foreground and crossed legs obscure pelvis. No genitals, censor bars, ushnisha, topknot, modern items, invented religious attributes. No text, bubbles, caption boxes, logos or watermarks. Exactly 1024x1536 portrait. EXACTLY TWO equally sized stacked 4:3 landscape panels, one slim dark horizontal gutter at y768. Edge-to-edge, no outer margin, no frame, no third panel/inset. Reserve specified negative space as natural background, not empty boxes. Keep faces and actions BELOW top 32% of each panel so overlays fit. TOP: Forest teaching scene Jayandhara gently explains truth and ahimsa as Vidyucchora listens thoughtfully. Upper-left x.025-.625 y.025-.325 clear natural foliage for caption, both faces below it. BOTTOM: Vidyucchora on LEFT at mid-height, sincerely agreeing to a small vow, hesitation mixed with determination. Jayandhara visible on right side at mid-height. Leave upper-right x.375-.975 y.025-.325 clean natural background for dialogue and lower-left x.025-.625 y.69-.975 simple ground for caption. Faces and hands exclusively middle third y.35-.65! No boxes drawn.",
+        "Edit the supplied comic page for overlay clearance and story accuracy. Keep EXACT 1024x1536, two equal panels with gutter at768, no text/bubbles, same style and identities. Zoom out BOTH scenes, make characters visibly smaller so their ENTIRE heads are below y=.38 in EACH panel. Top35% each panel consists ONLY natural scenery without heads, hands or figures. Keep upper-right of bottom panel clear for dialogue. Bottom panel lower-left y=.75-.98 should be only foreground stone/ground for a caption, keep Vidyucchora sincere hand-to-heart gesture in central y=.48-.65. Preserve two people and identities, story beats, all anatomy, Digambara depiction with no robes."
+      ],
+      "regenerated": true,
+      "generated_dimensions": [
+        1024,
+        1536
+      ],
+      "path": "assets/stories/vidyucchora/comic/page_04.jpg",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "JPEG",
+      "bytes": 1003849,
+      "generation_file": "exec-026b6b62-396c-4eb7-8990-3e5c454c8259.png",
+      "sha256": "2a259f7c7536a8730df16a459f9cd143165c0ad102e6c0f9a15d371f4a96de68"
+    },
+    {
+      "key": "comic05",
+      "prompts": [
+        "Use references for EXACT SAME Vidyucchora face, moustache, hair and charcoal tunic/brown dhoti/sash; and Jayandhara's shorn mature face and unclothed Digambara appearance wherever present. Polished 2D historical Indian children's book, clean ink controlled cel shading. Dignified nonsexual healthy lean adults, no robes on munis, seated side/three-quarter poses, natural stone foreground and crossed legs obscure pelvis. No genitals, censor bars, ushnisha, topknot, modern items, invented religious attributes. No text, bubbles, caption boxes, logos or watermarks. Exactly 1024x1536 portrait. EXACTLY TWO equally sized stacked 4:3 landscape panels, one slim dark horizontal gutter at y768. Edge-to-edge, no outer margin, no frame, no third panel/inset. Reserve specified negative space as natural background, not empty boxes. Keep faces and actions BELOW top 32% of each panel so overlays fit. TOP: Vidyucchora moves quietly through ancient royal corridor at night, warm oil lamps, pillars patterned floor leading inward. Leave upper-left x.025-.625 y.025-.325 clear wall for overlay. Face below that area. BOTTOM: Elegant Jain shrine, same unidentified smooth-headed meditative sacred image with gem necklace as cover reference. Vidyucchora stops reaching hand BEFORE contact with clear gap, conscience expression. No named deity, emblems or topknot, no additional attributes."
+      ],
+      "regenerated": false,
+      "generated_dimensions": [
+        1024,
+        1536
+      ],
+      "path": "assets/stories/vidyucchora/comic/page_05.jpg",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "JPEG",
+      "bytes": 642437,
+      "generation_file": "exec-ec227f50-fbf0-4d48-9b4f-23510ff4a5a2.png",
+      "sha256": "ff0d5d5a4783e6a43dc9828d982600227005f4cd1439664977eaa782a5d30c77"
+    },
+    {
+      "key": "comic06",
+      "prompts": [
+        "Use references for EXACT SAME Vidyucchora face, moustache, hair and charcoal tunic/brown dhoti/sash; and Jayandhara's shorn mature face and unclothed Digambara appearance wherever present. Polished 2D historical Indian children's book, clean ink controlled cel shading. Dignified nonsexual healthy lean adults, no robes on munis, seated side/three-quarter poses, natural stone foreground and crossed legs obscure pelvis. No genitals, censor bars, ushnisha, topknot, modern items, invented religious attributes. No text, bubbles, caption boxes, logos or watermarks. Exactly 1024x1536 portrait. EXACTLY TWO equally sized stacked 4:3 landscape panels, one slim dark horizontal gutter at y768. Edge-to-edge, no outer margin, no frame, no third panel/inset. Reserve specified negative space as natural background, not empty boxes. Keep faces and actions BELOW top 32% of each panel so overlays fit. TOP: Vidyucchora deliberately lowers his hand and steps away from sacred image, necklace untouched on statue. Quiet determined face. WIDE shot, figures small enough that ALL heads and hands lie below y=.38. Upper-left x.025-.70 y.025-.35 clear architecture for caption. BOTTOM: Palace corridor guards emerge from both sides surrounding him, no fighting, he stands alert composed, guards with restrained spears/staffs. No overlay needed."
+      ],
+      "regenerated": false,
+      "generated_dimensions": [
+        1024,
+        1536
+      ],
+      "path": "assets/stories/vidyucchora/comic/page_06.jpg",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "JPEG",
+      "bytes": 633509,
+      "generation_file": "exec-14f59b43-e207-4a18-8acb-f2f0f81a2f5f.png",
+      "sha256": "3f3a0f458b99894e716302bff85cfe97b51b9475e52fa32a6106a2251276d979"
+    },
+    {
+      "key": "comic07",
+      "prompts": [
+        "Use references for EXACT SAME Vidyucchora face, moustache, hair and charcoal tunic/brown dhoti/sash; and Jayandhara's shorn mature face and unclothed Digambara appearance wherever present. Polished 2D historical Indian children's book, clean ink controlled cel shading. Dignified nonsexual healthy lean adults, no robes on munis, seated side/three-quarter poses, natural stone foreground and crossed legs obscure pelvis. No genitals, censor bars, ushnisha, topknot, modern items, invented religious attributes. No text, bubbles, caption boxes, logos or watermarks. Exactly 1024x1536 portrait. EXACTLY TWO equally sized stacked 4:3 landscape panels, one slim dark horizontal gutter at y768. Edge-to-edge, no outer margin, no frame, no third panel/inset. Reserve specified negative space as natural background, not empty boxes. Keep faces and actions BELOW top 32% of each panel so overlays fit. TOP: Royal court, Vidyucchora stands honestly confessing before same king seated on RIGHT, guards nearby. WIDE shot, entire faces below y=.40 in panel. Upper-left/center x.025-.70 y.025-.35 MUST be unoccupied palace wall/air for overlay. BOTTOM: King calmly gestures release, guards relax, Vidyucchora surprised humbled. Upper-right x.30-.975 y.025-.35 MUST be empty palace background; heads are LOWER than that. Do NOT enlarge characters into these reserved upper areas."
+      ],
+      "regenerated": false,
+      "generated_dimensions": [
+        1024,
+        1536
+      ],
+      "path": "assets/stories/vidyucchora/comic/page_07.jpg",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "JPEG",
+      "bytes": 644218,
+      "generation_file": "exec-e68ea63e-f72d-41ca-b31a-bf84ad467f12.png",
+      "sha256": "896eee0c27469ba9b4eef42f872e304a4a3dba8944b1d844c06840b7701cf881"
+    },
+    {
+      "key": "comic08",
+      "prompts": [
+        "Use references for EXACT SAME Vidyucchora face, moustache, hair and charcoal tunic/brown dhoti/sash; and Jayandhara's shorn mature face and unclothed Digambara appearance wherever present. Polished 2D historical Indian children's book, clean ink controlled cel shading. Dignified nonsexual healthy lean adults, no robes on munis, seated side/three-quarter poses, natural stone foreground and crossed legs obscure pelvis. No genitals, censor bars, ushnisha, topknot, modern items, invented religious attributes. No text, bubbles, caption boxes, logos or watermarks. Exactly 1024x1536 portrait. EXACTLY TWO equally sized stacked 4:3 landscape panels, one slim dark horizontal gutter at y768. Edge-to-edge, no outer margin, no frame, no third panel/inset. Reserve specified negative space as natural background, not empty boxes. Keep faces and actions BELOW top 32% of each panel so overlays fit. TOP: Sunrise forest clearing, Vidyucchora voluntarily returned and bows respectfully to Jayandhara. Vidyucchora STILL CLOTHED before diksha. WIDE shot with upper-left x.025-.70 y.025-.35 empty sunrise/foliage, figures below it. BOTTOM: LATER after diksha, Vidyucchora the SAME younger face now shorn hair and clean-shaven, same strong eyebrows long oval face and defined nose. He is a traditional Digambara muni completely unclothed, meditating in dignified three-quarter cross-legged pose, healthy lean body, no robes or invented cloth, natural foreground rock obscures pelvis. Peaceful near simple stone Jain architecture and nature. Do not show Jayandhara as main figure here; clearly the YOUNGER Vidyucchora. No death/starvation/suffering or magic. Reserve upper-right x.30-.975 y.025-.35 open sky background, head located left or below this area."
+      ],
+      "regenerated": false,
+      "generated_dimensions": [
+        1024,
+        1536
+      ],
+      "path": "assets/stories/vidyucchora/comic/page_08.jpg",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "JPEG",
+      "bytes": 808236,
+      "generation_file": "exec-d121b14e-03f3-4f28-9a95-76fc8c5bfbb3.png",
+      "sha256": "4abeac3e140fb2f9311377145a978d74177a23523c56e04b6f97e95751d39ab3"
+    }
+  ]
+}

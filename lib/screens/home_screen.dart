@@ -323,21 +323,8 @@ class _HomeTab extends StatelessWidget {
                       Row(
                         key: const ValueKey('home_brand_header'),
                         children: [
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: GlassSurface.chrome(
-                                borderRadius: BorderRadius.circular(26),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 6,
-                                ),
-                                boxShadow: const [],
-                                child: const BalnaduWordmark(height: 39),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
+                          const BalnaduWordmark(height: 47),
+                          const Spacer(),
                           GlassSurface.chrome(
                             borderRadius: BorderRadius.circular(25),
                             fill: AppColors.creamCard.withValues(alpha: .76),

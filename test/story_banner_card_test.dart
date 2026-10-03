@@ -18,6 +18,7 @@ const banners = {
   'chanakya_muni': 'assets/images/story_banners/chanakya_muni_banner.jpg',
   'gajakumara_muni': 'assets/images/story_banners/gajakumara_muni_banner.jpg',
   'chilataputra': 'assets/images/story_banners/chilataputra_banner.png',
+  'vidyucchora': 'assets/stories/vidyucchora/story/story_07.jpg',
 };
 
 Widget app(Locale locale, AppPalette palette, Widget child) {
@@ -49,6 +50,7 @@ void main() {
         'Chanakya Muni',
         'Gajakumara Muni',
         'Chilataputra Swami',
+        'Vidyucchora',
       ],
       'hi': [
         'बाहुबली स्वामी',
@@ -58,6 +60,7 @@ void main() {
         'चाणक्य मुनि',
         'गजकुमार मुनि',
         'चिलातपुत्र स्वामी',
+        'विद्युच्चोर',
       ],
       'kn': [
         'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
@@ -67,6 +70,7 @@ void main() {
         'ಚಾಣಕ್ಯ ಮುನಿ',
         'ಗಜಕುಮಾರ ಮುನಿ',
         'ಚಿಲಾತಪುತ್ರ ಸ್ವಾಮಿ',
+        'ವಿದ್ಯುಚ್ಚೋರ',
       ],
     };
     for (final locale in LanguageService.supported) {
@@ -80,8 +84,9 @@ void main() {
         expect(File(story.cardBannerPath).lengthSync(), greaterThan(0));
         expect(story.storyCardDescription, isNotEmpty);
       }
-      expect(stories.last.description, isNotEmpty);
-      expect(stories.last.storyCardDescription, stories.last.description);
+      final chilataputra = storyForId('chilataputra');
+      expect(chilataputra.description, isNotEmpty);
+      expect(chilataputra.storyCardDescription, chilataputra.description);
     }
   });
 

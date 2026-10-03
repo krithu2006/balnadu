@@ -228,61 +228,47 @@ class _ProfileTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'profile_title'.tr,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            color: AppColors.ink,
-            fontWeight: FontWeight.w700,
+    return SizedBox(
+      key: const ValueKey('profile_compact_header'),
+      height: 66,
+      child: Row(
+        children: [
+          _HeaderIconButton(
+            icon: Icons.group_rounded,
+            showChevron: true,
+            tooltip: 'profile_switch_title'.tr,
+            onTap: onSwitchProfile,
           ),
-        ),
-        const SizedBox(height: 4),
-        const _HeaderOrnament(),
-      ],
-    );
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _HeaderIconButton(
-          icon: Icons.group_rounded,
-          showChevron: true,
-          tooltip: 'profile_switch_title'.tr,
-          onTap: onSwitchProfile,
-        ),
-        const SizedBox(width: 8),
-        _HeaderIconButton(
-          icon: Icons.verified_user_outlined,
-          tooltip: 'parent_zone'.tr,
-          onTap: onParentZone,
-        ),
-        const SizedBox(width: 8),
-        _HeaderIconButton(
-          icon: Icons.settings_rounded,
-          tooltip: 'settings_title'.tr,
-          onTap: onSettings,
-        ),
-      ],
-    );
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        if (bounds.maxWidth < 350 ||
-            MediaQuery.textScalerOf(context).scale(16) > 20) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [title, const SizedBox(height: 12), actions],
-          );
-        }
-        return Row(
-          children: [
-            Expanded(child: title),
-            const SizedBox(width: 12),
-            actions,
-          ],
-        );
-      },
+          Expanded(
+            child: Text(
+              'profile_title'.tr,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppFonts.display(
+                Get.locale,
+                base: TextStyle(
+                  color: AppColors.maroonDeep,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.4,
+                ),
+              ),
+            ),
+          ),
+          _HeaderIconButton(
+            icon: Icons.verified_user_outlined,
+            tooltip: 'parent_zone'.tr,
+            onTap: onParentZone,
+          ),
+          const SizedBox(width: 8),
+          _HeaderIconButton(
+            icon: Icons.settings_rounded,
+            tooltip: 'settings_title'.tr,
+            onTap: onSettings,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -308,7 +294,7 @@ class _HeaderIconButton extends StatelessWidget {
       fill: AppColors.glassFillStrong,
       boxShadow: AppColors.glassShadowLifted,
       child: SizedBox.square(
-        dimension: 52,
+        dimension: 48,
         child: IconButton(
           tooltip: tooltip,
           icon: Row(
@@ -332,22 +318,6 @@ class _HeaderIconButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _HeaderOrnament extends StatelessWidget {
-  const _HeaderOrnament();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(width: 34, height: 1, color: AppColors.goldDeep),
-      const SizedBox(width: 5),
-      Icon(Icons.local_florist_rounded, size: 13, color: AppColors.goldDeep),
-      const SizedBox(width: 5),
-      Container(width: 34, height: 1, color: AppColors.goldDeep),
-    ],
-  );
 }
 
 class _SwitchProfileHint extends StatelessWidget {

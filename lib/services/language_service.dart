@@ -1,6 +1,7 @@
 import '../data/auth_translations.dart';
 import 'tracked_preferences.dart';
 import '../data/chanakya_translations.dart';
+import '../data/vidyucchora_translations.dart';
 import '../data/interactive_quiz_translations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
@@ -15,6 +16,7 @@ class AppTranslations extends Translations {
     'en_US': {
       ...authEnglish,
       ...chanakyaTagsEN,
+      ...vidyucchoraTagsEN,
       ...interactiveQuizEN,
       ...parshvanathEnglish,
       'app_title': 'Balnadu',
@@ -562,6 +564,9 @@ class AppTranslations extends Translations {
       'settings_test_voice_failed': 'Voice preview unavailable',
       'settings_test_voice_failed_hint':
           'This device could not play the selected narration voice.',
+      'settings_male_voice_unavailable': 'Male voice unavailable',
+      'settings_male_voice_unavailable_hint':
+          'This device did not provide a confirmed male voice for this language. Using the available voice instead.',
       'settings_female_voice_unavailable': 'Female voice unavailable',
       'settings_female_voice_unavailable_hint':
           'A female voice is not available for this language on your device. Using the available voice instead.',
@@ -990,6 +995,7 @@ class AppTranslations extends Translations {
     'hi_IN': {
       ...authHindi,
       ...chanakyaTagsHI,
+      ...vidyucchoraTagsHI,
       ...interactiveQuizHI,
       ...parshvanathHindi,
       'app_title': 'Balnadu',
@@ -1390,6 +1396,9 @@ class AppTranslations extends Translations {
       'settings_test_voice_failed': 'आवाज़ का नमूना उपलब्ध नहीं है',
       'settings_test_voice_failed_hint':
           'यह डिवाइस चुनी गई वाचन आवाज़ नहीं चला सका।',
+      'settings_male_voice_unavailable': 'पुरुष आवाज़ उपलब्ध नहीं है',
+      'settings_male_voice_unavailable_hint':
+          'इस उपकरण पर इस भाषा के लिए पुरुष आवाज़ की पुष्टि नहीं हुई। उपलब्ध आवाज़ का उपयोग किया जा रहा है।',
       'settings_female_voice_unavailable': 'महिला आवाज़ उपलब्ध नहीं है',
       'settings_female_voice_unavailable_hint':
           'इस डिवाइस पर इस भाषा के लिए महिला आवाज़ उपलब्ध नहीं है। उपलब्ध आवाज़ इस्तेमाल की जा रही है।',
@@ -1818,6 +1827,7 @@ class AppTranslations extends Translations {
     'kn_IN': {
       ...authKannada,
       ...chanakyaTagsKN,
+      ...vidyucchoraTagsKN,
       ...interactiveQuizKN,
       ...parshvanathKannada,
       'app_title': 'Balnadu',
@@ -2228,6 +2238,9 @@ class AppTranslations extends Translations {
       'settings_test_voice_failed': 'ಧ್ವನಿ ಪೂರ್ವವೀಕ್ಷಣೆ ಲಭ್ಯವಿಲ್ಲ',
       'settings_test_voice_failed_hint':
           'ಈ ಸಾಧನವು ಆಯ್ಕೆ ಮಾಡಿದ ನಿರೂಪಣೆ ಧ್ವನಿಯನ್ನು ಪ್ಲೇ ಮಾಡಲಾಗಲಿಲ್ಲ.',
+      'settings_male_voice_unavailable': 'ಪುರುಷ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ',
+      'settings_male_voice_unavailable_hint':
+          'ಈ ಸಾಧನದಲ್ಲಿ ಈ ಭಾಷೆಗೆ ಪುರುಷ ಧ್ವನಿ ಖಚಿತವಾಗಿಲ್ಲ. ಲಭ್ಯವಿರುವ ಧ್ವನಿಯನ್ನು ಬಳಸಲಾಗುತ್ತಿದೆ.',
       'settings_female_voice_unavailable': 'ಮಹಿಳಾ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ',
       'settings_female_voice_unavailable_hint':
           'ಈ ಸಾಧನದಲ್ಲಿ ಈ ಭಾಷೆಗೆ ಮಹಿಳಾ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಲಭ್ಯವಿರುವ ಧ್ವನಿಯನ್ನು ಬಳಸಲಾಗುತ್ತಿದೆ.',

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../services/auth_service.dart';
-import '../../services/cloud_sync_service.dart';
 import '../../screens/auth/auth_screen.dart';
 import '../../theme/app_theme.dart';
 import '../glass.dart';
@@ -109,7 +108,7 @@ class AccountSection extends StatelessWidget {
         const SizedBox(height: 10),
         GlassSurface(
           borderRadius: BorderRadius.circular(20),
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(14),
           child: SizedBox(
             width: double.infinity,
             child: Column(
@@ -194,8 +193,6 @@ class AccountSection extends StatelessWidget {
                     child: Text(authText('auth_more_options')),
                   ),
                 ],
-                if (account != null && Get.isRegistered<CloudSyncService>())
-                  _SyncStatus(sync: Get.find<CloudSyncService>()),
                 if (account != null) _AccountActions(auth: auth),
                 if (auth.error.value != null) ...[
                   const SizedBox(height: 8),
@@ -232,8 +229,8 @@ class _AccountAvatar extends StatelessWidget {
     );
     return ClipOval(
       child: SizedBox(
-        width: 48,
-        height: 48,
+        width: 36,
+        height: 36,
         child: url == null || url!.isEmpty
             ? fallback
             : Image.network(
@@ -248,98 +245,11 @@ class _AccountAvatar extends StatelessWidget {
   }
 }
 
-class _SyncStatus extends StatelessWidget {
-  const _SyncStatus({required this.sync});
-  final CloudSyncService sync;
-
-  @override
-  Widget build(BuildContext context) => Obx(() {
-    final attention = sync.status.value == CloudSyncStatus.needsAttention;
-    final busy = sync.status.value == CloudSyncStatus.syncing;
-    final failed = sync.status.value == CloudSyncStatus.offline;
-    final icon = switch (sync.status.value) {
-      CloudSyncStatus.synced => Icons.cloud_done_outlined,
-      CloudSyncStatus.syncing => Icons.sync_rounded,
-      CloudSyncStatus.pending => Icons.cloud_upload_outlined,
-      CloudSyncStatus.offline => Icons.cloud_off_outlined,
-      CloudSyncStatus.needsAttention => Icons.help_outline_rounded,
-      CloudSyncStatus.localOnly => Icons.phone_android_outlined,
-    };
-    final color = failed
-        ? Theme.of(context).colorScheme.error
-        : attention || sync.status.value == CloudSyncStatus.pending
-        ? AppColors.saffronText
-        : sync.status.value == CloudSyncStatus.synced
-        ? Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFFBDD4B4)
-              : const Color(0xFF385934)
-        : AppColors.ink;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: .08),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.glassBorder),
-          ),
-          child: Row(
-            children: [
-              if (busy)
-                SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: color,
-                  ),
-                )
-              else
-                Icon(icon, size: 22, color: color),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    authMessage(sync.statusLabel),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (sync.message.value != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            authMessage(sync.message.value!),
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
-          ),
-        ],
-      ],
-    );
-  });
-}
-
 class _AccountActions extends StatelessWidget {
   const _AccountActions({required this.auth});
   final AuthService auth;
   @override
   Widget build(BuildContext context) => Obx(() {
-    final sync = Get.isRegistered<CloudSyncService>()
-        ? Get.find<CloudSyncService>()
-        : null;
-    final busy =
-        auth.busy.value || sync?.status.value == CloudSyncStatus.syncing;
-    final attention = sync?.status.value == CloudSyncStatus.needsAttention;
-    final failed = sync?.status.value == CloudSyncStatus.offline;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Wrap(
@@ -347,33 +257,6 @@ class _AccountActions extends StatelessWidget {
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (sync != null)
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                backgroundColor: AppColors.saffron,
-                foregroundColor: const Color(0xFF281B12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              onPressed: busy
-                  ? null
-                  : attention
-                  ? sync.reviewConflict
-                  : sync.syncNow,
-              icon: Icon(
-                attention ? Icons.tune_rounded : Icons.sync_rounded,
-                size: 18,
-              ),
-              label: Text(
-                attention
-                    ? authText('auth_sync_review')
-                    : failed
-                    ? authText('auth_sync_retry')
-                    : authText('auth_sync_now'),
-              ),
-            ),
           if (auth.account.value?.canChangePassword == true)
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
