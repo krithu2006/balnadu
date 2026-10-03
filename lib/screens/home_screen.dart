@@ -323,8 +323,21 @@ class _HomeTab extends StatelessWidget {
                       Row(
                         key: const ValueKey('home_brand_header'),
                         children: [
-                          const BalnaduWordmark(height: 47),
-                          const Spacer(),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: GlassSurface.chrome(
+                                borderRadius: BorderRadius.circular(26),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 6,
+                                ),
+                                boxShadow: const [],
+                                child: const BalnaduWordmark(height: 39),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
                           GlassSurface.chrome(
                             borderRadius: BorderRadius.circular(25),
                             fill: AppColors.creamCard.withValues(alpha: .76),
@@ -472,7 +485,7 @@ class _FloatingHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Icon(icon, color: AppColors.maroon, size: 19),
+      GlassIconTile(icon, size: 32),
       const SizedBox(width: 9),
       Flexible(
         child: Text(

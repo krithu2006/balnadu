@@ -98,8 +98,8 @@ class CloudSyncConflictDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Dialog(
     backgroundColor: Colors.transparent,
-    child: GlassSurface(
-      borderRadius: BorderRadius.circular(24),
+    child: GlassSurface.overlay(
+      borderRadius: BorderRadius.circular(28),
       padding: const EdgeInsets.all(20),
       child: SingleChildScrollView(
         child: Column(

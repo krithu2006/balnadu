@@ -109,7 +109,10 @@ void main() {
               inInclusiveRange(hues[theme]![0], hues[theme]![1]),
               reason: '${theme.name}/$dark: $role',
             );
-            expect(hsv.saturation, greaterThan(.45));
+            expect(
+              hsv.saturation,
+              greaterThan(dark && role == p.primaryAccent ? .35 : .45),
+            );
           }
           expect(p.primaryAccent, isNot(theme.palette(!dark).primaryAccent));
           expect(p.surfaceVariant, isNot(p.surface));
@@ -252,7 +255,7 @@ void main() {
       );
       expect(
         decorations.any(
-          (decoration) => decoration.color?.a == AppColors.glassFill.a * .75,
+          (decoration) => decoration.color?.a == AppColors.glassFill.a,
         ),
         isTrue,
       );

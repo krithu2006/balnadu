@@ -376,7 +376,7 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glow = AppColors.goldDeep.withValues(
-      alpha: AppColors.isDark ? .07 : .15,
+      alpha: AppColors.isDark ? .02 : .03,
     );
     return GlassSurface.chrome(
       key: const ValueKey('discover_search_field'),
@@ -384,7 +384,7 @@ class _SearchField extends StatelessWidget {
       fill: AppColors.glassFillStrong,
       border: Border.all(
         color: AppColors.goldDeep.withValues(
-          alpha: AppColors.isDark ? .72 : .48,
+          alpha: AppColors.isDark ? .26 : .20,
         ),
         width: 1.15,
       ),
@@ -555,14 +555,14 @@ class _DiscoverStoryCard extends StatelessWidget {
         borderRadius: radius,
         border: Border.all(
           color: AppColors.goldDeep.withValues(
-            alpha: AppColors.isDark ? .82 : .58,
+            alpha: AppColors.isDark ? .28 : .20,
           ),
           width: 1.25,
         ),
         boxShadow: [
           BoxShadow(
             color: AppColors.goldDeep.withValues(
-              alpha: AppColors.isDark ? .03 : .12,
+              alpha: AppColors.isDark ? .025 : .04,
             ),
             blurRadius: AppColors.isDark ? 9 : 18,
             spreadRadius: AppColors.isDark ? 0 : 1,
@@ -596,12 +596,12 @@ class _DiscoverStoryCard extends StatelessWidget {
                       end: Alignment.bottomRight,
                       colors: AppColors.isDark
                           ? [
-                              AppColors.creamCard.withValues(alpha: .79),
                               AppColors.creamCard.withValues(alpha: .68),
+                              AppColors.creamCard.withValues(alpha: .96),
                             ]
                           : [
-                              AppColors.creamCard.withValues(alpha: .76),
-                              AppColors.creamCard.withValues(alpha: .61),
+                              AppColors.creamCard.withValues(alpha: .62),
+                              AppColors.creamCard.withValues(alpha: .96),
                             ],
                     ),
                   ),
@@ -774,19 +774,19 @@ class _DiscoverChip extends StatelessWidget {
     final isDark = AppColors.isDark;
     final radius = BorderRadius.circular(27);
     return GlassSurface(
-      blurSigma: 12,
+      blurSigma: 0,
       borderRadius: radius,
       fill: AppColors.glassFillStrong,
       border: Border.all(
         color: AppColors.goldDeep.withValues(
-          alpha: selected ? .88 : (isDark ? .62 : .42),
+          alpha: selected ? .60 : (isDark ? .20 : .16),
         ),
         width: 1,
       ),
       boxShadow: [
         BoxShadow(
           color: AppColors.goldDeep.withValues(
-            alpha: isDark ? (selected ? .10 : .02) : (selected ? .27 : .08),
+            alpha: isDark ? (selected ? .04 : .02) : (selected ? .06 : .03),
           ),
           blurRadius: isDark ? 8 : (selected ? 16 : 11),
           spreadRadius: isDark ? 0 : (selected ? .5 : 0),

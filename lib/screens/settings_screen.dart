@@ -74,6 +74,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         backgroundColor: AppColors.cream,
         body: Stack(
           children: [
+            const Positioned.fill(child: GlassPageAtmosphere()),
             Positioned(top: -62, right: -66, child: _MandalaCorner()),
             SafeArea(
               child: ResponsiveContent(
@@ -89,13 +90,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                     const SizedBox(height: 28),
                     _Section(
-                      titleKey: 'settings_reading_section',
+                      titleKey: 'settings_appearance',
                       child: Column(
                         children: [
-                          _ReadingStyleRow(settings: settings),
-                          _CardDivider(),
-                          _LanguageSettingRow(),
-                          _CardDivider(),
                           _SegmentedSettingRow(
                             icon: Icons.light_mode_outlined,
                             label: 'settings_appearance'.tr,
@@ -132,6 +129,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                           ),
+                          _CardDivider(),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    _Section(
+                      titleKey: 'settings_reading_section',
+                      child: Column(
+                        children: [
+                          _ReadingStyleRow(settings: settings),
+                          _CardDivider(),
+                          _LanguageSettingRow(),
                           _CardDivider(),
                           _SegmentedSettingRow(
                             icon: Icons.text_fields_rounded,
@@ -778,14 +787,14 @@ class _NotificationCell extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(icon, color: AppColors.saffronDeep, size: 25),
+              GlassIconTile(icon),
               Transform.scale(
                 scale: .82,
                 child: Switch(
                   value: value,
                   onChanged: onChanged,
                   activeThumbColor: Colors.white,
-                  activeTrackColor: AppColors.brightOrange,
+                  activeTrackColor: AppColors.primaryFill,
                 ),
               ),
             ],
@@ -1122,36 +1131,19 @@ class _SettingsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 62,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: RoundGlassBackButton(
-              buttonKey: ValueKey('settings_back_button'),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 76),
-            child: Text(
-              'settings_title'.tr,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppFonts.display(
-                Get.locale,
-                base: TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w700,
-                  height: 1,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return Row(
+      children: [
+        const RoundGlassBackButton(buttonKey: ValueKey('settings_back_button')),
+        const SizedBox(width: 12),
+        Expanded(child: GlassTitlePill('settings_title'.tr)),
+        SizedBox(
+          width:
+              MediaQuery.sizeOf(context).width < 380 ||
+                  MediaQuery.textScalerOf(context).scale(16) > 20
+              ? 0
+              : 60,
+        ),
+      ],
     );
   }
 }
@@ -1230,7 +1222,7 @@ class _SegmentedSettingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final labelWidget = Row(
       children: [
-        Icon(icon, color: AppColors.saffronDeep, size: 25),
+        GlassIconTile(icon),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -1273,7 +1265,8 @@ class _SegmentedSettingRow extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 330) {
+        if (constraints.maxWidth < 360 ||
+            MediaQuery.textScalerOf(context).scale(16) > 20) {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 11),
             child: Column(
@@ -1306,7 +1299,7 @@ class _LanguageSettingRow extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 10),
     child: Row(
       children: [
-        Icon(Icons.language_rounded, color: AppColors.saffronDeep, size: 25),
+        const GlassIconTile(Icons.language_rounded),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -1352,7 +1345,7 @@ class _ExpandableRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
-              Icon(icon, color: AppColors.saffronDeep, size: 25),
+              GlassIconTile(icon),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -1429,9 +1422,9 @@ class _Section extends StatelessWidget {
             style: AppFonts.display(
               Get.locale,
               base: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.1,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                letterSpacing: .2,
                 color: AppColors.saffronText,
               ),
             ),
@@ -1439,7 +1432,7 @@ class _Section extends StatelessWidget {
           const SizedBox(height: 10),
         ],
         GlassSurface(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
           padding: padding,
           child: SizedBox(width: double.infinity, child: child),
         ),
@@ -1565,7 +1558,7 @@ class _SwitchRow extends StatelessWidget {
           value: value,
           onChanged: onChanged,
           activeThumbColor: Colors.white,
-          activeTrackColor: AppColors.brightOrange,
+          activeTrackColor: AppColors.primaryFill,
         ),
       ],
     );
@@ -1600,7 +1593,7 @@ class _ActionButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(
             children: [
-              Icon(icon, color: fg, size: 20),
+              GlassIconTile(icon, color: fg),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

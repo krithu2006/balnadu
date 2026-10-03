@@ -210,10 +210,10 @@ class _AboutIdentityCard extends StatelessWidget {
       width: double.infinity,
       child: LayoutBuilder(
         builder: (context, constraints) => GlassSurface(
-          blurSigma: 3,
+          blurSigma: 0,
           borderRadius: BorderRadius.circular(22),
           fill: surface,
-          border: Border.all(color: accent.withValues(alpha: .48)),
+          border: Border.all(color: accent.withValues(alpha: .20)),
           boxShadow: [
             ...AppColors.glassShadow,
             BoxShadow(
@@ -362,30 +362,19 @@ class _AboutHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 62,
-      child: Row(
-        children: [
-          const RoundGlassBackButton(buttonKey: ValueKey('about_back_button')),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Text(
-              'about_title'.tr,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppFonts.display(
-                Get.locale,
-                base: TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w700,
-                  height: 1,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return Row(
+      children: [
+        const RoundGlassBackButton(buttonKey: ValueKey('about_back_button')),
+        const SizedBox(width: 12),
+        Expanded(child: GlassTitlePill('about_title'.tr)),
+        SizedBox(
+          width:
+              MediaQuery.sizeOf(context).width < 380 ||
+                  MediaQuery.textScalerOf(context).scale(16) > 20
+              ? 0
+              : 60,
+        ),
+      ],
     );
   }
 }
@@ -411,9 +400,9 @@ class _AboutSection extends StatelessWidget {
           style: AppFonts.display(
             Get.locale,
             base: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.1,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .2,
               color: AppColors.saffronText,
             ),
           ),

@@ -2,8 +2,9 @@ import '../../services/auth_copy.dart';
 import 'package:flutter/material.dart';
 import 'auth_components.dart';
 import 'auth_feedback_banner.dart';
+import '../glass.dart';
 
-/// Respects the caller's theme, including the auth page's scoped dark palette.
+/// Uses the same frosted overlay in account settings and all auth appearances.
 class PasswordDialogFrame extends StatelessWidget {
   const PasswordDialogFrame({
     super.key,
@@ -24,50 +25,57 @@ class PasswordDialogFrame extends StatelessWidget {
       insetAnimationDuration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 150),
-      backgroundColor: colors.surface.withValues(alpha: .98),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(26),
         side: BorderSide(color: colors.onSurface.withValues(alpha: .14)),
       ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: colors.secondary.withValues(alpha: .12),
-                    borderRadius: BorderRadius.circular(16),
+      child: GlassSurface.overlay(
+        fill: colors.surface.withValues(alpha: .96),
+        borderRadius: BorderRadius.circular(28),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: colors.secondary.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(icon, size: 26, color: colors.secondary),
                   ),
-                  child: Icon(icon, size: 26, color: colors.onSurface),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Semantics(
-                namesRoute: true,
-                header: true,
-                child: Text(
-                  title,
-                  style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                const SizedBox(height: 16),
+                Semantics(
+                  namesRoute: true,
+                  header: true,
+                  child: Text(
+                    title,
+                    style: text.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                description,
-                style: text.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.45,
+                const SizedBox(height: 10),
+                Text(
+                  description,
+                  style: text.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    height: 1.45,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              child,
-            ],
+                const SizedBox(height: 24),
+                child,
+              ],
+            ),
           ),
         ),
       ),

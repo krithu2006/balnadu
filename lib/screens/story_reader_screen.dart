@@ -1286,21 +1286,21 @@ class _BookStackState extends State<_BookStack> {
               // the background behind it.
               boxShadow: [
                 BoxShadow(
-                  color: scene.accent.withValues(alpha: isDark ? .30 : .18),
+                  color: AppColors.shadow.withValues(alpha: isDark ? .12 : .06),
                   blurRadius: 26,
                   offset: const Offset(0, 10),
                 ),
               ],
             ),
             child: GlassSurface(
-              blurSigma: 24,
+              blurSigma: 0,
               borderRadius: BorderRadius.circular(30),
               fill: Color.alphaBlend(
                 scene.accent.withValues(alpha: isDark ? .10 : .07),
                 AppColors.creamCard.withValues(alpha: .88),
               ),
               border: Border.all(
-                color: scene.accent.withValues(alpha: isDark ? .38 : .30),
+                color: scene.accent.withValues(alpha: isDark ? .22 : .18),
                 width: 1.4,
               ),
               boxShadow: const [],
@@ -1542,7 +1542,7 @@ class _ReaderIllustration extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.goldDeep.withValues(alpha: isDark ? .28 : .16),
+            color: AppColors.shadow.withValues(alpha: isDark ? .12 : .06),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),

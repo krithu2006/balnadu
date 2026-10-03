@@ -145,7 +145,7 @@ class ProfileOverview extends StatelessWidget {
     return Column(
       children: [
         GlassSurface(
-          blurSigma: 18,
+          blurSigma: 0,
           borderRadius: BorderRadius.circular(28),
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
           fill: AppColors.glassFillStrong,
@@ -154,7 +154,7 @@ class ProfileOverview extends StatelessWidget {
               Positioned.fill(
                 left: 118,
                 child: Opacity(
-                  opacity: AppColors.isDark ? .20 : .42,
+                  opacity: AppColors.isDark ? .32 : .42,
                   child: ShaderMask(
                     blendMode: BlendMode.dstIn,
                     shaderCallback: (bounds) => const LinearGradient(
@@ -285,6 +285,18 @@ class ProfileOverview extends StatelessWidget {
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
+            if (MediaQuery.textScalerOf(context).scale(16) > 20) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  streakCard,
+                  const SizedBox(height: 8),
+                  pointsCard,
+                  const SizedBox(height: 8),
+                  favoriteCard,
+                ],
+              );
+            }
             // At the smallest phone width, two useful-width cards followed
             // by a full-width Favorite card are more readable than three
             // compressed columns. Every wider tier keeps the 3-card row.
@@ -696,9 +708,8 @@ Future<void> showStreakDetailsSheet(
     isScrollControlled: true,
     builder: (context) => SafeArea(
       top: false,
-      child: GlassSurface(
+      child: GlassSurface.overlay(
         key: const ValueKey('streak-details-sheet'),
-        blurSigma: 18,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         fill: AppColors.glassFillStrong,
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
@@ -891,11 +902,11 @@ class _ProfileStatChip extends StatelessWidget {
     );
 
     return GlassSurface(
-      blurSigma: 10,
+      blurSigma: 0,
       borderRadius: BorderRadius.circular(20),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
       fill: AppColors.goldTintSoft.withValues(
-        alpha: AppColors.isDark ? .36 : .44,
+        alpha: AppColors.isDark ? .84 : .78,
       ),
       boxShadow: const [],
       child: LayoutBuilder(
@@ -1006,7 +1017,7 @@ class WeeklyActivityCard extends StatelessWidget {
         : 'profile_week_keep_going';
 
     return GlassSurface(
-      blurSigma: 16,
+      blurSigma: 0,
       borderRadius: BorderRadius.circular(24),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
@@ -1157,7 +1168,7 @@ class BadgeShelf extends StatelessWidget {
     final shown = usingFallback ? unlocked.take(_slots).toList() : pinnedBadges;
 
     return GlassSurface(
-      blurSigma: 16,
+      blurSigma: 0,
       borderRadius: BorderRadius.circular(24),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
@@ -1360,7 +1371,7 @@ class ProfileFeatureList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassSurface(
-      blurSigma: 16,
+      blurSigma: 0,
       borderRadius: BorderRadius.circular(24),
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(

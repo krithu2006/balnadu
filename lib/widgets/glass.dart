@@ -4,6 +4,84 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
+/// Compact title chrome; the parent controls available width and text wraps
+/// instead of shrinking away the user's accessibility text size.
+class GlassTitlePill extends StatelessWidget {
+  const GlassTitlePill(this.title, {super.key, this.textKey});
+  final String title;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) => GlassSurface.chrome(
+    borderRadius: BorderRadius.circular(24),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+    boxShadow: const [],
+    child: Text(
+      title,
+      key: textKey,
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+        fontSize: 22,
+        height: 1.15,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+}
+
+/// Quiet color tile for settings, credits and utility rows.
+class GlassIconTile extends StatelessWidget {
+  const GlassIconTile(this.icon, {super.key, this.color, this.size = 38});
+  final IconData icon;
+  final Color? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // Re-resolve palette roles when a mounted theme changes.
+    final accent = color ?? AppColors.maroon;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          accent.withValues(alpha: .09),
+          AppColors.creamCard,
+        ),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: accent.withValues(alpha: .12)),
+      ),
+      child: Icon(icon, color: accent, size: 20),
+    );
+  }
+}
+
+/// Ambient color is confined to the page ground; foreground glass stays clear.
+class GlassPageAtmosphere extends StatelessWidget {
+  const GlassPageAtmosphere({super.key});
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context);
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.creamTint,
+              AppColors.cream,
+              Color.lerp(AppColors.cream, AppColors.softGreen, .035)!,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A pane of "liquid glass": a translucent surface with an optional backdrop
 /// blur, a soft light sheen across it, a thin lit rim, and a shadow that
 /// lifts it off the page.
@@ -97,13 +175,10 @@ class GlassSurface extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
     final requestedFill = fill ?? AppColors.glassFill;
-    // Dark liquid glass should reveal the colour and light beneath it. The
-    // palette fill is intentionally denser for non-blurred fallbacks, so
-    // reduce only its alpha here where a real backdrop filter is available.
-    // Keep the caller's hue intact (important for tinted sheets and cards).
-    final surfaceFill = isDark
-        ? requestedFill.withValues(alpha: requestedFill.a * .75)
-        : requestedFill;
+    // Preserve explicitly authored opacity. Cards, chrome and overlays have
+    // different density requirements, especially over story artwork.
+    final surfaceFill =
+        fill ?? (blurSigma > 0 ? AppColors.glassFillStrong : requestedFill);
     // Honor the documented zero-blur card path in both appearances. Chrome
     // and overlays opt into a backdrop filter through their constructors.
     final effectiveBlur = blurSigma;
@@ -111,7 +186,9 @@ class GlassSurface extends StatelessWidget {
     // Keep the rim uniform here; the brighter top-edge specular sheen is
     // painted by the gradient immediately inside it.
     final rim = border ?? Border.all(color: AppColors.glassBorder, width: 1);
-    final defaultShadow = AppColors.glassShadow;
+    final defaultShadow = blurSigma > 0
+        ? AppColors.glassShadowLifted
+        : AppColors.glassShadow;
 
     Widget surface = DecoratedBox(
       decoration: BoxDecoration(color: surfaceFill, borderRadius: borderRadius),
@@ -124,14 +201,12 @@ class GlassSurface extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     AppColors.glassSpecular.withValues(
-                      alpha: isDark ? .035 : .34,
+                      alpha: isDark ? .045 : .22,
                     ),
-                    AppColors.glassSheen.withValues(
-                      alpha: isDark ? .025 : AppColors.glassSheen.a,
-                    ),
+                    AppColors.glassSheen.withValues(alpha: isDark ? .012 : .06),
                     Colors.transparent,
                   ],
-                  stops: const [0, 0.08, 0.32],
+                  stops: const [0, 0.25, 1],
                 ),
               ),
               child: _padded,
@@ -216,9 +291,7 @@ BoxDecoration glassDecoration({
   List<BoxShadow>? boxShadow,
 }) {
   final requestedFill = fill ?? AppColors.glassFill;
-  final base = AppColors.isDark
-      ? requestedFill.withValues(alpha: requestedFill.a * .75)
-      : requestedFill;
+  final base = requestedFill;
   return BoxDecoration(
     borderRadius: BorderRadius.circular(radius),
     gradient: LinearGradient(
@@ -304,6 +377,7 @@ class RoundGlassBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final radius = BorderRadius.circular(size / 2);
     return Semantics(
       button: true,
@@ -312,7 +386,7 @@ class RoundGlassBackButton extends StatelessWidget {
       child: GlassSurface.chrome(
         borderRadius: radius,
         padding: EdgeInsets.zero,
-        fill: AppColors.creamCard.withValues(alpha: .54),
+        fill: AppColors.glassFillStrong,
         child: Material(
           color: Colors.transparent,
           child: InkWell(

@@ -52,9 +52,9 @@ enum AppColorTheme {
         onAccent: 0xFF38251E,
       ),
       (signature, true) => const _ThemeTones(
-        background: 0xFF201915,
-        surface: 0xFF30231D,
-        variant: 0xFF3C2B24,
+        background: 0xFF2B2521,
+        surface: 0xFF3A3029,
+        variant: 0xFF45392F,
         text: 0xFFFFF0D8,
         muted: 0xFFE0C5AC,
         faint: 0xFFD5BBA3,
@@ -80,9 +80,9 @@ enum AppColorTheme {
         onAccent: 0xFF12313B,
       ),
       (peacock, true) => const _ThemeTones(
-        background: 0xFF101E29,
-        surface: 0xFF1A2C3A,
-        variant: 0xFF203A4D,
+        background: 0xFF203039,
+        surface: 0xFF2B3E48,
+        variant: 0xFF324954,
         text: 0xFFE8FFFE,
         muted: 0xFFB7DCDD,
         faint: 0xFFA9CED2,
@@ -108,9 +108,9 @@ enum AppColorTheme {
         onAccent: 0xFF173822,
       ),
       (forest, true) => const _ThemeTones(
-        background: 0xFF122017,
-        surface: 0xFF1B3022,
-        variant: 0xFF25402D,
+        background: 0xFF253128,
+        surface: 0xFF303E32,
+        variant: 0xFF394A3B,
         text: 0xFFECFBEF,
         muted: 0xFFC6E2CC,
         faint: 0xFFB2CEB8,
@@ -130,23 +130,23 @@ enum AppColorTheme {
         faint: 0xFF79576C,
         button: 0xFFBA2863,
         primary: 0xFFAF255E,
-        secondary: 0xFFA92E63,
+        secondary: 0xFF29756B,
         accent: 0xFFF47FA8,
         accentText: 0xFF9D2355,
         onAccent: 0xFF482039,
       ),
       (lotus, true) => const _ThemeTones(
-        background: 0xFF241720,
-        surface: 0xFF362232,
-        variant: 0xFF452B3F,
+        background: 0xFF342731,
+        surface: 0xFF42333D,
+        variant: 0xFF4D3B46,
         text: 0xFFFFF0F6,
         muted: 0xFFF0CCD7,
         faint: 0xFFE7C3D0,
         button: 0xFFBA2863,
-        primary: 0xFFF276A2,
-        secondary: 0xFFD94D86,
-        accent: 0xFFF276A2,
-        accentText: 0xFFF276A2,
+        primary: 0xFFFA91B4,
+        secondary: 0xFF78C4B4,
+        accent: 0xFFFA91B4,
+        accentText: 0xFFFA91B4,
         onAccent: 0xFF1B0D17,
       ),
       (mango, false) => const _ThemeTones(
@@ -164,9 +164,9 @@ enum AppColorTheme {
         onAccent: 0xFF422809,
       ),
       (mango, true) => const _ThemeTones(
-        background: 0xFF231B10,
-        surface: 0xFF352715,
-        variant: 0xFF45341D,
+        background: 0xFF302A20,
+        surface: 0xFF403527,
+        variant: 0xFF4C3E2C,
         text: 0xFFFFF3D9,
         muted: 0xFFEDD2A5,
         faint: 0xFFDFC08D,
@@ -186,23 +186,23 @@ enum AppColorTheme {
         faint: 0xFF76505A,
         button: 0xFFC8233D,
         primary: 0xFFB81E36,
-        secondary: 0xFFA91530,
+        secondary: 0xFF945B30,
         accent: 0xFFEF6173,
         accentText: 0xFF9E1932,
         onAccent: 0xFF421923,
       ),
       (ruby, true) => const _ThemeTones(
-        background: 0xFF211418,
-        surface: 0xFF342028,
-        variant: 0xFF3D2831,
+        background: 0xFF30252B,
+        surface: 0xFF3F3038,
+        variant: 0xFF493942,
         text: 0xFFFFEDEF,
         muted: 0xFFE8BCC5,
         faint: 0xFFD7A7B2,
         button: 0xFFC8233D,
-        primary: 0xFFF76978,
-        secondary: 0xFFE84B64,
-        accent: 0xFFF76978,
-        accentText: 0xFFF76978,
+        primary: 0xFFFF929F,
+        secondary: 0xFFE6AC72,
+        accent: 0xFFFF929F,
+        accentText: 0xFFFF929F,
         onAccent: 0xFF18090D,
       ),
       (amethyst, false) => const _ThemeTones(
@@ -220,17 +220,17 @@ enum AppColorTheme {
         onAccent: 0xFF28163D,
       ),
       (amethyst, true) => const _ThemeTones(
-        background: 0xFF1A1728,
-        surface: 0xFF28223C,
-        variant: 0xFF372C50,
+        background: 0xFF2B283B,
+        surface: 0xFF383248,
+        variant: 0xFF423B53,
         text: 0xFFF7EEFF,
         muted: 0xFFD9C7EB,
         faint: 0xFFCAB6DE,
         button: 0xFF7346CF,
-        primary: 0xFFB184FF,
+        primary: 0xFFC3A0FF,
         secondary: 0xFFD16CFF,
-        accent: 0xFFB184FF,
-        accentText: 0xFFB184FF,
+        accent: 0xFFC3A0FF,
+        accentText: 0xFFC3A0FF,
         onAccent: 0xFF100C20,
       ),
       (ocean, false) => const _ThemeTones(
@@ -248,17 +248,17 @@ enum AppColorTheme {
         onAccent: 0xFF142B48,
       ),
       (ocean, true) => const _ThemeTones(
-        background: 0xFF111B2A,
-        surface: 0xFF1B2A40,
-        variant: 0xFF20344C,
+        background: 0xFF222E3E,
+        surface: 0xFF2E3C4F,
+        variant: 0xFF35465B,
         text: 0xFFECF5FF,
         muted: 0xFFBDD5EF,
         faint: 0xFFABC6E4,
         button: 0xFF246BD8,
-        primary: 0xFF619DFF,
+        primary: 0xFF8BBDFF,
         secondary: 0xFF31B7F2,
-        accent: 0xFF619DFF,
-        accentText: 0xFF619DFF,
+        accent: 0xFF8BBDFF,
+        accentText: 0xFF8BBDFF,
         onAccent: 0xFF07111E,
       ),
     };
@@ -598,37 +598,33 @@ class AppColors {
   // introducing colours of its own. Every value here is either an existing
   // role at reduced opacity or plain white used as light.
   //
-  // Legibility note: [cream] (page) and [creamCard] (surface) are only a few
-  // percent apart in both themes, so blending a surface toward the page
-  // barely moves the colour underneath text. Measured worst case is ~10.9:1
-  // for [ink] on the lightest glass fill and ~13.6:1 on the darkest — both
-  // far above the 4.5:1 AA threshold, which is why these opacities are safe.
+  // Text roles are checked against every authored surface in color_theme_test.
+  // Chrome uses a denser fill because artwork can pass behind it.
   // ---------------------------------------------------------------------
 
   /// Blur radius for chrome that floats over arbitrary, changing content.
   /// Only used where the thing behind actually moves — see [GlassSurface].
-  static const double glassBlur = 22;
+  static const double glassBlur = 16;
 
-  /// Softer blur for transient overlays (dialogs, sheets), which sit closer
-  /// to the content they cover.
-  static const double glassBlurOverlay = 18;
+  /// Transient overlays separate from live content with a little more frost.
+  static const double glassBlurOverlay = 20;
 
   /// Standard translucent surface fill for cards resting on the page.
   /// Dark glass keeps enough of the raised surface tint to separate from the
   /// background without a large shadow.
   static Color get glassFill =>
-      palette.creamCard.withValues(alpha: isDark ? 0.78 : 0.54);
+      palette.creamCard.withValues(alpha: isDark ? 0.88 : 0.78);
 
   /// Denser fill for chrome that can end up over full-bleed artwork or
   /// scrolling content, where the extra opacity buys back contrast.
   static Color get glassFillStrong =>
-      palette.creamCard.withValues(alpha: isDark ? 0.90 : 0.68);
+      palette.creamCard.withValues(alpha: isDark ? 0.94 : 0.90);
 
   /// The lit rim of a pane of glass. Bright on light, where it reads as a
   /// specular edge; restrained on dark, where a bright rim reads as glow.
   static Color get glassBorder => isDark
-      ? const Color(0xFFFFFFFF).withValues(alpha: 0.10)
-      : const Color(0xFFFFFFFF).withValues(alpha: 0.72);
+      ? const Color(0xFFFFFFFF).withValues(alpha: 0.13)
+      : palette.primaryAccent.withValues(alpha: 0.13);
 
   /// A brighter top rim that catches light like a curved glass edge. The
   /// remaining sides keep the quieter [glassBorder] so cards do not look
@@ -646,18 +642,18 @@ class AppColors {
   /// of the work in dark mode.
   static List<BoxShadow> get glassShadow => [
     BoxShadow(
-      color: palette.shadow.withValues(alpha: isDark ? 0.16 : 0.10),
-      blurRadius: isDark ? 12 : 18,
-      offset: Offset(0, isDark ? 4 : 6),
+      color: palette.shadow.withValues(alpha: isDark ? 0.10 : 0.055),
+      blurRadius: 12,
+      offset: const Offset(0, 3),
     ),
   ];
 
   /// Modest elevation for floating chrome and overlays.
   static List<BoxShadow> get glassShadowLifted => [
     BoxShadow(
-      color: palette.shadow.withValues(alpha: isDark ? 0.25 : 0.16),
-      blurRadius: isDark ? 18 : 26,
-      offset: Offset(0, isDark ? 6 : 10),
+      color: palette.shadow.withValues(alpha: isDark ? 0.18 : 0.09),
+      blurRadius: 22,
+      offset: const Offset(0, 6),
     ),
   ];
 }
@@ -700,9 +696,8 @@ class ComicInk {
   static const placeholderE = Color(0xFF5C1F2C);
 }
 
-/// Locale-aware font helpers. Baloo 2 / Nunito cover Latin + Devanagari but
-/// have no Kannada glyphs, so Kannada swaps in the Baloo Tamma 2 + Noto Sans
-/// Kannada pair — same rounded storybook feel, correct script.
+/// Locale-aware typography: Baloo 2 / Nunito for English, Baloo 2 / Noto Sans
+/// Devanagari for Hindi and Baloo Tamma 2 / Noto Sans Kannada for Kannada.
 class AppFonts {
   static bool isKannada(Locale? locale) => locale?.languageCode == 'kn';
 
@@ -715,7 +710,7 @@ class AppFonts {
   /// Braille Institute for readers with low vision and dyslexia, with wide,
   /// distinct letterforms. It has no Devanagari or Kannada glyphs, so
   /// Kannada text ignores the flag and keeps Noto Sans Kannada; Hindi keeps
-  /// its own Devanagari-capable Nunito rather than Atkinson too, since
+  /// Noto Sans Devanagari rather than Atkinson too, since
   /// Atkinson only covers Latin script.
   static TextStyle body(
     Locale? locale, {
@@ -723,6 +718,9 @@ class AppFonts {
     bool dyslexic = false,
   }) {
     if (isKannada(locale)) return GoogleFonts.notoSansKannada(textStyle: base);
+    if (locale?.languageCode == 'hi') {
+      return GoogleFonts.notoSansDevanagari(textStyle: base);
+    }
     if (dyslexic && (locale == null || locale.languageCode == 'en')) {
       return GoogleFonts.atkinsonHyperlegible(textStyle: base);
     }
@@ -746,6 +744,8 @@ class AppFonts {
 
   static TextTheme _bodyTheme(Locale? locale) => isKannada(locale)
       ? GoogleFonts.notoSansKannadaTextTheme()
+      : locale?.languageCode == 'hi'
+      ? GoogleFonts.notoSansDevanagariTextTheme()
       : GoogleFonts.nunitoTextTheme();
 }
 
@@ -775,6 +775,10 @@ class AppTheme {
         onSecondary: p.onHighlight,
         surface: p.creamCard,
         onSurface: p.ink,
+        onSurfaceVariant: p.inkSoft,
+        outline: p.inkFaint,
+        outlineVariant: p.ink.withValues(alpha: .14),
+        surfaceContainerHighest: p.surfaceVariant,
         error: p.clay,
       ),
       scaffoldBackgroundColor: p.cream,
@@ -817,9 +821,12 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: p.creamCard,
-        elevation: 6,
-        shadowColor: p.shadow.withValues(alpha: isDark ? 0.55 : 0.18),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        elevation: 0,
+        shadowColor: p.shadow.withValues(alpha: .08),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: p.primaryAccent.withValues(alpha: .12)),
+        ),
         margin: EdgeInsets.zero,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -834,8 +841,9 @@ class AppTheme {
             fontWeight: FontWeight.w700,
             fontSize: 16,
           ),
-          elevation: 3,
-          shadowColor: p.saffronDeep.withValues(alpha: 0.5),
+          minimumSize: const Size(48, 48),
+          elevation: 0,
+          shadowColor: Colors.transparent,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -864,17 +872,32 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: p.creamCard,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: textTheme.titleMedium,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+          side: BorderSide(color: p.primaryAccent.withValues(alpha: .18)),
+        ),
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
         contentTextStyle: textTheme.bodyMedium,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: p.cream,
+        backgroundColor: p.creamCard,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          side: BorderSide(color: p.primaryAccent.withValues(alpha: .14)),
+        ),
+        clipBehavior: Clip.antiAlias,
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: p.creamCard,
         surfaceTintColor: Colors.transparent,
         textStyle: textTheme.bodyMedium,
+        elevation: 3,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: p.maroonDeep,
@@ -888,7 +911,20 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         hintStyle: TextStyle(color: p.inkFaint),
         filled: true,
-        fillColor: p.creamCard,
+        fillColor: p.surfaceVariant.withValues(alpha: .5),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: p.primaryAccent.withValues(alpha: .18)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: p.primaryAccent, width: 2),
+        ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: p.saffronDeep,
@@ -936,7 +972,7 @@ class UiPigments {
   static Color get comicStageMiddle => AppColors.creamCard;
   static Color get quoteDarkTop => AppColors.creamWarm;
   static Color get comicPanelTop => AppColors.creamCard;
-  static Color get comicStageTop => AppColors.maroonSurface;
+  static Color get comicStageTop => AppColors.creamWarm;
   static Color get sageLight => AppColors.softGreenDeep;
   static Color get lavenderLight => AppColors.violet;
   static Color get sageDark => AppColors.softGreen;

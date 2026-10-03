@@ -137,7 +137,7 @@ void main() {
         );
         expect(
           tester.getSize(find.bySemanticsLabel('Balnadu logo')),
-          const Size(96, 96),
+          const Size(112, 112),
         );
         expect(find.text('Continue with Google'), findsNothing);
         final begin = find.text('Begin the journey');

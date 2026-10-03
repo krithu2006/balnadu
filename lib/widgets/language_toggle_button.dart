@@ -223,40 +223,15 @@ class _LanguageMenuRow extends StatelessWidget {
   );
 }
 
-Color _glassFill({bool strong = false}) {
-  final surface = AppColors.creamCard;
-  final accent = AppColors.palette.glassGlow;
-  final tinted = Color.alphaBlend(
-    accent.withValues(alpha: AppColors.isDark ? .13 : .075),
-    surface,
-  );
-  // GlassSurface reduces dark-mode alpha further when a real blur is active.
-  // Light mode intentionally stays translucent enough to reveal its backdrop.
-  return tinted.withValues(
-    alpha: strong
-        ? (AppColors.isDark ? .82 : .76)
-        : (AppColors.isDark ? .70 : .66),
-  );
-}
+Color _glassFill({bool strong = false}) => strong
+    ? AppColors.creamCard.withValues(alpha: .96)
+    : AppColors.glassFillStrong;
 
-Border _accentBorder({bool strong = false}) => Border.all(
-  color: AppColors.palette.glassGlow.withValues(
-    alpha: AppColors.isDark ? (strong ? .48 : .25) : (strong ? .78 : .52),
-  ),
-  width: strong ? 1.25 : 1,
-);
+Border _accentBorder({bool strong = false}) =>
+    Border.all(color: AppColors.goldText.withValues(alpha: strong ? .24 : .14));
 
-List<BoxShadow> _accentGlow({bool strong = false, bool row = false}) => [
-  BoxShadow(
-    color: AppColors.palette.glassGlow.withValues(
-      alpha: row
-          ? (AppColors.isDark ? .004 : .10)
-          : (AppColors.isDark ? (strong ? .018 : .008) : (strong ? .24 : .18)),
-    ),
-    blurRadius: AppColors.isDark
-        ? (row ? 3 : (strong ? 5 : 4))
-        : (row ? 8 : (strong ? 22 : 16)),
-    spreadRadius: AppColors.isDark ? 0 : (row ? 0 : (strong ? .4 : 0)),
-  ),
-  ...AppColors.glassShadow,
-];
+List<BoxShadow> _accentGlow({bool strong = false, bool row = false}) => row
+    ? const []
+    : strong
+    ? AppColors.glassShadowLifted
+    : AppColors.glassShadow;

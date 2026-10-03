@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
+import 'glass.dart';
 
 /// Theme selection applies immediately; preview brightness is local to the
 /// gallery and never writes the child's Light / Dark / System preference.
@@ -28,12 +29,11 @@ class _ThemePickerState extends State<ThemePicker> {
           child: SizedBox(
             height: MediaQuery.sizeOf(context).height * .9,
             width: 760,
-            child: Material(
-              color: palette.surface,
+            child: GlassSurface.overlay(
+              fill: palette.surface.withValues(alpha: .96),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
-              clipBehavior: Clip.antiAlias,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                 child: Column(
@@ -193,7 +193,7 @@ class _ThemePreview extends StatelessWidget {
               color: selected
                   ? p.primaryAccent
                   : p.secondaryText.withValues(alpha: .3),
-              width: selected ? (p.brightness == Brightness.dark ? 1.5 : 3) : 1,
+              width: selected ? 2 : 1,
             ),
           ),
           clipBehavior: Clip.antiAlias,
@@ -263,6 +263,56 @@ class _ThemePreview extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: p.primaryAccent.withValues(alpha: .14),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: p.softGreenTint,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.auto_stories_rounded,
+                            color: p.secondaryAccent,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'read_story'.tr,
+                            style: text.labelLarge?.copyWith(
+                              color: p.primaryText,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: p.buttonFill,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                            color: p.onButton,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       _ColorSwatch(

@@ -22,7 +22,7 @@ class GlassNavCluster extends StatelessWidget {
 
   /// Stronger than standard chrome because this bar deliberately reveals
   /// moving cards and lists beneath it.
-  static const double frostedBlur = 28;
+  static const double frostedBlur = 20;
 
   /// Keeps the switch readable on tablets and desktops. Without this cap the
   /// Home/Profile thumb stretches into a long desktop rail.
@@ -46,12 +46,11 @@ class GlassNavCluster extends StatelessWidget {
     required this.profileLabel,
   });
 
-  /// Chrome is over live, scrolling content, so it needs real blur plus a
-  /// lighter tint than a resting card. The prior strong (68%) light fill
-  /// obscured the backdrop and made this read as solid instead of frosted.
+  /// A dense translucent tint keeps labels readable over moving artwork;
+  /// restrained blur supplies the frosted depth without muddy color bleed.
   static Color frostedFill(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return AppColors.creamCard.withValues(alpha: isDark ? .62 : .38);
+    return AppColors.creamCard.withValues(alpha: isDark ? .90 : .82);
   }
 
   @override
@@ -289,7 +288,7 @@ class _Thumb extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.saffronDeep.withValues(alpha: isDark ? .045 : .28),
+            color: AppColors.saffronDeep.withValues(alpha: isDark ? .03 : .06),
             blurRadius: isDark ? 6 : 14,
             offset: const Offset(0, 3),
           ),
@@ -412,7 +411,7 @@ class _SearchButton extends StatelessWidget {
           border: selected
               ? Border.all(
                   color: AppColors.goldDeep.withValues(
-                    alpha: isDark ? .82 : .62,
+                    alpha: isDark ? .35 : .26,
                   ),
                   width: 1.05,
                 )
@@ -421,7 +420,7 @@ class _SearchButton extends StatelessWidget {
               ? [
                   BoxShadow(
                     color: AppColors.goldDeep.withValues(
-                      alpha: isDark ? .035 : .18,
+                      alpha: isDark ? .025 : .06,
                     ),
                     blurRadius: isDark ? 7 : 20,
                     spreadRadius: isDark ? 0 : 1,

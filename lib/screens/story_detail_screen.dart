@@ -80,32 +80,15 @@ String storyDetailHeroPath(Story story) => story.heroImagePath.isNotEmpty
 
 /// The detail screen deliberately has a richer, warmer glass material than
 /// resting cards elsewhere: these controls float over full-bleed story art.
-Color _storyGlassFill() => AppColors.isDark
-    ? Color.alphaBlend(
-        AppColors.gold.withValues(alpha: .17),
-        AppColors.creamCard,
-      ).withValues(alpha: .96)
-    : AppColors.creamCard.withValues(alpha: .68);
+Color _storyGlassFill() => AppColors.glassFillStrong;
 
 Border _storyGoldBorder({bool strong = false}) => Border.all(
-  color: AppColors.gold.withValues(alpha: AppColors.isDark ? .58 : .68),
-  width: strong ? 1.6 : 1.15,
+  color: AppColors.goldText.withValues(alpha: strong ? .26 : .16),
+  width: 1,
 );
 
-List<BoxShadow> _storyGoldGlow({bool strong = false}) => [
-  BoxShadow(
-    color: AppColors.gold.withValues(
-      alpha: AppColors.isDark ? (strong ? .13 : .04) : (strong ? .26 : .16),
-    ),
-    blurRadius: AppColors.isDark ? (strong ? 12 : 8) : (strong ? 28 : 19),
-    spreadRadius: AppColors.isDark ? 0 : (strong ? .5 : 0),
-  ),
-  BoxShadow(
-    color: AppColors.shadow.withValues(alpha: AppColors.isDark ? .24 : .18),
-    blurRadius: AppColors.isDark ? (strong ? 16 : 12) : (strong ? 22 : 16),
-    offset: const Offset(0, 7),
-  ),
-];
+List<BoxShadow> _storyGoldGlow({bool strong = false}) =>
+    strong ? AppColors.glassShadowLifted : AppColors.glassShadow;
 
 _ResumeState _storyResumeState(Story story, int savedPosition) {
   if (savedPosition <= 0 || story.pages.isEmpty) {
@@ -566,8 +549,8 @@ class _LiquidActionButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
-        child: SizedBox(
-          height: resume.started ? 72 : 58,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: resume.started ? 72 : 58),
           child: resume.started
               ? _CompactResumeAction(icon: icon, resume: resume)
               : Row(
@@ -607,6 +590,7 @@ class _CompactResumeAction extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [

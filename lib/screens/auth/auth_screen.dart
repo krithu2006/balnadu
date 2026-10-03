@@ -7,6 +7,7 @@ import '../../services/auth_service.dart';
 import '../../services/auth_validation.dart';
 import '../../services/theme_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/auth/auth_components.dart';
 import '../../widgets/auth/password_reset_dialog.dart';
 
@@ -48,23 +49,9 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
-  AppPalette get palette {
-    if (Get.isRegistered<AppThemeService>()) {
-      return Get.find<AppThemeService>().colorTheme.value.palette(true);
-    }
-    final current = AppColors.palette;
-    return AppColorTheme.values
-        .firstWhere(
-          (theme) =>
-              theme.palette(AppColors.isDark).background ==
-                  current.background &&
-              theme.palette(AppColors.isDark).primaryAccent ==
-                  current.primaryAccent,
-          orElse: () => AppColorTheme.signature,
-        )
-        .palette(true);
-  }
-
+  AppPalette get palette => Get.isRegistered<AppThemeService>()
+      ? Get.find<AppThemeService>().activePalette
+      : AppColors.palette;
   @override
   Widget build(BuildContext context) {
     final colors = palette;
@@ -233,7 +220,13 @@ class _WelcomePage extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: BalnaduAuthLogo()),
+                  Center(
+                    child: GlassSurface(
+                      borderRadius: BorderRadius.circular(36),
+                      padding: const EdgeInsets.all(20),
+                      child: const BalnaduAuthLogo(size: 112),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     'Balnadu',

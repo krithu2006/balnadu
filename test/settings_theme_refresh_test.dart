@@ -62,13 +62,13 @@ void main() {
         final chrome = tester.widget<GlassSurface>(
           find.descendant(of: back, matching: find.byType(GlassSurface)).first,
         );
-        expect(chrome.fill, palette.surface.withValues(alpha: .54));
+        expect(chrome.fill, AppColors.glassFillStrong);
         final group = find
             .byWidgetPredicate(
               (widget) =>
                   widget is GlassSurface &&
                   widget.blurSigma == 0 &&
-                  widget.borderRadius == BorderRadius.circular(20),
+                  widget.borderRadius == BorderRadius.circular(24),
             )
             .first;
         final fills = tester
@@ -80,10 +80,7 @@ void main() {
             .map((box) => box.color)
             .toList();
         final baseFill = AppColors.glassFill;
-        final expectedGlass = palette.brightness == Brightness.dark
-            ? baseFill.withValues(alpha: baseFill.a * .75)
-            : baseFill;
-        expect(fills, contains(expectedGlass));
+        expect(fills, contains(baseFill));
         final appearanceIcon = tester.widget<Icon>(
           find.byIcon(Icons.light_mode_outlined),
         );

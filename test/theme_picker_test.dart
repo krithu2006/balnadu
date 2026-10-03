@@ -120,7 +120,7 @@ void main() {
     expect(service.colorTheme.value, AppColorTheme.lotus);
   });
 
-  testWidgets('compact previews show exactly four palette swatches', (
+  testWidgets('story previews show an action and four palette swatches', (
     tester,
   ) async {
     await openPicker(tester, size: const Size(390, 844));
@@ -130,7 +130,14 @@ void main() {
     for (final option in AppColorTheme.values) {
       final card = find.byKey(ValueKey('theme_preview_${option.name}'));
       expect(card, findsOneWidget);
-      expect(tester.getSize(card).height, lessThan(150));
+      expect(tester.getSize(card).height, lessThan(240));
+      expect(
+        find.descendant(
+          of: card,
+          matching: find.byIcon(Icons.auto_stories_rounded),
+        ),
+        findsOneWidget,
+      );
       for (final role in ['background', 'surface', 'primary', 'secondary']) {
         expect(
           find.descendant(

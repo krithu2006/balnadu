@@ -244,7 +244,7 @@ void main() {
             expect(pane.blurSigma, GlassNavCluster.frostedBlur);
             expect(
               pane.fill!.a,
-              closeTo(palette == AppPalette.dark ? .62 : .38, .01),
+              closeTo(palette == AppPalette.dark ? .90 : .82, .01),
             );
           }
           expect(

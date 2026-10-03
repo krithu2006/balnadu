@@ -227,62 +227,61 @@ class _ProfileTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 66,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _HeaderIconButton(
-              icon: Icons.group_rounded,
-              showChevron: true,
-              tooltip: 'profile_switch_title'.tr,
-              onTap: onSwitchProfile,
-            ),
+    final title = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'profile_title'.tr,
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w700,
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'profile_title'.tr,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                style: AppFonts.display(
-                  Get.locale,
-                  base: TextStyle(
-                    color: AppColors.maroonDeep,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.4,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 3),
-              const _HeaderOrnament(),
-            ],
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _HeaderIconButton(
-                  icon: Icons.verified_user_outlined,
-                  tooltip: 'parent_zone'.tr,
-                  onTap: onParentZone,
-                ),
-                const SizedBox(width: 8),
-                _HeaderIconButton(
-                  icon: Icons.settings_rounded,
-                  tooltip: 'settings_title'.tr,
-                  onTap: onSettings,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 4),
+        const _HeaderOrnament(),
+      ],
+    );
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _HeaderIconButton(
+          icon: Icons.group_rounded,
+          showChevron: true,
+          tooltip: 'profile_switch_title'.tr,
+          onTap: onSwitchProfile,
+        ),
+        const SizedBox(width: 8),
+        _HeaderIconButton(
+          icon: Icons.verified_user_outlined,
+          tooltip: 'parent_zone'.tr,
+          onTap: onParentZone,
+        ),
+        const SizedBox(width: 8),
+        _HeaderIconButton(
+          icon: Icons.settings_rounded,
+          tooltip: 'settings_title'.tr,
+          onTap: onSettings,
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        if (bounds.maxWidth < 350 ||
+            MediaQuery.textScalerOf(context).scale(16) > 20) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [title, const SizedBox(height: 12), actions],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: title),
+            const SizedBox(width: 12),
+            actions,
+          ],
+        );
+      },
     );
   }
 }

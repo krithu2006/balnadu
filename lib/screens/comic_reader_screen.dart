@@ -1,6 +1,5 @@
 import '../models/interactive_quiz.dart';
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -320,43 +319,7 @@ class ComicReaderScreen extends StatelessWidget {
               child: LanguageToggleButton(),
             ),
           ],
-          flexibleSpace: ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  // Same glass recipe as every other app bar, but keeping
-                  // the comic's own dark-stage tint: this bar sits over the
-                  // night stage, not the app's cream page.
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDark
-                        ? [
-                            UiPigments.comicHeaderTop,
-                            UiPigments.comicHeaderMiddle,
-                            UiPigments.comicHeaderBottom,
-                          ]
-                        : [
-                            Color.alphaBlend(
-                              AppColors.glassSheen,
-                              AppColors.glassFillStrong,
-                            ),
-                            AppColors.glassFillStrong,
-                            AppColors.glassFillStrong,
-                          ],
-                  ),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: isDark
-                          ? UiPigments.comicWarmWash
-                          : AppColors.glassBorder,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          flexibleSpace: const GlassAppBarBackground(),
         ),
         body: _ComicReaderBackdrop(
           child: _ComicReaderZoomStage(
@@ -834,12 +797,14 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                         borderRadius: BorderRadius.circular(14),
                         boxShadow: [
                           BoxShadow(
-                            color: ComicInk.chromeAccent.withValues(alpha: .18),
+                            color: ComicInk.chromeAccent.withValues(
+                              alpha: .035,
+                            ),
                             blurRadius: 42,
                             spreadRadius: 2,
                           ),
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: .62),
+                            color: Colors.black.withValues(alpha: .18),
                             blurRadius: 28,
                             spreadRadius: 1,
                             offset: const Offset(0, 12),
@@ -1053,7 +1018,7 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
                         .withValues(
                           alpha: isDark
                               ? (_pressed ? .05 : .09)
-                              : (_pressed ? .18 : .42),
+                              : (_pressed ? .04 : .09),
                         ),
                 blurRadius: isDark ? (_pressed ? 4 : 8) : (_pressed ? 8 : 18),
                 spreadRadius: isDark ? 0 : (_pressed ? 0 : 1),
@@ -1062,7 +1027,7 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
               if (primary && !_pressed)
                 BoxShadow(
                   color: (isDark ? ComicInk.chromeGold : AppColors.gold)
-                      .withValues(alpha: isDark ? .025 : .20),
+                      .withValues(alpha: isDark ? .025 : .05),
                   blurRadius: isDark ? 6 : 28,
                   spreadRadius: isDark ? 0 : 3,
                 ),

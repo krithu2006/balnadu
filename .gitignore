@@ -84,3 +84,6 @@ prototypes/
 .catalystrc
 .catalyst/
 /docs 
+VISUAL_POLISH_REVIEW.md
+test/visual_polish_review_test.dart
+tool/visual_polish_review.ps1

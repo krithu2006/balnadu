@@ -272,7 +272,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                       Row(
                         children: [
                           GlassSurface(
-                            blurSigma: 14,
+                            blurSigma: 0,
                             borderRadius: BorderRadius.circular(50),
                             padding: EdgeInsets.zero,
                             child: IconButton(
@@ -296,7 +296,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                       ),
                       const SizedBox(height: 16),
                       GlassSurface(
-                        blurSigma: 14,
+                        blurSigma: 0,
                         borderRadius: BorderRadius.circular(24),
                         padding: const EdgeInsets.all(16),
                         child: Column(

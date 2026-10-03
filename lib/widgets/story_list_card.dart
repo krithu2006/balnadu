@@ -164,12 +164,12 @@ class StoryListCard extends StatelessWidget {
                           end: Alignment.centerRight,
                           colors: AppColors.isDark
                               ? [
-                                  AppColors.creamCard.withValues(alpha: .84),
-                                  AppColors.creamCard.withValues(alpha: .70),
+                                  AppColors.creamCard.withValues(alpha: .94),
+                                  AppColors.creamCard.withValues(alpha: .88),
                                 ]
                               : [
-                                  AppColors.creamCard.withValues(alpha: .78),
-                                  AppColors.creamCard.withValues(alpha: .57),
+                                  AppColors.creamCard.withValues(alpha: .94),
+                                  AppColors.creamCard.withValues(alpha: .86),
                                 ],
                         ),
                       ),
