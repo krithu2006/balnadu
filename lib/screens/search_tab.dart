@@ -513,10 +513,52 @@ class _StoryRail extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 720;
-        final cardWidth = wide
+        final enlarged = MediaQuery.textScalerOf(context).scale(18) > 22;
+        final cardWidth = enlarged
+            ? math.min(320.0, constraints.maxWidth * .94)
+            : wide
             ? math.min(250.0, (constraints.maxWidth - 24) / 3)
             : math.min(190.0, math.max(170.0, constraints.maxWidth * .58));
-        final cardHeight = wide ? 330.0 : 300.0;
+        // Reserve real text height below the artwork, including translated
+        // copy and the user's text scale; positioned text must not cover it.
+        double textHeight(String value, TextStyle style) {
+          final painter = TextPainter(
+            text: TextSpan(text: value, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout(maxWidth: cardWidth - 26);
+          final height = painter.height;
+          painter.dispose();
+          return height;
+        }
+
+        final cardHeight = stories.fold<double>(wide ? 330 : 300, (
+          height,
+          story,
+        ) {
+          final title = textHeight(
+            story.title,
+            AppFonts.display(
+              Get.locale,
+              base: const TextStyle(
+                fontSize: 18,
+                height: 1.1,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          );
+          final description = textHeight(
+            story.storyCardDescription,
+            DefaultTextStyle.of(context).style.merge(
+              const TextStyle(
+                fontSize: 13.2,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          );
+          return math.max(height, 134 + title + 5 + description + 13);
+        });
         return SizedBox(
           height: cardHeight,
           child: SingleChildScrollView(
@@ -596,11 +638,11 @@ class _DiscoverStoryCard extends StatelessWidget {
                       end: Alignment.bottomRight,
                       colors: AppColors.isDark
                           ? [
-                              AppColors.creamCard.withValues(alpha: .68),
+                              AppColors.creamCard.withValues(alpha: .88),
                               AppColors.creamCard.withValues(alpha: .96),
                             ]
                           : [
-                              AppColors.creamCard.withValues(alpha: .62),
+                              AppColors.creamCard.withValues(alpha: .88),
                               AppColors.creamCard.withValues(alpha: .96),
                             ],
                     ),
@@ -678,8 +720,8 @@ class _DiscoverStoryCard extends StatelessWidget {
                         softWrap: true,
                         style: TextStyle(
                           color: AppColors.inkSoft,
-                          fontSize: 12.25,
-                          height: 1.28,
+                          fontSize: 13.2,
+                          height: 1.35,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -778,14 +820,14 @@ class _DiscoverChip extends StatelessWidget {
       borderRadius: radius,
       fill: AppColors.glassFillStrong,
       border: Border.all(
-        color: AppColors.goldDeep.withValues(
+        color: AppColors.softGreen.withValues(
           alpha: selected ? .60 : (isDark ? .20 : .16),
         ),
         width: 1,
       ),
       boxShadow: [
         BoxShadow(
-          color: AppColors.goldDeep.withValues(
+          color: AppColors.softGreen.withValues(
             alpha: isDark ? (selected ? .04 : .02) : (selected ? .06 : .03),
           ),
           blurRadius: isDark ? 8 : (selected ? 16 : 11),
@@ -810,8 +852,10 @@ class _DiscoverChip extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        AppColors.saffron.withValues(alpha: isDark ? .20 : .17),
-                        AppColors.saffronDeep.withValues(
+                        AppColors.softGreen.withValues(
+                          alpha: isDark ? .20 : .17,
+                        ),
+                        AppColors.softGreen.withValues(
                           alpha: isDark ? .28 : .20,
                         ),
                       ],
@@ -821,7 +865,7 @@ class _DiscoverChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(_icon, size: 20, color: AppColors.goldDeep),
+                Icon(_icon, size: 20, color: AppColors.softGreen),
                 const SizedBox(width: 8),
                 Text(
                   tag.labelKey.tr,

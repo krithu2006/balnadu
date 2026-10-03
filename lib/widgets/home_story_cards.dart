@@ -424,7 +424,7 @@ class HomeContinuationCard extends StatelessWidget {
               children: [
                 Icon(
                   comic ? Icons.auto_stories_outlined : Icons.menu_book_rounded,
-                  color: AppColors.maroon,
+                  color: AppColors.softGreen,
                   size: 17,
                 ),
                 const SizedBox(width: 7),
@@ -432,7 +432,7 @@ class HomeContinuationCard extends StatelessWidget {
                   child: Text(
                     comic ? 'comic_button'.tr : 'home_story_mode'.tr,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: AppColors.maroon,
+                      color: AppColors.softGreen,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -469,8 +469,10 @@ class HomeContinuationCard extends StatelessWidget {
                       value: (index + 1) / total,
                       semanticsLabel: '${story.title}, $label',
                       minHeight: 5,
-                      color: AppColors.maroon,
-                      backgroundColor: AppColors.maroon.withValues(alpha: .12),
+                      color: AppColors.softGreen,
+                      backgroundColor: AppColors.softGreen.withValues(
+                        alpha: .12,
+                      ),
                     ),
                   ),
                 ),
@@ -479,7 +481,7 @@ class HomeContinuationCard extends StatelessWidget {
                   child: Text(
                     'home_continue_action'.tr,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppColors.maroon,
+                      color: AppColors.softGreen,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -487,7 +489,7 @@ class HomeContinuationCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Icon(
                   Icons.arrow_forward_rounded,
-                  color: AppColors.maroon,
+                  color: AppColors.softGreen,
                   size: 18,
                 ),
               ],

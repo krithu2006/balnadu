@@ -121,7 +121,7 @@ class _ThemePickerState extends State<ThemePicker> {
                                     columns;
                                 return Wrap(
                                   spacing: 16,
-                                  runSpacing: 16,
+                                  runSpacing: 12,
                                   children: [
                                     for (final option in AppColorTheme.values)
                                       SizedBox(
@@ -202,7 +202,7 @@ class _ThemePreview extends StatelessWidget {
             excludeFromSemantics: true,
             splashColor: p.primaryAccent.withValues(alpha: .12),
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -262,9 +262,9 @@ class _ThemePreview extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
                       color: p.surface,
                       borderRadius: BorderRadius.circular(16),
@@ -312,7 +312,7 @@ class _ThemePreview extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       _ColorSwatch(
@@ -368,7 +368,7 @@ class _ColorSwatch extends StatelessWidget {
       child: ExcludeSemantics(
         child: Container(
           key: ValueKey('theme_swatch_${label.toLowerCase()}'),
-          height: 28,
+          height: 20,
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(9),

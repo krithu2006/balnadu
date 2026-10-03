@@ -60,26 +60,66 @@ class GlassIconTile extends StatelessWidget {
 
 /// Ambient color is confined to the page ground; foreground glass stays clear.
 class GlassPageAtmosphere extends StatelessWidget {
-  const GlassPageAtmosphere({super.key});
+  const GlassPageAtmosphere({super.key, this.child});
+  final Widget? child;
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppColors.creamTint,
-              AppColors.cream,
-              Color.lerp(AppColors.cream, AppColors.softGreen, .035)!,
-            ],
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(painter: _AtmospherePainter(AppColors.palette)),
           ),
         ),
-      ),
+        ?child,
+      ],
     );
   }
+}
+
+/// Two broad washes and one quiet flower outline, never a repeated texture.
+class _AtmospherePainter extends CustomPainter {
+  const _AtmospherePainter(this.palette);
+  final AppPalette palette;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dark = palette.brightness == Brightness.dark;
+    canvas.drawRect(Offset.zero & size, Paint()..color = palette.background);
+    for (final wash in [
+      (Offset(size.width * .05, size.height * .12), palette.secondaryAccent),
+      (Offset(size.width * .95, size.height * .6), palette.violet),
+    ]) {
+      final radius = size.width * .95;
+      canvas.drawCircle(
+        wash.$1,
+        radius,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              wash.$2.withValues(alpha: dark ? .065 : .10),
+              wash.$2.withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromCircle(center: wash.$1, radius: radius)),
+      );
+    }
+    canvas.save();
+    canvas.translate(size.width * .88, size.height * .18);
+    final ink = Paint()
+      ..color = palette.secondaryAccent.withValues(alpha: dark ? .065 : .075)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (var petal = 0; petal < 8; petal++) {
+      canvas.drawOval(const Rect.fromLTWH(-24, -100, 48, 100), ink);
+      canvas.rotate(.7853981634);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_AtmospherePainter oldDelegate) =>
+      oldDelegate.palette != palette;
 }
 
 /// A pane of "liquid glass": a translucent surface with an optional backdrop
@@ -201,7 +241,9 @@ class GlassSurface extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     AppColors.glassSpecular.withValues(
-                      alpha: isDark ? .045 : .22,
+                      alpha: blurSigma > 0
+                          ? (isDark ? .12 : .40)
+                          : (isDark ? .045 : .22),
                     ),
                     AppColors.glassSheen.withValues(alpha: isDark ? .012 : .06),
                     Colors.transparent,

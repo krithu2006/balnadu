@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'glass.dart';
 
 /// Deterministic pseudo-random in [0,1) so painters stay stable across
 /// repaints (a real Random would make the texture shimmer every frame).
@@ -326,39 +327,21 @@ class ReaderArrowButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Gradient + shadow live on a Container rather than Material.elevation,
-    // so the fill and the drop shadow both render reliably.
     return Semantics(
       button: true,
       label: semanticLabel,
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          // The secondary button is a plain face, not a brand fill, so it
-          // follows the surface colour — a fixed white disc would glare on
-          // the dark reader page.
-          color: isPrimary ? null : AppColors.creamCard,
-          gradient: isPrimary
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.brightOrange, AppColors.saffronDeep],
-                )
-              : null,
-          border: isPrimary
-              ? null
-              : Border.all(
-                  color: AppColors.saffron.withValues(alpha: 0.55),
-                  width: 1.5,
-                ),
-          boxShadow: [
-            BoxShadow(
-              color: (isPrimary ? AppColors.saffronDeep : AppColors.shadow)
-                  .withValues(alpha: isPrimary ? 0.45 : 0.22),
-              blurRadius: isPrimary ? 14 : 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
+      child: GlassSurface.chrome(
+        borderRadius: BorderRadius.circular(28),
+        fill: isPrimary
+            ? Color.alphaBlend(
+                AppColors.softGreen.withValues(alpha: .13),
+                AppColors.creamCard,
+              ).withValues(alpha: AppColors.isDark ? .90 : .84)
+            : AppColors.glassFillStrong,
+        border: Border.all(
+          color: isPrimary
+              ? AppColors.softGreen.withValues(alpha: .32)
+              : AppColors.glassBorder,
         ),
         child: Material(
           color: Colors.transparent,
@@ -370,7 +353,7 @@ class ReaderArrowButton extends StatelessWidget {
               dimension: 56,
               child: Icon(
                 icon,
-                color: isPrimary ? Colors.white : AppColors.maroon,
+                color: isPrimary ? AppColors.softGreen : AppColors.inkSoft,
                 size: isPrimary ? 34 : 30,
               ),
             ),

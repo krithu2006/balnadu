@@ -226,16 +226,13 @@ class _AboutIdentityCard extends StatelessWidget {
           ],
           child: Stack(
             children: [
-              Positioned(
-                top: 0,
-                bottom: 0,
-                right: 0,
-                width: constraints.maxWidth * .48,
+              Positioned.fill(
                 child: ExcludeSemantics(
                   child: Image.asset(
-                    'assets/images/stories/shravanabelagola/page_05.jpg',
+                    'assets/images/about/about_header_bg.png',
+                    key: const ValueKey('about_header_background'),
                     fit: BoxFit.cover,
-                    alignment: Alignment.centerRight,
+                    alignment: Alignment.topRight,
                   ),
                 ),
               ),
@@ -244,12 +241,12 @@ class _AboutIdentityCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        surface,
-                        surface.withValues(alpha: .98),
-                        surface.withValues(alpha: .78),
-                        surface.withValues(alpha: .30),
+                        surface.withValues(alpha: AppColors.isDark ? .96 : .72),
+                        surface.withValues(alpha: AppColors.isDark ? .92 : .62),
+                        surface.withValues(alpha: AppColors.isDark ? .85 : .42),
+                        surface.withValues(alpha: AppColors.isDark ? .72 : .12),
                       ],
-                      stops: const [0, .48, .76, 1],
+                      stops: const [0, .40, .70, 1],
                     ),
                   ),
                 ),
@@ -261,10 +258,10 @@ class _AboutIdentityCard extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.transparent,
-                        surface.withValues(alpha: .96),
+                        surface.withValues(alpha: 0),
+                        surface.withValues(alpha: .98),
                       ],
-                      stops: const [.42, 1],
+                      stops: const [.25, .78],
                     ),
                   ),
                 ),

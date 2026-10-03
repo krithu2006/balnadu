@@ -176,8 +176,13 @@ void main() {
           );
           expect(
             contrast(p.secondaryAccent, p.softGreenTint),
-            greaterThanOrEqualTo(3),
-            reason: '${theme.name}/$dark: preview story icon',
+            greaterThanOrEqualTo(4.5),
+            reason: '${theme.name}/$dark: supporting accent text and icons',
+          );
+          expect(
+            contrast(p.violet, p.violetTint),
+            greaterThanOrEqualTo(4.5),
+            reason: '${theme.name}/$dark: reward label',
           );
         }
       }

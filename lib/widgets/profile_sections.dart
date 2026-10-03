@@ -131,13 +131,13 @@ class ProfileOverview extends StatelessWidget {
     );
     final pointsCard = _ProfileStatChip(
       icon: Icons.star_rounded,
-      color: AppColors.goldDeep,
+      color: AppColors.violet,
       value: '$totalPoints',
       label: 'stat_total_points'.tr,
     );
     final favoriteCard = _ProfileStatChip(
       icon: Icons.favorite_rounded,
-      color: AppColors.goldText,
+      color: AppColors.softGreen,
       value: favoriteStory,
       label: 'profile_favorite_story'.tr,
       imagePath: favoriteThumbnail,
@@ -855,7 +855,10 @@ class _ProfileStatChip extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.goldTint.withValues(alpha: .72),
+        color: Color.alphaBlend(
+          color.withValues(alpha: .14),
+          AppColors.creamCard,
+        ),
         border: Border.all(color: AppColors.glassSpecular, width: 1.2),
       ),
       child: media,
@@ -905,9 +908,7 @@ class _ProfileStatChip extends StatelessWidget {
       blurSigma: 0,
       borderRadius: BorderRadius.circular(20),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-      fill: AppColors.goldTintSoft.withValues(
-        alpha: AppColors.isDark ? .84 : .78,
-      ),
+      fill: Color.alphaBlend(color.withValues(alpha: .07), AppColors.creamCard),
       boxShadow: const [],
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -1169,6 +1170,7 @@ class BadgeShelf extends StatelessWidget {
 
     return GlassSurface(
       blurSigma: 0,
+      fill: AppColors.violetTint,
       borderRadius: BorderRadius.circular(24),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
@@ -1179,7 +1181,7 @@ class BadgeShelf extends StatelessWidget {
               Icon(
                 Icons.workspace_premium_rounded,
                 size: 19,
-                color: AppColors.goldDeep,
+                color: AppColors.violet,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -1194,7 +1196,7 @@ class BadgeShelf extends StatelessWidget {
               Text(
                 '${pinnedBadges.length}/$_slots',
                 style: text.labelSmall?.copyWith(
-                  color: AppColors.goldText,
+                  color: AppColors.violet,
                   fontWeight: FontWeight.w800,
                 ),
               ),

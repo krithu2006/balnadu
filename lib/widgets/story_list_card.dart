@@ -62,7 +62,7 @@ class StoryListCard extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: AppColors.inkSoft,
             fontSize: narrowCard ? 12.5 : null,
-            height: 1.25,
+            height: 1.4,
           ),
         );
         // A filled, bordered 48px disc on a card that is already entirely
@@ -165,11 +165,11 @@ class StoryListCard extends StatelessWidget {
                           colors: AppColors.isDark
                               ? [
                                   AppColors.creamCard.withValues(alpha: .94),
-                                  AppColors.creamCard.withValues(alpha: .88),
+                                  AppColors.creamCard.withValues(alpha: .94),
                                 ]
                               : [
                                   AppColors.creamCard.withValues(alpha: .94),
-                                  AppColors.creamCard.withValues(alpha: .86),
+                                  AppColors.creamCard.withValues(alpha: .94),
                                 ],
                         ),
                       ),

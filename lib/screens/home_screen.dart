@@ -284,8 +284,8 @@ class _HomeTab extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
                     colors: [
-                      AppColors.maroon.withValues(alpha: .09),
-                      AppColors.maroon.withValues(alpha: 0),
+                      AppColors.softGreen.withValues(alpha: .10),
+                      AppColors.softGreen.withValues(alpha: 0),
                     ],
                   ),
                 ),
@@ -485,7 +485,7 @@ class _FloatingHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      GlassIconTile(icon, size: 32),
+      GlassIconTile(icon, size: 32, color: AppColors.softGreen),
       const SizedBox(width: 9),
       Flexible(
         child: Text(

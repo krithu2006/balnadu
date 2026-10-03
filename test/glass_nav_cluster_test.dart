@@ -87,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(taps, [2, 0]);
 
-    // Search is a separate button with no visible label, so it is found the
+    // Search shares the dock; also verify it can be found the
     // way a screen reader would find it rather than by text.
     await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pumpAndSettle();
@@ -176,29 +176,6 @@ void main() {
     }
   });
 
-  testWidgets('the thumb parks in place while Search is the active tab', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _harness(selectedIndex: 2, onSelected: (_) {}, palette: AppPalette.light),
-    );
-    await tester.pumpAndSettle();
-    final profileX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
-
-    // Search takes the selection: neither half is active, so the thumb fades
-    // out — but it must not slide back to Home, or returning to Profile would
-    // animate from the wrong end.
-    await tester.pumpWidget(
-      _harness(selectedIndex: 1, onSelected: (_) {}, palette: AppPalette.light),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.byKey(navToggleThumbKey)).dx, profileX);
-    expect(
-      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
-      0,
-    );
-  });
-
   testWidgets('both themes render without overflow or exceptions', (
     tester,
   ) async {
@@ -214,6 +191,30 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets('Search owns the same selected pill and equal target width', (
+    tester,
+  ) async {
+    for (final index in [0, 2, 1]) {
+      await tester.pumpWidget(
+        _harness(
+          selectedIndex: index,
+          onSelected: (_) {},
+          palette: AppPalette.light,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final label = ['Home', 'Search', 'Profile'][index];
+      final selected = tester.getRect(find.bySemanticsLabel(label));
+      final thumb = tester.getRect(find.byKey(navToggleThumbKey));
+      expect(thumb.center.dx, closeTo(selected.center.dx, .01));
+      expect(thumb.width, closeTo(selected.width, .01));
+      for (final name in ['Home', 'Search', 'Profile']) {
+        final semantics = tester.widget<Semantics>(find.bySemanticsLabel(name));
+        expect(semantics.properties.selected, name == label);
       }
     }
   });
@@ -239,12 +240,12 @@ void main() {
               matching: find.byType(GlassSurface),
             ),
           );
-          expect(glass, hasLength(2));
+          expect(glass, hasLength(1));
           for (final pane in glass) {
             expect(pane.blurSigma, GlassNavCluster.frostedBlur);
             expect(
               pane.fill!.a,
-              closeTo(palette == AppPalette.dark ? .90 : .82, .01),
+              closeTo(palette == AppPalette.dark ? .86 : .76, .01),
             );
           }
           expect(
@@ -252,7 +253,7 @@ void main() {
               of: find.byType(GlassNavCluster),
               matching: find.byType(BackdropFilter),
             ),
-            findsNWidgets(2),
+            findsOneWidget,
           );
 
           final nav = tester.getRect(find.byType(GlassNavCluster));

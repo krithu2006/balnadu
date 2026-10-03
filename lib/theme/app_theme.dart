@@ -46,7 +46,7 @@ enum AppColorTheme {
         faint: 0xFF765D4E,
         button: 0xFF996300,
         primary: 0xFF915E00,
-        secondary: 0xFFB95136,
+        secondary: 0xFF246C60,
         accent: 0xFFE5A92D,
         accentText: 0xFF805500,
         onAccent: 0xFF38251E,
@@ -60,7 +60,7 @@ enum AppColorTheme {
         faint: 0xFFD5BBA3,
         button: 0xFF996300,
         primary: 0xFFE4B64F,
-        secondary: 0xFFD97855,
+        secondary: 0xFF8FD6BF,
         accent: 0xFFE4B64F,
         accentText: 0xFFE4B64F,
         onAccent: 0xFF17110E,
@@ -74,7 +74,7 @@ enum AppColorTheme {
         faint: 0xFF496A72,
         button: 0xFF007570,
         primary: 0xFF006D69,
-        secondary: 0xFF286BD8,
+        secondary: 0xFF235FC3,
         accent: 0xFF37BEB8,
         accentText: 0xFF006762,
         onAccent: 0xFF12313B,
@@ -88,7 +88,7 @@ enum AppColorTheme {
         faint: 0xFFA9CED2,
         button: 0xFF007570,
         primary: 0xFF42D6CF,
-        secondary: 0xFF3B8DFF,
+        secondary: 0xFFA4BEFF,
         accent: 0xFF42D6CF,
         accentText: 0xFF42D6CF,
         onAccent: 0xFF07151F,
@@ -102,7 +102,7 @@ enum AppColorTheme {
         faint: 0xFF4C6450,
         button: 0xFF237B36,
         primary: 0xFF207334,
-        secondary: 0xFF148569,
+        secondary: 0xFF3D703E,
         accent: 0xFF72C95F,
         accentText: 0xFF28682C,
         onAccent: 0xFF173822,
@@ -116,7 +116,7 @@ enum AppColorTheme {
         faint: 0xFFB2CEB8,
         button: 0xFF237B36,
         primary: 0xFF66D17A,
-        secondary: 0xFF29B88A,
+        secondary: 0xFFB2DBAC,
         accent: 0xFF66D17A,
         accentText: 0xFF66D17A,
         onAccent: 0xFF09170F,
@@ -158,7 +158,7 @@ enum AppColorTheme {
         faint: 0xFF74572F,
         button: 0xFFB55A00,
         primary: 0xFFA74E00,
-        secondary: 0xFFB47700,
+        secondary: 0xFF276B75,
         accent: 0xFFFFB832,
         accentText: 0xFF8B4A00,
         onAccent: 0xFF422809,
@@ -172,7 +172,7 @@ enum AppColorTheme {
         faint: 0xFFDFC08D,
         button: 0xFFB55A00,
         primary: 0xFFFF9829,
-        secondary: 0xFFFFD34E,
+        secondary: 0xFF93D7DD,
         accent: 0xFFFF9829,
         accentText: 0xFFFF9829,
         onAccent: 0xFF1A1207,
@@ -228,7 +228,7 @@ enum AppColorTheme {
         faint: 0xFFCAB6DE,
         button: 0xFF7346CF,
         primary: 0xFFC3A0FF,
-        secondary: 0xFFD16CFF,
+        secondary: 0xFFE4ACF4,
         accent: 0xFFC3A0FF,
         accentText: 0xFFC3A0FF,
         onAccent: 0xFF100C20,
@@ -242,7 +242,7 @@ enum AppColorTheme {
         faint: 0xFF4C6380,
         button: 0xFF246BD8,
         primary: 0xFF1D60C6,
-        secondary: 0xFF087DAF,
+        secondary: 0xFF086C72,
         accent: 0xFF66B5F5,
         accentText: 0xFF195BAE,
         onAccent: 0xFF142B48,
@@ -256,7 +256,7 @@ enum AppColorTheme {
         faint: 0xFFABC6E4,
         button: 0xFF246BD8,
         primary: 0xFF8BBDFF,
-        secondary: 0xFF31B7F2,
+        secondary: 0xFF8BDFD6,
         accent: 0xFF8BBDFF,
         accentText: 0xFF8BBDFF,
         onAccent: 0xFF07111E,
@@ -267,6 +267,16 @@ enum AppColorTheme {
     final primary = Color(c.primary);
     final secondary = Color(c.secondary);
     final accent = Color(c.accent);
+    final reward = switch (this) {
+      signature => Color(dark ? 0xFFC9B6EE : 0xFF705393),
+      peacock => Color(dark ? 0xFFF0C58D : 0xFF875717),
+      forest => Color(dark ? 0xFFFFBC9B : 0xFF994B2D),
+      lotus => Color(dark ? 0xFFD7BAF5 : 0xFF78519A),
+      mango => Color(dark ? 0xFFFFB3A4 : 0xFF9B4434),
+      ruby => Color(dark ? 0xFF9ED9D0 : 0xFF246D64),
+      amethyst => Color(dark ? 0xFF9BDAD3 : 0xFF286D69),
+      ocean => Color(dark ? 0xFFFFC197 : 0xFF925125),
+    };
     final status = dark ? AppPalette.dark : AppPalette.light;
     Color wash(Color color, double amount) =>
         Color.lerp(surface, color, amount)!;
@@ -284,7 +294,9 @@ enum AppColorTheme {
       ink: Color(c.text),
       inkSoft: Color(c.muted),
       inkFaint: Color(c.faint),
-      brightOrange: accent,
+      brightOrange: this == signature
+          ? Color(dark ? 0xFFFFAD98 : 0xFFA94837)
+          : accent,
       primaryFill: Color(c.button),
       gold: accent,
       goldDeep: accent,
@@ -292,14 +304,14 @@ enum AppColorTheme {
       onHighlight: Color(c.onAccent),
       saffronText: primary,
       softGreen: secondary,
-      softGreenDeep: primary,
+      softGreenDeep: secondary,
       softGreenTint: wash(secondary, dark ? .06 : .10),
       clay: status.clay,
       clayTint: status.clayTint,
       goldTint: wash(accent, dark ? .08 : .18),
       goldTintSoft: wash(accent, .10),
-      violet: secondary,
-      violetTint: wash(secondary, dark ? .06 : .10),
+      violet: reward,
+      violetTint: wash(reward, .06),
       correctText: status.correctText,
       wrongText: status.wrongText,
       parchment: surface,
@@ -618,7 +630,7 @@ class AppColors {
   /// Denser fill for chrome that can end up over full-bleed artwork or
   /// scrolling content, where the extra opacity buys back contrast.
   static Color get glassFillStrong =>
-      palette.creamCard.withValues(alpha: isDark ? 0.94 : 0.90);
+      palette.creamCard.withValues(alpha: isDark ? 0.88 : 0.80);
 
   /// The lit rim of a pane of glass. Bright on light, where it reads as a
   /// specular edge; restrained on dark, where a bright rim reads as glow.
@@ -642,7 +654,7 @@ class AppColors {
   /// of the work in dark mode.
   static List<BoxShadow> get glassShadow => [
     BoxShadow(
-      color: palette.shadow.withValues(alpha: isDark ? 0.10 : 0.055),
+      color: Colors.black.withValues(alpha: isDark ? 0.10 : 0.055),
       blurRadius: 12,
       offset: const Offset(0, 3),
     ),
@@ -651,7 +663,7 @@ class AppColors {
   /// Modest elevation for floating chrome and overlays.
   static List<BoxShadow> get glassShadowLifted => [
     BoxShadow(
-      color: palette.shadow.withValues(alpha: isDark ? 0.18 : 0.09),
+      color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.09),
       blurRadius: 22,
       offset: const Offset(0, 6),
     ),

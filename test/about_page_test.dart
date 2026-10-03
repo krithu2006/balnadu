@@ -166,13 +166,15 @@ void main() {
       expect(find.text('about_identity_description'.tr), findsOneWidget);
       expect(
         find.image(
-          Image.asset(
-            'assets/images/stories/shravanabelagola/page_05.jpg',
-          ).image,
+          Image.asset('assets/images/about/about_header_bg.png').image,
         ),
         findsOneWidget,
       );
       expect(tester.getRect(hero).width, lessThanOrEqualTo(width - 40));
+      // The decorative layer must cover the whole card, not a partial tile.
+      final background = find.byKey(const ValueKey('about_header_background'));
+      expect(tester.getRect(background), tester.getRect(hero));
+      expect(tester.widget<Image>(background).fit, BoxFit.cover);
       final members = find.text('MEMBERS AND CONTRIBUTORS');
       expect(
         tester.getTopLeft(hero).dy,

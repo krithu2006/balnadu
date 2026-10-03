@@ -66,17 +66,7 @@ class _AuthScreenState extends State<AuthScreen> {
           },
           child: Scaffold(
             backgroundColor: colors.background,
-            body: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(-.6, -.8),
-                  radius: 1.4,
-                  colors: [
-                    Color.lerp(colors.background, colors.surfaceVariant, .45)!,
-                    colors.background,
-                  ],
-                ),
-              ),
+            body: GlassPageAtmosphere(
               child: SafeArea(
                 child: AnimatedSwitcher(
                   duration: reduceMotion

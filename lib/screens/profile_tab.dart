@@ -115,6 +115,7 @@ class _ProfileTabState extends State<ProfileTab> {
         child: SafeArea(
           child: Stack(
             children: [
+              const Positioned.fill(child: GlassPageAtmosphere()),
               const Positioned.fill(child: ProfileLotusBackdrop()),
               ResponsiveContent(
                 maxWidth: 900,

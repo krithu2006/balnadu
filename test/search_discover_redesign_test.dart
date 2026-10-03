@@ -161,12 +161,28 @@ void main() {
           expect(text.maxLines, isNull);
           expect(text.overflow, isNull);
           expect(text.softWrap, isTrue);
+          final card = find.byKey(ValueKey('discover_story_${story.id}'));
+          final titleRect = tester.getRect(
+            find.descendant(of: card, matching: find.text(story.title)),
+          );
+          expect(
+            titleRect.top,
+            greaterThan(tester.getRect(coverFinder).bottom),
+            reason: 'Localized title must clear the cover artwork',
+          );
+          final captionRect = tester.getRect(
+            find.descendant(
+              of: card,
+              matching: find.text(captions[locale]![i]),
+            ),
+          );
+          expect(captionRect.bottom, lessThan(tester.getRect(card).bottom));
         }
         final compactCard = tester.getSize(
           find.byKey(const ValueKey('discover_story_bahubali')),
         );
         expect(compactCard.width, lessThanOrEqualTo(190));
-        expect(compactCard.height, 300);
+        expect(compactCard.height, inInclusiveRange(300, 400));
 
         final firstChipText = tester.widget<Text>(
           find.text('virtue_ahimsa'.tr),
