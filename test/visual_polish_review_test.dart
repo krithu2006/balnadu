@@ -131,6 +131,16 @@ void main() {
         addTearDown(() => debugDisableShadows = true);
         final theme = await initialize();
         theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
+        if (area == 'about') {
+          theme.setColorTheme(
+            AppColorTheme.values.byName(
+              const String.fromEnvironment(
+                'ABOUT_COLOR',
+                defaultValue: 'signature',
+              ),
+            ),
+          );
+        }
         final progress = Get.find<ProgressService>();
         progress.earlyBirdAchieved.value = true;
         progress.nightOwlAchieved.value = true;
@@ -152,7 +162,10 @@ void main() {
         Get.find<LanguageService>().currentLocale.value = locale;
         Get.locale = locale;
         final scale =
-            variant == 'phone' || variant == 'phone360' || variant == 'gallery'
+            variant == 'phone' ||
+                variant == 'phone360' ||
+                variant == 'phone320' ||
+                variant == 'gallery'
             ? 1.0
             : 1.5;
         tester.view.physicalSize = area == 'palettes' || variant == 'gallery'
@@ -271,6 +284,23 @@ void main() {
             ).writeAsBytes(bytes!.buffer.asUint8List());
             image.dispose();
           });
+          if (area == 'about') {
+            await tester.ensureVisible(find.byKey(const ValueKey('about_faq')));
+            await tester.pumpAndSettle();
+            await tester.runAsync(() async {
+              final boundary =
+                  key.currentContext!.findRenderObject()!
+                      as RenderRepaintBoundary;
+              final image = await boundary.toImage(pixelRatio: 1.5);
+              final bytes = await image.toByteData(
+                format: ui.ImageByteFormat.png,
+              );
+              await File(
+                '$output/about_help_${dark ? 'dark' : 'light'}.png',
+              ).writeAsBytes(bytes!.buffer.asUint8List());
+              image.dispose();
+            });
+          }
           if (area == 'nav_material') {
             final track = find.byKey(const ValueKey('nav_home_profile_glass'));
             final travel = (tester.getSize(track).width - 10) / 2;
