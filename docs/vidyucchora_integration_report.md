@@ -1,84 +1,57 @@
-# Vidyucchora integration
+# Vidyucchora Shivagupta teaching insertion — 4 October 2026
 
-Story `vidyucchora` is registered as **Vidyucchora / विद्युच्चोर / ವಿದ್ಯುಚ್ಚೋರ**. Each language has exactly 12 approved prose pages and 8 two-panel comic pages. Illustrations occur only on prose pages **02, 07, 10 and 12**. The ending retains “higher state / उच्च गति / ಉನ್ನತ ಗತಿ,” without substituting moksha.
+## Authority and replacement
 
-## Files added
+The authority for this addition is the user's newly supplied Kannada pages 11–12 in chat, accompanying task attachment `C:/Users/jaink/.codex/attachments/bfef4864-1dc0-4916-9045-d81b9236e564/Pasted text.txt`. The teaching source, with normalized paragraph breaks and speaker headings, is preserved in `docs/vidyucchora_shivagupta_source_kn.md`. The original Akarsh Jain source stays in `docs/vidyucchora_source_kn.md` with a supersession note. No generic web doctrine was used. No disagreement between the supplied teaching and task concepts was found; all requested concepts, the one-lakhth comparison and thirty-two punishments are explicitly supplied.
 
-- `lib/data/vidyucchora_story.dart`
-- `lib/data/vidyucchora_translations.dart`
-- `lib/data/vidyucchora_comic.dart`
-- `test/fixtures/vidyucchora_approved_content.json`
-- `test/vidyucchora_integration_test.dart`
-- `test/vidyucchora_visual_review_test.dart`
-- `docs/vidyucchora_artwork.json`
-- `docs/vidyucchora_integration_report.md`
-- The 13 assets listed below.
+Old page 11 compressed the winter ordeal and a brief adult memory into a general message about passing hardship. Its artwork showed an adult pupil. New page 11 restores the childhood visit with the upadhyaya worshipping Jina while the boy hears Shivagupta on sinful actions, karmic bondage and naraka. New page 12 continues dana, puja, shila, upavasa, shravaka dharma, tapa, punya, svarga/apavarga and the moral path; it then returns to present pain, the one-lakhth comparison, thirty-two ordeals, and resolve through understanding karma, faith and mental restraint. Brief explanatory transitions connect this resolve to later confession; no new event is invented.
 
-## Existing files modified
+## Final sequence and languages
 
-- `lib/data/sample_stories.dart`: append catalog entry and ID lookup.
-- `lib/data/sample_quiz.dart`: explicit empty quiz registration.
-- `lib/data/search_taxonomy.dart`: character and virtue tags.
-- `lib/services/language_service.dart`: translated tag labels.
-- `lib/screens/search_tab.dart`: search translated taxonomy labels.
-- `lib/screens/comic_reader_screen.dart`: comic registration, existing lettering style, locale-aware title and page-indicator fonts to fix Kannada glyphs.
-- `pubspec.yaml`: declare three asset directories.
-- `test/story_banner_card_test.dart`: new localized catalog entry/banner; preserve explicit existing-story assertion.
-- `test/search_discover_redesign_test.dart`: approved captions and content-driven card-height/scroll checks for the expanded catalog.
-- `test/sukumaraswami_integration_test.dart`: append the new ID in the catalog expectation.
+There are **19 source/narrative pages plus one separate Balnadu Moral page = 20 pages** in both modes and all three languages.
 
-## Generated production artwork
+- 1–10 unchanged.
+- 10: disguise exposed → 11: winter ordeal triggers the childhood teaching → 12: positive teaching and remembered karmic consequences strengthen present resolve → 13: confession to save Yamadanda.
+- Old 12–18 become 13–19; old moral 19 becomes 20.
+- 17 initiation → 18 Varangayi's trial → 19 steadfast meditation/moksha → 20 the broad moral of truth, repair, forgiveness, restraint and transformation.
 
-Every image was genuinely generated with the built-in image tool and individually inspected. Final files are RGB JPEGs, exported at quality 92. Where generation returned another resolution, the whole image was resized without cropping. No placeholder, composited substitute, baked lettering, logo or watermark remains. Complete prompts, generation filenames, dimensions and SHA-256 hashes are recorded in `vidyucchora_artwork.json`.
+Kannada closely follows the supplied text; English and Hindi faithfully adapt it and retain Jain terms with explanation. All unaffected localized content keys were compared against a before snapshot and preserved exactly under their shifted numbers. The whole 1–20 narrative was read for continuity. The moral remains broader than fear of naraka.
 
-All paths below are relative to `assets/stories/vidyucchora/`.
+## Generated and reused artwork
 
-| Path | Actual dimensions | Format | Acceptance |
-|---|---:|---|---|
-| `thumbnail.jpg` | 1024 × 1536 | JPEG | First generation |
-| `story/story_02.jpg` | 1536 × 864 | JPEG | First generation |
-| `story/story_07.jpg` | 1536 × 1152 | JPEG | First generation |
-| `story/story_10.jpg` | 1536 × 1152 | JPEG | First generation |
-| `story/story_12.jpg` | 1536 × 864 | JPEG | First generation |
-| `comic/page_01.jpg` | 1024 × 1536 | JPEG | Regenerated for caption clearance |
-| `comic/page_02.jpg` | 1024 × 1536 | JPEG | First generation |
-| `comic/page_03.jpg` | 1024 × 1536 | JPEG | Regenerated for departing guards, modest framing, caption clearance and divider placement |
-| `comic/page_04.jpg` | 1024 × 1536 | JPEG | Regenerated for dialogue/caption clearance |
-| `comic/page_05.jpg` | 1024 × 1536 | JPEG | First generation |
-| `comic/page_06.jpg` | 1024 × 1536 | JPEG | First generation |
-| `comic/page_07.jpg` | 1024 × 1536 | JPEG | First generation |
-| `comic/page_08.jpg` | 1024 × 1536 | JPEG | First generation |
+Four new assets were actually generated using built-in `image_gen.imagegen`, visually reviewed, then exported:
 
-The thumbnail established Vidyucchora's character reference, story 02 established Jayandhara, and story 10 established the king. These references guided subsequent generations. One intermediate comic 03 output was rejected by the generation service; the accepted replacement uses safer upper-body framing and is the production asset.
+| Page | Mode | Asset | Size |
+|---|---|---|---|
+| 11 | Story | `assets/stories/vidyucchora/story/story_11.jpg` | 1536 × 864 |
+| 12 | Story | `assets/stories/vidyucchora/story/story_12.jpg` | 1536 × 864 |
+| 11 | Comic | `assets/stories/vidyucchora/comic/page_11.jpg` | 1024 × 1536 |
+| 12 | Comic | `assets/stories/vidyucchora/comic/page_12.jpg` | 1024 × 1536 |
 
-Visual inspection of the standalone images and rendered readers checked Jayandhara and post-diksha Vidyucchora as adult Digambara munis: unclothed, dignified, nonsexual, modestly seated or cropped, without unwanted robes or exposed genitals. The sacred image has a smooth natural head without Buddhist ushnisha/topknot; no identifying emblem or named Tirthankara was introduced. The shrine remains unidentified.
+Approved old comics 12–19 were copied exactly to 13–20 without regeneration. Story page 20 retains `moral.png`; thumbnail, banner and hero retain their approved assets. Story pages 1–10 and 13–19 remain text-only. Each comic has exactly two stacked panels and uses Flutter captions/dialogue; present reflection on page 12 is a thought bubble. Existing metadata text pockets keep heads clear; prior special pockets shift with the reused images.
 
-## Readers, discovery and overlays
+The updated production manifest records all 20 mappings, modes, filenames/paths, source events, characters, visual directions, Jain restrictions, generation status and asset hashes. Page 20's source event is null.
 
-The integration reuses `Story`, `StoryPage`, `ComicPage.twoPanels`, `ComicPanel`, `SpeechBubble` and panel-local `ComicOverlayZone` data. Each language has **10 captions + 4 dialogue bubbles**, overlaid by Flutter on the 8 comic images. Safe zones were adjusted against actual artwork and reader captures. At 320 logical pixels, all overlays and zoom interactions pass in EN/HI/KN and light/dark modes, without layout exceptions. Existing page-flip and vertical-flow engines are unchanged. Both entry points and language changes preserving the current page are tested.
+## Visual QA
 
-Vidyucchora appears through the generic catalog in Home, All Stories, Search/Discover, character filters and virtue filters. Queries match translated titles and translated virtue labels. The portrait thumbnail is used for cover/detail; story 07 supplies the wide discovery banner. The approved longer caption increases the existing content-sized discovery rail height.
+Shivagupta is an adult Digambara acharya with a smooth shorn head, bare shoulders/body and natural stone concealment; no robe, crown, jewellery, marks or Buddhist iconography. Jina images have smooth heads and calm meditation poses. Child Vidyucchora is clothed and recognizably matches childhood artwork; the adult night figure retains the approved face. Final reviewed faces/heads are unobstructed.
 
-## Progress and quiz behavior
+Naraka uses abstract darkness and muted red-brown paths only: no injured or burning bodies, demons, torture, blood or horror. Svarga is serene symbolic light, distinct in text from ultimate apavarga/moksha; no angels, flying bodies or fantasy pleasure palace. Comics return explicitly to the present cold night.
 
-Generic story/comic resume positions, reading-time accounting, guest workspace and signed-in account isolation/snapshot sync are reused. Focused tests exercise guest → account A → account B → guest → account A, restoring the appropriate positions and reading time. No authentication or cloud schema code changed. These are automated repository/mock checks, not a live backend account test.
+Rejected/revised comic outputs included a duplicate adult royal used as the upadhyaya, figurative naraka background, acharya lap cloth, an oversized Jina/caption collision, and a warm daytime present panel. Final edits corrected these. Both Story outputs were accepted after review.
 
-Existing prose finish behavior clears the resume position and invokes the finish callback. Existing comic finish additionally increments comic completion and records the comic language. Profile reading-time and comic statistics therefore use their existing generic paths.
+## Compatibility and validation
 
-`quizForStory('vidyucchora')` explicitly returns an empty list for both variants, avoiding the default Bahubali fallback. Both readers return to the previous route on finishing, using their existing empty-quiz branch. No questions, scores or quiz history are fabricated. **Existing limitation:** prose completion records and story-language completion badges are quiz-result driven; this story does not earn those records while it has no approved quiz. No new persistence model was added.
+Counts, illustrated-page membership, comic overlays, downstream asset paths, completion tests, locale fixtures and review scenes now use the 20-page sequence. Existing readers derive their page count, Jump to Page range and completion index from the arrays; no reader architecture or Reading Options UX changes were needed.
 
-## Validation and review
+A small `ProgressService` migration uses a profile-scoped local sequence marker. Existing zero-based positions 0–10 retain their event; 11–18 shift once to 12–19. Invalid positions clamp safely. A regression test covers earlier pages, the insertion boundary, ending/moral, invalid indices, idempotence and unaffected other-story positions. No backup/import, Firebase, authentication, badges, Home/Profile/Search or reader-engine code was changed by this task.
 
-- `flutter pub get`: passed.
-- `flutter analyze`: passed, no issues.
-- Focused integration tests: 21 passed.
-- Visual review: 40 opt-in widget captures passed; the six Kannada captures were repeated successfully after the locale-font fix.
-- `flutter test`: 632 passed, 74 skipped, 0 failed (706 total).
-- `git diff --check`: passed.
-- `flutter build apk --debug`: passed; output `build/app/outputs/flutter-apk/app-debug.apk`. Gradle reported future Built-in Kotlin compatibility warnings for firebase_auth, firebase_core, flutter_timezone and flutter_tts; they did not block this build.
+- Dart format: completed on all changed Dart files.
+- Flutter analyzer: no issues found.
+- Full Flutter suite: **741 passed, 120 intentionally skipped, 0 failed**.
+- Focused integration tests: **23 passed**.
+- Initial visual run: **84 passed**; final page-11/page-12 caption and Story recheck: **24 passed**.
+- Required English/Kannada pages 10–13, final meditation 19 and moral 20 reviewed in both modes; Hindi spot checks also reviewed.
+- `git diff --check`: clean.
 
-The full suite normally skips opt-in visual capture suites. The new visual suite is enabled using `VIDYUCCHORA_REVIEW_DIR`, `POLISH_FONT_DIR` and `POLISH_ICON_FONT` dart defines. Local captures and the review gallery are in `.codex-renders/vidyucchora/index.html`; they are ignored QA outputs, not app assets.
-
-Diff review found no existing artwork overwrite, existing-story content edit, duplicate ID, missing new asset, auth/cloud architecture change or page-flip/curl modification. Content fixtures check the approved prose and overlays in all three languages. JPEG tests decode all 13 files and verify declared bundle paths and dimensions.
-
-No Android device or emulator was available; hardware rendering, touch and live TTS remain unverified. Widget captures are not a substitute for a physical-device run. No commit was created and nothing was pushed.
+Review output and logs are only in ignored `.codex-review/vidyucchora_shivagupta_insert/`. No commit or push was performed.

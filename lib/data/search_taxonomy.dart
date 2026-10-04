@@ -107,7 +107,12 @@ const List<SearchTag> virtueTags = [
 
 const List<SearchTag> characterTags = [
   SearchTag(id: 'Vidyucchora', labelKey: 'char_vidyucchora'),
-  SearchTag(id: 'Jayandhara', labelKey: 'char_jayandhara'),
+  SearchTag(id: 'Yamadanda', labelKey: 'char_yamadanda'),
+  SearchTag(id: 'Vamaratha', labelKey: 'char_vamaratha'),
+  SearchTag(id: 'Shivagupta', labelKey: 'char_shivagupta'),
+  SearchTag(id: 'Gunadhara', labelKey: 'char_gunadhara'),
+  SearchTag(id: 'Vidyudanga', labelKey: 'char_vidyudanga'),
+  SearchTag(id: 'Varangayi', labelKey: 'char_varangayi'),
   SearchTag(id: 'Chanakya', labelKey: 'char_chanakya'),
   SearchTag(id: 'ChandraguptaMaurya', labelKey: 'char_chandragupta_maurya'),
   SearchTag(id: 'Nanda', labelKey: 'char_nanda'),

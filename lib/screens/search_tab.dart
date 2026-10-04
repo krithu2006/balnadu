@@ -519,7 +519,10 @@ class _StoryRail extends StatelessWidget {
             text: TextSpan(text: value, style: style),
             textDirection: Directionality.of(context),
             textScaler: MediaQuery.textScalerOf(context),
-          )..layout(maxWidth: cardWidth - 26);
+            // Account for both card borders as well as the positioned padding.
+            // Otherwise a longer localized title can wrap in the widget while
+            // the height measurement assumes fewer lines.
+          )..layout(maxWidth: cardWidth - 26 - 2.5);
           final height = painter.height;
           painter.dispose();
           return height;
@@ -531,12 +534,14 @@ class _StoryRail extends StatelessWidget {
         ) {
           final title = textHeight(
             story.title,
-            AppFonts.display(
-              Get.locale,
-              base: const TextStyle(
-                fontSize: 18,
-                height: 1.1,
-                fontWeight: FontWeight.w900,
+            DefaultTextStyle.of(context).style.merge(
+              AppFonts.display(
+                Get.locale,
+                base: const TextStyle(
+                  fontSize: 18,
+                  height: 1.1,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
           );

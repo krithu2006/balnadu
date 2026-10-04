@@ -72,6 +72,8 @@ class SpeechBubble {
 
 /// Text and placement information for one visible panel.
 class ComicPanel {
+  final String sceneDescription;
+  final String visualDirection;
   final List<String> captions;
   final PanelAnchor captionAnchor;
   final double captionWidthFactor;
@@ -83,6 +85,8 @@ class ComicPanel {
   final int heightWeight;
 
   const ComicPanel({
+    this.sceneDescription = '',
+    this.visualDirection = '',
     this.captions = const [],
     this.captionAnchor = PanelAnchor.topLeft,
     this.captionWidthFactor = .5,
@@ -99,6 +103,10 @@ class ComicPanel {
 
 /// One page image, either a three-panel comic page or a clean title card.
 class ComicPage {
+  final String title;
+  final String imagePrompt;
+  final bool screenplay;
+  final String moralImagePath;
   final String imagePath;
   final int chapter;
   final ComicPageLayout layout;
@@ -108,6 +116,10 @@ class ComicPage {
   final ComicPanel? bottom;
 
   const ComicPage.threePanels({
+    this.title = '',
+    this.imagePrompt = '',
+    this.screenplay = false,
+    this.moralImagePath = '',
     required this.imagePath,
     required this.chapter,
     required this.top,
@@ -117,6 +129,10 @@ class ComicPage {
   }) : layout = ComicPageLayout.threePanels;
 
   const ComicPage.twoPanels({
+    this.title = '',
+    this.imagePrompt = '',
+    this.screenplay = false,
+    this.moralImagePath = '',
     required this.imagePath,
     required this.chapter,
     required this.top,
@@ -126,6 +142,10 @@ class ComicPage {
        middle = null;
 
   const ComicPage.titleCard({
+    this.title = '',
+    this.imagePrompt = '',
+    this.screenplay = false,
+    this.moralImagePath = '',
     required this.imagePath,
     required this.chapter,
     this.aspectRatio = comicPageAspectRatio,

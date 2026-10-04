@@ -76,7 +76,7 @@ void main() {
         'A wise minister who chose vairagya, meditation, and forgiveness.',
         'A prince who chose forgiveness and inner peace.',
         'A prince who chose renunciation and inner peace.',
-        'A clever thief discovers how one small vow and one truthful choice can change an entire life.',
+        'A king learns to admit his mistakes, forgive and seek liberation.',
       ],
       LanguageService.hindi: const [
         'वैराग्य और विजय की एक कालातीत कथा।',
@@ -86,7 +86,7 @@ void main() {
         'वैराग्य, ध्यान और क्षमा को अपनाने वाले ज्ञानी मंत्री की कथा।',
         'क्षमा और मन की शांति चुनने वाले राजकुमार की कथा।',
         'एक राजकुमार जिसने त्याग और समभाव का मार्ग चुना।',
-        'एक चतुर चोर जानता है कि एक छोटा-सा व्रत और सत्य बोलने का एक निर्णय पूरे जीवन को बदल सकता है।',
+        'एक राजा गलती स्वीकारकर क्षमा, संयम और मोक्ष का मार्ग अपनाता है।',
       ],
       LanguageService.kannada: const [
         'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
@@ -96,7 +96,7 @@ void main() {
         'ವೈರಾಗ್ಯ, ಧ್ಯಾನ ಮತ್ತು ಕ್ಷಮೆಯನ್ನು ಆರಿಸಿದ ಜ್ಞಾನಿ ಮಂತ್ರಿಯ ಕಥೆ.',
         'ಕ್ಷಮೆ ಮತ್ತು ಮನಶ್ಶಾಂತಿಯನ್ನು ಆರಿಸಿದ ಯುವರಾಜನ ಕಥೆ.',
         'ತ್ಯಾಗ ಮತ್ತು ಸಮಭಾವದ ಮಾರ್ಗವನ್ನು ಆರಿಸಿಕೊಂಡ ರಾಜಕುಮಾರ.',
-        'ಒಬ್ಬ ಚಾಣಾಕ್ಷ ಕಳ್ಳನು, ಒಂದು ಸಣ್ಣ ವ್ರತ ಮತ್ತು ಒಂದು ಸತ್ಯಸಂಧ ನಿರ್ಧಾರವೇ ಸಂಪೂರ್ಣ ಜೀವನವನ್ನು ಬದಲಾಯಿಸಬಹುದು ಎಂಬುದನ್ನು ಅರಿಯುತ್ತಾನೆ.',
+        'ತಪ್ಪನ್ನು ಒಪ್ಪಿಕೊಂಡ ರಾಜನು ಕ್ಷಮೆ, ಸಂಯಮ ಮತ್ತು ಮೋಕ್ಷದ ದಾರಿ ಹಿಡಿಯುತ್ತಾನೆ.',
       ],
     };
 
@@ -171,7 +171,8 @@ void main() {
           expect(
             titleRect.top,
             greaterThan(tester.getRect(coverFinder).bottom),
-            reason: 'Localized title must clear the cover artwork',
+            reason:
+                '${story.id} ${locale.languageCode}: localized title must clear the cover artwork',
           );
           final captionRect = tester.getRect(
             find.descendant(
@@ -185,7 +186,7 @@ void main() {
           find.byKey(const ValueKey('discover_story_bahubali')),
         );
         expect(compactCard.width, lessThanOrEqualTo(190));
-        // The approved Vidyucchora caption is longer; the shared rail grows
+        // The shared rail grows
         // to its tallest translated caption without clipping or extra space.
         final contentBottom = stories
             .map((story) {

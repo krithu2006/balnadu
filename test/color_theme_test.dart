@@ -41,6 +41,14 @@ Future<AppThemeService> initialize([
   await Get.putAsync(() => SettingsService().init());
   Get.find<SettingsService>().setAudioNarrationEnabled(false);
   await Get.putAsync(() => ProgressService().init());
+  // UI fixtures must not open time-of-day achievement dialogs when run at
+  // night or before 9 a.m.; badge behavior is covered by progress tests.
+  Get.find<ProgressService>().earlyBirdAchieved.value = true;
+  Get.find<ProgressService>().nightOwlAchieved.value = true;
+  Get.find<ProgressService>().earnedBadgeIds.addAll({
+    'early_bird',
+    'night_owl',
+  });
   await Get.putAsync(() => ParentService().init());
   Get.put(GlossaryService());
   Get.put(SearchTabController());

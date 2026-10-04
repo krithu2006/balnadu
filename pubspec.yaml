@@ -99,8 +99,8 @@ flutter:
   # it into the bundle.
   assets:
     - assets/stories/vidyucchora/
-    - assets/stories/vidyucchora/story/
     - assets/stories/vidyucchora/comic/
+    - assets/stories/vidyucchora/story/
     - assets/logo/app_logo.png
     - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png

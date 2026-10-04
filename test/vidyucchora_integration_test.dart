@@ -6,11 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:image/image.dart' as img;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/data/sample_quiz.dart';
 import 'package:jain_stories_app/data/vidyucchora_story.dart';
+import 'package:jain_stories_app/data/vidyucchora_art_direction.dart';
 import 'package:jain_stories_app/data/vidyucchora_comic.dart';
-import 'package:jain_stories_app/models/comic_page.dart';
 import 'package:jain_stories_app/models/interactive_quiz.dart';
 import 'package:jain_stories_app/models/story_page.dart';
 import 'package:jain_stories_app/screens/story_detail_screen.dart';
@@ -50,132 +52,216 @@ void phone(WidgetTester tester) {
 }
 
 void main() {
+  test(
+    'legacy Vidyucchora resume migration preserves events and is idempotent',
+    () async {
+      await initialize();
+      final prefs = await SharedPreferences.getInstance();
+      final profiles = Get.find<ProfileService>();
+      final progress = Get.find<ProgressService>();
+      for (final index in [0, 9, 10, 11, 17, 18, 99, -1]) {
+        await prefs.remove(
+          profiles.scopedKey('progress_vidyucchora_sequence_v2'),
+        );
+        await prefs.setString(
+          profiles.scopedKey('progress_reader_positions'),
+          jsonEncode({'vidyucchora': index, 'bahubali': 5}),
+        );
+        await prefs.setString(
+          profiles.scopedKey('progress_comic_positions'),
+          jsonEncode({'vidyucchora': index, 'bahubali': 4}),
+        );
+        progress.reloadFromStorage();
+        final expected = (index >= 11 ? index + 1 : index).clamp(0, 19);
+        expect(progress.readerPosition(id), expected);
+        expect(progress.comicPosition(id), expected);
+        expect(progress.readerPosition('bahubali'), 5);
+        expect(progress.comicPosition('bahubali'), 4);
+        progress.reloadFromStorage();
+        expect(progress.readerPosition(id), expected);
+        expect(progress.comicPosition(id), expected);
+      }
+    },
+  );
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(Get.reset);
-  test('unique appended registry entry and no unapproved quiz', () {
+  test('registry retains ID and no unrelated quiz fallback', () {
     expect(allStories().where((s) => s.id == id), hasLength(1));
-    expect(allStories().last.id, id);
-    expect(storyForId(id).id, id);
-    expect(storyForId(id).comicPageCount, 8);
-    expect(storyForId(id).virtues, [
-      'Truth',
-      'SelfRestraint',
-      'KeepingWord',
-      'Ahimsa',
-      'SpiritualTransformation',
-    ]);
+    expect(storyForId(id).comicPageCount, 20);
+    expect(
+      storyForId(id).characters,
+      containsAll(['Yamadanda', 'Vamaratha', 'Gunadhara', 'Shivagupta']),
+    );
+    expect(storyForId(id).characters, isNot(contains('Jayandhara')));
+    expect(storyForId(id).virtues, containsAll(['Forgiveness', 'Vairagya']));
     expect(quizForStory(id), isEmpty);
     expect(quizForStory(id, variant: QuizVariant.comic), isEmpty);
   });
   for (final locale in LanguageService.supported) {
     test(
-      '${locale.languageCode}: exact approved metadata, aligned prose and overlays',
+      '${locale.languageCode}: 19 source scenes and a separate moral in both modes',
       () {
         Get.locale = locale;
         final source = approved[locale.languageCode] as Map<String, dynamic>;
         final story = storyForId(id);
+        final comics = vidyucchoraComicPages();
         expect(story.title, source['title']);
         expect(story.description, source['summary']);
-        expect(story.storyCardDescription, source['description']);
-        expect(story.pages, hasLength(12));
-        expect(vidyucchoraIllustratedPages, {2, 7, 10, 12});
-        for (var n = 1; n <= 12; n++) {
-          final page = story.pages[n - 1];
-          expect(page.title, source['p${n}_title']);
-          expect(page.text, source['p$n']);
-          expect(page.text, isNot(contains('**')));
-          final illustrated = {2, 7, 10, 12}.contains(n);
+        expect(story.pages, hasLength(20));
+        expect(comics, hasLength(20));
+        for (var n = 1; n <= 20; n++) {
+          final prose = story.pages[n - 1];
+          final comic = comics[n - 1];
+          expect(prose.title, source['p${n}_title']);
+          expect(prose.text, source['p$n']);
+          expect(prose.text, isNot(contains('**')));
+          expect(comic.title, prose.title);
+          expect(comic.panels, hasLength(2));
+          expect(comic.screenplay, isFalse);
           expect(
-            page.imagePath,
-            illustrated
-                ? '$vidyucchoraArtFolder/story/story_${n.toString().padLeft(2, '0')}.jpg'
-                : '',
+            comic.imagePath,
+            '$vidyucchoraArtFolder/comic/page_${n.toString().padLeft(2, '0')}.jpg',
           );
-          expect(
-            page.layoutType,
-            illustrated
-                ? StoryPageLayout.illustrated
-                : StoryPageLayout.textOnly,
-          );
-        }
-        final pages = vidyucchoraComicPages();
-        expect(pages, hasLength(8));
-        var captions = 0, bubbles = 0;
-        for (var n = 1; n <= 8; n++) {
-          final page = pages[n - 1];
-          expect(page.layout, ComicPageLayout.twoPanels);
-          expect(page.aspectRatio, 2 / 3);
-          expect(page.panels, hasLength(2));
-          expect(page.top!.heightWeight, page.bottom!.heightWeight);
-          for (var p = 0; p < 2; p++) {
-            final panel = page.panels[p];
-            final key = 'c${n}_${p == 0 ? 't' : 'b'}';
-            expect(
-              panel.captions,
-              source[key] == null ? <String>[] : [source[key]],
-            );
-            expect(
-              panel.speechBubbles.map((b) => b.line),
-              source['${key}_d'] == null ? <String>[] : [source['${key}_d']],
-            );
-            captions += panel.captions.length;
-            bubbles += panel.speechBubbles.length;
-            for (final zone in [
-              if (panel.captionSafeZone != null) panel.captionSafeZone!,
-              ...panel.speechBubbles.map((b) => b.safeZone!),
-            ]) {
-              expect(zone.left + zone.width, lessThanOrEqualTo(1));
-              expect(zone.top + zone.height, lessThanOrEqualTo(1));
+          for (var panel = 0; panel < 2; panel++) {
+            final key = 'c${n}_${panel == 0 ? 't' : 'b'}';
+            expect(comic.panels[panel].captions, [source[key]]);
+            expect(comic.panels[panel].visualDirection, isNotEmpty);
+            final bubbles = comic.panels[panel].speechBubbles;
+            if (source['${key}_d'] == null) {
+              expect(bubbles, isEmpty);
+            } else {
+              expect(bubbles.single.line, source['${key}_d']);
+              expect(bubbles.single.character, source['${key}_speaker']);
+              expect(bubbles.single.line, isNotEmpty);
+              // Each speech line consists only of quotes from this prose page.
+              final quotes = RegExp(
+                '“([^”]+)”',
+              ).allMatches(prose.text).map((q) => q.group(1)!).toList();
+              expect(
+                n == 2
+                    ? quotes.contains(bubbles.single.line)
+                    : quotes.join(' ').contains(bubbles.single.line),
+                isTrue,
+              );
             }
           }
+          expect(comic.imagePrompt, contains('Digambara'));
+          expect(comic.imagePrompt, contains('traditionally naked'));
+          expect(comic.imagePrompt, contains('No Buddhist iconography'));
+          expect(prose.sceneDescription, contains('child-friendly'));
         }
-        expect(captions, 10);
-        expect(bubbles, 4);
         expect(
-          story.pages.last.text,
+          story.pages[18].text,
           contains(
             {
-              'en': 'higher state',
-              'hi': 'उच्च गति',
-              'kn': 'ಉನ್ನತ ಗತಿಯನ್ನು',
+              'en': 'moksha',
+              'hi': 'मोक्ष',
+              'kn': 'ಮೋಕ್ಷ',
             }[locale.languageCode]!,
           ),
         );
-        expect(story.pages.last.text.toLowerCase(), isNot(contains('moksha')));
+        expect(
+          story.pages.last.title,
+          {
+            'en': 'Moral of the Story',
+            'hi': 'कहानी की सीख',
+            'kn': 'ಕಥೆಯ ನೀತಿ',
+          }[locale.languageCode],
+        );
+        expect(story.pages.last.layoutType, StoryPageLayout.illustrated);
+        expect(comics.last.moralImagePath, story.pages.last.imagePath);
       },
     );
   }
-  test('13 real JPEGs have expected dimensions and are declared', () async {
-    final files = Directory(
-      vidyucchoraArtFolder,
-    ).listSync(recursive: true).whereType<File>().toList();
-    expect(files, hasLength(13));
-    for (final file in files) {
-      final bytes = file.readAsBytesSync();
-      expect(bytes.take(3), [255, 216, 255]);
-      final image = img.decodeJpg(bytes)!;
-      final name = file.path.replaceAll('\\', '/');
-      final landscape = name.contains('/story/');
-      expect(image.width, landscape ? 1536 : 1024);
+  test(
+    'source plot and visual directions replace the contradictory old version',
+    () {
+      Get.locale = LanguageService.english;
+      final pages = storyForId(id).pages;
+      expect(pages[0].text, contains('Siddhartha'));
+      expect(pages[4].text, contains('anjana'));
+      expect(pages[5].text, contains('healthy'));
+      expect(pages[7].text, contains('stole it'));
+      expect(pages[8].text, contains('seventh day'));
+      expect(pages[9].text, contains('pratyanjana'));
+      expect(pages[10].text, contains('Shivagupta'));
+      expect(pages[13].text, contains('returned'));
+      expect(pages[15].text, contains('Vidyudanga'));
+      expect(pages[16].text, contains('Gunadhara'));
+      expect(pages[16].text, contains('twelve years'));
+      expect(pages[16].text, contains('five hundred'));
+      expect(pages[17].text, contains('stood motionless'));
+      expect(pages[18].text, contains('shukla dhyana'));
+      final text = pages.map((p) => p.text).join(' ');
+      for (final obsolete in [
+        'Rajagriha',
+        'Jayandhara',
+        'Sallekhana',
+        'higher state',
+        'left it untouched',
+      ]) {
+        expect(text, isNot(contains(obsolete)));
+      }
+      expect(vidyucchoraScenes[17][1], contains('stands in kayotsarga'));
       expect(
-        image.height,
-        landscape
-            ? (name.endsWith('02.jpg') || name.endsWith('12.jpg') ? 864 : 1152)
-            : 1536,
+        Directory(vidyucchoraArtFolder)
+            .listSync(recursive: true)
+            .whereType<File>()
+            .map((f) => f.path)
+            .where((p) => p.endsWith('.jpg')),
+        hasLength(22),
       );
-      expect((await rootBundle.load(name)).lengthInBytes, bytes.length);
+      expect(
+        File('$vidyucchoraArtFolder/cover.png').lengthSync(),
+        greaterThan(0),
+      );
+      expect(
+        File('$vidyucchoraArtFolder/moral.png').lengthSync(),
+        greaterThan(0),
+      );
+    },
+  );
+  test('all final artwork is bundled with correct proportions', () async {
+    for (final n in [11, 12]) {
+      final page = storyForId(id).pages[n - 1];
+      expect(page.layoutType, StoryPageLayout.illustrated);
+      final image = img.decodeJpg(
+        (await rootBundle.load(page.imagePath)).buffer.asUint8List(),
+      )!;
+      expect(image.width, 1536);
+      expect(image.height, 864);
     }
-    expect(
-      storyForId(id).coverImagePath,
-      '$vidyucchoraArtFolder/thumbnail.jpg',
-    );
-    final yaml = File('pubspec.yaml').readAsStringSync();
-    for (final path in [
-      '$vidyucchoraArtFolder/',
-      '$vidyucchoraArtFolder/story/',
-      '$vidyucchoraArtFolder/comic/',
-    ]) {
-      expect(yaml, contains('    - $path'));
+    for (final page in vidyucchoraComicPages()) {
+      final bytes = (await rootBundle.load(
+        page.imagePath,
+      )).buffer.asUint8List();
+      expect(bytes.take(3), [255, 216, 255]);
+      final decoded = img.decodeJpg(bytes)!;
+      expect(decoded.width, 1024);
+      expect(decoded.height, 1536);
+    }
+    for (final path in ['cover.png', 'moral.png']) {
+      final decoded = img.decodePng(
+        (await rootBundle.load(
+          '$vidyucchoraArtFolder/$path',
+        )).buffer.asUint8List(),
+      )!;
+      expect(decoded.width, path == 'cover.png' ? 1024 : 1536);
+      expect(decoded.height, path == 'cover.png' ? 1536 : 864);
+    }
+    final manifest =
+        jsonDecode(File('docs/vidyucchora_artwork.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final mapped = manifest['pages'] as List;
+    expect(mapped, hasLength(20));
+    for (var n = 1; n <= 20; n++) {
+      expect(mapped[n - 1]['story_page'], n);
+      expect(mapped[n - 1]['comic_page'], n);
+      expect(
+        mapped[n - 1]['comic_asset'],
+        vidyucchoraComicPages()[n - 1].imagePath,
+      );
+      expect(mapped[n - 1]['source_event'], n == 20 ? isNull : isNotEmpty);
     }
   });
   test(
@@ -219,15 +305,15 @@ void main() {
       await initialize();
       Get.locale = LanguageService.english;
       final progress = Get.find<ProgressService>();
-      progress.saveReaderPosition(id, 11);
-      progress.saveComicPosition(id, 7);
+      progress.saveReaderPosition(id, 19);
+      progress.saveComicPosition(id, 19);
       var storyFinished = false, comicFinished = false;
       final reader = Get.put(ReaderController(id));
-      expect(reader.currentPage.value, 11);
+      expect(reader.currentPage.value, 19);
       reader.onStoryFinished = () => storyFinished = true;
       reader.finishStory();
       final comic = Get.put(ComicController(id));
-      expect(comic.currentPage.value, 7);
+      expect(comic.currentPage.value, 19);
       comic.onComicFinished = () => comicFinished = true;
       comic.finishComic();
       expect(storyFinished && comicFinished, isTrue);
@@ -325,7 +411,7 @@ void main() {
               base: const TextStyle(fontWeight: FontWeight.w700),
             ).fontFamily,
           );
-          for (var n = 0; n < 8; n++) {
+          for (var n = 0; n < 20; n++) {
             Get.find<ComicController>().currentPage.value = n;
             await tester.pump(const Duration(milliseconds: 400));
             expect(
@@ -351,13 +437,27 @@ void main() {
           'en': [
             'Vidyucchora',
             'truth',
-            'vow',
-            'thief',
+            'forgiveness',
+            'Mithila',
             'self-restraint',
             'ahimsa',
           ],
-          'hi': ['विद्युच्चोर', 'सत्य', 'व्रत', 'चोर', 'आत्मसंयम', 'अहिंसा'],
-          'kn': ['ವಿದ್ಯುಚ್ಚೋರ', 'ಸತ್ಯ', 'ವ್ರತ', 'ಕಳ್ಳ', 'ಆತ್ಮಸಂಯಮ', 'ಅಹಿಂಸೆ'],
+          'hi': [
+            'विद्युच्चोर',
+            'सत्य',
+            'क्षमा',
+            'मिथिला',
+            'आत्मसंयम',
+            'अहिंसा',
+          ],
+          'kn': [
+            'ವಿದ್ಯುಚ್ಚೋರ',
+            'ಸತ್ಯ',
+            'ಕ್ಷಮೆ',
+            'ಮಿಥಿಲಾ',
+            'ಆತ್ಮಸಂಯಮ',
+            'ಅಹಿಂಸೆ',
+          ],
         }[locale.languageCode]!;
         await tester.pumpWidget(app(const Scaffold(body: SearchTab()), locale));
         for (final q in queries) {
@@ -388,11 +488,11 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
     await tester.scrollUntilVisible(
-      find.text('Vidyucchora'),
+      find.text('Vidyucchora Muni'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Vidyucchora'), findsWidgets);
+    expect(find.text('Vidyucchora Muni'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }

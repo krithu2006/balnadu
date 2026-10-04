@@ -3,15 +3,17 @@ import 'package:get/get.dart';
 import '../models/story.dart';
 import '../models/story_page.dart';
 import 'vidyucchora_translations.dart';
+import 'vidyucchora_art_direction.dart';
 
 const vidyucchoraArtFolder = 'assets/stories/vidyucchora';
-const vidyucchoraIllustratedPages = {2, 7, 10, 12};
+const vidyucchoraPageCount = 20;
+const vidyucchoraIllustratedPages = {11, 12, 20};
 
 Story vidyucchoraStory() {
   final language = Get.locale?.languageCode ?? 'en';
   final strings = vidyucchoraTextFor(language);
   final words = List.generate(
-    12,
+    vidyucchoraPageCount,
     (i) => vidyucchoraEN['p${i + 1}']!,
   ).join(' ').split(RegExp(r'\s+')).length;
   return Story(
@@ -19,35 +21,46 @@ Story vidyucchoraStory() {
     title: strings['title']!,
     description: strings['summary']!,
     cardDescription: strings['description']!,
-    coverImagePath: '$vidyucchoraArtFolder/thumbnail.jpg',
-    heroImagePath: '$vidyucchoraArtFolder/thumbnail.jpg',
-    cardBannerPath: '$vidyucchoraArtFolder/story/story_07.jpg',
+    coverImagePath: '$vidyucchoraArtFolder/cover.png',
+    heroImagePath: '$vidyucchoraArtFolder/moral.png',
+    cardBannerPath: '$vidyucchoraArtFolder/moral.png',
     language: language,
     readingTimeMinutes: (words / 100).ceil(),
-    comicPageCount: 8,
-    characters: const ['Vidyucchora', 'Jayandhara'],
+    comicPageCount: vidyucchoraPageCount,
+    characters: const [
+      'Vidyucchora',
+      'Yamadanda',
+      'Vamaratha',
+      'Shivagupta',
+      'Gunadhara',
+      'Vidyudanga',
+      'Varangayi',
+    ],
     virtues: const [
       'Truth',
       'SelfRestraint',
-      'KeepingWord',
+      'Forgiveness',
+      'Vairagya',
       'Ahimsa',
       'SpiritualTransformation',
     ],
-    location: 'Rajagriha',
-    pages: List.generate(12, (index) {
+    location: 'Venatata, Mithila, Sahasrakuta, Tamralipti',
+    pages: List.generate(vidyucchoraPageCount, (index) {
       final number = index + 1;
       final illustrated = vidyucchoraIllustratedPages.contains(number);
       return StoryPage(
-        imagePath: illustrated
+        imagePath: number == 20
+            ? '$vidyucchoraArtFolder/moral.png'
+            : illustrated
             ? '$vidyucchoraArtFolder/story/story_${number.toString().padLeft(2, '0')}.jpg'
             : '',
         title: strings['p${number}_title']!,
         text: strings['p$number']!,
-        sceneDescription: strings['p${number}_title']!,
+        sceneDescription: vidyucchoraStoryPrompt(index),
         layoutType: illustrated
             ? StoryPageLayout.illustrated
             : StoryPageLayout.textOnly,
-        mood: number == 2 || number == 9
+        mood: [8, 9, 10, 11, 12, 18].contains(number)
             ? SceneMood.tense
             : SceneMood.stillness,
       );

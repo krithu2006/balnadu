@@ -96,17 +96,12 @@ void main() {
   tearDown(Get.reset);
   for (final code in ['en', 'hi', 'kn']) {
     for (final dark in [false, true]) {
-      final scenes = code == 'en'
-          ? [
-              'card',
-              'detail',
-              'story2',
-              'story7',
-              'story10',
-              'story12',
-              for (var i = 1; i <= 8; i++) 'comic$i',
-            ]
-          : ['story7', 'comic4', 'comic7'];
+      final scenes = [
+        'card',
+        'detail',
+        for (final n in [10, 11, 12, 13, 19, 20]) 'story$n',
+        for (final n in [10, 11, 12, 13, 19, 20]) 'comic$n',
+      ];
       for (final scene in scenes) {
         testWidgets('$code $dark $scene actual reader capture', (tester) async {
           final theme = await initialize();
@@ -177,7 +172,6 @@ void main() {
             await tester.pump(const Duration(seconds: 1));
           }
           if (scene.startsWith('comic')) {
-            // Cached artwork bypasses the AnimatedSwitcher's comic-art key.
             expect(
               tester
                   .widgetList<RawImage>(find.byType(RawImage))

@@ -1,70 +1,63 @@
 import 'package:get/get.dart';
 
 import '../models/comic_page.dart';
+import 'vidyucchora_art_direction.dart';
 import 'vidyucchora_story.dart';
 import 'vidyucchora_translations.dart';
 
+/// Every comic page maps to the same source page, including the final moral.
+/// The generated artwork contains no lettering; captions and dialogue remain
+/// localized Flutter overlays in measured pockets clear of every face.
 List<ComicPage> vidyucchoraComicPages() {
   final strings = vidyucchoraTextFor(Get.locale?.languageCode ?? 'en');
-  const left = ComicOverlayZone(.025, .025, .60, .30);
-  const right = ComicOverlayZone(.375, .025, .60, .30);
-  const captions = <String, ComicOverlayZone>{
-    '1_t': left,
-    '1_b': right,
-    '2_t': right,
-    '3_t': left,
-    '4_t': left,
-    '4_b': ComicOverlayZone(.025, .69, .60, .285),
-    '5_t': ComicOverlayZone(.025, .025, .75, .21),
-    '6_t': ComicOverlayZone(.025, .025, .70, .24),
-    '7_b': right,
-    '8_b': right,
-  };
-  const dialogue = <String, ComicOverlayZone>{
-    '3_b': right,
-    '4_b': right,
-    '7_t': ComicOverlayZone(.025, .025, .90, .20),
-    '8_t': left,
-  };
-  ComicPanel panel(int page, String side) {
-    final key = '${page}_$side';
-    final caption = strings['c$key'];
-    final line = strings['c${key}_d'];
-    return ComicPanel(
-      captions: caption == null ? const [] : [caption],
-      captionSafeZone: captions[key],
-      captionAnchor: key == '4_b'
-          ? PanelAnchor.bottomLeft
-          : ['1_b', '2_t', '7_b', '8_b'].contains(key)
-          ? PanelAnchor.topRight
-          : PanelAnchor.topLeft,
-      speechBubbles: line == null
+  return List.generate(vidyucchoraPageCount, (index) {
+    final number = index + 1;
+    ComicPanel panel(String side) => ComicPanel(
+      heightWeight: number == 17 ? (side == 't' ? 54 : 46) : 1,
+      captions: [strings['c${number}_$side']!],
+      captionWidthFactor: .94,
+      captionSafeZone: number == 8 && side == 'b'
+          ? const ComicOverlayZone(.02, .02, .96, .20)
+          : number == 11 && side == 'b'
+          ? const ComicOverlayZone(.02, .02, .96, .20)
+          : number == 12 && side == 't'
+          ? const ComicOverlayZone(.02, .02, .76, .28)
+          : number == 9 && side == 'b'
+          ? const ComicOverlayZone(.02, .02, .96, .25)
+          : number == 13
+          ? const ComicOverlayZone(.02, .02, .70, .30)
+          : const ComicOverlayZone(.02, .02, .96, .30),
+      sceneDescription: strings['p${number}_title']!,
+      visualDirection: vidyucchoraScenes[index][side == 't' ? 0 : 1],
+      speechBubbles: strings['c${number}_${side}_d'] == null
           ? const []
           : [
               SpeechBubble(
-                character: page == 3
-                    ? strings['jayandhara']!
-                    : strings['title']!,
-                line: line,
-                position: page == 3 || page == 4
-                    ? PanelAnchor.topRight
-                    : PanelAnchor.topLeft,
+                character: strings['c${number}_${side}_speaker']!,
+                line: strings['c${number}_${side}_d']!,
+                kind: number == 9 || (number == 12 && side == 'b')
+                    ? BubbleKind.thought
+                    : BubbleKind.speech,
+                position: PanelAnchor.bottomLeft,
                 tail: BubbleTail.bottomLeft,
-                maxWidthFactor: .60,
-                safeZone: dialogue[key],
+                maxWidthFactor: .96,
+                safeZone: number == 18 && side == 't'
+                    ? const ComicOverlayZone(.02, .80, .96, .18)
+                    : const ComicOverlayZone(.02, .65, .96, .32),
               ),
             ],
     );
-  }
-
-  return List.generate(8, (index) {
-    final number = index + 1;
     return ComicPage.twoPanels(
       imagePath:
           '$vidyucchoraArtFolder/comic/page_${number.toString().padLeft(2, '0')}.jpg',
       chapter: 1,
-      top: panel(number, 't'),
-      bottom: panel(number, 'b'),
+      title: strings['p${number}_title']!,
+      imagePrompt: vidyucchoraComicPrompt(index),
+      moralImagePath: number == vidyucchoraPageCount
+          ? '$vidyucchoraArtFolder/moral.png'
+          : '',
+      top: panel('t'),
+      bottom: panel('b'),
     );
   });
 }

@@ -509,6 +509,21 @@ class ProgressService extends GetxService {
   /// 0-based scene to resume [storyId] at, or 0 if it isn't part-read.
   int readerPosition(String storyId) => readerPositions[storyId] ?? 0;
 
+  /// The Shivagupta insertion expands old page 11 and inserts page 12.
+  /// Keep each local profile's existing Vidyucchora resume at the same event.
+  void _migrateVidyucchoraPositions() {
+    final key = _profiles.scopedKey('progress_vidyucchora_sequence_v2');
+    if (_prefs.getBool(key) == true) return;
+    for (final positions in [readerPositions, comicPositions]) {
+      final old = positions['vidyucchora'];
+      if (old == null) continue;
+      positions['vidyucchora'] = (old >= 11 ? old + 1 : old).clamp(0, 19);
+    }
+    if (readerPositions.containsKey('vidyucchora')) _persistReaderPositions();
+    if (comicPositions.containsKey('vidyucchora')) _persistComicPositions();
+    _prefs.setBool(key, true);
+  }
+
   /// True when the child has started this story but not reached the end.
   bool hasResumePoint(String storyId) => readerPosition(storyId) > 0;
 
@@ -1047,6 +1062,7 @@ class ProgressService extends GetxService {
       );
     }
     final rawReadingByStory = _prefs.getString(_keyReadingSecondsByStory);
+    _migrateVidyucchoraPositions();
     if (rawReadingByStory != null) {
       readingSecondsByStory.addAll(
         (jsonDecode(rawReadingByStory) as Map<String, dynamic>).map(

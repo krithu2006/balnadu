@@ -204,7 +204,7 @@ void main() {
                 children: [
                   Positioned.fill(
                     child: Image.asset(
-                      'assets/stories/vidyucchora/story/story_07.jpg',
+                      'assets/stories/vidyucchora/moral.png',
                       fit: BoxFit.cover,
                     ),
                   ),
