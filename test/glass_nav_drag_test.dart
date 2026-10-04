@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:jain_stories_app/widgets/glass_nav_cluster.dart';
@@ -29,6 +30,7 @@ void main() {
     int selected = 0,
     double width = 390,
     bool reduced = false,
+    bool settle = true,
   }) async {
     events.clear();
     tester.view.devicePixelRatio = 1;
@@ -60,7 +62,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
   }
 
   Future<TestGesture> move(
@@ -81,6 +83,99 @@ void main() {
     await gesture.up(timeStamp: const Duration(milliseconds: 1000));
     await tester.pumpAndSettle();
   }
+
+  double presence(WidgetTester tester) => tester
+      .widget<Transform>(find.byKey(const ValueKey('nav_lens_presence')))
+      .transform
+      .getMaxScaleOnAxis();
+
+  for (final reduced in [false, true]) {
+    for (final cancel in [false, true]) {
+      testWidgets('held lens response reduced=$reduced cancel=$cancel', (
+        tester,
+      ) async {
+        await mount(tester, reduced: reduced);
+        expect(presence(tester), 1);
+        final gesture = await tester.startGesture(tester.getCenter(lens));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(events, isEmpty);
+        expect(presence(tester), closeTo(1.10, .001));
+        await tester.pump(const Duration(seconds: 3));
+        expect(presence(tester), closeTo(1.10, .001));
+        await gesture.moveBy(Offset(travel(tester) * .7, 0));
+        await tester.pump();
+        expect(events, [2]);
+        expect(presence(tester), closeTo(1.10, .001));
+        if (cancel) {
+          await gesture.cancel();
+        } else {
+          await gesture.up(timeStamp: const Duration(seconds: 5));
+        }
+        await tester.pumpAndSettle();
+        expect(presence(tester), 1);
+        expect(progress(tester), closeTo(cancel ? 0 : 1, .001));
+      });
+    }
+  }
+
+  testWidgets('initial hint has two mild cycles then stays idle', (
+    tester,
+  ) async {
+    await mount(tester, settle: false);
+    expect(presence(tester), 1);
+    for (var cycle = 0; cycle < 2; cycle++) {
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(presence(tester), closeTo(1.03, .001));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(presence(tester), closeTo(1, .001));
+    }
+    await tester.pump(const Duration(seconds: 8));
+    expect(presence(tester), 1);
+    expect(events, isEmpty);
+  });
+
+  testWidgets('touch cancels hint permanently and reduced motion disables it', (
+    tester,
+  ) async {
+    await mount(tester, settle: false);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(presence(tester), closeTo(1.03, .001));
+    final gesture = await tester.startGesture(tester.getCenter(lens));
+    await tester.pump();
+    // Decorative hint disappears immediately, before press animation advances.
+    expect(presence(tester), 1);
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(presence(tester), 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await mount(tester, reduced: true, settle: false);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(presence(tester), 1);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('mouse hover is mild; held press wins and exit settles', (
+    tester,
+  ) async {
+    await mount(tester);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(lens));
+    await tester.pumpAndSettle();
+    expect(presence(tester), closeTo(1.03, .001));
+    await mouse.down(tester.getCenter(lens));
+    await tester.pumpAndSettle();
+    expect(presence(tester), closeTo(1.10, .001));
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(presence(tester), closeTo(1.03, .001));
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(presence(tester), 1);
+    await mouse.removePointer();
+  });
 
   testWidgets(
     'initial endpoints and both tap directions use existing callback',

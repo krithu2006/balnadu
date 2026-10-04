@@ -1,3 +1,4 @@
+import '../widgets/floating_page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../data/interactive_quiz_repository.dart';
@@ -74,137 +75,143 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     );
     final q = questions[session.index];
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          storyForId(widget.storyId).title,
-          maxLines: 2,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        actions: const [LanguageToggleButton()],
-      ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: session.finished
-                ? _results(questions)
-                : ListView(
-                    controller: scroll,
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Text(
-                        'iq_${widget.variant.name}'.tr,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'iq_progress'.trParams({
-                          'current': '${session.index + 1}',
-                          'total': '${questions.length}',
-                        }),
-                      ),
-                      const SizedBox(height: 8),
-                      LinearProgressIndicator(
-                        value: (session.index + 1) / questions.length,
-                        minHeight: 4,
-                      ),
-                      const SizedBox(height: 20),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        child: Text(
-                          q.question,
-                          key: ValueKey(q.id),
-                          style: Theme.of(context).textTheme.titleLarge,
+        child: FloatingPageOverlay(
+          header: FloatingPageHeader(
+            title: storyForId(widget.storyId).title,
+            trailing: const LanguageToggleButton(circular: true),
+          ),
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: session.finished
+                    ? _results(questions)
+                    : ListView(
+                        controller: scroll,
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          FloatingPageOverlay.contentInset(context),
+                          16,
+                          16,
                         ),
-                      ),
-                      if (q.instruction.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(q.instruction),
-                        ),
-                      if (q.imagePath != null)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: ComicPanelView(
-                            asset: q.imagePath!,
-                            semanticLabel: 'iq_scene'.tr,
-                            region: q.bottomPanel
-                                ? const Rect.fromLTRB(0, .495, 1, 1)
-                                : const Rect.fromLTRB(0, 0, 1, .475),
+                        children: [
+                          Text(
+                            'iq_${widget.variant.name}'.tr,
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                        ),
-                      const SizedBox(height: 12),
-                      ..._inputs(q),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          key: const ValueKey('quiz_hint'),
-                          icon: const Icon(Icons.lightbulb_outline),
-                          onPressed: () => setState(session.revealHint),
-                          label: Text('iq_hint'.tr),
-                        ),
-                      ),
-                      if (session.hintVisible) Text(q.hint),
-                      const SizedBox(height: 12),
-                      if (!session.submitted)
-                        FilledButton(
-                          key: const ValueKey('quiz_submit'),
-                          onPressed: session.canSubmit
-                              ? () => setState(session.submit)
-                              : null,
-                          child: Text(switch (q.type) {
-                            QuizQuestionType.ordering => 'iq_order'.tr,
-                            QuizQuestionType.matching => 'iq_matches'.tr,
-                            QuizQuestionType.multiSelect => 'iq_confirm'.tr,
-                            _ => 'iq_submit'.tr,
-                          }),
-                        )
-                      else ...[
-                        TweenAnimationBuilder<double>(
-                          duration: const Duration(milliseconds: 180),
-                          tween: Tween(begin: 0, end: 1),
-                          builder: (context, value, child) =>
-                              Opacity(opacity: value, child: child),
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                    q.accepts(session.answer)
-                                        ? Icons.check_circle_outline
-                                        : Icons.info_outline,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    q.accepts(session.answer)
-                                        ? q.correctFeedback
-                                        : q.incorrectFeedback,
-                                  ),
-                                  if (!q.accepts(session.answer)) ...[
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      'iq_correct'.tr,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    Text(answerText(q, q.solution)),
-                                  ],
-                                ],
-                              ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'iq_progress'.trParams({
+                              'current': '${session.index + 1}',
+                              'total': '${questions.length}',
+                            }),
+                          ),
+                          const SizedBox(height: 8),
+                          LinearProgressIndicator(
+                            value: (session.index + 1) / questions.length,
+                            minHeight: 4,
+                          ),
+                          const SizedBox(height: 20),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 180),
+                            child: Text(
+                              q.question,
+                              key: ValueKey(q.id),
+                              style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ),
-                        ),
-                        FilledButton(
-                          key: const ValueKey('quiz_next'),
-                          onPressed: next,
-                          child: Text('next'.tr),
-                        ),
-                      ],
-                    ],
-                  ),
+                          if (q.instruction.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Text(q.instruction),
+                            ),
+                          if (q.imagePath != null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              child: ComicPanelView(
+                                asset: q.imagePath!,
+                                semanticLabel: 'iq_scene'.tr,
+                                region: q.bottomPanel
+                                    ? const Rect.fromLTRB(0, .495, 1, 1)
+                                    : const Rect.fromLTRB(0, 0, 1, .475),
+                              ),
+                            ),
+                          const SizedBox(height: 12),
+                          ..._inputs(q),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              key: const ValueKey('quiz_hint'),
+                              icon: const Icon(Icons.lightbulb_outline),
+                              onPressed: () => setState(session.revealHint),
+                              label: Text('iq_hint'.tr),
+                            ),
+                          ),
+                          if (session.hintVisible) Text(q.hint),
+                          const SizedBox(height: 12),
+                          if (!session.submitted)
+                            FilledButton(
+                              key: const ValueKey('quiz_submit'),
+                              onPressed: session.canSubmit
+                                  ? () => setState(session.submit)
+                                  : null,
+                              child: Text(switch (q.type) {
+                                QuizQuestionType.ordering => 'iq_order'.tr,
+                                QuizQuestionType.matching => 'iq_matches'.tr,
+                                QuizQuestionType.multiSelect => 'iq_confirm'.tr,
+                                _ => 'iq_submit'.tr,
+                              }),
+                            )
+                          else ...[
+                            TweenAnimationBuilder<double>(
+                              duration: const Duration(milliseconds: 180),
+                              tween: Tween(begin: 0, end: 1),
+                              builder: (context, value, child) =>
+                                  Opacity(opacity: value, child: child),
+                              child: Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        q.accepts(session.answer)
+                                            ? Icons.check_circle_outline
+                                            : Icons.info_outline,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        q.accepts(session.answer)
+                                            ? q.correctFeedback
+                                            : q.incorrectFeedback,
+                                      ),
+                                      if (!q.accepts(session.answer)) ...[
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          'iq_correct'.tr,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(answerText(q, q.solution)),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            FilledButton(
+                              key: const ValueKey('quiz_next'),
+                              onPressed: next,
+                              child: Text('next'.tr),
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
+            ),
           ),
         ),
       ),
@@ -398,7 +405,12 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     final progress = Get.find<ProgressService>();
     final record = progress.all.firstWhere((r) => r.storyId == widget.storyId);
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        FloatingPageOverlay.contentInset(context),
+        20,
+        20,
+      ),
       children: [
         Text(
           'iq_${widget.variant.name}'.tr,
@@ -520,48 +532,57 @@ class QuizReviewScreen extends StatelessWidget {
     Get.find<LanguageService>().currentLocale.value;
     final questions = interactiveQuizForStory(storyId, variant: variant);
     return Scaffold(
-      appBar: AppBar(
-        title: Text('iq_review'.tr),
-        actions: const [LanguageToggleButton()],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('${storyForId(storyId).title} · ${'iq_${variant.name}'.tr}'),
-          for (final q in questions)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      q.question,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'iq_yours'.tr,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    Text(answerText(q, answers[q.id] ?? QuizAnswer())),
-                    const SizedBox(height: 12),
-                    Text(
-                      'iq_correct'.tr,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    Text(answerText(q, q.solution)),
-                    const SizedBox(height: 12),
-                    Text(
-                      q.accepts(answers[q.id] ?? QuizAnswer())
-                          ? q.correctFeedback
-                          : q.incorrectFeedback,
-                    ),
-                  ],
-                ),
-              ),
+      body: SafeArea(
+        child: FloatingPageOverlay(
+          header: FloatingPageHeader(
+            title: 'iq_review'.tr,
+            trailing: const LanguageToggleButton(circular: true),
+          ),
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              FloatingPageOverlay.contentInset(context),
+              16,
+              16,
             ),
-        ],
+            children: [
+              Text('${storyForId(storyId).title} · ${'iq_${variant.name}'.tr}'),
+              for (final q in questions)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          q.question,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'iq_yours'.tr,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        Text(answerText(q, answers[q.id] ?? QuizAnswer())),
+                        const SizedBox(height: 12),
+                        Text(
+                          'iq_correct'.tr,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        Text(answerText(q, q.solution)),
+                        const SizedBox(height: 12),
+                        Text(
+                          q.accepts(answers[q.id] ?? QuizAnswer())
+                              ? q.correctFeedback
+                              : q.incorrectFeedback,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   });

@@ -19,7 +19,7 @@ import '../services/narration_configuration.dart';
 export '../services/narration_configuration.dart' show NarrationVoiceSelection;
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
-import '../widgets/adaptive_title.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glossary_text.dart';
 import '../widgets/language_toggle_button.dart';
@@ -927,6 +927,12 @@ class StoryReaderScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                   ],
                 ),
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: FloatingHeaderReadabilityFade(),
+                ),
                 // Floating chrome. Laid out in a Stack rather than a Row so
                 // the title centres on the *screen* and stays centred no
                 // matter how wide the language pill grows in Kannada.
@@ -934,22 +940,10 @@ class StoryReaderScreen extends StatelessWidget {
                   top: 8,
                   left: 14,
                   right: 14,
-                  child: SizedBox(
-                    height: 52,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        _FloatingTitle(title: storyReaderDisplayTitle(story)),
-                        const Align(
-                          alignment: Alignment.centerLeft,
-                          child: RoundGlassBackButton(size: 44),
-                        ),
-                        const Align(
-                          alignment: Alignment.centerRight,
-                          child: LanguageToggleButton(),
-                        ),
-                      ],
-                    ),
+                  child: FloatingPageHeader(
+                    title: storyReaderDisplayTitle(story),
+                    titleKey: const ValueKey('story_reader_header_title'),
+                    trailing: const LanguageToggleButton(circular: true),
                   ),
                 ),
                 // The narration bubble rides over the page like an assistant
@@ -1924,49 +1918,4 @@ class _NarrationWaveformPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _NarrationWaveformPainter oldDelegate) =>
       oldDelegate.progress != progress || oldDelegate.color != color;
-}
-
-/// The story title, floating on its own pane of glass between the back
-/// button and the language toggle.
-///
-/// Long titles are the whole reason this is a widget: "Shravanabelagola" used
-/// to wrap to two cramped lines inside a fixed app-bar slot. Here the type
-/// steps down as the title gets longer so it stays on one comfortable line,
-/// and the pill grows only to the width it actually needs.
-class _FloatingTitle extends StatelessWidget {
-  final String title;
-
-  const _FloatingTitle({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    // Shared with the Home cards, which had the same long-title problem.
-    final fontSize = adaptiveTitleFontSize(
-      title,
-      base: 22,
-      medium: 19,
-      small: 17,
-    );
-
-    return GlassSurface.chrome(
-      borderRadius: BorderRadius.circular(20),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      fill: AppColors.glassFillStrong,
-      child: Text(
-        title,
-        textAlign: TextAlign.center,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: AppFonts.display(
-          Get.locale,
-          base: TextStyle(
-            fontSize: fontSize,
-            height: 1.22,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
-          ),
-        ),
-      ),
-    );
-  }
 }

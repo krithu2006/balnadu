@@ -5,6 +5,58 @@ import '../services/language_service.dart';
 import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
+import 'reading_options_sheet.dart';
+
+/// The reader's sheet presentation uses the existing locale service and lock.
+Future<void> showLanguageSheet(BuildContext context) async {
+  final language = Get.find<LanguageService>();
+  bool locked() =>
+      Get.isRegistered<ParentService>() &&
+      Get.find<ParentService>().languageLocked.value;
+  if (locked()) return;
+  var choosing = false;
+  final selected = await showReadingOptionsSheet<Locale>(
+    context,
+    builder: (sheetContext) => Obx(
+      () => ReadingOptionsSheet(
+        sheetKey: const ValueKey('language_glass_sheet'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'settings_language'.tr,
+              style: Theme.of(sheetContext).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            for (final locale in LanguageService.supported)
+              Semantics(
+                selected:
+                    locale.languageCode ==
+                    language.currentLocale.value.languageCode,
+                child: ListTile(
+                  key: ValueKey('language_sheet_${locale.languageCode}'),
+                  enabled: !locked(),
+                  title: Text(LanguageService.labels[locale.languageCode]!),
+                  trailing:
+                      locale.languageCode ==
+                          language.currentLocale.value.languageCode
+                      ? Icon(Icons.check_rounded, color: AppColors.goldText)
+                      : null,
+                  onTap: () {
+                    if (choosing || locked()) return;
+                    choosing = true;
+                    Navigator.pop(sheetContext, locale);
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (selected != null && !locked()) language.setLanguage(selected);
+}
 
 /// The app-wide compact language picker.
 ///
@@ -15,8 +67,17 @@ class LanguageToggleButton extends StatelessWidget {
   /// Optional key for the actual popup trigger. Useful where a screen already
   /// exposes a stable integration-test key for its language control.
   final Key? popupKey;
+  final bool plain;
+  final bool circular;
+  final Widget? child;
 
-  const LanguageToggleButton({super.key, this.popupKey});
+  const LanguageToggleButton({
+    super.key,
+    this.popupKey,
+    this.plain = false,
+    this.circular = false,
+    this.child,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -38,48 +99,96 @@ class LanguageToggleButton extends StatelessWidget {
           button: !locked,
           enabled: !locked,
           label: 'Language: ${LanguageService.labels[current.languageCode]}',
-          child: GlassSurface.chrome(
-            borderRadius: BorderRadius.circular(24),
-            fill: _glassFill(),
-            border: _accentBorder(strong: true),
-            boxShadow: _accentGlow(),
-            child: Container(
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 11),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.palette.glassGlow.withValues(
-                      alpha: AppColors.isDark ? .08 : .13,
-                    ),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    locked ? Icons.lock_rounded : Icons.translate_rounded,
-                    size: 17,
-                    color: AppColors.goldText,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    current.languageCode.toUpperCase(),
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: .25,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          child:
+              child ??
+              (circular
+                  ? GlassSurface(
+                      blurSigma: 18,
+                      borderRadius: BorderRadius.circular(25),
+                      fill: AppColors.creamCard.withValues(
+                        alpha: AppColors.isDark ? .20 : .14,
+                      ),
+                      border: Border.all(
+                        color: AppColors.inkSoft.withValues(
+                          alpha: AppColors.isDark ? .26 : .22,
+                        ),
+                        width: .8,
+                      ),
+                      boxShadow: const [],
+                      child: SizedBox.square(
+                        dimension: 50,
+                        child: Icon(
+                          locked ? Icons.lock_rounded : Icons.translate_rounded,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    )
+                  : plain
+                  ? Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            locked
+                                ? Icons.lock_rounded
+                                : Icons.translate_rounded,
+                            color: AppColors.ink,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            current.languageCode.toUpperCase(),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const Icon(Icons.expand_more_rounded),
+                        ],
+                      ),
+                    )
+                  : GlassSurface.chrome(
+                      borderRadius: BorderRadius.circular(24),
+                      fill: _glassFill(),
+                      border: _accentBorder(strong: true),
+                      boxShadow: _accentGlow(),
+                      child: Container(
+                        height: 48,
+                        padding: const EdgeInsets.symmetric(horizontal: 11),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(24),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppColors.palette.glassGlow.withValues(
+                                alpha: AppColors.isDark ? .08 : .13,
+                              ),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              locked
+                                  ? Icons.lock_rounded
+                                  : Icons.translate_rounded,
+                              size: 17,
+                              color: AppColors.goldText,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              current.languageCode.toUpperCase(),
+                              style: Theme.of(context).textTheme.labelLarge
+                                  ?.copyWith(
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: .25,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )),
         ),
       );
     });

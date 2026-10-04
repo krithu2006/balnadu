@@ -7,7 +7,7 @@ import 'glass.dart';
 
 /// Existing destination indices: Home 0, Search 1, Profile 2.
 class GlassNavCluster extends StatefulWidget {
-  static const double height = 64, gap = 12, maxWidth = 520, frostedBlur = 20;
+  static const double height = 64, gap = 12, maxWidth = 520, frostedBlur = 26;
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final String homeLabel, searchLabel, profileLabel;
@@ -21,15 +21,65 @@ class GlassNavCluster extends StatefulWidget {
   });
   static Color frostedFill(BuildContext context) =>
       AppColors.creamCard.withValues(
-        alpha: Theme.of(context).brightness == Brightness.dark ? .62 : .28,
+        alpha: Theme.of(context).brightness == Brightness.dark ? .22 : .14,
       );
   @override
   State<GlassNavCluster> createState() => _GlassNavClusterState();
 }
 
 class _GlassNavClusterState extends State<GlassNavCluster>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _motion;
+  late final AnimationController _response, _hint;
+  bool _hintPresented = false, _hovered = false;
+  int? _heldPointer;
+
+  // Destination motion stays independent of the held pointer's visual response.
+  double get _presence =>
+      1 +
+      .10 * _response.value +
+      (_heldPointer == null && !_hovered && !_reducedMotion
+          ? .03 * math.pow(math.sin(2 * math.pi * _hint.value), 2)
+          : 0);
+
+  void _stopHint() {
+    _hintPresented = true;
+    _hint.stop();
+    _hint.value = 0;
+  }
+
+  void _respond(bool pressed) {
+    if (_reducedMotion) {
+      _response.value = pressed ? 1 : 0;
+    } else {
+      _response.animateTo(
+        pressed ? 1 : (_hovered ? .3 : 0),
+        duration: Duration(milliseconds: pressed ? 130 : 220),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  void _pointerDown(PointerDownEvent event) {
+    _stopHint();
+    if (widget.selectedIndex == 1 || _heldPointer != null) return;
+    setState(() => _heldPointer = event.pointer);
+    _respond(true);
+  }
+
+  void _pointerEnd(PointerEvent event) {
+    if (_heldPointer != event.pointer) return;
+    setState(() => _heldPointer = null);
+    _respond(false);
+    if (event is PointerCancelEvent) _dragCancel();
+  }
+
+  void _hover(bool value, PointerEvent event) {
+    if (event.kind != PointerDeviceKind.mouse) return;
+    setState(() => _hovered = value);
+    _respond(_heldPointer != null);
+  }
+
   double _from = 0, _to = 0;
   double _travel = 1, _dragStartX = 0, _dragStartProgress = 0;
   double _dragStretch = 0, _lastDragX = 0;
@@ -43,6 +93,14 @@ class _GlassNavClusterState extends State<GlassNavCluster>
   @override
   void initState() {
     super.initState();
+    _response = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 130),
+    );
+    _hint = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    );
     _from = _to = _selectedPosition;
     _motion = AnimationController(
       vsync: this,
@@ -63,6 +121,8 @@ class _GlassNavClusterState extends State<GlassNavCluster>
       _dragStretch = 0;
     }
     if (widget.selectedIndex == 1) {
+      _heldPointer = null;
+      _respond(false);
       _animationRequest++;
       _motion.stop();
       return;
@@ -76,6 +136,14 @@ class _GlassNavClusterState extends State<GlassNavCluster>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_reducedMotion) {
+      _stopHint();
+      _response.stop();
+      _response.value = _heldPointer == null ? 0 : 1;
+    } else if (!_hintPresented && widget.selectedIndex != 1) {
+      _hintPresented = true;
+      _hint.forward();
+    }
     if (_reducedMotion && !_isDragging) {
       _animationRequest++;
       _motion.stop();
@@ -182,6 +250,7 @@ class _GlassNavClusterState extends State<GlassNavCluster>
   }
 
   void _tap(int index) {
+    _stopHint();
     if (index != 1) {
       _isDragging = false;
       _animateTo(index == 2 ? 1 : 0);
@@ -194,6 +263,8 @@ class _GlassNavClusterState extends State<GlassNavCluster>
   @override
   void dispose() {
     _motion.dispose();
+    _response.dispose();
+    _hint.dispose();
     super.dispose();
   }
 
@@ -218,6 +289,11 @@ class _GlassNavClusterState extends State<GlassNavCluster>
                       key: const ValueKey('nav_home_profile_glass'),
                       blurSigma: GlassNavCluster.frostedBlur,
                       fill: GlassNavCluster.frostedFill(context),
+                      border: Border.all(
+                        color: AppColors.glassSpecular.withValues(alpha: .18),
+                        width: .7,
+                      ),
+                      boxShadow: const [],
                       borderRadius: BorderRadius.circular(32),
                       padding: const EdgeInsets.all(5),
                       child: LayoutBuilder(
@@ -230,109 +306,127 @@ class _GlassNavClusterState extends State<GlassNavCluster>
                             _dragStartX = _lastDragX;
                           }
                           _travel = travel;
-                          return Listener(
-                            onPointerCancel: (_) => _dragCancel(),
-                            child: RawGestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              gestures: search
-                                  ? const {}
-                                  : {
-                                      HorizontalDragGestureRecognizer:
-                                          GestureRecognizerFactoryWithHandlers<
-                                            HorizontalDragGestureRecognizer
-                                          >(
-                                            () =>
-                                                HorizontalDragGestureRecognizer(),
-                                            (recognizer) => recognizer
-                                              ..gestureSettings =
-                                                  const DeviceGestureSettings(
-                                                    touchSlop: 8,
-                                                  )
-                                              ..dragStartBehavior =
-                                                  DragStartBehavior.down
-                                              ..onStart = (details) {
-                                                _lastDragX =
-                                                    details.globalPosition.dx;
-                                                _dragStart(details);
-                                              }
-                                              ..onUpdate = (details) {
-                                                _lastDragX =
-                                                    details.globalPosition.dx;
-                                                _dragUpdate(details);
-                                              }
-                                              ..onEnd = _dragEnd
-                                              ..onCancel = _dragCancel,
-                                          ),
-                                    },
-                              child: AnimatedBuilder(
-                                animation: _motion,
-                                builder: (context, _) {
-                                  final fraction = (_to - _from).abs() < .001
-                                      ? 1.0
-                                      : ((_position - _from) / (_to - _from))
-                                            .clamp(0.0, 1.0);
-                                  final deformation = _reducedMotion
-                                      ? 0.0
-                                      : _isDragging
-                                      ? _dragStretch
-                                      : math.sin(math.pi * fraction) *
-                                            (_to - _from).abs() *
-                                            (_releasing ? .25 : 1);
-                                  final width =
-                                      travel * (1 + .24 * deformation);
-                                  final center =
-                                      travel / 2 + _position * travel;
-                                  final left = (center - width / 2).clamp(
-                                    0.0,
-                                    bounds.maxWidth - width,
-                                  );
-                                  return Stack(
-                                    children: [
-                                      if (!search)
-                                        Positioned(
-                                          left: left,
-                                          top: 1.5 * deformation,
-                                          bottom: 1.5 * deformation,
-                                          width: width,
-                                          child: IgnorePointer(
-                                            child: CustomPaint(
-                                              key: navToggleThumbKey,
-                                              painter: _lens(
-                                                context,
-                                                deformation,
+                          return MouseRegion(
+                            onEnter: (event) => _hover(true, event),
+                            onExit: (event) => _hover(false, event),
+                            child: Listener(
+                              onPointerDown: _pointerDown,
+                              onPointerUp: _pointerEnd,
+                              onPointerCancel: _pointerEnd,
+                              child: RawGestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                gestures: search
+                                    ? const {}
+                                    : {
+                                        HorizontalDragGestureRecognizer:
+                                            GestureRecognizerFactoryWithHandlers<
+                                              HorizontalDragGestureRecognizer
+                                            >(
+                                              () =>
+                                                  HorizontalDragGestureRecognizer(),
+                                              (recognizer) => recognizer
+                                                ..gestureSettings =
+                                                    const DeviceGestureSettings(
+                                                      touchSlop: 8,
+                                                    )
+                                                ..dragStartBehavior =
+                                                    DragStartBehavior.down
+                                                ..onStart = (details) {
+                                                  _lastDragX =
+                                                      details.globalPosition.dx;
+                                                  _dragStart(details);
+                                                }
+                                                ..onUpdate = (details) {
+                                                  _lastDragX =
+                                                      details.globalPosition.dx;
+                                                  _dragUpdate(details);
+                                                }
+                                                ..onEnd = _dragEnd
+                                                ..onCancel = _dragCancel,
+                                            ),
+                                      },
+                                child: AnimatedBuilder(
+                                  animation: Listenable.merge([
+                                    _motion,
+                                    _response,
+                                    _hint,
+                                  ]),
+                                  builder: (context, _) {
+                                    final fraction = (_to - _from).abs() < .001
+                                        ? 1.0
+                                        : ((_position - _from) / (_to - _from))
+                                              .clamp(0.0, 1.0);
+                                    final deformation = _reducedMotion
+                                        ? 0.0
+                                        : _isDragging
+                                        ? _dragStretch
+                                        : math.sin(math.pi * fraction) *
+                                              (_to - _from).abs() *
+                                              (_releasing ? .25 : 1);
+                                    final width =
+                                        travel * (1 + .24 * deformation);
+                                    final center =
+                                        travel / 2 + _position * travel;
+                                    final left = (center - width / 2).clamp(
+                                      0.0,
+                                      bounds.maxWidth - width,
+                                    );
+                                    return Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        if (!search)
+                                          Positioned(
+                                            left: left,
+                                            top: 1.5 * deformation,
+                                            bottom: 1.5 * deformation,
+                                            width: width,
+                                            child: IgnorePointer(
+                                              child: Transform.scale(
+                                                key: const ValueKey(
+                                                  'nav_lens_presence',
+                                                ),
+                                                scale: _presence,
+                                                child: CustomPaint(
+                                                  key: navToggleThumbKey,
+                                                  painter: _lens(
+                                                    context,
+                                                    deformation,
+                                                    engagement: _response.value,
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: _destination(
+                                                0,
+                                                widget.homeLabel,
+                                                Icons.home_outlined,
+                                                Icons.home_rounded,
+                                                activation: search
+                                                    ? 0
+                                                    : 1 - _position,
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: _destination(
+                                                2,
+                                                widget.profileLabel,
+                                                Icons.person_outline_rounded,
+                                                Icons.person_rounded,
+                                                activation: search
+                                                    ? 0
+                                                    : _position,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: _destination(
-                                              0,
-                                              widget.homeLabel,
-                                              Icons.home_outlined,
-                                              Icons.home_rounded,
-                                              activation: search
-                                                  ? 0
-                                                  : 1 - _position,
-                                            ),
-                                          ),
-                                          Expanded(
-                                            child: _destination(
-                                              2,
-                                              widget.profileLabel,
-                                              Icons.person_outline_rounded,
-                                              Icons.person_rounded,
-                                              activation: search
-                                                  ? 0
-                                                  : _position,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  );
-                                },
+                                      ],
+                                    );
+                                  },
+                                ),
                               ),
                             ),
                           );
@@ -347,6 +441,11 @@ class _GlassNavClusterState extends State<GlassNavCluster>
                       key: const ValueKey('nav_search_glass'),
                       blurSigma: GlassNavCluster.frostedBlur,
                       fill: GlassNavCluster.frostedFill(context),
+                      border: Border.all(
+                        color: AppColors.glassSpecular.withValues(alpha: .18),
+                        width: .7,
+                      ),
+                      boxShadow: const [],
                       borderRadius: BorderRadius.circular(32),
                       padding: const EdgeInsets.all(5),
                       child: Stack(
@@ -377,13 +476,17 @@ class _GlassNavClusterState extends State<GlassNavCluster>
     );
   }
 
-  _LiquidLensPainter _lens(BuildContext context, double deformation) =>
-      _LiquidLensPainter(
-        accent: AppColors.softGreen,
-        rim: AppColors.glassSpecular,
-        dark: Theme.of(context).brightness == Brightness.dark,
-        deformation: deformation,
-      );
+  _LiquidLensPainter _lens(
+    BuildContext context,
+    double deformation, {
+    double engagement = 0,
+  }) => _LiquidLensPainter(
+    accent: AppColors.softGreen,
+    rim: AppColors.glassSpecular,
+    dark: Theme.of(context).brightness == Brightness.dark,
+    deformation: deformation,
+    engagement: engagement,
+  );
   Widget _destination(
     int index,
     String label,
@@ -419,6 +522,10 @@ class _GlassNavClusterState extends State<GlassNavCluster>
         type: MaterialType.transparency,
         child: InkWell(
           onTap: () => _tap(index),
+          // The lens already supplies touch/hover feedback for the track.
+          splashFactory: iconOnly ? null : NoSplash.splashFactory,
+          highlightColor: iconOnly ? null : Colors.transparent,
+          hoverColor: iconOnly ? null : Colors.transparent,
           borderRadius: BorderRadius.circular(27),
           child: ExcludeSemantics(
             child: SizedBox.expand(
@@ -501,12 +608,13 @@ class _GlassNavClusterState extends State<GlassNavCluster>
 class _LiquidLensPainter extends CustomPainter {
   final Color accent, rim;
   final bool dark;
-  final double deformation;
+  final double deformation, engagement;
   const _LiquidLensPainter({
     required this.accent,
     required this.rim,
     required this.dark,
     required this.deformation,
+    this.engagement = 0,
   });
   @override
   void paint(Canvas canvas, Size size) {
@@ -532,9 +640,9 @@ class _LiquidLensPainter extends CustomPainter {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            rim.withValues(alpha: .78),
+            rim.withValues(alpha: .60 + .18 * engagement),
             rim.withValues(alpha: .12),
-            rim.withValues(alpha: .55),
+            rim.withValues(alpha: .40 + .15 * engagement),
           ],
           stops: const [0, .52, 1],
         ).createShader(Offset.zero & size),
@@ -548,7 +656,7 @@ class _LiquidLensPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            rim.withValues(alpha: dark ? .14 : .26),
+            rim.withValues(alpha: (dark ? .14 : .22) + .08 * engagement),
             rim.withValues(alpha: 0),
             rim.withValues(alpha: 0),
             rim.withValues(alpha: .12),
@@ -564,7 +672,8 @@ class _LiquidLensPainter extends CustomPainter {
       accent != old.accent ||
       rim != old.rim ||
       dark != old.dark ||
-      deformation != old.deformation;
+      deformation != old.deformation ||
+      engagement != old.engagement;
 }
 
 const double kGlassNavClusterInset =

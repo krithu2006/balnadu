@@ -89,6 +89,12 @@ void main() {
       }
       await (FontLoader(family)..addFont(Future.value(bytes))).load();
     }
+    // A text font registered here replaces all icon glyphs in every capture.
+    if (!iconFont.endsWith('MaterialIcons-Regular.otf')) {
+      throw StateError(
+        'POLISH_ICON_FONT must point to MaterialIcons-Regular.otf',
+      );
+    }
     await (FontLoader('MaterialIcons')..addFont(
           Future.value(
             ByteData.sublistView(await File(iconFont).readAsBytes()),
@@ -131,7 +137,10 @@ void main() {
         addTearDown(() => debugDisableShadows = true);
         final theme = await initialize();
         theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
-        if (area == 'about') {
+        if (area == 'about' ||
+            area == 'comic_reader' ||
+            area == 'home' ||
+            area == 'nav_material') {
           theme.setColorTheme(
             AppColorTheme.values.byName(
               const String.fromEnvironment(
@@ -177,6 +186,10 @@ void main() {
             : variant == 'phone360'
             ? const Size(360, 800)
             : const Size(320, 740);
+        const reviewWidth = int.fromEnvironment('POLISH_WIDTH');
+        if (reviewWidth > 0) {
+          tester.view.physicalSize = Size(reviewWidth.toDouble(), 1000);
+        }
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -255,6 +268,11 @@ void main() {
           await tester.tap(close.first);
           await tester.pump(const Duration(seconds: 1));
         }
+        if (area == 'comic_reader' &&
+            const bool.fromEnvironment('COMIC_MORE')) {
+          await tester.tap(find.byKey(const ValueKey('comic_header_more')));
+          await tester.pump(const Duration(milliseconds: 500));
+        }
         if (area == 'theme_picker') {
           Get.bottomSheet<void>(const ThemePicker(), isScrollControlled: true);
         } else if (area == 'dialog') {
@@ -307,11 +325,12 @@ void main() {
             final gesture = await tester.startGesture(
               tester.getCenter(find.byKey(navToggleThumbKey)),
             );
+            await tester.pump();
             var previous = 0.0;
-            for (final progress in [.15, .35, .5, .72]) {
+            for (final progress in [0.0, .15, .35, .5, .72]) {
               await gesture.moveBy(Offset((progress - previous) * travel, 0));
               previous = progress;
-              await tester.pump(const Duration(milliseconds: 30));
+              await tester.pump(const Duration(milliseconds: 150));
               expect(navSelection.value, progress >= .55 ? 2 : 0);
               await tester.runAsync(() async {
                 final boundary =

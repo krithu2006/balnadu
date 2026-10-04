@@ -17,6 +17,7 @@ import '../services/share_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glass.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/language_toggle_button.dart';
 import 'home_screen.dart';
 
@@ -106,57 +107,31 @@ class QuizScreen extends StatelessWidget {
       final answered = controller.answered.value;
 
       return Scaffold(
-        extendBodyBehindAppBar: true,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leadingWidth: 64,
-          leading: const Padding(
-            padding: EdgeInsets.only(left: 10, top: 6, bottom: 6),
-            child: RoundGlassBackButton(size: 46),
-          ),
-          title: GlassSurface.chrome(
-            borderRadius: BorderRadius.circular(22),
-            fill: AppColors.glassFillStrong,
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-            child: Text(
-              'quiz_title'.tr,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          centerTitle: true,
-          actions: const [
-            Padding(
-              padding: EdgeInsets.only(right: 12, top: 6, bottom: 6),
-              child: LanguageToggleButton(),
-            ),
-          ],
-        ),
         body: _QuizBackdrop(
           child: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.zero,
-              child: finished
-                  ? _ScoreView(
-                      score: score,
-                      total: questions.length * pointsPerQuestion,
-                      storyTitle: storyForId(storyId).title,
-                      onPlayAgain: controller.restart,
-                    )
-                  : _QuestionView(
-                      controller: controller,
-                      questions: questions,
-                      index: index,
-                      selected: selected,
-                      answered: answered,
-                      score: score,
-                    ),
+            child: FloatingPageOverlay(
+              header: FloatingPageHeader(
+                title: 'quiz_title'.tr,
+                trailing: const LanguageToggleButton(circular: true),
+              ),
+              child: Padding(
+                padding: EdgeInsets.zero,
+                child: finished
+                    ? _ScoreView(
+                        score: score,
+                        total: questions.length * pointsPerQuestion,
+                        storyTitle: storyForId(storyId).title,
+                        onPlayAgain: controller.restart,
+                      )
+                    : _QuestionView(
+                        controller: controller,
+                        questions: questions,
+                        index: index,
+                        selected: selected,
+                        answered: answered,
+                        score: score,
+                      ),
+              ),
             ),
           ),
         ),
@@ -231,7 +206,12 @@ class _QuestionView extends StatelessWidget {
     final total = questions.length * pointsPerQuestion;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        FloatingPageOverlay.contentInset(context),
+        16,
+        12,
+      ),
       child: GlassSurface(
         borderRadius: BorderRadius.circular(28),
         fill: AppColors.creamCard.withValues(alpha: .30),
@@ -686,7 +666,12 @@ class _ScoreView extends StatelessWidget {
                 : AppColors.maroonSurface.withValues(alpha: .88),
             padding: EdgeInsets.zero,
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
+              padding: EdgeInsets.fromLTRB(
+                28,
+                FloatingPageOverlay.contentInset(context),
+                28,
+                28,
+              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

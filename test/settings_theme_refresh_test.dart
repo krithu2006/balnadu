@@ -62,7 +62,7 @@ void main() {
         final chrome = tester.widget<GlassSurface>(
           find.descendant(of: back, matching: find.byType(GlassSurface)).first,
         );
-        expect(chrome.fill, AppColors.glassFillStrong);
+        expect(chrome.fill!.a, lessThan(.25));
         final group = find
             .byWidgetPredicate(
               (widget) =>

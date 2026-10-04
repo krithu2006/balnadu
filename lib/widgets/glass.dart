@@ -419,6 +419,7 @@ class RoundGlassBackButton extends StatelessWidget {
   final double size;
   final IconData icon;
   final String? semanticLabel;
+  final bool clearMaterial;
 
   const RoundGlassBackButton({
     super.key,
@@ -427,6 +428,7 @@ class RoundGlassBackButton extends StatelessWidget {
     this.size = 62,
     this.icon = Icons.arrow_back_rounded,
     this.semanticLabel,
+    this.clearMaterial = false,
   });
 
   @override
@@ -437,10 +439,24 @@ class RoundGlassBackButton extends StatelessWidget {
       button: true,
       label:
           semanticLabel ?? MaterialLocalizations.of(context).backButtonTooltip,
-      child: GlassSurface.chrome(
+      child: GlassSurface(
+        blurSigma: clearMaterial ? 18 : AppColors.glassBlur,
         borderRadius: radius,
         padding: EdgeInsets.zero,
-        fill: AppColors.glassFillStrong,
+        fill: clearMaterial
+            ? AppColors.creamCard.withValues(
+                alpha: AppColors.isDark ? .20 : .14,
+              )
+            : AppColors.glassFillStrong,
+        border: clearMaterial
+            ? Border.all(
+                color: AppColors.inkSoft.withValues(
+                  alpha: AppColors.isDark ? .26 : .22,
+                ),
+                width: .8,
+              )
+            : null,
+        boxShadow: clearMaterial ? const [] : null,
         child: Material(
           color: Colors.transparent,
           child: InkWell(

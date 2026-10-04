@@ -22,6 +22,7 @@ import '../widgets/star_rating.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/glass.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/story_image.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import 'parent_gate_screen.dart';
@@ -73,152 +74,166 @@ class FamilyDashboardScreen extends StatelessWidget {
             child: SafeArea(
               child: ResponsiveContent(
                 maxWidth: 900,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [
-                    const _FamilyDashboardTopBar(),
-                    _Panel(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
-                        onTap: () => showProfileSwitcherSheet(context),
-                        child: Row(
-                          children: [
-                            ProfileAvatar(
-                              stage: progress.avatarStage,
-                              avatarId: activeProfile.avatarId,
-                              photoPath: activeProfile.avatarPhotoPath,
-                              radius: 20,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                activeProfile.name.trim().isEmpty
-                                    ? 'default_child_name'.tr
-                                    : activeProfile.name,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: AppColors.ink,
-                                  fontWeight: FontWeight.w700,
+                child: FloatingPageOverlay(
+                  header: FloatingPageHeader(
+                    title: 'family_dashboard'.tr,
+                    backKey: const ValueKey('family_dashboard_back_button'),
+                  ),
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      FloatingPageOverlay.contentInset(context),
+                      16,
+                      32,
+                    ),
+                    children: [
+                      _Panel(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => showProfileSwitcherSheet(context),
+                          child: Row(
+                            children: [
+                              ProfileAvatar(
+                                stage: progress.avatarStage,
+                                avatarId: activeProfile.avatarId,
+                                photoPath: activeProfile.avatarPhotoPath,
+                                radius: 20,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  activeProfile.name.trim().isEmpty
+                                      ? 'default_child_name'.tr
+                                      : activeProfile.name,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppColors.ink,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: AppColors.maroon,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      _WeeklySummary(progress: progress),
+                      const SizedBox(height: 22),
+                      _StoryProgressHeader(progress: progress),
+                      if (startedStoryIds.isEmpty)
+                        _StoryProgressEmptyState()
+                      else
+                        for (final storyId in startedStoryIds) ...[
+                          _StoryProgressCard(
+                            storyId: storyId,
+                            progress: progress,
+                          ),
+                          if (storyId != startedStoryIds.last)
+                            const SizedBox(height: 10),
+                        ],
+
+                      const SizedBox(height: 22),
+                      _SectionLabel('dash_controls'.tr),
+                      _Panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _DailyReadingTarget(
+                              childName: progress.displayName,
+                              limit: limit,
+                              onSelected: parent.setDailyLimitMinutes,
                             ),
-                            Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: AppColors.maroon,
+                            Divider(height: 28, color: _divider),
+                            _WeeklyScreenTimeControl(
+                              selectedHours: weeklyScreenTimeHours,
+                              onSelected: parent.setWeeklyScreenTimeHours,
+                            ),
+                            Divider(height: 28, color: _divider),
+                            _QuietHoursControl(
+                              enabled: quietHoursEnabled,
+                              startMinutes: quietHoursStart,
+                              endMinutes: quietHoursEnd,
+                              onEnabledChanged: parent.setQuietHoursEnabled,
+                              onEditRange: () =>
+                                  _pickQuietHours(context, parent),
+                            ),
+                            Divider(height: 28, color: _divider),
+                            _ParentControlRow(
+                              icon: Icons.lock_outline_rounded,
+                              title: 'parent_pin_lock_title'.tr,
+                              subtitle: 'parent_pin_lock_subtitle'.tr,
+                              value: pinLockEnabled,
+                              onChanged: (enabled) async {
+                                if (!enabled) {
+                                  await parent.setPinLockEnabled(false);
+                                  return;
+                                }
+                                await Get.to<bool>(
+                                  () => const PinSetupScreen(enableLock: true),
+                                );
+                              },
                             ),
                           ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 18),
-                    _WeeklySummary(progress: progress),
-                    const SizedBox(height: 22),
-                    _StoryProgressHeader(progress: progress),
-                    if (startedStoryIds.isEmpty)
-                      _StoryProgressEmptyState()
-                    else
-                      for (final storyId in startedStoryIds) ...[
-                        _StoryProgressCard(
-                          storyId: storyId,
-                          progress: progress,
-                        ),
-                        if (storyId != startedStoryIds.last)
-                          const SizedBox(height: 10),
-                      ],
 
-                    const SizedBox(height: 22),
-                    _SectionLabel('dash_controls'.tr),
-                    _Panel(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _DailyReadingTarget(
-                            childName: progress.displayName,
-                            limit: limit,
-                            onSelected: parent.setDailyLimitMinutes,
-                          ),
-                          Divider(height: 28, color: _divider),
-                          _WeeklyScreenTimeControl(
-                            selectedHours: weeklyScreenTimeHours,
-                            onSelected: parent.setWeeklyScreenTimeHours,
-                          ),
-                          Divider(height: 28, color: _divider),
-                          _QuietHoursControl(
-                            enabled: quietHoursEnabled,
-                            startMinutes: quietHoursStart,
-                            endMinutes: quietHoursEnd,
-                            onEnabledChanged: parent.setQuietHoursEnabled,
-                            onEditRange: () => _pickQuietHours(context, parent),
-                          ),
-                          Divider(height: 28, color: _divider),
-                          _ParentControlRow(
-                            icon: Icons.lock_outline_rounded,
-                            title: 'parent_pin_lock_title'.tr,
-                            subtitle: 'parent_pin_lock_subtitle'.tr,
-                            value: pinLockEnabled,
-                            onChanged: (enabled) async {
-                              if (!enabled) {
-                                await parent.setPinLockEnabled(false);
-                                return;
-                              }
-                              await Get.to<bool>(
-                                () => const PinSetupScreen(enableLock: true),
-                              );
-                            },
-                          ),
-                        ],
+                      const SizedBox(height: 22),
+                      _SectionLabel('dash_activity'.tr),
+                      _ActivityTimeCard(progress: progress),
+                      const SizedBox(height: 12),
+                      _RecentActivityCard(progress: progress),
+                      const SizedBox(height: 22),
+                      _StayInformedCard(
+                        childName: progress.displayName,
+                        enabled: dailyReminderEnabled,
+                        hour: settings.dailyReminderHour.value,
+                        minute: settings.dailyReminderMinute.value,
+                        onChanged: (enabled) =>
+                            _setDailyReminder(context, settings, enabled),
                       ),
-                    ),
-
-                    const SizedBox(height: 22),
-                    _SectionLabel('dash_activity'.tr),
-                    _ActivityTimeCard(progress: progress),
-                    const SizedBox(height: 12),
-                    _RecentActivityCard(progress: progress),
-                    const SizedBox(height: 22),
-                    _StayInformedCard(
-                      childName: progress.displayName,
-                      enabled: dailyReminderEnabled,
-                      hour: settings.dailyReminderHour.value,
-                      minute: settings.dailyReminderMinute.value,
-                      onChanged: (enabled) =>
-                          _setDailyReminder(context, settings, enabled),
-                    ),
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () => _shareProgressReport(progress),
-                        icon: const Icon(Icons.ios_share_rounded, size: 19),
-                        label: Text('dash_share_report_button'.tr),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Center(
-                      child: TextButton.icon(
-                        key: const ValueKey('family_reset_progress'),
-                        onPressed: () =>
-                            _resetProgress(context, progress, parent),
-                        icon: const Icon(
-                          Icons.delete_outline_rounded,
-                          size: 18,
-                        ),
-                        label: Text(
-                          'dash_reset_progress'.trParams({
-                            'name': progress.displayName,
-                          }),
-                        ),
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.clay,
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () => _shareProgressReport(progress),
+                          icon: const Icon(Icons.ios_share_rounded, size: 19),
+                          label: Text('dash_share_report_button'.tr),
                         ),
                       ),
-                    ),
-                    Text(
-                      'dash_reset_progress_hint'.tr,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.inkFaint, fontSize: 11),
-                    ),
-                  ],
+                      const SizedBox(height: 20),
+                      Center(
+                        child: TextButton.icon(
+                          key: const ValueKey('family_reset_progress'),
+                          onPressed: () =>
+                              _resetProgress(context, progress, parent),
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            'dash_reset_progress'.trParams({
+                              'name': progress.displayName,
+                            }),
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.clay,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'dash_reset_progress_hint'.tr,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.inkFaint,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1195,43 +1210,6 @@ class _SectionLabel extends StatelessWidget {
 /// Transparent, in-flow header matching Profile's floating top-bar pattern.
 /// It sits directly in the scrollable content instead of reserving an opaque
 /// Scaffold app-bar band.
-class _FamilyDashboardTopBar extends StatelessWidget {
-  const _FamilyDashboardTopBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 66,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: RoundGlassBackButton(
-              size: 52,
-              buttonKey: ValueKey('family_dashboard_back_button'),
-            ),
-          ),
-          Text(
-            'family_dashboard'.tr,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppFonts.display(
-              Get.locale,
-              base: TextStyle(
-                color: AppColors.maroonDeep,
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Panel extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -1647,23 +1625,24 @@ class _AllStoryProgressScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.cream,
-      appBar: glassAppBar(
-        title: Text('dash_story_progress'.tr),
-        leading: const Padding(
-          padding: EdgeInsets.all(4),
-          child: RoundGlassBackButton(size: 48),
-        ),
-      ),
       body: SafeArea(
         child: ResponsiveContent(
           maxWidth: 900,
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            itemCount: _storyIds.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (_, index) => _StoryProgressCard(
-              storyId: _storyIds[index],
-              progress: progress,
+          child: FloatingPageOverlay(
+            header: FloatingPageHeader(title: 'dash_story_progress'.tr),
+            child: ListView.separated(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                FloatingPageOverlay.contentInset(context),
+                16,
+                32,
+              ),
+              itemCount: _storyIds.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (_, index) => _StoryProgressCard(
+                storyId: _storyIds[index],
+                progress: progress,
+              ),
             ),
           ),
         ),

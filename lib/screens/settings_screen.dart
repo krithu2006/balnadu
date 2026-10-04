@@ -23,9 +23,11 @@ import '../services/share_image_cache_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/theme_picker.dart';
+import '../widgets/reading_style_selector.dart';
 import 'about_page.dart';
 import 'parent_gate_screen.dart';
 import 'story_reader_screen.dart';
@@ -72,236 +74,245 @@ class _SettingsScreenState extends State<SettingsScreen> {
           settings.newStoryNotificationsEnabled.value;
 
       return Scaffold(
-        backgroundColor: AppColors.cream,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: Stack(
           children: [
             Positioned(top: -62, right: -66, child: _MandalaCorner()),
             SafeArea(
               child: ResponsiveContent(
                 maxWidth: 760,
-                child: ListView(
-                  key: const ValueKey('settings_main_scroll'),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
-                  children: [
-                    _SettingsHeader(),
-                    if (Get.isRegistered<AuthService>()) ...[
-                      const SizedBox(height: 24),
-                      AccountSection(auth: Get.find<AuthService>()),
-                    ],
-                    const SizedBox(height: 28),
-                    _Section(
-                      titleKey: 'settings_reading_section',
-                      child: Column(
-                        children: [
-                          _ReadingStyleRow(settings: settings),
-                          _CardDivider(),
-                          _LanguageSettingRow(),
-                          _CardDivider(),
-                          _SegmentedSettingRow(
-                            icon: Icons.light_mode_outlined,
-                            label: 'settings_appearance'.tr,
-                            labels: [
-                              for (final option in AppThemeMode.values)
-                                _themeModeLabel(option),
-                            ],
-                            selectedIndex: AppThemeMode.values.indexOf(
-                              themeMode,
-                            ),
-                            onSelected: (index) =>
-                                theme.setMode(AppThemeMode.values[index]),
-                          ),
-                          _CardDivider(),
-                          Material(
-                            color: Colors.transparent,
-                            child: ListTile(
-                              key: const ValueKey('settings_color_theme'),
-                              leading: Icon(
-                                Icons.palette_outlined,
-                                color: AppColors.goldText,
+                child: FloatingPageOverlay(
+                  header: const _SettingsHeader(),
+                  child: ListView(
+                    key: const ValueKey('settings_main_scroll'),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      FloatingPageOverlay.contentInset(context),
+                      20,
+                      36,
+                    ),
+                    children: [
+                      if (Get.isRegistered<AuthService>()) ...[
+                        const SizedBox(height: 24),
+                        AccountSection(auth: Get.find<AuthService>()),
+                      ],
+                      const SizedBox(height: 28),
+                      _Section(
+                        titleKey: 'settings_reading_section',
+                        child: Column(
+                          children: [
+                            _ReadingStyleRow(settings: settings),
+                            _CardDivider(),
+                            _LanguageSettingRow(),
+                            _CardDivider(),
+                            _SegmentedSettingRow(
+                              icon: Icons.light_mode_outlined,
+                              label: 'settings_appearance'.tr,
+                              labels: [
+                                for (final option in AppThemeMode.values)
+                                  _themeModeLabel(option),
+                              ],
+                              selectedIndex: AppThemeMode.values.indexOf(
+                                themeMode,
                               ),
-                              title: Text('settings_color_theme'.tr),
-                              subtitle: Text(colorTheme.label),
-                              trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap: () => showModalBottomSheet<void>(
-                                context: context,
-                                isScrollControlled: true,
-                                constraints: const BoxConstraints(
-                                  maxWidth: 760,
+                              onSelected: (index) =>
+                                  theme.setMode(AppThemeMode.values[index]),
+                            ),
+                            _CardDivider(),
+                            Material(
+                              color: Colors.transparent,
+                              child: ListTile(
+                                key: const ValueKey('settings_color_theme'),
+                                leading: Icon(
+                                  Icons.palette_outlined,
+                                  color: AppColors.goldText,
                                 ),
-                                backgroundColor: Colors.transparent,
-                                builder: (_) => const ThemePicker(),
+                                title: Text('settings_color_theme'.tr),
+                                subtitle: Text(colorTheme.label),
+                                trailing: const Icon(
+                                  Icons.chevron_right_rounded,
+                                ),
+                                onTap: () => showModalBottomSheet<void>(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 760,
+                                  ),
+                                  backgroundColor: Colors.transparent,
+                                  builder: (_) => const ThemePicker(),
+                                ),
                               ),
                             ),
-                          ),
-                          _CardDivider(),
-                          _SegmentedSettingRow(
-                            icon: Icons.text_fields_rounded,
-                            label: 'settings_text_size'.tr,
-                            labels: [
-                              for (final size in ReaderTextSize.values)
-                                _textSizeLabel(size),
-                            ],
-                            selectedIndex: ReaderTextSize.values.indexOf(
-                              textSize,
+                            _CardDivider(),
+                            _SegmentedSettingRow(
+                              icon: Icons.text_fields_rounded,
+                              label: 'settings_text_size'.tr,
+                              labels: [
+                                for (final size in ReaderTextSize.values)
+                                  _textSizeLabel(size),
+                              ],
+                              selectedIndex: ReaderTextSize.values.indexOf(
+                                textSize,
+                              ),
+                              onSelected: (index) => settings.setTextSize(
+                                ReaderTextSize.values[index],
+                              ),
                             ),
-                            onSelected: (index) => settings.setTextSize(
-                              ReaderTextSize.values[index],
+                            _CardDivider(),
+                            _SegmentedSettingRow(
+                              icon: Icons.format_line_spacing_rounded,
+                              label: 'settings_line_spacing'.tr,
+                              labels: [
+                                for (final spacing in LineSpacing.values)
+                                  _lineSpacingLabel(spacing),
+                              ],
+                              selectedIndex: LineSpacing.values.indexOf(
+                                lineSpacing,
+                              ),
+                              onSelected: (index) => settings.setLineSpacing(
+                                LineSpacing.values[index],
+                              ),
                             ),
-                          ),
-                          _CardDivider(),
-                          _SegmentedSettingRow(
-                            icon: Icons.format_line_spacing_rounded,
-                            label: 'settings_line_spacing'.tr,
-                            labels: [
-                              for (final spacing in LineSpacing.values)
-                                _lineSpacingLabel(spacing),
-                            ],
-                            selectedIndex: LineSpacing.values.indexOf(
-                              lineSpacing,
+                            _CardDivider(),
+                            _SwitchRow(
+                              icon: Icons.font_download_outlined,
+                              labelKey: 'settings_dyslexia_font',
+                              value: dyslexiaFont,
+                              onChanged: settings.setDyslexiaFriendlyFont,
                             ),
-                            onSelected: (index) => settings.setLineSpacing(
-                              LineSpacing.values[index],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      _Section(
+                        titleKey: 'settings_narration_section',
+                        child: Column(
+                          children: [
+                            _SwitchRow(
+                              icon: Icons.volume_up_outlined,
+                              labelKey: 'settings_audio_narration',
+                              value: audioOn,
+                              onChanged: settings.setAudioNarrationEnabled,
                             ),
-                          ),
-                          _CardDivider(),
-                          _SwitchRow(
-                            icon: Icons.font_download_outlined,
-                            labelKey: 'settings_dyslexia_font',
-                            value: dyslexiaFont,
-                            onChanged: settings.setDyslexiaFriendlyFont,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    _Section(
-                      titleKey: 'settings_narration_section',
-                      child: Column(
-                        children: [
-                          _SwitchRow(
-                            icon: Icons.volume_up_outlined,
-                            labelKey: 'settings_audio_narration',
-                            value: audioOn,
-                            onChanged: settings.setAudioNarrationEnabled,
-                          ),
-                          _CardDivider(),
-                          _SwitchRow(
-                            icon: Icons.play_circle_outline_rounded,
-                            labelKey: 'settings_autoplay',
-                            value: autoplayOn,
-                            onChanged: audioOn
-                                ? settings.setAutoplayNarration
-                                : null,
-                          ),
-                          _CardDivider(),
-                          _ExpandableRow(
-                            icon: Icons.tune_rounded,
-                            label: 'settings_advanced_narration'.tr,
-                            subtitle: 'settings_advanced_narration_hint'.tr,
-                            expanded: _narrationExpanded,
-                            onTap: () => setState(
-                              () => _narrationExpanded = !_narrationExpanded,
+                            _CardDivider(),
+                            _SwitchRow(
+                              icon: Icons.play_circle_outline_rounded,
+                              labelKey: 'settings_autoplay',
+                              value: autoplayOn,
+                              onChanged: audioOn
+                                  ? settings.setAutoplayNarration
+                                  : null,
                             ),
-                          ),
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 220),
-                            child: _narrationExpanded
-                                ? Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      4,
-                                      8,
-                                      4,
-                                      6,
-                                    ),
-                                    child: _NarrationSettingsControls(
-                                      locale: locale,
-                                      gender: narrationGender,
-                                      speechRate: narrationRate,
-                                      pitch: narrationPitch,
-                                      settings: settings,
-                                    ),
-                                  )
-                                : const SizedBox(width: double.infinity),
-                          ),
-                        ],
+                            _CardDivider(),
+                            _ExpandableRow(
+                              icon: Icons.tune_rounded,
+                              label: 'settings_advanced_narration'.tr,
+                              subtitle: 'settings_advanced_narration_hint'.tr,
+                              expanded: _narrationExpanded,
+                              onTap: () => setState(
+                                () => _narrationExpanded = !_narrationExpanded,
+                              ),
+                            ),
+                            AnimatedSize(
+                              duration: const Duration(milliseconds: 220),
+                              child: _narrationExpanded
+                                  ? Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        4,
+                                        8,
+                                        4,
+                                        6,
+                                      ),
+                                      child: _NarrationSettingsControls(
+                                        locale: locale,
+                                        gender: narrationGender,
+                                        speechRate: narrationRate,
+                                        pitch: narrationPitch,
+                                        settings: settings,
+                                      ),
+                                    )
+                                  : const SizedBox(width: double.infinity),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    _Section(
-                      titleKey: 'settings_notifications',
-                      padding: const EdgeInsets.all(10),
-                      child: _NotificationSettingsControls(
-                        settings: settings,
-                        notifications: notifications,
-                        dailyReminderOn: dailyReminderOn,
-                        dailyReminderHour: dailyReminderHour,
-                        dailyReminderMinute: dailyReminderMinute,
-                        streakWarningOn: streakWarningOn,
-                        badgeNotificationsOn: badgeNotificationsOn,
-                        newStoryNotificationsOn: newStoryNotificationsOn,
+                      const SizedBox(height: 24),
+                      _Section(
+                        titleKey: 'settings_notifications',
+                        padding: const EdgeInsets.all(10),
+                        child: _NotificationSettingsControls(
+                          settings: settings,
+                          notifications: notifications,
+                          dailyReminderOn: dailyReminderOn,
+                          dailyReminderHour: dailyReminderHour,
+                          dailyReminderMinute: dailyReminderMinute,
+                          streakWarningOn: streakWarningOn,
+                          badgeNotificationsOn: badgeNotificationsOn,
+                          newStoryNotificationsOn: newStoryNotificationsOn,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    _Section(
-                      titleKey: 'settings_my_data',
-                      child: Column(
-                        children: [
-                          _ActionButton(
-                            icon: Icons.file_download_outlined,
-                            label: 'settings_export_data'.tr,
-                            hint: 'settings_export_data_hint'.tr,
-                            onPressed: () => _exportData(context),
-                          ),
-                          _CardDivider(),
-                          _ActionButton(
-                            icon: Icons.file_upload_outlined,
-                            label: 'settings_import_data'.tr,
-                            hint: 'settings_import_data_hint'.tr,
-                            onPressed: () => _importData(context),
-                          ),
-                          _CardDivider(),
-                          _ActionButton(
-                            icon: Icons.image_outlined,
-                            label: 'settings_clear_cache'.tr,
-                            hint: 'settings_clear_cache_hint'.tr,
-                            onPressed: () => _clearCache(context),
-                          ),
-                          _CardDivider(),
-                          _ActionButton(
-                            icon: Icons.restart_alt_rounded,
-                            label: 'settings_reset_progress'.tr,
-                            hint: 'settings_reset_progress_hint'.tr,
-                            color: AppColors.clay,
-                            onPressed: () => _confirmReset(context, progress),
-                          ),
-                        ],
+                      const SizedBox(height: 24),
+                      _Section(
+                        titleKey: 'settings_my_data',
+                        child: Column(
+                          children: [
+                            _ActionButton(
+                              icon: Icons.file_download_outlined,
+                              label: 'settings_export_data'.tr,
+                              hint: 'settings_export_data_hint'.tr,
+                              onPressed: () => _exportData(context),
+                            ),
+                            _CardDivider(),
+                            _ActionButton(
+                              icon: Icons.file_upload_outlined,
+                              label: 'settings_import_data'.tr,
+                              hint: 'settings_import_data_hint'.tr,
+                              onPressed: () => _importData(context),
+                            ),
+                            _CardDivider(),
+                            _ActionButton(
+                              icon: Icons.image_outlined,
+                              label: 'settings_clear_cache'.tr,
+                              hint: 'settings_clear_cache_hint'.tr,
+                              onPressed: () => _clearCache(context),
+                            ),
+                            _CardDivider(),
+                            _ActionButton(
+                              icon: Icons.restart_alt_rounded,
+                              label: 'settings_reset_progress'.tr,
+                              hint: 'settings_reset_progress_hint'.tr,
+                              color: AppColors.clay,
+                              onPressed: () => _confirmReset(context, progress),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    _Section(
-                      titleKey: 'settings_about_section',
-                      child: Column(
-                        children: [
-                          _ActionButton(
-                            key: const ValueKey('settings_about'),
-                            icon: Icons.info_outline_rounded,
-                            label: 'about_title'.tr,
-                            hint: 'about_settings_hint'.tr,
-                            onPressed: () => Get.to(() => const AboutPage()),
-                          ),
-                        ],
+                      const SizedBox(height: 24),
+                      _Section(
+                        titleKey: 'settings_about_section',
+                        child: Column(
+                          children: [
+                            _ActionButton(
+                              key: const ValueKey('settings_about'),
+                              icon: Icons.info_outline_rounded,
+                              label: 'about_title'.tr,
+                              hint: 'about_settings_hint'.tr,
+                              onPressed: () => Get.to(() => const AboutPage()),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Balnadu  •  ${'settings_version'.tr} $appVersion',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.inkSoft,
-                        fontWeight: FontWeight.w600,
+                      const SizedBox(height: 20),
+                      Text(
+                        'Balnadu  •  ${'settings_version'.tr} $appVersion',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.inkSoft,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1090,36 +1101,10 @@ class _SettingsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 62,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: RoundGlassBackButton(
-              buttonKey: ValueKey('settings_back_button'),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 76),
-            child: Text(
-              'settings_title'.tr,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppFonts.display(
-                Get.locale,
-                base: TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w700,
-                  height: 1,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return FloatingPageHeader(
+      title: 'settings_title'.tr,
+      backKey: const ValueKey('settings_back_button'),
+      titleKey: const ValueKey('settings_header_title'),
     );
   }
 }
@@ -1614,143 +1599,14 @@ class _ReadingStyleRow extends StatelessWidget {
       child: ListTile(
         key: const ValueKey('settings_reader_style'),
         leading: Icon(
-          _readerStyleIcon(settings.readerStyle.value),
+          readerStyleIcon(settings.readerStyle.value),
           color: AppColors.goldText,
         ),
         title: Text('settings_reader_style'.tr),
         subtitle: Text('reader_style_${settings.readerStyle.value.name}'.tr),
         trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          barrierColor: Colors.black.withValues(
-            alpha: Theme.of(context).brightness == Brightness.dark ? .20 : .12,
-          ),
-          constraints: const BoxConstraints(maxWidth: 560),
-          sheetAnimationStyle: const AnimationStyle(
-            duration: Duration(milliseconds: 260),
-            reverseDuration: Duration(milliseconds: 240),
-          ),
-          builder: (sheetContext) {
-            final animation = ModalRoute.of(sheetContext)?.animation;
-            final sheet = SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                child: GlassSurface.overlay(
-                  key: const ValueKey('reader_style_glass_sheet'),
-                  fill: AppColors.glassFill.withValues(
-                    alpha: AppColors.isDark ? .52 : .42,
-                  ),
-                  border: Border.all(
-                    color: AppColors.glassBorder.withValues(alpha: .55),
-                    width: 1,
-                  ),
-                  boxShadow: AppColors.glassShadowLifted,
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          key: const ValueKey('reader_style_handle'),
-                          width: 34,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: BoxDecoration(
-                            color: AppColors.inkSoft.withValues(alpha: .35),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                        for (final style in ReaderStyle.values)
-                          _ReadingStyleOption(
-                            style: style,
-                            selected: settings.readerStyle.value == style,
-                            onTap: () {
-                              settings.setReaderStyle(style);
-                              Navigator.pop(sheetContext);
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-            return animation == null
-                ? sheet
-                : FadeTransition(opacity: animation, child: sheet);
-          },
-        ),
+        onTap: () => showReadingStyleSelector(context),
       ),
     ),
   );
 }
-
-class _ReadingStyleOption extends StatelessWidget {
-  final ReaderStyle style;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ReadingStyleOption({
-    required this.style,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Material(
-      key: ValueKey('reader_style_${style.name}'),
-      color: selected
-          ? AppColors.goldTintSoft.withValues(alpha: .28)
-          : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: selected
-            ? BorderSide(color: AppColors.glassBorder, width: 1)
-            : BorderSide.none,
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Icon(
-                _readerStyleIcon(style),
-                color: selected ? AppColors.goldText : AppColors.inkSoft,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('reader_style_${style.name}'.tr),
-                    Text(
-                      'reader_style_${style.name}_hint'.tr,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
-                    ),
-                  ],
-                ),
-              ),
-              if (selected)
-                Icon(Icons.check_rounded, color: AppColors.goldText, size: 20),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-IconData _readerStyleIcon(ReaderStyle style) => switch (style) {
-  ReaderStyle.pageFlip => Icons.auto_stories_outlined,
-  ReaderStyle.verticalFlow => Icons.vertical_align_top_rounded,
-};

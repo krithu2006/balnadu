@@ -17,14 +17,18 @@ import '../data/sample_stories.dart';
 import '../data/sample_quiz.dart';
 import '../models/comic_page.dart';
 import '../models/story.dart';
-import '../models/story_chapter.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
+import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/chapter_complete_toast.dart';
 import '../widgets/glass.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/language_toggle_button.dart';
+import '../widgets/reading_style_selector.dart';
+import '../widgets/reading_options_sheet.dart';
+import 'story_detail_screen.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/vertical_flow_view.dart';
 import '../widgets/story_image.dart';
@@ -137,6 +141,13 @@ class ComicController extends GetxController {
     _progress.recordComicPageTurned();
     _maybeAnnounceChapterComplete(previous, index);
   }
+
+  /// External page selection uses the engines' existing currentPage inputs.
+  /// Their update hooks settle directly, while the zoom worker resets the lens.
+  void jumpToPage(int index) {
+    if (index < 0 || index >= pageCount || index == currentPage.value) return;
+    onPageChanged(index);
+  }
 }
 
 /// Localized title for a completed comic chapter.
@@ -183,6 +194,47 @@ class ComicReaderScreen extends StatelessWidget {
     controller = Get.put(ComicController(this.storyId));
   }
 
+  Future<void> _showReadingOptions(BuildContext context) async {
+    final action = await showReadingOptionsSheet<_ComicReadingAction>(
+      context,
+      builder: (_) => _ComicReadingOptions(controller: controller),
+    );
+    if (!context.mounted || action == null) return;
+    switch (action) {
+      case _ComicReadingAction.language:
+        await showLanguageSheet(context);
+      case _ComicReadingAction.style:
+        final selected = await showReadingStyleSelector(
+          context,
+          readerOptions: true,
+        );
+        if (!context.mounted ||
+            selected == null ||
+            selected == controller.readerStyle) {
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'comic_style_on_reopen'.trParams({
+                'style': 'reader_style_${selected.name}'.tr,
+              }),
+            ),
+          ),
+        );
+      case _ComicReadingAction.jump:
+        final selected = await showReadingOptionsSheet<int>(
+          context,
+          builder: (_) => _ComicPagePicker(controller: controller),
+        );
+        if (context.mounted && selected != null) {
+          controller.jumpToPage(selected);
+        }
+      case _ComicReadingAction.details:
+        Get.to(() => BahubaliDetailScreen(storyOverride: storyForId(storyId)));
+    }
+  }
+
   void _goToQuiz() {
     if (quizForStory(storyId, variant: QuizVariant.comic).isEmpty) {
       // Completion may open a badge overlay; still leave the reader route.
@@ -198,6 +250,8 @@ class ComicReaderScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       languageService.currentLocale.value;
+      // Keep the existing page-driven rebuild for frame geometry and curl state.
+      controller.currentPage.value;
       final story = storyForId(storyId);
       final pages = switch (storyId) {
         'shravanabelagola' => shravanabelagolaComicPages(),
@@ -214,147 +268,274 @@ class ComicReaderScreen extends StatelessWidget {
           .toList(growable: false);
       controller.chapterCount = story.chapters.length;
       controller.onComicFinished = _goToQuiz;
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-      final currentPage = controller.currentPage.value.clamp(
-        0,
-        pages.isEmpty ? 0 : pages.length - 1,
-      );
-      StoryChapter? currentChapter;
-      if (pages.isNotEmpty) {
-        final chapterNumber = pages[currentPage].chapter;
-        for (final chapter in story.chapters) {
-          if (chapter.number == chapterNumber) {
-            currentChapter = chapter;
-            break;
-          }
-        }
-      }
-
       return _ComicReaderBackdrop(
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(64),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-                child: GlassSurface(
-                  key: const ValueKey('comic_floating_header'),
-                  borderRadius: BorderRadius.circular(26),
-                  blurSigma: 8,
-                  boxShadow: const [],
-                  child: AppBar(
-                    primary: false,
-                    scrolledUnderElevation: 0,
-                    backgroundColor: Colors.transparent,
-                    surfaceTintColor: Colors.transparent,
-                    elevation: 0,
-                    shadowColor: Colors.transparent,
-                    iconTheme: IconThemeData(
-                      color: isDark ? ComicInk.chrome : AppColors.ink,
-                    ),
-                    leading: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: isDark
-                              ? ComicInk.chrome.withValues(alpha: .08)
-                              : AppColors.creamCard.withValues(alpha: .92),
-                          border: Border.all(
-                            color: isDark
-                                ? ComicInk.chromeAccent.withValues(alpha: .24)
-                                : AppColors.saffronDeep.withValues(alpha: .45),
-                          ),
-                        ),
-                        child: IconButton(
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).backButtonTooltip,
-                          onPressed: Get.back,
-                          icon: const Icon(Icons.arrow_back_rounded, size: 21),
-                        ),
-                      ),
-                    ),
-                    toolbarHeight: 52,
-                    titleSpacing: 4,
-                    title: Row(
-                      children: [
-                        Icon(
-                          Icons.auto_stories_rounded,
-                          size: 19,
-                          color: isDark
-                              ? ComicInk.chromeAccent.withValues(alpha: .95)
-                              : AppColors.saffronText,
-                        ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                story.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppFonts.display(
-                                  Get.locale,
-                                  base: TextStyle(
-                                    color: isDark
-                                        ? ComicInk.chrome
-                                        : AppColors.ink,
-                                    fontSize: 16,
-                                    height: 1.05,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: .1,
-                                  ),
-                                ),
-                              ),
-                              if (currentChapter != null &&
-                                  currentChapter.title.isNotEmpty) ...[
-                                const SizedBox(height: 1),
-                                Text(
-                                  currentChapter.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.baloo2(
-                                    color:
-                                        (isDark
-                                                ? ComicInk.chromeAccent
-                                                : AppColors.inkSoft)
-                                            .withValues(alpha: .86),
-                                    fontSize: 11.5,
-                                    height: 1.05,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: .15,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    actions: [
-                      Padding(
-                        padding: EdgeInsets.only(right: 12),
-                        child: LanguageToggleButton(),
-                      ),
-                    ],
+          body: SafeArea(
+            child: FloatingPageOverlay(
+              header: FloatingPageHeader(
+                key: const ValueKey('comic_floating_header'),
+                title: story.title,
+                titleKey: const ValueKey('comic_header_title'),
+                backKey: const ValueKey('comic_header_back'),
+                onBack: Get.back,
+                titleStyle: AppFonts.display(
+                  Get.locale,
+                  base: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 22,
+                    height: 1.1,
+                    fontWeight: FontWeight.w700,
                   ),
+                ),
+                trailing: RoundGlassBackButton(
+                  buttonKey: const ValueKey('comic_header_more'),
+                  size: 50,
+                  clearMaterial: true,
+                  icon: Icons.more_vert_rounded,
+                  semanticLabel: MaterialLocalizations.of(
+                    context,
+                  ).moreButtonTooltip,
+                  onTap: () => _showReadingOptions(context),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 56),
+                child: _ComicReaderZoomStage(
+                  pages: pages,
+                  story: story,
+                  controller: controller,
                 ),
               ),
             ),
           ),
-          body: _ComicReaderZoomStage(
-            pages: pages,
-            story: story,
-            controller: controller,
-          ),
         ),
       );
     });
+  }
+}
+
+enum _ComicReadingAction { language, style, jump, details }
+
+class _ComicReadingOptions extends StatefulWidget {
+  const _ComicReadingOptions({required this.controller});
+  final ComicController controller;
+
+  @override
+  State<_ComicReadingOptions> createState() => _ComicReadingOptionsState();
+}
+
+class _ComicReadingOptionsState extends State<_ComicReadingOptions> {
+  bool _choosing = false;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final controller = widget.controller;
+    final language = Get.find<LanguageService>();
+    final locale = language.currentLocale.value;
+    final languageLocked =
+        Get.isRegistered<ParentService>() &&
+        Get.find<ParentService>().languageLocked.value;
+    final style = Get.find<SettingsService>().readerStyle.value;
+    final page = controller.currentPage.value;
+    final title = storyForId(controller.storyId).title;
+    Widget separator() =>
+        Divider(height: 1, color: AppColors.inkSoft.withValues(alpha: .12));
+    void select(_ComicReadingAction action) {
+      if (_choosing) return;
+      _choosing = true;
+      Navigator.pop(context, action);
+    }
+
+    return ReadingOptionsSheet(
+      sheetKey: const ValueKey('comic_more_menu'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Text(
+              'comic_reading_options'.tr,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          _ComicOptionRow(
+            key: const ValueKey('comic_options_language'),
+            icon: Icons.language_rounded,
+            title: 'settings_language'.tr,
+            subtitle: LanguageService.labels[locale.languageCode]!,
+            enabled: !languageLocked,
+            onTap: languageLocked
+                ? null
+                : () => select(_ComicReadingAction.language),
+          ),
+          separator(),
+          _ComicOptionRow(
+            key: const ValueKey('comic_options_style'),
+            icon: readerStyleIcon(style),
+            title: 'settings_reader_style'.tr,
+            subtitle: 'reader_style_${style.name}'.tr,
+            onTap: () => select(_ComicReadingAction.style),
+          ),
+          separator(),
+          _ComicOptionRow(
+            key: const ValueKey('comic_options_jump'),
+            icon: Icons.grid_view_rounded,
+            title: 'comic_jump_to_page'.tr,
+            subtitle: 'comic_page_progress'.trParams({
+              'n': '${page + 1}',
+              'total': '${controller.pageCount}',
+            }),
+            onTap: () => select(_ComicReadingAction.jump),
+          ),
+          separator(),
+          _ComicOptionRow(
+            key: const ValueKey('comic_options_details'),
+            icon: Icons.info_outline_rounded,
+            title: 'comic_story_details'.tr,
+            subtitle: title,
+            onTap: () => select(_ComicReadingAction.details),
+          ),
+        ],
+      ),
+    );
+  });
+}
+
+class _ComicOptionRow extends StatelessWidget {
+  const _ComicOptionRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onTap,
+    this.enabled = true,
+  });
+  final IconData icon;
+  final String title, subtitle;
+  final VoidCallback? onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '$title, $subtitle',
+    button: true,
+    enabled: enabled,
+    excludeSemantics: true,
+    child: ListTile(
+      enabled: enabled,
+      minTileHeight: 68,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      leading: Icon(icon, color: AppColors.goldText),
+      title: Text(title, style: TextStyle(color: AppColors.ink)),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(color: AppColors.ink.withValues(alpha: .72)),
+      ),
+      trailing: Icon(
+        Icons.chevron_right_rounded,
+        color: AppColors.inkSoft.withValues(alpha: .65),
+      ),
+      onTap: onTap,
+    ),
+  );
+}
+
+class _ComicPagePicker extends StatefulWidget {
+  const _ComicPagePicker({required this.controller});
+  final ComicController controller;
+
+  @override
+  State<_ComicPagePicker> createState() => _ComicPagePickerState();
+}
+
+class _ComicPagePickerState extends State<_ComicPagePicker> {
+  bool _choosing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final current = controller.currentPage.value;
+    return ReadingOptionsSheet(
+      sheetKey: const ValueKey('comic_page_picker'),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'comic_jump_to_page'.tr,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'comic_current_page'.trParams({
+              'n': '${current + 1}',
+              'total': '${controller.pageCount}',
+            }),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var index = 0; index < controller.pageCount; index++)
+                Semantics(
+                  label:
+                      (index == current
+                              ? 'comic_current_page_label'
+                              : 'comic_go_to_page')
+                          .trParams({'n': '${index + 1}'}),
+                  button: true,
+                  selected: index == current,
+                  excludeSemantics: true,
+                  child: Material(
+                    color: index == current
+                        ? AppColors.saffronDeep.withValues(alpha: .20)
+                        : Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color:
+                            (index == current
+                                    ? AppColors.saffronDeep
+                                    : AppColors.inkSoft)
+                                .withValues(
+                                  alpha: index == current ? .65 : .16,
+                                ),
+                      ),
+                    ),
+                    child: InkWell(
+                      key: ValueKey('comic_jump_page_${index + 1}'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        if (_choosing) return;
+                        _choosing = true;
+                        Navigator.pop(context, index);
+                      },
+                      child: SizedBox(
+                        width: 56,
+                        height: 48,
+                        child: Center(
+                          child: Text(
+                            '${index + 1}',
+                            style: TextStyle(
+                              color: index == current
+                                  ? AppColors.saffronDeep
+                                  : AppColors.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -802,6 +983,7 @@ class _ComicBookStackState extends State<_ComicBookStack> {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
+          bottom: 62,
           child: LayoutBuilder(
             builder: (context, constraints) {
               return InteractiveViewer(
@@ -906,10 +1088,9 @@ class _ComicBookStackState extends State<_ComicBookStack> {
           ),
         ),
         Positioned(
-          left: -6,
-          // Match the forward control below the artwork so both navigation
-          // buttons sit on the same baseline outside the bottom panel.
-          bottom: -20,
+          left: 0,
+          // Both controls occupy the reserved lane below the artwork.
+          bottom: 0,
           child: Obx(
             () => AnimatedOpacity(
               opacity: controller.currentPage.value > 0 ? 1 : 0,
@@ -927,11 +1108,9 @@ class _ComicBookStackState extends State<_ComicBookStack> {
           ),
         ),
         Positioned(
-          right: -6,
-          // Keep the forward control below the artwork so it does not sit on
-          // top of the bottom comic panel.  The stack allows this small
-          // overflow into the indicator's surrounding space.
-          bottom: -20,
+          right: 0,
+          // Keep the forward control inside the stage, clear of the artwork.
+          bottom: 0,
           child: Obx(() {
             final isLast = controller.currentPage.value == pageCount - 1;
             return _ComicNavButton(
@@ -1779,158 +1958,23 @@ class _ComicPageIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = isDark ? Colors.white : Colors.black;
-    final total = pages.length;
-    final chapterNumber = current >= 0 && current < total
-        ? pages[current].chapter
-        : null;
-    // Dots cover the current chapter only — a row of fourteen is unreadable
-    // at this size, and a chapter is the unit a child works through.
-    final indices = <int>[
-      for (var i = 0; i < total; i++)
-        if (chapterNumber == null || pages[i].chapter == chapterNumber) i,
-    ];
-
     final label = 'comic_page_progress'.trParams({
       'n': '${current + 1}',
-      'total': '$total',
+      'total': '${pages.length}',
     });
-
-    return Center(
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 360),
-        margin: const EdgeInsets.symmetric(horizontal: 56),
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-        decoration: BoxDecoration(
-          color: isDark
-              ? ComicInk.chrome.withValues(alpha: .075)
-              : AppColors.creamCard.withValues(alpha: .18),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: (isDark ? ComicInk.chromeAccent : AppColors.saffronDeep)
-                .withValues(alpha: isDark ? .24 : .48),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 72, vertical: 5),
+      child: Text(
+        label,
+        key: const ValueKey('comic_page_number'),
+        textAlign: TextAlign.center,
+        style: AppFonts.body(
+          Get.locale,
+          base: TextStyle(
+            color: AppColors.ink,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: (isDark ? Colors.black : AppColors.shadow).withValues(
-                alpha: isDark ? .18 : .16,
-              ),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (final i in indices)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOutCubic,
-                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                    height: 5,
-                    width: i == current ? 20 : 5,
-                    decoration: BoxDecoration(
-                      gradient: i == current
-                          ? LinearGradient(
-                              colors: isDark
-                                  ? [
-                                      ComicInk.chromeGold,
-                                      ComicInk.chromeAccentDeep,
-                                    ]
-                                  : [AppColors.gold, AppColors.saffronDeep],
-                            )
-                          : null,
-                      color: i == current
-                          ? null
-                          : (isDark ? ComicInk.chrome : AppColors.ink)
-                                .withValues(alpha: isDark ? .26 : .16),
-                      borderRadius: BorderRadius.circular(4),
-                      boxShadow: i == current
-                          ? [
-                              BoxShadow(
-                                color:
-                                    (isDark
-                                            ? ComicInk.chromeAccent
-                                            : AppColors.saffronDeep)
-                                        .withValues(alpha: .34),
-                                blurRadius: 7,
-                              ),
-                            ]
-                          : null,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 3),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 18,
-                  height: 1,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isDark
-                          ? [
-                              UiPigments.comicEdgeClear,
-                              UiPigments.comicEdgeGlow,
-                            ]
-                          : [
-                              AppColors.saffron.withValues(alpha: 0),
-                              AppColors.saffronDeep.withValues(alpha: .72),
-                            ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(Icons.menu_book_rounded, size: 12, color: foreground),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: AppFonts.display(
-                      Get.locale,
-                      base: TextStyle(
-                        color: foreground,
-                        fontSize: 11,
-                        height: 1,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: .25,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  width: 18,
-                  height: 1,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isDark
-                          ? [
-                              UiPigments.comicEdgeGlow,
-                              UiPigments.comicEdgeClear,
-                            ]
-                          : [
-                              AppColors.saffronDeep.withValues(alpha: .72),
-                              AppColors.saffron.withValues(alpha: 0),
-                            ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ),
       ),
     );

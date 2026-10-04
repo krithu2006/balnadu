@@ -73,6 +73,7 @@ android/app/upload-keystore.jks
 
 # Local screenshots, attachments, and verification artifacts
 .codex-renders/
+.codex-review/
 .codex-remote-attachments/
 screenshots/
 /artifacts/avatar-review/

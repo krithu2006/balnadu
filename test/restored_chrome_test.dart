@@ -88,25 +88,35 @@ void main() {
     expect(find.byType(GlassTitlePill), findsNothing);
     expect(find.byKey(const ValueKey('settings_back_button')), findsOneWidget);
   });
-  testWidgets(
-    'Comic header has outer canvas margins and rounded restrained glass',
-    (tester) async {
-      await initialize();
-      phone(tester);
-      await tester.pumpWidget(app(ComicReaderScreen(storyId: 'vidyucchora')));
-      await tester.pump(const Duration(milliseconds: 600));
-      final header = find.byKey(const ValueKey('comic_floating_header'));
-      final rect = tester.getRect(header);
-      expect(rect.left, 12);
-      expect(rect.right, 308);
-      expect(rect.top, 6);
-      final glass = tester.widget<GlassSurface>(header);
-      expect(glass.borderRadius, BorderRadius.circular(26));
-      expect(glass.blurSigma, 8);
-      expect(glass.boxShadow, isEmpty);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('Comic header has independent glass controls and a plain title', (
+    tester,
+  ) async {
+    await initialize();
+    phone(tester);
+    await tester.pumpWidget(app(ComicReaderScreen(storyId: 'vidyucchora')));
+    await tester.pump(const Duration(milliseconds: 600));
+    final header = find.byKey(const ValueKey('comic_floating_header'));
+    final rect = tester.getRect(header);
+    expect(rect.left, 18);
+    expect(rect.right, 302);
+    expect(rect.top, 8);
+    expect(find.byType(AppBar), findsNothing);
+    final title = find.byKey(const ValueKey('comic_header_title'));
+    expect(
+      find.ancestor(of: title, matching: find.byType(GlassSurface)),
+      findsNothing,
+    );
+    final panes = tester.widgetList<GlassSurface>(
+      find.descendant(of: header, matching: find.byType(GlassSurface)),
+    );
+    expect(panes, hasLength(2));
+    for (final pane in panes) {
+      expect(pane.blurSigma, greaterThan(0));
+      expect(pane.fill!.a, lessThanOrEqualTo(.22));
+      expect(pane.boxShadow, isEmpty);
+    }
+    expect(tester.takeException(), isNull);
+  });
   for (final locale in LanguageService.supported) {
     testWidgets(
       '${locale.languageCode} Test voice and Story Reader apply same persisted configuration',

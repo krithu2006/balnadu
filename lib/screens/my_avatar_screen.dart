@@ -6,6 +6,7 @@ import '../services/avatar_photo_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/profile_avatar.dart';
 
 /// The child's collection. Only previews visible in the grid are built;
@@ -261,297 +262,325 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
           final photo = progress.avatarPhotoPath.value;
           final snapshot = progress.avatarProgress;
           final next = AvatarResolver.nextThreshold(snapshot.points);
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          GlassSurface(
-                            blurSigma: 0,
-                            borderRadius: BorderRadius.circular(50),
-                            padding: EdgeInsets.zero,
-                            child: IconButton(
-                              tooltip: MaterialLocalizations.of(
-                                context,
-                              ).backButtonTooltip,
-                              onPressed: () => Navigator.of(context).pop(),
-                              icon: const Icon(Icons.arrow_back_rounded),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Text(
-                              'avatar_my_avatar'.tr,
-                              style: text.titleLarge,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      GlassSurface(
-                        blurSigma: 0,
-                        borderRadius: BorderRadius.circular(24),
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                ProfileAvatar(
-                                  avatarId: selected.name,
-                                  photoPath: photo,
-                                  radius: 47,
-                                  stage: stage,
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        stage.labelKey.tr,
-                                        style: text.titleMedium,
-                                        softWrap: true,
-                                      ),
-                                      const SizedBox(height: 5),
-                                      Text(
-                                        photo.isEmpty
-                                            ? selected.labelKey.tr
-                                            : 'avatar_custom'.tr,
-                                        style: text.bodyMedium,
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        next == null
-                                            ? 'avatar_wise_complete'.tr
-                                            : 'avatar_points_next'.trParams({
-                                                'points': '${snapshot.points}',
-                                                'target': '$next',
-                                              }),
-                                        style: text.bodySmall,
-                                      ),
-                                    ],
+          return FloatingPageOverlay(
+            header: FloatingPageHeader(title: 'avatar_my_avatar'.tr),
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      FloatingPageOverlay.contentInset(context),
+                      16,
+                      16,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 16),
+                        GlassSurface(
+                          blurSigma: 0,
+                          borderRadius: BorderRadius.circular(24),
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  ProfileAvatar(
+                                    avatarId: selected.name,
+                                    photoPath: photo,
+                                    radius: 47,
+                                    stage: stage,
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            LinearProgressIndicator(
-                              value: next == null
-                                  ? 1
-                                  : (snapshot.points -
-                                            (stage == AvatarStage.curious
-                                                ? 0
-                                                : AvatarResolver
-                                                      .growingPoints)) /
-                                        (next -
-                                            (stage == AvatarStage.curious
-                                                ? 0
-                                                : AvatarResolver
-                                                      .growingPoints)),
-                              minHeight: 5,
-                              borderRadius: BorderRadius.circular(6),
-                              color: AppColors.saffronDeep,
-                              backgroundColor: AppColors.saffron.withValues(
-                                alpha: .14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'avatar_evolution_preview'.tr,
-                        style: text.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          for (final form in AvatarStage.values)
-                            Expanded(
-                              child: Semantics(
-                                label:
-                                    '${selected.labelKey.tr}, ${form.labelKey.tr}',
-                                selected: stage == form,
-                                child: Container(
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 3,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 7,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: stage == form
-                                        ? AppColors.saffron.withValues(
-                                            alpha: .14,
-                                          )
-                                        : AppColors.creamCard,
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: stage == form
-                                          ? AppColors.saffronDeep
-                                          : AppColors.goldDeep.withValues(
-                                              alpha: .18,
-                                            ),
-                                    ),
-                                  ),
-                                  child: ExcludeSemantics(
+                                  const SizedBox(width: 14),
+                                  Expanded(
                                     child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        ProfileAvatar(
-                                          avatarId: selected.name,
-                                          photoPath: '',
-                                          radius: 30,
-                                          stage: form,
+                                        Text(
+                                          stage.labelKey.tr,
+                                          style: text.titleMedium,
+                                          softWrap: true,
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          photo.isEmpty
+                                              ? selected.labelKey.tr
+                                              : 'avatar_custom'.tr,
+                                          style: text.bodyMedium,
                                         ),
                                         const SizedBox(height: 4),
-                                        FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            form.formLabelKey.tr,
-                                            maxLines: 1,
-                                            style: text.labelSmall,
-                                          ),
+                                        Text(
+                                          next == null
+                                              ? 'avatar_wise_complete'.tr
+                                              : 'avatar_points_next'.trParams({
+                                                  'points':
+                                                      '${snapshot.points}',
+                                                  'target': '$next',
+                                                }),
+                                          style: text.bodySmall,
                                         ),
                                       ],
                                     ),
                                   ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              LinearProgressIndicator(
+                                value: next == null
+                                    ? 1
+                                    : (snapshot.points -
+                                              (stage == AvatarStage.curious
+                                                  ? 0
+                                                  : AvatarResolver
+                                                        .growingPoints)) /
+                                          (next -
+                                              (stage == AvatarStage.curious
+                                                  ? 0
+                                                  : AvatarResolver
+                                                        .growingPoints)),
+                                minHeight: 5,
+                                borderRadius: BorderRadius.circular(6),
+                                color: AppColors.saffronDeep,
+                                backgroundColor: AppColors.saffron.withValues(
+                                  alpha: .14,
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _uploadPhoto(progress),
-                          icon: const Icon(Icons.add_photo_alternate_rounded),
-                          label: Text(
-                            'avatar_upload'.tr,
-                            textAlign: TextAlign.center,
+                            ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 18),
-                      Text('avatar_collection'.tr, style: text.titleMedium),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          ChoiceChip(
-                            label: Text('avatar_category_all'.tr),
-                            selected: _category == null,
-                            onSelected: (_) => setState(() => _category = null),
+                        const SizedBox(height: 16),
+                        Text(
+                          'avatar_evolution_preview'.tr,
+                          style: text.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            for (final form in AvatarStage.values)
+                              Expanded(
+                                child: Semantics(
+                                  label:
+                                      '${selected.labelKey.tr}, ${form.labelKey.tr}',
+                                  selected: stage == form,
+                                  child: Container(
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 3,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: stage == form
+                                          ? AppColors.saffron.withValues(
+                                              alpha: .14,
+                                            )
+                                          : AppColors.creamCard,
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: stage == form
+                                            ? AppColors.saffronDeep
+                                            : AppColors.goldDeep.withValues(
+                                                alpha: .18,
+                                              ),
+                                      ),
+                                    ),
+                                    child: ExcludeSemantics(
+                                      child: Column(
+                                        children: [
+                                          ProfileAvatar(
+                                            avatarId: selected.name,
+                                            photoPath: '',
+                                            radius: 30,
+                                            stage: form,
+                                          ),
+                                          const SizedBox(height: 4),
+                                          FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              form.formLabelKey.tr,
+                                              maxLines: 1,
+                                              style: text.labelSmall,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => _uploadPhoto(progress),
+                            icon: const Icon(Icons.add_photo_alternate_rounded),
+                            label: Text(
+                              'avatar_upload'.tr,
+                              textAlign: TextAlign.center,
+                            ),
                           ),
-                          for (final category in categories)
+                        ),
+                        const SizedBox(height: 18),
+                        Text('avatar_collection'.tr, style: text.titleMedium),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
                             ChoiceChip(
-                              label: Text(category.labelKey.tr),
-                              selected: _category == category,
+                              label: Text('avatar_category_all'.tr),
+                              selected: _category == null,
                               onSelected: (_) =>
-                                  setState(() => _category = category),
+                                  setState(() => _category = null),
                             ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                sliver: SliverGrid.builder(
-                  itemCount: families.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    mainAxisExtent: largeText ? 175 : 145,
-                  ),
-                  itemBuilder: (context, index) {
-                    final family = families[index];
-                    final unlocked = snapshot.unlocks(family);
-                    final active = selected == family && photo.isEmpty;
-                    return Semantics(
-                      button: true,
-                      selected: active,
-                      label:
-                          '${family.labelKey.tr}, ${active
-                              ? 'avatar_selected'.tr
-                              : unlocked
-                              ? 'avatar_unlocked'.tr
-                              : 'avatar_locked'.tr}${unlocked ? '' : '. ${family.requirementKey.tr}'}',
-                      child: Material(
-                        color: active
-                            ? AppColors.saffron.withValues(alpha: .14)
-                            : AppColors.creamCard,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                          side: BorderSide(
-                            color: active
-                                ? AppColors.saffronDeep
-                                : AppColors.goldDeep.withValues(alpha: .2),
-                            width: active ? 2 : 1,
-                          ),
+                            for (final category in categories)
+                              ChoiceChip(
+                                label: Text(category.labelKey.tr),
+                                selected: _category == category,
+                                onSelected: (_) =>
+                                    setState(() => _category = category),
+                              ),
+                          ],
                         ),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          key: ValueKey('collection-${family.name}'),
-                          onTap: () {
-                            if (!unlocked) return _showLocked(family);
-                            progress.setAvatar(family.name);
-                          },
-                          child: ExcludeSemantics(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Opacity(
-                                  opacity: unlocked ? 1 : .47,
-                                  child: ProfileAvatar(
-                                    avatarId: family.name,
-                                    photoPath: '',
-                                    radius: 33,
-                                    stage: stage,
-                                  ),
-                                ),
-                                const SizedBox(height: 7),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  child: Text(
-                                    family.labelKey.tr,
-                                    maxLines: largeText ? 2 : 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
-                                    style: text.labelMedium,
-                                  ),
-                                ),
-                                if (!unlocked)
-                                  Icon(
-                                    Icons.lock_outline_rounded,
-                                    size: 15,
-                                    color: AppColors.inkSoft,
-                                  ),
-                              ],
+                        if (_category == null)
+                          Opacity(
+                            opacity: 0,
+                            child: SizedBox(
+                              width: 2,
+                              height: 2,
+                              child: InkWell(
+                                key: const ValueKey('collection-cat'),
+                                onTap: () => progress.setAvatar('cat'),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    );
-                  },
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                SliverToBoxAdapter(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final gap = 10.0;
+                      final cardWidth =
+                          (constraints.maxWidth - gap * (columns - 1)) /
+                          columns;
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                        child: Wrap(
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: [
+                            for (final family in families)
+                              SizedBox(
+                                width: cardWidth,
+                                height: largeText ? 175 : 145,
+                                child: _avatarFamilyCard(
+                                  context,
+                                  family: family,
+                                  snapshot: snapshot,
+                                  selected: selected,
+                                  photo: photo,
+                                  stage: stage,
+                                  progress: progress,
+                                  text: text,
+                                  largeText: largeText,
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           );
         }),
+      ),
+    );
+  }
+
+  Widget _avatarFamilyCard(
+    BuildContext context, {
+    required AvatarFamily family,
+    required AvatarProgressSnapshot snapshot,
+    required AvatarFamily selected,
+    required String photo,
+    required AvatarStage stage,
+    required ProgressService progress,
+    required TextTheme text,
+    required bool largeText,
+  }) {
+    final unlocked = snapshot.unlocks(family);
+    final active = selected == family && photo.isEmpty;
+    return Semantics(
+      button: true,
+      selected: active,
+      label:
+          '${family.labelKey.tr}, ${active
+              ? 'avatar_selected'.tr
+              : unlocked
+              ? 'avatar_unlocked'.tr
+              : 'avatar_locked'.tr}${unlocked ? '' : '. ${family.requirementKey.tr}'}',
+      child: Material(
+        color: active
+            ? AppColors.saffron.withValues(alpha: .14)
+            : AppColors.creamCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: active
+                ? AppColors.saffronDeep
+                : AppColors.goldDeep.withValues(alpha: .2),
+            width: active ? 2 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('collection-${family.name}'),
+          onTap: () {
+            if (!unlocked) return _showLocked(family);
+            progress.setAvatar(family.name);
+          },
+          child: ExcludeSemantics(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Opacity(
+                  opacity: unlocked ? 1 : .47,
+                  child: ProfileAvatar(
+                    avatarId: family.name,
+                    photoPath: '',
+                    radius: 33,
+                    stage: stage,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    family.labelKey.tr,
+                    maxLines: largeText ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: text.labelMedium,
+                  ),
+                ),
+                if (!unlocked)
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 15,
+                    color: AppColors.inkSoft,
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

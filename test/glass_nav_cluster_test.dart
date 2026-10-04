@@ -191,7 +191,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    for (final palette in [AppPalette.light, AppPalette.dark]) {
+    for (final palette in [
+      AppPalette.light,
+      AppPalette.dark,
+      AppColorTheme.peacock.palette(false),
+      AppColorTheme.peacock.palette(true),
+    ]) {
       for (final index in [0, 1, 2]) {
         await tester.pumpWidget(
           _harness(selectedIndex: index, onSelected: (_) {}, palette: palette),
@@ -302,7 +307,12 @@ void main() {
           Size(width, 1100),
       ]) {
         tester.view.physicalSize = viewport;
-        for (final palette in [AppPalette.light, AppPalette.dark]) {
+        for (final palette in [
+          AppPalette.light,
+          AppPalette.dark,
+          AppColorTheme.peacock.palette(false),
+          AppColorTheme.peacock.palette(true),
+        ]) {
           await tester.pumpWidget(
             _harness(selectedIndex: 0, onSelected: (_) {}, palette: palette),
           );
@@ -319,7 +329,7 @@ void main() {
             expect(pane.blurSigma, GlassNavCluster.frostedBlur);
             expect(
               pane.fill!.a,
-              closeTo(palette == AppPalette.dark ? .62 : .28, .01),
+              closeTo(palette.brightness == Brightness.dark ? .22 : .14, .01),
             );
           }
           expect(

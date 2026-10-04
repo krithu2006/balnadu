@@ -7,6 +7,7 @@ import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
@@ -192,15 +193,33 @@ class BahubaliDetailScreen extends StatelessWidget {
                         storyResume: storyResume,
                         comicResume: comicResume,
                       );
-                      return shortViewport
-                          ? SingleChildScrollView(
-                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
-                              child: content,
-                            )
-                          : Padding(
-                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 84),
-                              child: content,
-                            );
+                      final header = _StoryDetailHeader(
+                        title: copy.title,
+                        onBack: Get.back,
+                      );
+                      return FloatingPageOverlay(
+                        header: header,
+                        child: shortViewport
+                            ? SingleChildScrollView(
+                                key: const ValueKey('story_detail_scroll'),
+                                padding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  8,
+                                  14,
+                                  100,
+                                ),
+                                child: content,
+                              )
+                            : Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  8,
+                                  14,
+                                  84,
+                                ),
+                                child: content,
+                              ),
+                      );
                     },
                   ),
                 ),
@@ -246,8 +265,6 @@ class _LiquidStoryDetail extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _StoryDetailHeader(title: copy.title, onBack: onBack),
-      const SizedBox(height: 10),
       if (expandHero)
         Expanded(child: _DetailHero(assetPath: storyDetailHeroPath(story)))
       else
@@ -276,73 +293,13 @@ class _StoryDetailHeader extends StatelessWidget {
   const _StoryDetailHeader({required this.title, required this.onBack});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 52,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: _RoundGlassButton(
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            icon: Icons.arrow_back_rounded,
-            onTap: onBack,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 66),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              title,
-              key: const ValueKey('story_detail_appbar_title'),
-              textAlign: TextAlign.center,
-              style: AppFonts.display(
-                Get.locale,
-                base: TextStyle(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 25,
-                ),
-              ),
-            ),
-          ),
-        ),
-        const Align(
-          alignment: Alignment.centerRight,
-          child: LanguageToggleButton(
-            popupKey: ValueKey('story_detail_language_picker'),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _RoundGlassButton extends StatelessWidget {
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _RoundGlassButton({
-    required this.tooltip,
-    required this.icon,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => GlassSurface.chrome(
-    borderRadius: BorderRadius.circular(26),
-    fill: _storyGlassFill(),
-    border: _storyGoldBorder(),
-    boxShadow: _storyGoldGlow(),
-    child: SizedBox.square(
-      dimension: 48,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onTap,
-        icon: Icon(icon, color: AppColors.goldText),
-      ),
+  Widget build(BuildContext context) => FloatingPageHeader(
+    title: title,
+    onBack: onBack,
+    titleKey: const ValueKey('story_detail_appbar_title'),
+    trailing: const LanguageToggleButton(
+      circular: true,
+      popupKey: ValueKey('story_detail_language_picker'),
     ),
   );
 }

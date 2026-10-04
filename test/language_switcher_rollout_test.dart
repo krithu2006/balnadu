@@ -178,15 +178,23 @@ void main() {
     for (final entry in screens.entries) {
       language.currentLocale.value = LanguageService.english;
       await _pump(tester, entry.value(), theme);
+      if (entry.key == 'Comic Reader') {
+        await tester.tap(find.byKey(const ValueKey('comic_header_more')));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
       expect(
-        find.byType(LanguageToggleButton),
+        entry.key == 'Comic Reader'
+            ? find.byKey(const ValueKey('comic_options_language'))
+            : find.byType(LanguageToggleButton),
         findsOneWidget,
         reason: entry.key,
       );
 
       expect(
         find.descendant(
-          of: find.byType(LanguageToggleButton),
+          of: entry.key == 'Comic Reader'
+              ? find.byKey(const ValueKey('comic_more_menu'))
+              : find.byType(LanguageToggleButton),
           matching: find.byType(BackdropFilter),
         ),
         findsWidgets,

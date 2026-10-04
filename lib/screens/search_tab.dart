@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../widgets/decorations.dart';
 import '../widgets/balnadu_wordmark.dart';
 import '../widgets/glass.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
@@ -253,65 +254,51 @@ class AllStoriesPage extends StatelessWidget {
               SafeArea(
                 child: ResponsiveContent(
                   maxWidth: 560,
-                  child: ListView.separated(
-                    key: const ValueKey('all_stories_list'),
-                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-                    itemCount: stories.isEmpty ? 2 : stories.length + 1,
-                    separatorBuilder: (_, index) =>
-                        SizedBox(height: index == 0 ? 22 : 16),
-                    itemBuilder: (context, index) {
-                      if (index == 0) {
-                        return SizedBox(
-                          height: 62,
-                          child: Row(
-                            children: [
-                              const RoundGlassBackButton(
-                                buttonKey: ValueKey('all_stories_back_button'),
-                              ),
-                              const SizedBox(width: 18),
-                              Expanded(
-                                child: Text(
-                                  'all_stories_title'.tr,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppFonts.display(
-                                    Get.locale,
-                                    base: TextStyle(
-                                      color: AppColors.ink,
-                                      fontSize: 34,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
+                  child: FloatingPageOverlay(
+                    header: FloatingPageHeader(
+                      title: 'all_stories_title'.tr,
+                      backKey: const ValueKey('all_stories_back_button'),
+                      titleKey: const ValueKey('all_stories_header_title'),
+                    ),
+                    child: ListView.separated(
+                      key: const ValueKey('all_stories_list'),
+                      padding: EdgeInsets.fromLTRB(
+                        18,
+                        FloatingPageOverlay.contentInset(context),
+                        18,
+                        24,
+                      ),
+                      itemCount: stories.isEmpty ? 2 : stories.length + 1,
+                      separatorBuilder: (_, index) =>
+                          SizedBox(height: index == 0 ? 22 : 16),
+                      itemBuilder: (context, index) {
+                        if (index == 0) {
+                          return const SizedBox.shrink();
+                        }
 
-                      if (stories.isEmpty) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 32),
-                          child: Center(
-                            child: Text(
-                              'all_stories_empty'.tr,
-                              style: Theme.of(context).textTheme.bodyLarge
-                                  ?.copyWith(color: AppColors.inkSoft),
+                        if (stories.isEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 32),
+                            child: Center(
+                              child: Text(
+                                'all_stories_empty'.tr,
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(color: AppColors.inkSoft),
+                              ),
                             ),
+                          );
+                        }
+
+                        final story = stories[index - 1];
+                        return StoryListCard(
+                          key: ValueKey('all_stories_card_${story.id}'),
+                          story: story,
+                          onTap: () => Get.to(
+                            () => BahubaliDetailScreen(storyOverride: story),
                           ),
                         );
-                      }
-
-                      final story = stories[index - 1];
-                      return StoryListCard(
-                        key: ValueKey('all_stories_card_${story.id}'),
-                        story: story,
-                        onTap: () => Get.to(
-                          () => BahubaliDetailScreen(storyOverride: story),
-                        ),
-                      );
-                    },
+                      },
+                    ),
                   ),
                 ),
               ),

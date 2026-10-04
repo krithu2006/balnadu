@@ -11,6 +11,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/screens/about_page.dart';
+import 'package:jain_stories_app/widgets/glass.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
@@ -26,6 +27,7 @@ void main() {
     AppThemeMode mode = AppThemeMode.light,
     AppColorTheme color = AppColorTheme.signature,
     GlobalKey? captureKey,
+    Locale locale = LanguageService.english,
   }) async {
     SharedPreferences.setMockInitialValues({});
     Get.reset();
@@ -37,7 +39,7 @@ void main() {
     await tester.pumpWidget(
       GetMaterialApp(
         translations: AppTranslations(),
-        locale: LanguageService.english,
+        locale: locale,
         fallbackLocale: LanguageService.english,
         theme: theme.themeData,
         home: Builder(
@@ -188,6 +190,58 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('HELP & SUPPORT'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final width in [320.0, 360.0, 390.0, 430.0, 800.0]) {
+    testWidgets('free standing About title and groups fit $width', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final color in [AppColorTheme.signature, AppColorTheme.peacock]) {
+        for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
+          await pumpAbout(tester, color: color, mode: mode, textScale: 1.5);
+          final title = find.byKey(const ValueKey('about_page_title'));
+          expect(
+            find.ancestor(of: title, matching: find.byType(GlassSurface)),
+            findsNothing,
+          );
+          expect(tester.widget<Text>(title).style!.fontSize, 34);
+          expect(tester.getRect(title).right, lessThanOrEqualTo(width - 20));
+          await tester.ensureVisible(find.byKey(const ValueKey('about_faq')));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+  }
+
+  for (final locale in [Locale('en'), Locale('hi'), Locale('kn')]) {
+    testWidgets('About title remains readable in ${locale.languageCode}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await pumpAbout(tester, locale: locale, textScale: 1.8);
+      final title = tester.widget<Text>(
+        find.byKey(const ValueKey('about_page_title')),
+      );
+      expect(title.data, 'about_title'.tr);
+      expect(title.maxLines, 1);
+      expect(
+        title.style!.fontFamily,
+        contains(switch (locale.languageCode) {
+          'hi' => 'NotoSansDevanagari',
+          'kn' => 'NotoSansKannada',
+          _ => 'Lora',
+        }),
+      );
       expect(tester.takeException(), isNull);
     });
   }
@@ -613,6 +667,9 @@ void main() {
       400,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('about_faq')));
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 100));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('about_faq')));
     await tester.pumpAndSettle();
 

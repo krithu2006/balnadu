@@ -93,7 +93,7 @@ void main() {
         final backButtons = tester.widgetList<RoundGlassBackButton>(
           find.byType(RoundGlassBackButton),
         );
-        expect(backButtons.map((b) => b.size).toSet(), {44.0});
+        expect(backButtons.map((b) => b.size).toSet(), {50.0});
         expect(
           tester.getRect(find.byType(RoundGlassBackButton)).top,
           lessThan(80),
