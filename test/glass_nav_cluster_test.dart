@@ -87,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(taps, [2, 0]);
 
-    // Search shares the dock; also verify it can be found the
+    // Search is a separate control; verify it can be found the
     // way a screen reader would find it rather than by text.
     await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pumpAndSettle();
@@ -114,6 +114,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final homeX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
+    final restingWidth = tester.getSize(find.byKey(navToggleThumbKey)).width;
 
     // Rebuild as if the tap had switched the tab, then watch it travel.
     await tester.pumpWidget(
@@ -122,6 +123,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
     final midX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
+    expect(
+      tester.getSize(find.byKey(navToggleThumbKey)).width,
+      greaterThan(restingWidth),
+    );
 
     await tester.pumpAndSettle();
     final profileX = tester.getTopLeft(find.byKey(navToggleThumbKey)).dx;
@@ -151,23 +156,25 @@ void main() {
     expect(tester.getTopLeft(find.byKey(navToggleThumbKey)).dx, homeX);
   });
 
-  testWidgets('the thumb stays inside the pill through the overshoot', (
+  testWidgets('the stretching lens stays inside the shared capsule', (
     tester,
   ) async {
     await tester.pumpWidget(
       _harness(selectedIndex: 0, onSelected: (_) {}, palette: AppPalette.light),
     );
     await tester.pumpAndSettle();
-    final pill = tester.getRect(find.byType(GlassNavCluster));
+    final pill = tester.getRect(
+      find.byKey(const ValueKey('nav_home_profile_glass')),
+    );
 
     await tester.pumpWidget(
       _harness(selectedIndex: 2, onSelected: (_) {}, palette: AppPalette.light),
     );
-    // Step through the whole slide, including the settle-back at the end
-    // where the eased curve carries the thumb past its stop.
+    // Step through the stretch and settle, checking the actual capsule bounds.
     for (var elapsed = 0; elapsed <= 360; elapsed += 20) {
       await tester.pump(const Duration(milliseconds: 20));
       final thumb = tester.getRect(find.byKey(navToggleThumbKey));
+      expect(thumb.left, greaterThanOrEqualTo(pill.left));
       expect(
         thumb.right,
         lessThanOrEqualTo(pill.right),
@@ -195,28 +202,92 @@ void main() {
     }
   });
 
-  testWidgets('Search owns the same selected pill and equal target width', (
+  testWidgets(
+    'Home/Profile share a capsule; Search remains separate in every state',
+    (tester) async {
+      for (final index in [0, 2, 1]) {
+        await tester.pumpWidget(
+          _harness(
+            selectedIndex: index,
+            onSelected: (_) {},
+            palette: AppPalette.light,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final group = find.byKey(const ValueKey('nav_home_profile_glass'));
+        final search = find.byKey(const ValueKey('nav_search_glass'));
+        expect(
+          find.descendant(of: group, matching: find.bySemanticsLabel('Home')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: group,
+            matching: find.bySemanticsLabel('Profile'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: group, matching: find.bySemanticsLabel('Search')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: search,
+            matching: find.bySemanticsLabel('Search'),
+          ),
+          findsOneWidget,
+        );
+        final searchRect = tester.getRect(search);
+        expect(searchRect.width, searchRect.height);
+        expect(searchRect.left - tester.getRect(group).right, 12);
+        final label = ['Home', 'Search', 'Profile'][index];
+        if (index == 1) {
+          expect(find.byKey(navToggleThumbKey), findsNothing);
+        } else {
+          final selected = tester.getRect(find.bySemanticsLabel(label));
+          final thumb = tester.getRect(find.byKey(navToggleThumbKey));
+          expect(thumb.center.dx, closeTo(selected.center.dx, .01));
+          expect(thumb.width, closeTo(selected.width, .01));
+        }
+        for (final name in ['Home', 'Search', 'Profile']) {
+          expect(
+            tester
+                .widget<Semantics>(
+                  find.byWidgetPredicate(
+                    (widget) =>
+                        widget is Semantics &&
+                        widget.properties.label == name &&
+                        widget.properties.button == true,
+                  ),
+                )
+                .properties
+                .selected,
+            name == label,
+          );
+        }
+      }
+    },
+  );
+
+  testWidgets('reduced motion settles immediately without lens stretching', (
     tester,
   ) async {
-    for (final index in [0, 2, 1]) {
-      await tester.pumpWidget(
-        _harness(
-          selectedIndex: index,
-          onSelected: (_) {},
-          palette: AppPalette.light,
-        ),
-      );
-      await tester.pumpAndSettle();
-      final label = ['Home', 'Search', 'Profile'][index];
-      final selected = tester.getRect(find.bySemanticsLabel(label));
-      final thumb = tester.getRect(find.byKey(navToggleThumbKey));
-      expect(thumb.center.dx, closeTo(selected.center.dx, .01));
-      expect(thumb.width, closeTo(selected.width, .01));
-      for (final name in ['Home', 'Search', 'Profile']) {
-        final semantics = tester.widget<Semantics>(find.bySemanticsLabel(name));
-        expect(semantics.properties.selected, name == label);
-      }
-    }
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(
+      _harness(selectedIndex: 0, onSelected: (_) {}, palette: AppPalette.light),
+    );
+    await tester.pumpWidget(
+      _harness(selectedIndex: 2, onSelected: (_) {}, palette: AppPalette.light),
+    );
+    await tester.pump();
+    final target = tester.getRect(find.bySemanticsLabel('Profile'));
+    final lens = tester.getRect(find.byKey(navToggleThumbKey));
+    expect(lens.center.dx, closeTo(target.center.dx, .01));
+    expect(lens.width, target.width);
+    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets(
@@ -226,7 +297,10 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      for (final viewport in [const Size(390, 844), const Size(900, 1100)]) {
+      for (final viewport in [
+        for (final width in [320.0, 360.0, 390.0, 430.0, 900.0])
+          Size(width, 1100),
+      ]) {
         tester.view.physicalSize = viewport;
         for (final palette in [AppPalette.light, AppPalette.dark]) {
           await tester.pumpWidget(
@@ -240,12 +314,12 @@ void main() {
               matching: find.byType(GlassSurface),
             ),
           );
-          expect(glass, hasLength(1));
+          expect(glass, hasLength(2));
           for (final pane in glass) {
             expect(pane.blurSigma, GlassNavCluster.frostedBlur);
             expect(
               pane.fill!.a,
-              closeTo(palette == AppPalette.dark ? .86 : .76, .01),
+              closeTo(palette == AppPalette.dark ? .62 : .28, .01),
             );
           }
           expect(
@@ -253,7 +327,7 @@ void main() {
               of: find.byType(GlassNavCluster),
               matching: find.byType(BackdropFilter),
             ),
-            findsOneWidget,
+            findsNWidgets(2),
           );
 
           final nav = tester.getRect(find.byType(GlassNavCluster));
@@ -282,6 +356,46 @@ void main() {
           expect(underlappingCard.bottom, greaterThan(nav.top));
           expect(underlappingCard.top, lessThan(nav.bottom));
           expect(tester.takeException(), isNull);
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'shared floating light glass caps dense fills without changing cards or dark glass',
+    (tester) async {
+      for (final dark in [false, true]) {
+        AppColors.palette = dark ? AppPalette.dark : AppPalette.light;
+        for (final blur in [0.0, 16.0, 20.0]) {
+          final authored = AppColors.creamCard.withValues(alpha: .96);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: dark ? ThemeData.dark() : ThemeData.light(),
+              home: Center(
+                child: GlassSurface(
+                  fill: authored,
+                  blurSigma: blur,
+                  child: const SizedBox(width: 100, height: 80),
+                ),
+              ),
+            ),
+          );
+          final colors = tester
+              .widgetList<DecoratedBox>(
+                find.descendant(
+                  of: find.byType(GlassSurface),
+                  matching: find.byType(DecoratedBox),
+                ),
+              )
+              .map((box) => box.decoration)
+              .whereType<BoxDecoration>()
+              .map((decoration) => decoration.color)
+              .whereType<Color>();
+          expect(colors.single.a, closeTo(!dark && blur > 0 ? .38 : .96, .01));
+          expect(
+            find.byType(BackdropFilter),
+            blur > 0 ? findsOneWidget : findsNothing,
+          );
         }
       }
     },

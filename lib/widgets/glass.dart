@@ -215,19 +215,31 @@ class GlassSurface extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
     final requestedFill = fill ?? AppColors.glassFill;
-    // Preserve explicitly authored opacity. Cards, chrome and overlays have
-    // different density requirements, especially over story artwork.
-    final surfaceFill =
-        fill ?? (blurSigma > 0 ? AppColors.glassFillStrong : requestedFill);
+    // Preserve authored hues. Only blurred light chrome gets a translucency
+    // ceiling; zero-blur content cards and dark surfaces keep their density.
+    final authoredFill =
+        fill ?? (blurSigma > 0 ? AppColors.glassFloatingFill : requestedFill);
+    final surfaceFill = blurSigma > 0 && !isDark
+        ? authoredFill.withValues(
+            alpha: authoredFill.a.clamp(0, AppColors.glassFloatingMaxAlpha),
+          )
+        : authoredFill;
     // Honor the documented zero-blur card path in both appearances. Chrome
     // and overlays opt into a backdrop filter through their constructors.
     final effectiveBlur = blurSigma;
     // Flutter requires a rounded Border to use one colour on every side.
     // Keep the rim uniform here; the brighter top-edge specular sheen is
     // painted by the gradient immediately inside it.
-    final rim = border ?? Border.all(color: AppColors.glassBorder, width: 1);
+    final rim =
+        border ??
+        Border.all(
+          color: blurSigma > 0
+              ? AppColors.glassFloatingRim
+              : AppColors.glassBorder,
+          width: 1,
+        );
     final defaultShadow = blurSigma > 0
-        ? AppColors.glassShadowLifted
+        ? (isDark ? AppColors.glassShadowLifted : AppColors.glassShadow)
         : AppColors.glassShadow;
 
     Widget surface = DecoratedBox(
@@ -242,7 +254,7 @@ class GlassSurface extends StatelessWidget {
                   colors: [
                     AppColors.glassSpecular.withValues(
                       alpha: blurSigma > 0
-                          ? (isDark ? .12 : .40)
+                          ? (isDark ? .12 : .16)
                           : (isDark ? .045 : .22),
                     ),
                     AppColors.glassSheen.withValues(alpha: isDark ? .012 : .06),

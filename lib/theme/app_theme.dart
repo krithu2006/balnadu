@@ -632,6 +632,18 @@ class AppColors {
   static Color get glassFillStrong =>
       palette.creamCard.withValues(alpha: isDark ? 0.88 : 0.80);
 
+  /// Translucent floating material; ordinary content cards retain their fill.
+  static Color get glassFloatingFill =>
+      palette.creamCard.withValues(alpha: isDark ? .88 : .32);
+  static double get glassFloatingMaxAlpha => isDark ? 1 : .38;
+  static Color get glassFloatingRim => isDark
+      ? glassBorder
+      : Color.lerp(
+          palette.creamCard,
+          glassSpecular,
+          .65,
+        )!.withValues(alpha: .65);
+
   /// The lit rim of a pane of glass. Bright on light, where it reads as a
   /// specular edge; restrained on dark, where a bright rim reads as glow.
   static Color get glassBorder => isDark
