@@ -60,8 +60,12 @@ class GlassIconTile extends StatelessWidget {
 
 /// Ambient color is confined to the page ground; foreground glass stays clear.
 class GlassPageAtmosphere extends StatelessWidget {
-  const GlassPageAtmosphere({super.key, this.child});
+  const GlassPageAtmosphere({super.key, this.child, this.palette});
   final Widget? child;
+
+  /// An explicit palette keeps pre-login surfaces in sync with their local Theme.
+  /// Other pages continue to use the application palette.
+  final AppPalette? palette;
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
@@ -70,7 +74,9 @@ class GlassPageAtmosphere extends StatelessWidget {
       children: [
         Positioned.fill(
           child: IgnorePointer(
-            child: CustomPaint(painter: _AtmospherePainter(AppColors.palette)),
+            child: CustomPaint(
+              painter: _AtmospherePainter(palette ?? AppColors.palette),
+            ),
           ),
         ),
         ?child,

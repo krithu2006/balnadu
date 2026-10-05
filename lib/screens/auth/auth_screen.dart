@@ -49,137 +49,162 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
-  AppPalette get palette => Get.isRegistered<AppThemeService>()
-      ? Get.find<AppThemeService>().activePalette
-      : AppColors.palette;
+  AppPalette palette(BuildContext context) {
+    if (Get.isRegistered<AppThemeService>()) {
+      return Get.find<AppThemeService>().activePalette;
+    }
+    // Before services are registered, use the inherited application appearance.
+    // No child profile or separate login preference is needed for this fallback.
+    final brightness = Theme.of(context).brightness;
+    return AppColors.palette.brightness == brightness
+        ? AppColors.palette
+        : AppColorTheme.signature.palette(brightness == Brightness.dark);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = palette;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return Theme(
-      data: AppTheme.forLocale(Get.locale, colors),
-      child: Obx(
-        () => PopScope(
-          canPop: page == _EntryPage.welcome && !widget.auth.busy.value,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) show(_EntryPage.welcome);
-          },
-          child: Scaffold(
-            backgroundColor: colors.background,
-            body: GlassPageAtmosphere(
-              child: SafeArea(
-                child: AnimatedSwitcher(
-                  duration: reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 260),
-                  reverseDuration: reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 260),
-                  layoutBuilder: (current, previous) => Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      for (final child in previous)
-                        ExcludeSemantics(child: IgnorePointer(child: child)),
-                      ?current,
-                    ],
+    return Obx(() {
+      final colors = palette(context);
+      return Theme(
+        data: AppTheme.forLocale(Get.locale, colors),
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value:
+              (colors.brightness == Brightness.dark
+                      ? SystemUiOverlayStyle.light
+                      : SystemUiOverlayStyle.dark)
+                  .copyWith(
+                    statusBarColor: Colors.transparent,
+                    systemNavigationBarColor: colors.background,
+                    systemNavigationBarDividerColor: Colors.transparent,
+                    systemNavigationBarIconBrightness:
+                        colors.brightness == Brightness.dark
+                        ? Brightness.light
+                        : Brightness.dark,
                   ),
-                  transitionBuilder: (child, animation) {
-                    final fade = FadeTransition(
-                      opacity: animation,
-                      child: child,
-                    );
-                    if (reduceMotion) return fade;
-                    final incoming = child.key == ValueKey(page);
-                    final direction = goingBack ? -1.0 : 1.0;
-                    return SlideTransition(
-                      position:
-                          Tween<Offset>(
-                            begin: Offset(
-                              (incoming ? direction : -direction) * .07,
-                              0,
+          child: PopScope(
+            canPop: page == _EntryPage.welcome && !widget.auth.busy.value,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) show(_EntryPage.welcome);
+            },
+            child: Scaffold(
+              backgroundColor: colors.background,
+              body: GlassPageAtmosphere(
+                palette: colors,
+                child: SafeArea(
+                  child: AnimatedSwitcher(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 260),
+                    reverseDuration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 260),
+                    layoutBuilder: (current, previous) => Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        for (final child in previous)
+                          ExcludeSemantics(child: IgnorePointer(child: child)),
+                        ?current,
+                      ],
+                    ),
+                    transitionBuilder: (child, animation) {
+                      final fade = FadeTransition(
+                        opacity: animation,
+                        child: child,
+                      );
+                      if (reduceMotion) return fade;
+                      final incoming = child.key == ValueKey(page);
+                      final direction = goingBack ? -1.0 : 1.0;
+                      return SlideTransition(
+                        position:
+                            Tween<Offset>(
+                              begin: Offset(
+                                (incoming ? direction : -direction) * .07,
+                                0,
+                              ),
+                              end: Offset.zero,
+                            ).animate(
+                              CurvedAnimation(
+                                parent: animation,
+                                curve: Curves.easeOutCubic,
+                              ),
                             ),
-                            end: Offset.zero,
-                          ).animate(
-                            CurvedAnimation(
-                              parent: animation,
-                              curve: Curves.easeOutCubic,
-                            ),
-                          ),
-                      child: fade,
-                    );
-                  },
-                  child:
-                      widget.auth.signInAgainRequired.value &&
-                          !acknowledgedSignIn
-                      ? Center(
-                          child: SingleChildScrollView(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 440,
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    const BalnaduAuthLogo(size: 72),
-                                    const SizedBox(height: 24),
-                                    AuthHeading(
-                                      authText('auth_signin_again_title'),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      authText('auth_signin_again_message'),
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        height: 1.5,
+                        child: fade,
+                      );
+                    },
+                    child:
+                        widget.auth.signInAgainRequired.value &&
+                            !acknowledgedSignIn
+                        ? Center(
+                            child: SingleChildScrollView(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 440,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      const BalnaduAuthLogo(size: 72),
+                                      const SizedBox(height: 24),
+                                      AuthHeading(
+                                        authText('auth_signin_again_title'),
                                       ),
-                                    ),
-                                    const SizedBox(height: 24),
-                                    AuthPrimaryButton(
-                                      label: authText('auth_signin'),
-                                      onPressed: widget.auth.busy.value
-                                          ? null
-                                          : () {
-                                              setState(() {
-                                                acknowledgedSignIn = true;
-                                                page = _EntryPage.login;
-                                              });
-                                            },
-                                    ),
-                                  ],
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        authText('auth_signin_again_message'),
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          height: 1.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 24),
+                                      AuthPrimaryButton(
+                                        label: authText('auth_signin'),
+                                        onPressed: widget.auth.busy.value
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  acknowledgedSignIn = true;
+                                                  page = _EntryPage.login;
+                                                });
+                                              },
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
+                          )
+                        : page == _EntryPage.welcome
+                        ? _WelcomePage(
+                            key: ValueKey(page),
+                            auth: widget.auth,
+                            create: () => show(_EntryPage.create),
+                            login: () => show(_EntryPage.login),
+                          )
+                        : _AccountPage(
+                            key: ValueKey(page),
+                            auth: widget.auth,
+                            create: page == _EntryPage.create,
+                            back: () => show(_EntryPage.welcome),
+                            switchPage: () => show(
+                              page == _EntryPage.create
+                                  ? _EntryPage.login
+                                  : _EntryPage.create,
+                            ),
                           ),
-                        )
-                      : page == _EntryPage.welcome
-                      ? _WelcomePage(
-                          key: ValueKey(page),
-                          auth: widget.auth,
-                          create: () => show(_EntryPage.create),
-                          login: () => show(_EntryPage.login),
-                        )
-                      : _AccountPage(
-                          key: ValueKey(page),
-                          auth: widget.auth,
-                          create: page == _EntryPage.create,
-                          back: () => show(_EntryPage.welcome),
-                          switchPage: () => show(
-                            page == _EntryPage.create
-                                ? _EntryPage.login
-                                : _EntryPage.create,
-                          ),
-                        ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
@@ -214,6 +239,27 @@ class _WelcomePage extends StatelessWidget {
                     child: GlassSurface(
                       borderRadius: BorderRadius.circular(36),
                       padding: const EdgeInsets.all(20),
+                      blurSigma:
+                          Theme.of(context).brightness == Brightness.light
+                          ? 18
+                          : 0,
+                      fill: Theme.of(context).brightness == Brightness.light
+                          ? Theme.of(
+                              context,
+                            ).colorScheme.surface.withValues(alpha: .12)
+                          : null,
+                      border: Theme.of(context).brightness == Brightness.light
+                          ? Border.all(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface.withValues(alpha: .18),
+                            )
+                          : null,
+                      sheen: Theme.of(context).brightness == Brightness.dark,
+                      boxShadow:
+                          Theme.of(context).brightness == Brightness.light
+                          ? const []
+                          : null,
                       child: const BalnaduAuthLogo(size: 112),
                     ),
                   ),

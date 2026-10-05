@@ -65,15 +65,17 @@ class AuthPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final light = Theme.of(context).brightness == Brightness.light;
     final ink = filled ? colors.onPrimary : colors.onSurface;
-    return OutlinedButton(
+    final button = OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         backgroundColor: filled
             ? colors.primary
-            : colors.surface.withValues(alpha: .45),
+            : colors.surface.withValues(alpha: light ? .12 : .45),
         foregroundColor: ink,
         disabledForegroundColor: ink.withValues(alpha: .6),
+        overlayColor: light ? ink.withValues(alpha: .12) : null,
         minimumSize: const Size(double.infinity, 58),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
         animationDuration: MediaQuery.disableAnimationsOf(context)
@@ -82,7 +84,7 @@ class AuthPrimaryButton extends StatelessWidget {
         side: BorderSide(
           color: filled
               ? Colors.transparent
-              : colors.onSurface.withValues(alpha: .16),
+              : colors.onSurface.withValues(alpha: light ? .18 : .16),
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -115,6 +117,14 @@ class AuthPrimaryButton extends StatelessWidget {
           Flexible(child: Text(label, textAlign: TextAlign.center)),
           if (filled) const SizedBox(width: 32),
         ],
+      ),
+    );
+    if (!light || filled) return button;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: button,
       ),
     );
   }
@@ -174,6 +184,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final light = Theme.of(context).brightness == Brightness.light;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -202,28 +213,33 @@ class _AuthTextFieldState extends State<AuthTextField> {
             border: Border.all(
               color: focus.hasFocus
                   ? colors.secondary
-                  : colors.onSurface.withValues(alpha: .12),
+                  : colors.onSurface.withValues(alpha: light ? .18 : .12),
             ),
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                colors.surface.withValues(alpha: .9),
-                colors.surface.withValues(alpha: .62),
+                colors.surface.withValues(alpha: light ? .16 : .9),
+                colors.surface.withValues(alpha: light ? .08 : .62),
               ],
             ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x18000000),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
+            boxShadow: light
+                ? const []
+                : const [
+                    BoxShadow(
+                      color: Color(0x18000000),
+                      blurRadius: 12,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+              filter: ImageFilter.blur(
+                sigmaX: light ? 18 : 6,
+                sigmaY: light ? 18 : 6,
+              ),
               child: TextFormField(
                 controller: widget.controller,
                 focusNode: focus,
