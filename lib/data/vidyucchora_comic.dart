@@ -39,9 +39,15 @@ List<ComicPage> vidyucchoraComicPages() {
                     ? BubbleKind.thought
                     : BubbleKind.speech,
                 position: PanelAnchor.bottomLeft,
-                tail: BubbleTail.bottomLeft,
+                tail: number == 14 && side == 'b'
+                    ? BubbleTail.topLeft
+                    : BubbleTail.bottomLeft,
                 maxWidthFactor: .96,
-                safeZone: number == 18 && side == 't'
+                // Page 14's necklace exchange occupies the lower middle. Keep
+                // the plea below the hands, in the foreground paving band.
+                safeZone: number == 14 && side == 'b'
+                    ? const ComicOverlayZone(.02, .82, .96, .17)
+                    : number == 18 && side == 't'
                     ? const ComicOverlayZone(.02, .80, .96, .18)
                     : const ComicOverlayZone(.02, .65, .96, .32),
               ),

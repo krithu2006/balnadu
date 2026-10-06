@@ -66,10 +66,15 @@ void main() {
           lessThan(tester.getRect(find.bySemanticsLabel('Next')).top),
         );
         final number = find.byKey(const ValueKey('comic_page_number'));
+        final pill = find.byKey(const ValueKey('comic_page_number_pill'));
         expect(
           find.ancestor(of: number, matching: find.byType(GlassSurface)),
-          findsNothing,
+          findsOneWidget,
         );
+        expect(tester.widget<GlassSurface>(pill).border, isNotNull);
+        expect(tester.getRect(pill).contains(tester.getCenter(number)), isTrue);
+        expect(tester.getRect(pill).top, greaterThan(frame.bottom));
+        expect(tester.getRect(pill).bottom, lessThanOrEqualTo(844 - 16));
         expect(find.byIcon(Icons.zoom_in_rounded), findsOneWidget);
         await tester.tap(more);
         await tester.pump(const Duration(milliseconds: 500));

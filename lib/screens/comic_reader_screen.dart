@@ -1947,9 +1947,7 @@ class _BubbleShapePainter extends CustomPainter {
       oldDelegate.chanakyaStyle != chanakyaStyle;
 }
 
-/// Warm storybook marker for the current chapter and page. It retains the
-/// compact footprint of the original indicator, so the comic page keeps the
-/// same available space.
+/// Compact glass page marker shared by every comic and reading style.
 class _ComicPageIndicator extends StatelessWidget {
   final List<ComicPage> pages;
   final int current; // 0-based
@@ -1962,18 +1960,78 @@ class _ComicPageIndicator extends StatelessWidget {
       'n': '${current + 1}',
       'total': '${pages.length}',
     });
+    final accent = AppColors.palette.primaryAccent;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 72, vertical: 5),
-      child: Text(
-        label,
-        key: const ValueKey('comic_page_number'),
-        textAlign: TextAlign.center,
-        style: AppFonts.body(
-          Get.locale,
-          base: TextStyle(
-            color: AppColors.ink,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
+      child: Center(
+        child: Semantics(
+          label: label,
+          liveRegion: true,
+          excludeSemantics: true,
+          child: GlassSurface(
+            key: const ValueKey('comic_page_number_pill'),
+            blurSigma: 18,
+            borderRadius: BorderRadius.circular(28),
+            fill: AppColors.creamCard.withValues(alpha: .12),
+            border: Border.all(color: accent.withValues(alpha: .42)),
+            boxShadow: const [],
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: (current + 1) / pages.length,
+                      minHeight: 3,
+                      color: accent,
+                      backgroundColor: accent.withValues(alpha: .16),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 1,
+                      color: accent.withValues(alpha: .30),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.menu_book_rounded,
+                      size: 12,
+                      color: AppColors.ink,
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        label,
+                        key: const ValueKey('comic_page_number'),
+                        textAlign: TextAlign.center,
+                        style: AppFonts.body(
+                          Get.locale,
+                          base: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 10,
+                      height: 1,
+                      color: accent.withValues(alpha: .30),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

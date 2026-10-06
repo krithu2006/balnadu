@@ -75,6 +75,7 @@ android/app/upload-keystore.jks
 .codex-renders/
 .codex-review/
 .codex-remote-attachments/
+/docs/review_exports/vidyucchora_muni/tmp/
 screenshots/
 /artifacts/avatar-review/
 /artifacts/about-logo-review/
