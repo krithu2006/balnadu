@@ -98,6 +98,26 @@ flutter:
   # holds files needs its own entry, or the scene art and narration won't make
   # it into the bundle.
   assets:
+    - assets/stories/bahubali/
+    - assets/stories/bahubali/story/
+    - assets/stories/bahubali/comic/
+    - assets/stories/shravanabelagola/
+    - assets/stories/shravanabelagola/story/
+    - assets/stories/parshvanath/
+    - assets/stories/parshvanath/story/
+    - assets/stories/parshvanath/comic/
+    - assets/stories/sukumaraswami/
+    - assets/stories/sukumaraswami/story/
+    - assets/stories/sukumaraswami/comic/
+    - assets/stories/chanakya_muni/
+    - assets/stories/chanakya_muni/story/
+    - assets/stories/chanakya_muni/comic/
+    - assets/stories/gajakumara_muni/
+    - assets/stories/gajakumara_muni/story/
+    - assets/stories/gajakumara_muni/comic/
+    - assets/stories/chilataputra/
+    - assets/stories/chilataputra/story/
+    - assets/stories/chilataputra/comic/
     - assets/stories/vidyucchora/
     - assets/stories/vidyucchora/comic/
     - assets/stories/vidyucchora/story/
@@ -105,30 +125,10 @@ flutter:
     - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png
     - assets/logo/google_g.png
-    - assets/images/
     - assets/images/avatars/
     - assets/images/avatar_banners/
-    - assets/images/story_banners/
-    - assets/images/story_thumbnails/
     - assets/images/contributors/
     - assets/images/about/
-    - assets/images/template/bahubali/
-    - assets/images/template/parshvanath/
-    - assets/images/template/shravanabelagola/
-    - assets/audio/
-    - assets/images/stories/bahubali/
-    - assets/images/stories/parshvanath/
-    - assets/images/stories/sukumaraswami/
-    - assets/images/stories/chanakya_muni/
-    - assets/images/stories/gajakumara_muni/
-    - assets/images/stories/chilataputra/
-    - assets/images/comics/chanakya_muni/
-    - assets/images/comics/gajakumara_muni/
-    - assets/images/comics/chilataputra/
-    - assets/images/comics/sukumaraswami/
-    - assets/images/stories/shravanabelagola/
-    - assets/images/comics/bahubali/
-    - assets/images/comics/Parshvanath/
     - assets/audio/stories/bahubali/
 
   # An image asset can refer to one or more resolution-specific "variants", see

@@ -3,7 +3,7 @@ import '../models/story.dart';
 import '../models/story_page.dart';
 import 'chanakya_translations.dart';
 
-const chanakyaStoryArtFolder = 'assets/images/stories/chanakya_muni';
+const chanakyaStoryArtFolder = 'assets/stories/chanakya_muni/story';
 const chanakyaIllustratedPages = {2, 3, 4, 7, 8, 9, 11, 12, 14};
 
 Story chanakyaMuniStory() {
@@ -17,9 +17,9 @@ Story chanakyaMuniStory() {
     title: strings['chanakya_title']!,
     description: strings['chanakya_description']!,
     cardDescription: strings['chanakya_description']!,
-    coverImagePath: '$chanakyaStoryArtFolder/thumbnail.jpg',
-    heroImagePath: '$chanakyaStoryArtFolder/hero.jpg',
-    cardBannerPath: 'assets/images/story_banners/chanakya_muni_banner.jpg',
+    coverImagePath: 'assets/stories/chanakya_muni/thumbnail.jpg',
+    heroImagePath: 'assets/stories/chanakya_muni/hero.jpg',
+    cardBannerPath: 'assets/stories/chanakya_muni/banner.jpg',
     language: Get.locale?.languageCode ?? 'en',
     readingTimeMinutes: (words / 100).ceil(),
     comicPageCount: 11,

@@ -60,14 +60,8 @@ void main() {
       expect(story.comicPageCount, 9);
       expect(story.title, chilataputraEN['chila_title']);
       expect(story.description, chilataputraEN['chila_description']);
-      expect(
-        story.coverImagePath,
-        'assets/images/story_thumbnails/chilataputra_thumbnail.jpg',
-      );
-      expect(
-        story.cardBannerPath,
-        'assets/images/story_banners/chilataputra_banner.png',
-      );
+      expect(story.coverImagePath, 'assets/stories/chilataputra/thumbnail.jpg');
+      expect(story.cardBannerPath, 'assets/stories/chilataputra/banner.png');
       expect(
         storyDetailHeroPath(story),
         '$chilataputraStoryArtFolder/page_02.jpg',
@@ -143,17 +137,17 @@ void main() {
     tester,
   ) async {
     for (final path in [
-      'assets/images/story_thumbnails/chilataputra_thumbnail.jpg',
-      'assets/images/story_banners/chilataputra_banner.png',
+      'assets/stories/chilataputra/thumbnail.jpg',
+      'assets/stories/chilataputra/banner.png',
     ]) {
       expect(File(path).existsSync(), isTrue);
       expect((await rootBundle.load(path)).lengthInBytes, greaterThan(1000));
     }
     final pubspec = File('pubspec.yaml').readAsStringSync();
     for (final path in [
-      'assets/images/story_thumbnails/',
-      'assets/images/stories/chilataputra/',
-      'assets/images/comics/chilataputra/',
+      'assets/stories/chilataputra/',
+      'assets/stories/chilataputra/story/',
+      'assets/stories/chilataputra/comic/',
     ]) {
       expect(pubspec, contains(path));
     }

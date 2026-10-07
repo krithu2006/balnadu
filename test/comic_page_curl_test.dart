@@ -245,12 +245,8 @@ void main() {
                       controller: controller,
                       onPageChanged: changed.add,
                       pages: [
-                        sheet(
-                          'assets/images/comics/bahubali/comic_page_14.jpeg',
-                        ),
-                        sheet(
-                          'assets/images/comics/bahubali/comic_page_15.jpeg',
-                        ),
+                        sheet('assets/stories/bahubali/comic/page_15.jpeg'),
+                        sheet('assets/stories/bahubali/comic/page_16.jpeg'),
                       ],
                     ),
                   ],

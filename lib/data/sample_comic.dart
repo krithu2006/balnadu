@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import 'bahubali_comic_text.dart';
 import '../models/comic_page.dart';
 
-const String _comicArtDir = 'assets/images/comics/bahubali';
+const String _comicArtDir = 'assets/stories/bahubali/comic';
 
 /// The supplied comic files are nearly, but not all exactly, 2:3. Preserve
 /// the true source ratio so the reader frame follows each asset precisely.
@@ -17,7 +17,7 @@ double _comicAssetAspectRatio(int number) => switch (number) {
 const int bahubaliComicPageCount = 24;
 
 /// Builds the comic using the numbered JPEGs in the Bahubali asset folder.
-/// The 15th reader page (asset file comic_page_14.jpeg, unrenumbered — see
+/// The 15th reader page (asset file page_15.jpeg — see
 /// below) is a title card and deliberately has no overlay text.
 List<ComicPage> bahubaliComicPages() {
   final localizedText = bahubaliComicTextFor(Get.locale?.languageCode ?? 'en');
@@ -60,7 +60,8 @@ List<ComicPage> bahubaliComicPages() {
     ComicPanel bottom, {
     double? aspectRatio,
   }) => ComicPage.threePanels(
-    imagePath: '$_comicArtDir/comic_page_$number.jpeg',
+    imagePath:
+        '$_comicArtDir/page_${(number + 1).toString().padLeft(2, '0')}.jpeg',
     chapter: chapter,
     aspectRatio: aspectRatio ?? _comicAssetAspectRatio(number),
     top: top,
@@ -446,7 +447,7 @@ List<ComicPage> bahubaliComicPages() {
 
     // 6. Shravanabelagola
     const ComicPage.titleCard(
-      imagePath: '$_comicArtDir/comic_page_14.jpeg',
+      imagePath: '$_comicArtDir/page_15.jpeg',
       chapter: 6,
       aspectRatio: 3 / 4,
     ),

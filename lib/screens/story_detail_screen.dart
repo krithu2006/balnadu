@@ -72,12 +72,7 @@ String storyDetailAppBarTitle(Story story) => storyDetailDisplayTitle(story);
 
 String storyDetailHeroPath(Story story) => story.heroImagePath.isNotEmpty
     ? story.heroImagePath
-    : switch (story.id) {
-        'bahubali' => 'assets/images/template/bahubali/2.png',
-        'shravanabelagola' => 'assets/images/template/shravanabelagola/2.jpg',
-        'parshvanath' => 'assets/images/template/parshvanath/2.png',
-        _ => story.coverImagePath,
-      };
+    : story.coverImagePath;
 
 /// The detail screen deliberately has a richer, warmer glass material than
 /// resting cards elsewhere: these controls float over full-bleed story art.

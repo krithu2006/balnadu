@@ -2,7 +2,7 @@ import 'package:get/get.dart';
 import '../models/comic_page.dart';
 import 'chanakya_translations.dart';
 
-const chanakyaComicArtFolder = 'assets/images/comics/chanakya_muni';
+const chanakyaComicArtFolder = 'assets/stories/chanakya_muni/comic';
 
 List<ComicPage> chanakyaComicPages() {
   final strings = chanakyaTextFor(Get.locale?.languageCode ?? 'en');

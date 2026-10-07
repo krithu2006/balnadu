@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import '../models/comic_page.dart';
 import 'chilataputra_translations.dart';
 
-const chilataputraComicArtFolder = 'assets/images/comics/chilataputra';
+const chilataputraComicArtFolder = 'assets/stories/chilataputra/comic';
 
 List<ComicPage> chilataputraComicPages() {
   final strings = chilataputraTextFor(Get.locale?.languageCode ?? 'en');

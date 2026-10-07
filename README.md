@@ -120,9 +120,11 @@ lib/
   theme/      Light/dark palettes and app theme configuration
 
 assets/
-  images/comics/bahubali/   Comic page artwork (`comic_page_0.jpeg`–`comic_page_23.jpeg`)
-  images/stories/bahubali/  Optional prose illustrations
-  audio/stories/bahubali/   Optional narration files
+  stories/<story_id>/       Cover, thumbnail, banner, and detail artwork
+    story/                  Illustrated prose pages where available
+    comic/                  Comic pages where available
+  images/                  Shared About, avatar, and contributor artwork
+  audio/stories/<story_id>/ Optional narration files
 ```
 
 ## Adding content or assets

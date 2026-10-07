@@ -52,7 +52,7 @@ Story vidyucchoraStory() {
         imagePath: number == 20
             ? '$vidyucchoraArtFolder/moral.png'
             : illustrated
-            ? '$vidyucchoraArtFolder/story/story_${number.toString().padLeft(2, '0')}.jpg'
+            ? '$vidyucchoraArtFolder/story/page_${number.toString().padLeft(2, '0')}.jpg'
             : '',
         title: strings['p${number}_title']!,
         text: strings['p$number']!,

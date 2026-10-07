@@ -1332,7 +1332,7 @@ class ComicPageView extends StatelessWidget {
 }
 
 /// The page artwork, falling back to a matching panel placeholder while the real
-/// `comic_page_N.png` files haven't been dropped in yet — so caption and
+/// comic page files haven't been dropped in yet — so caption and
 /// bubble placement can be checked against the panel boundaries right away.
 class _ComicPageArt extends StatelessWidget {
   final String imagePath;

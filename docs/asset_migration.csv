@@ -1,0 +1,135 @@
+old_path,new_path,referenced_from,status
+assets/images/comics/Parshvanath/comic_page_1.jpeg,assets/stories/parshvanath/comic/page_01.jpeg,lib/data/parshvanath_comic.dart (derived),moved
+assets/images/comics/Parshvanath/comic_page_10.jpeg,assets/stories/parshvanath/comic/page_10.jpeg,lib/data/parshvanath_comic.dart (derived),moved
+assets/images/comics/Parshvanath/comic_page_2.jpeg,assets/stories/parshvanath/comic/page_02.jpeg,lib/data/parshvanath_comic.dart (derived),moved
+assets/images/comics/Parshvanath/comic_page_3.jpeg,assets/stories/parshvanath/comic/page_03.jpeg,lib/data/parshvanath_comic.dart (derived),moved
+assets/images/comics/Parshvanath/comic_page_4.jpeg,assets/stories/parshvanath/comic/page_04.jpeg,lib/data/parshvanath_comic.dart (derived),moved
+assets/images/comics/Parshvanath/comic_page_5.jpeg,assets/stories/parshvanath/comic/page_05.jpeg,lib/data/parshvanath_comic.dart (derived),moved
+assets/images/comics/Parshvanath/comic_page_6.jpeg,assets/stories/parshvanath/comic/page_06.jpeg,lib/data/parshvanath_comic.dart (derived),moved
+assets/images/comics/Parshvanath/comic_page_7.jpeg,assets/stories/parshvanath/comic/page_07.jpeg,lib/data/parshvanath_comic.dart (derived),moved
+assets/images/comics/Parshvanath/comic_page_8.jpeg,assets/stories/parshvanath/comic/page_08.jpeg,lib/data/parshvanath_comic.dart (derived),moved
+assets/images/comics/Parshvanath/comic_page_9.jpeg,assets/stories/parshvanath/comic/page_09.jpeg,lib/data/parshvanath_comic.dart (derived),moved
+assets/images/comics/bahubali/README.md,assets/stories/bahubali/comic/README.md,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_0.jpeg,assets/stories/bahubali/comic/page_01.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_1.jpeg,assets/stories/bahubali/comic/page_02.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_10.jpeg,assets/stories/bahubali/comic/page_11.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_11.jpeg,assets/stories/bahubali/comic/page_12.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_12.jpeg,assets/stories/bahubali/comic/page_13.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_13.jpeg,assets/stories/bahubali/comic/page_14.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_14.jpeg,assets/stories/bahubali/comic/page_15.jpeg,test/comic_page_curl_test.dart,moved
+assets/images/comics/bahubali/comic_page_15.jpeg,assets/stories/bahubali/comic/page_16.jpeg,test/comic_page_curl_test.dart,moved
+assets/images/comics/bahubali/comic_page_16.jpeg,assets/stories/bahubali/comic/page_17.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_17.jpeg,assets/stories/bahubali/comic/page_18.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_18.jpeg,assets/stories/bahubali/comic/page_19.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_19.jpeg,assets/stories/bahubali/comic/page_20.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_2.jpeg,assets/stories/bahubali/comic/page_03.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_20.jpeg,assets/stories/bahubali/comic/page_21.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_21.jpeg,assets/stories/bahubali/comic/page_22.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_22.jpeg,assets/stories/bahubali/comic/page_23.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_23.jpeg,assets/stories/bahubali/comic/page_24.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_3.jpeg,assets/stories/bahubali/comic/page_04.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_4.jpeg,assets/stories/bahubali/comic/page_05.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_5.jpeg,assets/stories/bahubali/comic/page_06.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_6.jpeg,assets/stories/bahubali/comic/page_07.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_7.jpeg,assets/stories/bahubali/comic/page_08.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_8.jpeg,assets/stories/bahubali/comic/page_09.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/bahubali/comic_page_9.jpeg,assets/stories/bahubali/comic/page_10.jpeg,lib/data/sample_comic.dart (derived); test/comic_page_curl_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_01.jpg,assets/stories/chanakya_muni/comic/page_01.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_02.jpg,assets/stories/chanakya_muni/comic/page_02.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_03.jpg,assets/stories/chanakya_muni/comic/page_03.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_04.jpg,assets/stories/chanakya_muni/comic/page_04.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_05.jpg,assets/stories/chanakya_muni/comic/page_05.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_06.jpg,assets/stories/chanakya_muni/comic/page_06.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_07.jpg,assets/stories/chanakya_muni/comic/page_07.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_08.jpg,assets/stories/chanakya_muni/comic/page_08.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_09.jpg,assets/stories/chanakya_muni/comic/page_09.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_10.jpg,assets/stories/chanakya_muni/comic/page_10.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chanakya_muni/page_11.jpg,assets/stories/chanakya_muni/comic/page_11.jpg,lib/data/chanakya_comic.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/comics/chilataputra/README.md,assets/stories/chilataputra/comic/README.md,lib/data/chilataputra_comic.dart (derived); test/chilataputra_integration_test.dart (derived); test/story_asset_integrity_test.dart (derived),moved
+assets/images/comics/gajakumara_muni/page_01.jpg,assets/stories/gajakumara_muni/comic/page_01.jpg,lib/data/gajakumara_comic.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/comics/gajakumara_muni/page_02.jpg,assets/stories/gajakumara_muni/comic/page_02.jpg,lib/data/gajakumara_comic.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/comics/gajakumara_muni/page_03.jpg,assets/stories/gajakumara_muni/comic/page_03.jpg,lib/data/gajakumara_comic.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/comics/gajakumara_muni/page_04.jpg,assets/stories/gajakumara_muni/comic/page_04.jpg,lib/data/gajakumara_comic.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/comics/gajakumara_muni/page_05.jpg,assets/stories/gajakumara_muni/comic/page_05.jpg,lib/data/gajakumara_comic.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/comics/gajakumara_muni/page_06.jpg,assets/stories/gajakumara_muni/comic/page_06.jpg,lib/data/gajakumara_comic.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/comics/gajakumara_muni/page_07.jpg,assets/stories/gajakumara_muni/comic/page_07.jpg,lib/data/gajakumara_comic.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/comics/gajakumara_muni/page_08.jpg,assets/stories/gajakumara_muni/comic/page_08.jpg,lib/data/gajakumara_comic.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/README.md,assets/stories/sukumaraswami/comic/README.md,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/page_01.jpg,assets/stories/sukumaraswami/comic/page_01.jpg,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/page_02.jpg,assets/stories/sukumaraswami/comic/page_02.jpg,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/page_03.jpg,assets/stories/sukumaraswami/comic/page_03.jpg,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/page_04.jpg,assets/stories/sukumaraswami/comic/page_04.jpg,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/page_05.jpg,assets/stories/sukumaraswami/comic/page_05.jpg,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/page_06.jpg,assets/stories/sukumaraswami/comic/page_06.jpg,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/page_07.jpg,assets/stories/sukumaraswami/comic/page_07.jpg,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/page_08.jpg,assets/stories/sukumaraswami/comic/page_08.jpg,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/page_09.jpg,assets/stories/sukumaraswami/comic/page_09.jpg,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/comics/sukumaraswami/page_10.jpg,assets/stories/sukumaraswami/comic/page_10.jpg,lib/data/interactive_quiz_repository.dart (derived); lib/data/sukumaraswami_comic.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/stories/bahubali/README.md,assets/stories/bahubali/story/README.md,lib/data/bahubali_story.dart (derived); test/glossary_and_settings_test.dart (derived),moved
+assets/images/stories/bahubali/page_04.jpg,assets/stories/bahubali/story/page_04.jpg,lib/data/bahubali_story.dart (derived); test/glossary_and_settings_test.dart (derived),moved
+assets/images/stories/bahubali/page_14.jpg,assets/stories/bahubali/story/page_14.jpg,lib/data/bahubali_story.dart (derived); test/glossary_and_settings_test.dart (derived),moved
+assets/images/stories/bahubali/page_15.jpg,assets/stories/bahubali/story/page_15.jpg,lib/data/bahubali_story.dart (derived); test/glossary_and_settings_test.dart (derived),moved
+assets/images/stories/bahubali/page_18.jpg,assets/stories/bahubali/story/page_18.jpg,lib/data/bahubali_story.dart (derived); test/glossary_and_settings_test.dart (derived),moved
+assets/images/stories/bahubali/page_20.jpg,assets/stories/bahubali/story/page_20.jpg,lib/data/bahubali_story.dart (derived); test/glossary_and_settings_test.dart (derived),moved
+assets/images/stories/bahubali/page_22.jpg,assets/stories/bahubali/story/page_22.jpg,lib/data/bahubali_story.dart (derived); test/glossary_and_settings_test.dart (derived),moved
+assets/images/stories/chanakya_muni/hero.jpg,assets/stories/chanakya_muni/hero.jpg,lib/data/chanakya_story.dart; test/chanakya_integration_test.dart,moved
+assets/images/stories/chanakya_muni/page_02.jpg,assets/stories/chanakya_muni/story/page_02.jpg,lib/data/chanakya_story.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/stories/chanakya_muni/page_03.jpg,assets/stories/chanakya_muni/story/page_03.jpg,lib/data/chanakya_story.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/stories/chanakya_muni/page_04.jpg,assets/stories/chanakya_muni/story/page_04.jpg,lib/data/chanakya_story.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/stories/chanakya_muni/page_07.jpg,assets/stories/chanakya_muni/story/page_07.jpg,lib/data/chanakya_story.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/stories/chanakya_muni/page_08.jpg,assets/stories/chanakya_muni/story/page_08.jpg,lib/data/chanakya_story.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/stories/chanakya_muni/page_09.jpg,assets/stories/chanakya_muni/story/page_09.jpg,lib/data/chanakya_story.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/stories/chanakya_muni/page_11.jpg,assets/stories/chanakya_muni/story/page_11.jpg,lib/data/chanakya_story.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/stories/chanakya_muni/page_12.jpg,assets/stories/chanakya_muni/story/page_12.jpg,lib/data/chanakya_story.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/stories/chanakya_muni/page_14.jpg,assets/stories/chanakya_muni/story/page_14.jpg,lib/data/chanakya_story.dart (derived); test/chanakya_integration_test.dart (derived),moved
+assets/images/stories/chanakya_muni/thumbnail.jpg,assets/stories/chanakya_muni/thumbnail.jpg,lib/data/chanakya_story.dart; test/chanakya_integration_test.dart,moved
+assets/images/stories/chilataputra/README.md,assets/stories/chilataputra/story/README.md,lib/data/chilataputra_story.dart (derived); test/chilataputra_integration_test.dart (derived); test/story_asset_integrity_test.dart (derived),moved
+assets/images/stories/gajakumara_muni/hero.jpg,assets/stories/gajakumara_muni/hero.jpg,lib/data/gajakumara_story.dart; test/gajakumara_integration_test.dart,moved
+assets/images/stories/gajakumara_muni/page_01.jpg,assets/stories/gajakumara_muni/story/page_01.jpg,lib/data/gajakumara_story.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/stories/gajakumara_muni/page_02.jpg,assets/stories/gajakumara_muni/story/page_02.jpg,lib/data/gajakumara_story.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/stories/gajakumara_muni/page_03.jpg,assets/stories/gajakumara_muni/story/page_03.jpg,lib/data/gajakumara_story.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/stories/gajakumara_muni/page_05.jpg,assets/stories/gajakumara_muni/story/page_05.jpg,lib/data/gajakumara_story.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/stories/gajakumara_muni/page_07.jpg,assets/stories/gajakumara_muni/story/page_07.jpg,lib/data/gajakumara_story.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/stories/gajakumara_muni/page_09.jpg,assets/stories/gajakumara_muni/story/page_09.jpg,lib/data/gajakumara_story.dart (derived); test/gajakumara_integration_test.dart (derived),moved
+assets/images/stories/gajakumara_muni/thumbnail.jpg,assets/stories/gajakumara_muni/thumbnail.jpg,lib/data/gajakumara_story.dart; test/gajakumara_integration_test.dart,moved
+assets/images/stories/parshvanath/.gitkeep,,none; directory now contains artwork,removed obsolete marker
+assets/images/stories/parshvanath/page_02.jpg,assets/stories/parshvanath/story/page_02.jpg,lib/data/parshvanath_story.dart (derived); test/parshvanath_integration_test.dart (derived),moved
+assets/images/stories/parshvanath/page_03.jpg,assets/stories/parshvanath/story/page_03.jpg,lib/data/parshvanath_story.dart (derived); test/parshvanath_integration_test.dart (derived),moved
+assets/images/stories/parshvanath/page_04.jpg,assets/stories/parshvanath/story/page_04.jpg,lib/data/parshvanath_story.dart (derived); test/parshvanath_integration_test.dart (derived),moved
+assets/images/stories/parshvanath/page_06.jpg,assets/stories/parshvanath/story/page_06.jpg,lib/data/parshvanath_story.dart (derived); test/parshvanath_integration_test.dart (derived),moved
+assets/images/stories/parshvanath/page_07.jpg,assets/stories/parshvanath/story/page_07.jpg,lib/data/parshvanath_story.dart (derived); test/parshvanath_integration_test.dart (derived),moved
+assets/images/stories/parshvanath/page_08.jpg,assets/stories/parshvanath/story/page_08.jpg,lib/data/parshvanath_story.dart (derived); test/parshvanath_integration_test.dart (derived),moved
+assets/images/stories/parshvanath/page_09.jpg,assets/stories/parshvanath/story/page_09.jpg,lib/data/parshvanath_story.dart (derived); test/parshvanath_integration_test.dart (derived),moved
+assets/images/stories/parshvanath/page_10.jpg,assets/stories/parshvanath/story/page_10.jpg,lib/data/parshvanath_story.dart (derived); test/parshvanath_integration_test.dart (derived),moved
+assets/images/stories/parshvanath/page_12.jpg,assets/stories/parshvanath/story/page_12.jpg,lib/data/parshvanath_story.dart (derived); test/parshvanath_integration_test.dart (derived),moved
+assets/images/stories/shravanabelagola/page_04.jpg,assets/stories/shravanabelagola/story/page_04.jpg,lib/data/shravanabelagola_story.dart (derived),moved
+assets/images/stories/shravanabelagola/page_05.jpg,assets/stories/shravanabelagola/story/page_05.jpg,lib/data/shravanabelagola_story.dart (derived),moved
+assets/images/stories/shravanabelagola/page_07.jpg,assets/stories/shravanabelagola/story/page_07.jpg,lib/data/shravanabelagola_story.dart (derived),moved
+assets/images/stories/shravanabelagola/page_09.jpg,assets/stories/shravanabelagola/story/page_09.jpg,lib/data/shravanabelagola_story.dart (derived),moved
+assets/images/stories/shravanabelagola/page_12.jpg,assets/stories/shravanabelagola/story/page_12.jpg,lib/data/shravanabelagola_story.dart (derived),moved
+assets/images/stories/shravanabelagola/page_13.jpg,assets/stories/shravanabelagola/story/page_13.jpg,lib/data/shravanabelagola_story.dart (derived),moved
+assets/images/stories/sukumaraswami/README.md,assets/stories/sukumaraswami/story/README.md,lib/data/sukumaraswami_story.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/stories/sukumaraswami/page_02.jpg,assets/stories/sukumaraswami/story/page_02.jpg,lib/data/sukumaraswami_story.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/stories/sukumaraswami/page_03.jpg,assets/stories/sukumaraswami/story/page_03.jpg,lib/data/sukumaraswami_story.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/stories/sukumaraswami/page_04.jpg,assets/stories/sukumaraswami/story/page_04.jpg,lib/data/sukumaraswami_story.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/stories/sukumaraswami/page_06.jpg,assets/stories/sukumaraswami/story/page_06.jpg,lib/data/sukumaraswami_story.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/stories/sukumaraswami/page_07.jpg,assets/stories/sukumaraswami/story/page_07.jpg,lib/data/sukumaraswami_story.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/stories/sukumaraswami/page_08.jpg,assets/stories/sukumaraswami/story/page_08.jpg,lib/data/sukumaraswami_story.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/stories/sukumaraswami/page_10.jpg,assets/stories/sukumaraswami/story/page_10.jpg,lib/data/sukumaraswami_story.dart (derived); test/sukumaraswami_integration_test.dart (derived),moved
+assets/images/story_banners/bahubali_banner.jpg,assets/stories/bahubali/banner.jpg,lib/data/sample_stories.dart; test/story_banner_card_test.dart,moved
+assets/images/story_banners/chanakya_muni_banner.jpg,assets/stories/chanakya_muni/banner.jpg,lib/data/chanakya_story.dart; test/chanakya_integration_test.dart; test/story_banner_card_test.dart,moved
+assets/images/story_banners/chilataputra_banner.png,assets/stories/chilataputra/banner.png,lib/data/chilataputra_story.dart; test/chilataputra_integration_test.dart; test/story_banner_card_test.dart,moved
+assets/images/story_banners/gajakumara_muni_banner.jpg,assets/stories/gajakumara_muni/banner.jpg,lib/data/gajakumara_story.dart; test/gajakumara_integration_test.dart; test/story_banner_card_test.dart,moved
+assets/images/story_banners/parshvanatha_banner.jpg,assets/stories/parshvanath/banner.jpg,lib/data/sample_stories.dart; test/story_banner_card_test.dart,moved
+assets/images/story_banners/shravanabelagola_banner.jpg,assets/stories/shravanabelagola/banner.jpg,lib/data/sample_stories.dart; test/story_banner_card_test.dart,moved
+assets/images/story_banners/sukumara_swami_banner.jpg,assets/stories/sukumaraswami/banner.jpg,lib/data/sukumaraswami_story.dart; test/story_banner_card_test.dart,moved
+assets/images/story_thumbnails/README.md,assets/stories/chilataputra/README.md,assets/stories/chilataputra/README.md (asset note),moved
+assets/images/story_thumbnails/chilataputra_thumbnail.jpg,assets/stories/chilataputra/thumbnail.jpg,lib/data/chilataputra_story.dart; test/chilataputra_integration_test.dart,moved
+assets/images/template/bahubali/1.jpg,assets/stories/bahubali/cover.jpg,lib/data/sample_stories.dart,moved
+assets/images/template/bahubali/2.png,assets/stories/bahubali/hero.png,lib/data/sample_stories.dart; test/story_detail_title_layout_test.dart,moved
+assets/images/template/parshvanath/1.png,assets/stories/parshvanath/cover.png,lib/data/sample_stories.dart,moved
+assets/images/template/parshvanath/2.png,assets/stories/parshvanath/hero.png,lib/data/sample_stories.dart; test/story_detail_title_layout_test.dart,moved
+assets/images/template/shravanabelagola/1.jpg,assets/stories/shravanabelagola/cover.jpg,lib/data/sample_stories.dart,moved
+assets/images/template/shravanabelagola/2.jpg,assets/stories/shravanabelagola/hero.jpg,lib/data/sample_stories.dart; test/story_detail_title_layout_test.dart,moved
+assets/stories/vidyucchora/story/story_11.jpg,assets/stories/vidyucchora/story/page_11.jpg,docs/vidyucchora_artwork.json; docs/vidyucchora_integration_report.md,moved
+assets/stories/vidyucchora/story/story_12.jpg,assets/stories/vidyucchora/story/page_12.jpg,docs/vidyucchora_artwork.json; docs/vidyucchora_integration_report.md,moved

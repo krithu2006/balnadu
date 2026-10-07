@@ -2,7 +2,7 @@ import 'package:get/get.dart';
 
 import '../models/story_page.dart';
 
-const String bahubaliProseArtFolder = 'assets/images/stories/bahubali';
+const String bahubaliProseArtFolder = 'assets/stories/bahubali/story';
 const Set<int> bahubaliIllustratedPages = {4, 14, 15, 18, 20, 22};
 
 const Map<String, String> bahubaliEnglish = {

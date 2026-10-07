@@ -65,12 +65,9 @@ void main() {
     expect(story.pages, hasLength(15));
     expect(story.comicPageCount, 11);
     expect(story.virtues, ['Forgiveness', 'Vairagya', 'InnerPeace', 'Tapas']);
-    expect(
-      story.cardBannerPath,
-      'assets/images/story_banners/chanakya_muni_banner.jpg',
-    );
-    expect(story.coverImagePath, '$chanakyaStoryArtFolder/thumbnail.jpg');
-    expect(storyDetailHeroPath(story), '$chanakyaStoryArtFolder/hero.jpg');
+    expect(story.cardBannerPath, 'assets/stories/chanakya_muni/banner.jpg');
+    expect(story.coverImagePath, 'assets/stories/chanakya_muni/thumbnail.jpg');
+    expect(storyDetailHeroPath(story), 'assets/stories/chanakya_muni/hero.jpg');
     expect(story.storyCardDescription, story.description);
     expect(story.readingTimeMinutes, greaterThan(0));
     expect(quizForStory(id), isEmpty);
@@ -282,8 +279,8 @@ void main() {
       expect(File(path).lengthSync(), greaterThan(1000), reason: path);
     }
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    expect(pubspec, contains('assets/images/stories/chanakya_muni/'));
-    expect(pubspec, contains('assets/images/comics/chanakya_muni/'));
+    expect(pubspec, contains('assets/stories/chanakya_muni/story/'));
+    expect(pubspec, contains('assets/stories/chanakya_muni/comic/'));
   });
 
   test(

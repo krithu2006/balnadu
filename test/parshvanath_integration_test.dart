@@ -26,7 +26,7 @@ void main() {
         expect(data.layoutType, StoryPageLayout.illustrated);
         expect(
           data.imagePath,
-          'assets/images/stories/parshvanath/page_${page.toString().padLeft(2, '0')}.jpg',
+          'assets/stories/parshvanath/story/page_${page.toString().padLeft(2, '0')}.jpg',
         );
       } else {
         expect(data.layoutType, StoryPageLayout.textOnly);
@@ -43,7 +43,7 @@ void main() {
   test('all nine Parshvanath prose illustrations are bundled', () async {
     for (final page in const [2, 3, 4, 6, 7, 8, 9, 10, 12]) {
       final path =
-          'assets/images/stories/parshvanath/page_${page.toString().padLeft(2, '0')}.jpg';
+          'assets/stories/parshvanath/story/page_${page.toString().padLeft(2, '0')}.jpg';
       final asset = File(path);
       expect(await asset.exists(), isTrue, reason: path);
       expect(await asset.length(), greaterThan(0), reason: path);
@@ -60,10 +60,14 @@ void main() {
       // friends) and the old chapter headings. Match those shapes rather
       // than the bare 'parsh_s' prefix, which also swallows the perfectly
       // current 'parsh_short_title'.
-      expect(map.keys.where((key) => RegExp(r'^parsh_s\d').hasMatch(key)),
-          isEmpty);
-      expect(map.keys.where((key) => RegExp(r'^parsh_ch\d').hasMatch(key)),
-          isEmpty);
+      expect(
+        map.keys.where((key) => RegExp(r'^parsh_s\d').hasMatch(key)),
+        isEmpty,
+      );
+      expect(
+        map.keys.where((key) => RegExp(r'^parsh_ch\d').hasMatch(key)),
+        isEmpty,
+      );
     }
     for (var page = 1; page <= 10; page++) {
       for (final map in [

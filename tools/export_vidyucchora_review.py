@@ -56,7 +56,7 @@ def current_content():
     for n, page in enumerate(pages, 1):
         assert page['number'] == page['story_page'] == page['comic_page'] == n
         assert page['comic_asset'] == f'assets/stories/vidyucchora/comic/page_{n:02}.jpg'
-        expected = f'assets/stories/vidyucchora/story/story_{n:02}.jpg' if n in [11, 12] else 'assets/stories/vidyucchora/moral.png' if n == count else None
+        expected = f'assets/stories/vidyucchora/story/page_{n:02}.jpg' if n in [11, 12] else 'assets/stories/vidyucchora/moral.png' if n == count else None
         assert page['story_asset'] == expected
         for code, strings in data.items():
             assert all(k in strings for k in [f'p{n}', f'p{n}_title', f'c{n}_t', f'c{n}_b'])

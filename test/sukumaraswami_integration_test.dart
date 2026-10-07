@@ -105,7 +105,7 @@ void main() {
         expect(
           page.imagePath,
           illustrated
-              ? 'assets/images/stories/sukumaraswami/page_${n.toString().padLeft(2, '0')}.jpg'
+              ? 'assets/stories/sukumaraswami/story/page_${n.toString().padLeft(2, '0')}.jpg'
               : '',
         );
       }
@@ -121,7 +121,7 @@ void main() {
         expect(page.bottom!.speechBubbles, hasLength(n == 3 ? 1 : 0));
         expect(
           page.imagePath,
-          'assets/images/comics/sukumaraswami/page_${n.toString().padLeft(2, '0')}.jpg',
+          'assets/stories/sukumaraswami/comic/page_${n.toString().padLeft(2, '0')}.jpg',
         );
       }
       expect(
@@ -246,8 +246,8 @@ void main() {
       expect(File(path).lengthSync(), greaterThan(1000), reason: path);
     }
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    expect(pubspec, contains('assets/images/stories/sukumaraswami/'));
-    expect(pubspec, contains('assets/images/comics/sukumaraswami/'));
+    expect(pubspec, contains('assets/stories/sukumaraswami/story/'));
+    expect(pubspec, contains('assets/stories/sukumaraswami/comic/'));
   });
 
   test(

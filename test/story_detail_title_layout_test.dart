@@ -200,15 +200,15 @@ void main() {
   test('story details use their supplied hero artwork', () {
     expect(
       storyDetailHeroPath(storyForId('bahubali')),
-      'assets/images/template/bahubali/2.png',
+      'assets/stories/bahubali/hero.png',
     );
     expect(
       storyDetailHeroPath(storyForId('shravanabelagola')),
-      'assets/images/template/shravanabelagola/2.jpg',
+      'assets/stories/shravanabelagola/hero.jpg',
     );
     expect(
       storyDetailHeroPath(storyForId('parshvanath')),
-      'assets/images/template/parshvanath/2.png',
+      'assets/stories/parshvanath/hero.png',
     );
   });
 

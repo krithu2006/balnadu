@@ -11,13 +11,13 @@ import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/story_list_card.dart';
 
 const banners = {
-  'bahubali': 'assets/images/story_banners/bahubali_banner.jpg',
-  'shravanabelagola': 'assets/images/story_banners/shravanabelagola_banner.jpg',
-  'parshvanath': 'assets/images/story_banners/parshvanatha_banner.jpg',
-  'sukumaraswami': 'assets/images/story_banners/sukumara_swami_banner.jpg',
-  'chanakya_muni': 'assets/images/story_banners/chanakya_muni_banner.jpg',
-  'gajakumara_muni': 'assets/images/story_banners/gajakumara_muni_banner.jpg',
-  'chilataputra': 'assets/images/story_banners/chilataputra_banner.png',
+  'bahubali': 'assets/stories/bahubali/banner.jpg',
+  'shravanabelagola': 'assets/stories/shravanabelagola/banner.jpg',
+  'parshvanath': 'assets/stories/parshvanath/banner.jpg',
+  'sukumaraswami': 'assets/stories/sukumaraswami/banner.jpg',
+  'chanakya_muni': 'assets/stories/chanakya_muni/banner.jpg',
+  'gajakumara_muni': 'assets/stories/gajakumara_muni/banner.jpg',
+  'chilataputra': 'assets/stories/chilataputra/banner.png',
   'vidyucchora': 'assets/stories/vidyucchora/moral.png',
 };
 

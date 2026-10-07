@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import '../models/comic_page.dart';
 import 'sukumaraswami_translations.dart';
 
-const sukumaraswamiComicArtFolder = 'assets/images/comics/sukumaraswami';
+const sukumaraswamiComicArtFolder = 'assets/stories/sukumaraswami/comic';
 
 List<ComicPage> sukumaraswamiComicPages() {
   final strings = sukumaraswamiTextFor(Get.locale?.languageCode ?? 'en');

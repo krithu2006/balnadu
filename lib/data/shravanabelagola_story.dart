@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import '../models/story_page.dart';
 
 const String shravanabelagolaProseArtFolder =
-    'assets/images/stories/shravanabelagola';
+    'assets/stories/shravanabelagola/story';
 const Set<int> shravanabelagolaIllustratedPages = {4, 5, 7, 9, 12, 13};
 
 const Map<String, String> shravanabelagolaEnglish = {

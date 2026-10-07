@@ -41,7 +41,7 @@ List<InteractiveQuiz> interactiveQuizForStory(
           instruction: text(r['instruction']),
           imagePath: scene == null
               ? null
-              : 'assets/images/comics/sukumaraswami/page_0${scene.contains('Page 2') ? 2 : 3}.jpg',
+              : 'assets/stories/sukumaraswami/comic/page_0${scene.contains('Page 2') ? 2 : 3}.jpg',
           bottomPanel: scene?.contains('Bottom') ?? false,
         );
       })

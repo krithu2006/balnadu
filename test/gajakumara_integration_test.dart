@@ -75,12 +75,15 @@ void main() {
       'FreedomFromAnger',
       'AtmaKalyana',
     ]);
-    expect(story.coverImagePath, '$gajakumaraStoryArtFolder/thumbnail.jpg');
-    expect(storyDetailHeroPath(story), '$gajakumaraStoryArtFolder/hero.jpg');
     expect(
-      story.cardBannerPath,
-      'assets/images/story_banners/gajakumara_muni_banner.jpg',
+      story.coverImagePath,
+      'assets/stories/gajakumara_muni/thumbnail.jpg',
     );
+    expect(
+      storyDetailHeroPath(story),
+      'assets/stories/gajakumara_muni/hero.jpg',
+    );
+    expect(story.cardBannerPath, 'assets/stories/gajakumara_muni/banner.jpg');
     expect(story.storyCardDescription, story.description);
     expect(story.readingTimeMinutes, greaterThan(0));
     expect(quizForStory(id), isEmpty);
@@ -179,8 +182,8 @@ void main() {
       expect(data.lengthInBytes, greaterThan(1000), reason: path);
     }
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    expect(pubspec, contains('assets/images/stories/gajakumara_muni/'));
-    expect(pubspec, contains('assets/images/comics/gajakumara_muni/'));
+    expect(pubspec, contains('assets/stories/gajakumara_muni/story/'));
+    expect(pubspec, contains('assets/stories/gajakumara_muni/comic/'));
   });
 
   test(

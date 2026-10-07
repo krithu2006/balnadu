@@ -4,7 +4,7 @@ import '../models/story.dart';
 import '../models/story_page.dart';
 import 'chilataputra_translations.dart';
 
-const chilataputraStoryArtFolder = 'assets/images/stories/chilataputra';
+const chilataputraStoryArtFolder = 'assets/stories/chilataputra/story';
 const chilataputraIllustratedPages = {2, 3, 5, 7, 8};
 
 Story chilataputraStory() {
@@ -19,9 +19,9 @@ Story chilataputraStory() {
     title: strings['chila_title']!,
     description: strings['chila_description']!,
     cardDescription: strings['chila_description']!,
-    coverImagePath: 'assets/images/story_thumbnails/chilataputra_thumbnail.jpg',
+    coverImagePath: 'assets/stories/chilataputra/thumbnail.jpg',
     heroImagePath: '$chilataputraStoryArtFolder/page_02.jpg',
-    cardBannerPath: 'assets/images/story_banners/chilataputra_banner.png',
+    cardBannerPath: 'assets/stories/chilataputra/banner.png',
     language: language,
     readingTimeMinutes: (words / 100).ceil(),
     comicPageCount: 9,

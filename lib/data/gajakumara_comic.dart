@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import '../models/comic_page.dart';
 import 'gajakumara_translations.dart';
 
-const gajakumaraComicArtFolder = 'assets/images/comics/gajakumara_muni';
+const gajakumaraComicArtFolder = 'assets/stories/gajakumara_muni/comic';
 
 List<ComicPage> gajakumaraComicPages() {
   final strings = gajakumaraTextFor(Get.locale?.languageCode ?? 'en');

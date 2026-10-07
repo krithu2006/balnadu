@@ -23,8 +23,8 @@ Four new assets were actually generated using built-in `image_gen.imagegen`, vis
 
 | Page | Mode | Asset | Size |
 |---|---|---|---|
-| 11 | Story | `assets/stories/vidyucchora/story/story_11.jpg` | 1536 × 864 |
-| 12 | Story | `assets/stories/vidyucchora/story/story_12.jpg` | 1536 × 864 |
+| 11 | Story | `assets/stories/vidyucchora/story/page_11.jpg` | 1536 × 864 |
+| 12 | Story | `assets/stories/vidyucchora/story/page_12.jpg` | 1536 × 864 |
 | 11 | Comic | `assets/stories/vidyucchora/comic/page_11.jpg` | 1024 × 1536 |
 | 12 | Comic | `assets/stories/vidyucchora/comic/page_12.jpg` | 1024 × 1536 |
 

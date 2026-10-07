@@ -4,7 +4,7 @@ import '../models/story.dart';
 import '../models/story_page.dart';
 import 'gajakumara_translations.dart';
 
-const gajakumaraStoryArtFolder = 'assets/images/stories/gajakumara_muni';
+const gajakumaraStoryArtFolder = 'assets/stories/gajakumara_muni/story';
 const gajakumaraIllustratedPages = {1, 2, 3, 5, 7, 9};
 
 Story gajakumaraMuniStory() {
@@ -19,9 +19,9 @@ Story gajakumaraMuniStory() {
     title: strings['gaja_title']!,
     description: strings['gaja_description']!,
     cardDescription: strings['gaja_description']!,
-    coverImagePath: '$gajakumaraStoryArtFolder/thumbnail.jpg',
-    heroImagePath: '$gajakumaraStoryArtFolder/hero.jpg',
-    cardBannerPath: 'assets/images/story_banners/gajakumara_muni_banner.jpg',
+    coverImagePath: 'assets/stories/gajakumara_muni/thumbnail.jpg',
+    heroImagePath: 'assets/stories/gajakumara_muni/hero.jpg',
+    cardBannerPath: 'assets/stories/gajakumara_muni/banner.jpg',
     language: language,
     readingTimeMinutes: (words / 100).ceil(),
     comicPageCount: 8,

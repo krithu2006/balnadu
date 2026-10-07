@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import '../models/comic_page.dart';
 import 'parshvanath_translations.dart';
 
-const String _parshvanathComicArt = 'assets/images/comics/Parshvanath';
+const String _parshvanathComicArt = 'assets/stories/parshvanath/comic';
 
 /// The comic is intentionally driven by the delivered ten-page story.
 List<ComicPage> parshvanathComicPages() {
@@ -31,7 +31,8 @@ List<ComicPage> parshvanathComicPages() {
     ComicPanel bottom, {
     double? aspectRatio,
   }) => ComicPage.twoPanels(
-    imagePath: '$_parshvanathComicArt/comic_page_$number.jpeg',
+    imagePath:
+        '$_parshvanathComicArt/page_${number.toString().padLeft(2, '0')}.jpeg',
     chapter: chapter,
     top: top,
     bottom: bottom,

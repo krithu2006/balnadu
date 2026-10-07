@@ -213,7 +213,7 @@ void main() {
           illustrated++;
           expect(
             page.imagePath,
-            'assets/images/stories/bahubali/page_$number.jpg',
+            'assets/stories/bahubali/story/page_$number.jpg',
           );
         }
       }

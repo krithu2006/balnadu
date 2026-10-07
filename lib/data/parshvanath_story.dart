@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 
 import 'parshvanath_translations.dart';
 
-const String parshvanathProseArtFolder = 'assets/images/stories/parshvanath';
+const String parshvanathProseArtFolder = 'assets/stories/parshvanath/story';
 
 String _localized(String key) {
   final strings = parshvanathTextFor(Get.locale?.languageCode ?? 'en');

@@ -4,7 +4,7 @@ import '../models/story.dart';
 import '../models/story_page.dart';
 import 'sukumaraswami_translations.dart';
 
-const sukumaraswamiProseArtFolder = 'assets/images/stories/sukumaraswami';
+const sukumaraswamiProseArtFolder = 'assets/stories/sukumaraswami/story';
 const sukumaraswamiIllustratedPages = {2, 3, 4, 6, 7, 8, 10};
 
 Story sukumaraswamiStory() {
@@ -20,7 +20,7 @@ Story sukumaraswamiStory() {
     title: strings['suku_title']!,
     description: strings['suku_card_description']!,
     coverImagePath: '$sukumaraswamiProseArtFolder/page_06.jpg',
-    cardBannerPath: 'assets/images/story_banners/sukumara_swami_banner.jpg',
+    cardBannerPath: 'assets/stories/sukumaraswami/banner.jpg',
     language: Get.locale?.languageCode ?? 'en',
     readingTimeMinutes: (words / 100).ceil(),
     comicPageCount: 10,

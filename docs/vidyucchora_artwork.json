@@ -1069,7 +1069,7 @@
       "source_event": "Cold Magha night; Vidyucchora faces hardship, seated steady; no violence, instruments of torture or wounds. / Childhood memory inside Sahasrakuta Chaityalaya; child Vidyucchora listens to Digambara Acharya Shivagupta on violence, hunting, passionate lies, harm, theft, misconduct, limitless parigraha, sinful karma and naraka. His clothed upadhyaya worships the smooth-headed Jina. Naraka only abstract darkness and muted red-brown glow; no suffering bodies.",
       "presentation": "source narrative",
       "story_layout": "illustrated",
-      "story_asset": "assets/stories/vidyucchora/story/story_11.jpg",
+      "story_asset": "assets/stories/vidyucchora/story/page_11.jpg",
       "final_art_review": "accepted; two stacked panels, no baked lettering; localized captions/dialogue supplied by Flutter",
       "overlay_layout": {
         "panel_height_weights": [
@@ -1136,8 +1136,8 @@
         },
         {
           "mode": "story",
-          "filename": "story_11.jpg",
-          "asset_path": "assets/stories/vidyucchora/story/story_11.jpg",
+          "filename": "page_11.jpg",
+          "asset_path": "assets/stories/vidyucchora/story/page_11.jpg",
           "status": "generated; reviewed; integrated",
           "source_event": "Cold Magha night; Vidyucchora faces hardship, seated steady; no violence, instruments of torture or wounds. / Childhood memory inside Sahasrakuta Chaityalaya; child Vidyucchora listens to Digambara Acharya Shivagupta on violence, hunting, passionate lies, harm, theft, misconduct, limitless parigraha, sinful karma and naraka. His clothed upadhyaya worships the smooth-headed Jina. Naraka only abstract darkness and muted red-brown glow; no suffering bodies.",
           "characters": [
@@ -1217,7 +1217,7 @@
       "source_event": "Same childhood teaching: dana, puja, shila, upavasa, shravaka dharma, tapa and punya; ahimsa, satya, achaurya, samyama and aparigraha. Svarga indicated by gentle serene light, distinct from apavarga/moksha; no fantasy palace or physical ascent. / Return to present Magha night: adult clothed Vidyucchora dominates, calm and resolved. Remembered karmic consequences and mental restraint help him endure thirty-two punishments; subtle abstract dark path and lit Jain temple echo, no torture, wounds or horror.",
       "presentation": "source narrative",
       "story_layout": "illustrated",
-      "story_asset": "assets/stories/vidyucchora/story/story_12.jpg",
+      "story_asset": "assets/stories/vidyucchora/story/page_12.jpg",
       "final_art_review": "accepted; two stacked panels, no baked lettering; localized captions/dialogue supplied by Flutter",
       "overlay_layout": {
         "panel_height_weights": [
@@ -1284,8 +1284,8 @@
         },
         {
           "mode": "story",
-          "filename": "story_12.jpg",
-          "asset_path": "assets/stories/vidyucchora/story/story_12.jpg",
+          "filename": "page_12.jpg",
+          "asset_path": "assets/stories/vidyucchora/story/page_12.jpg",
           "status": "generated; reviewed; integrated",
           "source_event": "Same childhood teaching: dana, puja, shila, upavasa, shravaka dharma, tapa and punya; ahimsa, satya, achaurya, samyama and aparigraha. Svarga indicated by gentle serene light, distinct from apavarga/moksha; no fantasy palace or physical ascent. / Return to present Magha night: adult clothed Vidyucchora dominates, calm and resolved. Remembered karmic consequences and mental restraint help him endure thirty-two punishments; subtle abstract dark path and lit Jain temple echo, no torture, wounds or horror.",
           "characters": [
@@ -2122,8 +2122,8 @@
     "banner": "assets/stories/vidyucchora/moral.png",
     "detail_hero": "assets/stories/vidyucchora/moral.png",
     "story_illustrations": {
-      "11": "assets/stories/vidyucchora/story/story_11.jpg",
-      "12": "assets/stories/vidyucchora/story/story_12.jpg",
+      "11": "assets/stories/vidyucchora/story/page_11.jpg",
+      "12": "assets/stories/vidyucchora/story/page_12.jpg",
       "20": "assets/stories/vidyucchora/moral.png"
     }
   },
@@ -2283,14 +2283,14 @@
       "status": "accepted and integrated"
     },
     {
-      "path": "assets/stories/vidyucchora/story/story_11.jpg",
+      "path": "assets/stories/vidyucchora/story/page_11.jpg",
       "width": 1536,
       "height": 864,
       "sha256": "774d5239ec1b8e5532857330026d2d1c2c69f4ecb9e800ed928a716554187477",
       "status": "accepted and integrated"
     },
     {
-      "path": "assets/stories/vidyucchora/story/story_12.jpg",
+      "path": "assets/stories/vidyucchora/story/page_12.jpg",
       "width": 1536,
       "height": 864,
       "sha256": "472c9870acab3206a336aac24cc35c7c5dfbafb8a0e553e1c0275f1b33ec8567",
