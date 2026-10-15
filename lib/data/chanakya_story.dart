@@ -1,15 +1,16 @@
 import 'package:get/get.dart';
 import '../models/story.dart';
 import '../models/story_page.dart';
+import 'chanakya_art_metadata.dart';
 import 'chanakya_translations.dart';
 
 const chanakyaStoryArtFolder = 'assets/stories/chanakya_muni/story';
-const chanakyaIllustratedPages = {2, 3, 4, 7, 8, 9, 11, 12, 14};
+final chanakyaIllustratedPages = Set<int>.from(List.generate(41, (i) => i + 1));
 
 Story chanakyaMuniStory() {
   final strings = chanakyaTextFor(Get.locale?.languageCode ?? 'en');
   final words = List.generate(
-    15,
+    42,
     (i) => chanakyaEN['chanakya_p${i + 1}']!,
   ).join(' ').split(RegExp(r'\s+')).length;
   return Story(
@@ -17,35 +18,41 @@ Story chanakyaMuniStory() {
     title: strings['chanakya_title']!,
     description: strings['chanakya_description']!,
     cardDescription: strings['chanakya_description']!,
-    coverImagePath: 'assets/stories/chanakya_muni/thumbnail.jpg',
-    heroImagePath: 'assets/stories/chanakya_muni/hero.jpg',
-    cardBannerPath: 'assets/stories/chanakya_muni/banner.jpg',
+    coverImagePath: chanakyaThumbnailPath,
+    heroImagePath: chanakyaHeroPath,
+    cardBannerPath: chanakyaBannerPath,
     language: Get.locale?.languageCode ?? 'en',
     readingTimeMinutes: (words / 100).ceil(),
-    comicPageCount: 11,
+    comicPageCount: 41,
     characters: const [
       'Chanakya',
-      'ChandraguptaMaurya',
-      'Nanda',
-      'Bindusara',
+      'Chandrabhukta',
+      'Padma',
+      'Mahapadma',
+      'Bindusagara',
+      'Kapi',
       'Subandhu',
+      'AcharyaMativara',
+      'Chandramati',
+      'Yashomati',
     ],
     virtues: const ['Forgiveness', 'Vairagya', 'InnerPeace', 'Tapas'],
-    location: 'Champanagara, Magadha',
-    pages: List.generate(15, (index) {
+    location: 'Shalmali, Pataliputra, Magadha',
+    pages: List.generate(42, (index) {
       final number = index + 1;
-      final illustrated = chanakyaIllustratedPages.contains(number);
       return StoryPage(
-        imagePath: illustrated
-            ? '$chanakyaStoryArtFolder/page_${number.toString().padLeft(2, '0')}.jpg'
-            : '',
-        title: '',
+        imagePath: number == 42
+            ? chanakyaMoralPath
+            : chanakyaStoryImages[index],
+        title: strings['chanakya_p${number}_title']!,
         text: strings['chanakya_p$number']!,
-        sceneDescription: '',
-        layoutType: illustrated
-            ? StoryPageLayout.illustrated
-            : StoryPageLayout.textOnly,
-        mood: number == 11 ? SceneMood.tense : SceneMood.stillness,
+        sceneDescription: number == 42
+            ? 'The greater inner victory over resentment.'
+            : chanakyaStoryScenes[index],
+        layoutType: StoryPageLayout.illustrated,
+        mood: [3, 6, 16, 24, 33, 39].contains(number)
+            ? SceneMood.tense
+            : SceneMood.stillness,
       );
     }),
   );

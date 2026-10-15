@@ -1,3 +1,5 @@
+import '../data/chanakya_sequence.dart';
+import 'dart:async';
 import 'tracked_preferences.dart';
 import '../models/interactive_quiz.dart';
 import '../models/quiz_variant_progress.dart';
@@ -168,7 +170,11 @@ class ProgressService extends GetxService {
     _prefs = TrackedPreferences(await SharedPreferences.getInstance());
     _profiles = Get.find<ProfileService>();
     _load();
-    _profileWorker = ever<String>(_profiles.activeProfileId, (_) => _load());
+    await _chanakyaMigration;
+    _profileWorker = ever<String>(_profiles.activeProfileId, (_) {
+      _load();
+      unawaited(_chanakyaMigration);
+    });
     return this;
   }
 
@@ -524,6 +530,60 @@ class ProgressService extends GetxService {
     _prefs.setBool(key, true);
   }
 
+  String get _keyChanakyaVersion =>
+      _profiles.scopedKey('progress_chanakya_content_version');
+  String get _keyChanakyaJournal =>
+      _profiles.scopedKey('progress_chanakya_migration_v2');
+  Future<void> _chanakyaMigration = Future<void>.value();
+
+  /// A durable journal is saved before canonical positions are replaced.
+  /// Replaying it after an interruption is idempotent. Scope and snapshots
+  /// are captured so a profile switch cannot write into another child's keys.
+  Future<void> _migrateChanakyaPositions() async {
+    final versionKey = _keyChanakyaVersion;
+    final journalKey = _keyChanakyaJournal;
+    final readerKey = _keyReaderPositions;
+    final comicKey = _keyComicPositions;
+    if ((_prefs.getInt(versionKey) ?? 1) >= chanakyaContentVersion) return;
+    final rawJournal = _prefs.getString(journalKey);
+    final journal = rawJournal == null
+        ? <String, dynamic>{
+            'reader': Map<String, int>.from(readerPositions),
+            'comic': Map<String, int>.from(comicPositions),
+          }
+        : jsonDecode(rawJournal) as Map<String, dynamic>;
+    if (rawJournal == null) {
+      for (final kind in ['reader', 'comic']) {
+        final positions = journal[kind] as Map<String, int>;
+        final old = positions['chanakya_muni'];
+        if (old != null) {
+          positions['chanakya_muni'] = chanakyaResumeIndex(
+            old,
+            comic: kind == 'comic',
+          );
+        }
+      }
+    }
+    readerPositions.assignAll(Map<String, int>.from(journal['reader'] as Map));
+    comicPositions.assignAll(Map<String, int>.from(journal['comic'] as Map));
+    await TrackedPreferences.batch(() async {
+      if (!await _prefs.setString(journalKey, jsonEncode(journal))) {
+        throw StateError('Could not save Chanakya migration journal');
+      }
+      final writes = await Future.wait([
+        _prefs.setString(readerKey, jsonEncode(journal['reader'])),
+        _prefs.setString(comicKey, jsonEncode(journal['comic'])),
+      ]);
+      if (writes.any((ok) => !ok)) {
+        throw StateError('Could not persist Chanakya resume positions');
+      }
+      if (!await _prefs.setInt(versionKey, chanakyaContentVersion)) {
+        throw StateError('Could not persist Chanakya content version');
+      }
+      await _prefs.remove(journalKey);
+    });
+  }
+
   /// True when the child has started this story but not reached the end.
   bool hasResumePoint(String storyId) => readerPosition(storyId) > 0;
 
@@ -631,6 +691,7 @@ class ProgressService extends GetxService {
     'dailyReadingDate': _dailyReadingDate,
     'languageReadCounts': Map<String, int>.from(languageReadCounts),
     'wordsLearned': wordsLearned.toList(),
+    'chanakyaContentVersion': chanakyaContentVersion,
     'readerPositions': Map<String, int>.from(readerPositions),
     'comicPositions': Map<String, int>.from(comicPositions),
     'readingSecondsByStory': Map<String, int>.from(readingSecondsByStory),
@@ -695,6 +756,13 @@ class ProgressService extends GetxService {
     comicPositions.assignAll(
       (data['comicPositions'] as Map<String, dynamic>).cast<String, int>(),
     );
+    await _prefs.remove(_keyChanakyaJournal);
+    await _prefs.setInt(
+      _keyChanakyaVersion,
+      data['chanakyaContentVersion'] as int? ?? 1,
+    );
+    _chanakyaMigration = _migrateChanakyaPositions();
+    await _chanakyaMigration;
     readingSecondsByStory.assignAll(
       (data['readingSecondsByStory'] as Map<String, dynamic>)
           .cast<String, int>(),
@@ -773,7 +841,10 @@ class ProgressService extends GetxService {
 
   /// Reloads observables after another data-management operation changes the
   /// active profile's persisted progress.
-  void reloadFromStorage() => _load();
+  Future<void> reloadFromStorage() async {
+    _load();
+    await _chanakyaMigration;
+  }
 
   /// Locale code the child has opened the reader in most, or null if never.
   String? get mostReadLanguage {
@@ -1063,6 +1134,7 @@ class ProgressService extends GetxService {
     }
     final rawReadingByStory = _prefs.getString(_keyReadingSecondsByStory);
     _migrateVidyucchoraPositions();
+    _chanakyaMigration = _migrateChanakyaPositions();
     if (rawReadingByStory != null) {
       readingSecondsByStory.addAll(
         (jsonDecode(rawReadingByStory) as Map<String, dynamic>).map(

@@ -145,6 +145,7 @@ class PreferencesAccountStore implements LocalAccountStore {
   }
 
   static const progressFields = [
+    _Field('chanakyaContentVersion', 'progress_chanakya_content_version', 1),
     _Field('childName', 'progress_child_name', ''),
     _Field('avatarId', 'progress_avatar_id', 'cat'),
     _Field(
@@ -399,7 +400,7 @@ class PreferencesAccountStore implements LocalAccountStore {
 
   Future<void> _refresh() async {
     await Get.find<ProfileService>().reloadFromStorage();
-    Get.find<ProgressService>().reloadFromStorage();
+    await Get.find<ProgressService>().reloadFromStorage();
     Get.find<SettingsService>().reloadFromStorage();
     Get.find<AppThemeService>().reloadFromStorage();
     Get.find<LanguageService>().reloadFromStorage();

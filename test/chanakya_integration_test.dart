@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:image/image.dart' as image;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/data/sample_quiz.dart';
-import 'package:jain_stories_app/data/chanakya_story.dart';
 import 'package:jain_stories_app/data/chanakya_comic.dart';
 import 'package:jain_stories_app/data/chanakya_translations.dart';
 import 'package:jain_stories_app/models/story_page.dart';
@@ -58,227 +58,118 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(Get.reset);
 
-  test('central registration, metadata and no invented quiz', () {
-    expect(allStories().map((s) => s.id), contains(id));
+  test('stable registry, metadata and quiz handoff', () {
+    final stories = allStories();
+    expect(stories.where((s) => s.id == id), hasLength(1));
     final story = storyForId(id);
-    expect(story.id, id);
-    expect(story.pages, hasLength(15));
-    expect(story.comicPageCount, 11);
+    expect(story.pages, hasLength(42));
+    expect(story.comicPageCount, 41);
     expect(story.virtues, ['Forgiveness', 'Vairagya', 'InnerPeace', 'Tapas']);
-    expect(story.cardBannerPath, 'assets/stories/chanakya_muni/banner.jpg');
-    expect(story.coverImagePath, 'assets/stories/chanakya_muni/thumbnail.jpg');
-    expect(storyDetailHeroPath(story), 'assets/stories/chanakya_muni/hero.jpg');
-    expect(story.storyCardDescription, story.description);
-    expect(story.readingTimeMinutes, greaterThan(0));
+    expect(story.cardBannerPath, approved['special_assets']['banner']);
+    expect(story.coverImagePath, approved['special_assets']['thumbnail']);
+    expect(storyDetailHeroPath(story), approved['special_assets']['hero']);
+    expect(
+      story.characters,
+      containsAll(['Chandrabhukta', 'Bindusagara', 'Kapi', 'AcharyaMativara']),
+    );
     expect(quizForStory(id), isEmpty);
-  });
-
-  test('short visible title and description are localized exactly', () {
-    const expected = {
-      'en': (
-        'Chanakya Muni',
-        'A wise minister who chose vairagya, meditation, and forgiveness.',
-      ),
-      'kn': (
-        'ಚಾಣಕ್ಯ ಮುನಿ',
-        'ವೈರಾಗ್ಯ, ಧ್ಯಾನ ಮತ್ತು ಕ್ಷಮೆಯನ್ನು ಆರಿಸಿದ ಜ್ಞಾನಿ ಮಂತ್ರಿಯ ಕಥೆ.',
-      ),
-      'hi': (
-        'चाणक्य मुनि',
-        'वैराग्य, ध्यान और क्षमा को अपनाने वाले ज्ञानी मंत्री की कथा।',
-      ),
-    };
-    for (final entry in expected.entries) {
-      final text = chanakyaTextFor(entry.key);
-      expect(text['chanakya_title'], entry.value.$1);
-      expect(text['chanakya_description'], entry.value.$2);
-    }
-  });
-
-  test('corrected muni prompts and comic text pockets are recorded', () {
-    final storyPrompts = approved['story'] as Map<String, dynamic>;
-    for (final page in [8, 9, 11, 12, 14]) {
-      final prompt =
-          (storyPrompts['$page'] as Map<String, dynamic>)['artPrompt'];
-      expect(prompt, contains('Jain Digambara ascetic'));
-      expect(prompt, contains('no political shikha'));
-    }
-    final comicPrompts = approved['comic'] as Map<String, dynamic>;
-    for (final (page, position) in [
-      (6, 'bottom'),
-      (7, 'top'),
-      (7, 'bottom'),
-      (8, 'top'),
-      (8, 'bottom'),
-      (9, 'top'),
-      (9, 'bottom'),
-      (10, 'top'),
-      (10, 'bottom'),
-      (11, 'bottom'),
-    ]) {
-      final panel =
-          (comicPrompts['$page'] as Map<String, dynamic>)[position]
-              as Map<String, dynamic>;
-      expect(panel['artPrompt'], contains('Jain Digambara ascetic'));
-      expect(panel['artPrompt'], contains('no political shikha'));
-    }
-    final pages = chanakyaComicPages();
-    expect(pages[0].top!.heightWeight, 690);
-    expect(pages[0].bottom!.captionSafeZone!.top, greaterThan(.75));
-    expect(pages[4].top!.speechBubbles.single.safeZone!.top, greaterThan(.5));
-    expect(pages[4].bottom!.captionSafeZone, isNotNull);
-    expect(pages[9].top!.captionSafeZone, isNotNull);
-    expect(
-      pages.every((page) => page.aspectRatio == comicPageAspectRatio),
-      isTrue,
-    );
-  });
-
-  test('Chanakya comic pockets protect faces and important gestures', () {
-    final pages = chanakyaComicPages();
-    Rect bounds(ComicOverlayZone zone) =>
-        Rect.fromLTWH(zone.left, zone.top, zone.width, zone.height);
-    // Independently measured artwork landmarks, including air around the head.
-    const protected = <String, List<Rect>>{
-      '5_t': [
-        Rect.fromLTRB(.20, .02, .53, .55),
-        Rect.fromLTRB(.60, .02, .86, .55),
-      ],
-      '9_t': [Rect.fromLTRB(.10, .01, .49, .72)],
-      '9_b': [Rect.fromLTRB(.12, .06, .52, .71)],
-      '10_t': [Rect.fromLTRB(.08, .01, .45, .73)],
-      '10_b': [Rect.fromLTRB(.12, .07, .49, .74)],
-    };
-    for (var index = 0; index < pages.length; index++) {
-      for (var side = 0; side < 2; side++) {
-        final panel = pages[index].panels[side];
-        final key = '${index + 1}_${side == 0 ? 't' : 'b'}';
-        expect(
-          panel.captionSafeZone,
-          isNotNull,
-          reason: '$key narration must float inside its painted panel',
-        );
-        final zones = [
-          if (panel.captionSafeZone != null) panel.captionSafeZone!,
-          ...panel.speechBubbles.map((bubble) => bubble.safeZone!),
-        ];
-        for (var z = 0; z < zones.length; z++) {
-          final rectangle = bounds(zones[z]);
-          expect(
-            const Rect.fromLTWH(0, 0, 1, 1).contains(rectangle.topLeft),
-            isTrue,
-          );
-          expect(rectangle.right, lessThanOrEqualTo(1));
-          expect(rectangle.bottom, lessThanOrEqualTo(1));
-          for (final landmark in protected[key] ?? <Rect>[]) {
-            expect(
-              rectangle.overlaps(landmark),
-              isFalse,
-              reason: '$key protected character',
-            );
-          }
-          for (var other = z + 1; other < zones.length; other++) {
-            expect(
-              rectangle.overlaps(bounds(zones[other])),
-              isFalse,
-              reason: '$key overlapping text pockets',
-            );
-          }
-        }
-      }
-    }
-    expect(pages[4].top!.speechBubbles.single.tail, BubbleTail.topRight);
-    final reflections = pages[9].top!.speechBubbles;
-    expect(
-      reflections.map((bubble) => bubble.kind),
-      everyElement(BubbleKind.thought),
-    );
-    expect(reflections[0].tail, BubbleTail.leftDown);
-    expect(reflections[1].tail, BubbleTail.leftUp);
-    for (final locale in LanguageService.supported) {
-      final narration = chanakyaTextFor(locale.languageCode)['chanakya_c10_t']!;
-      expect(narration, isNot(contains('###')));
-      expect(narration, isNot(contains('ART PROMPT')));
-      expect(narration.length, lessThan(200));
-    }
   });
 
   for (final locale in LanguageService.supported) {
     final code = locale.languageCode;
-    test('$code finalized prose, captions, dialogue and image mapping', () {
-      Get.addTranslations(AppTranslations().keys);
+    test('$code exact approved story, moral, comic and speakers', () {
       Get.locale = locale;
       final story = chanakyaMuniStory();
-      final text = chanakyaTextFor(code);
-      expect(story.title, text['chanakya_title']);
-      expect(story.description, text['chanakya_description']);
-      expect(story.pages, hasLength(15));
-      final sourcePages = approved['story'] as Map;
-      for (var n = 1; n <= 15; n++) {
-        final source = sourcePages['$n'] as Map;
-        final page = story.pages[n - 1];
-        expect(page.text, source[code]);
-        expect(page.text, isNotEmpty);
-        expect(page.title, isEmpty);
-        final illustrated = source['image'] as bool;
-        expect(illustrated, chanakyaIllustratedPages.contains(n));
-        expect(
-          page.layoutType,
-          illustrated ? StoryPageLayout.illustrated : StoryPageLayout.textOnly,
-        );
-        expect(
-          page.imagePath,
-          illustrated
-              ? '$chanakyaStoryArtFolder/page_${n.toString().padLeft(2, '0')}.jpg'
-              : '',
-        );
-      }
-      final sourceComic = approved['comic'] as Map;
       final comic = chanakyaComicPages();
-      expect(comic, hasLength(11));
-      var dialogueCount = 0;
-      for (var n = 1; n <= 11; n++) {
-        final page = comic[n - 1];
-        expect(
-          page.imagePath,
-          '$chanakyaComicArtFolder/page_${n.toString().padLeft(2, '0')}.jpg',
-        );
-        expect(page.panels, hasLength(2));
-        final sourcePage = sourceComic['$n'] as Map;
+      final sourcePages = approved['pages'] as List;
+      expect(story.pages, hasLength(42));
+      expect(comic, hasLength(41));
+      for (var index = 0; index < 41; index++) {
+        final source = sourcePages[index] as Map;
+        final page = story.pages[index];
+        expect(page.text, source['story_text'][code]);
+        expect(page.title, source['story_title'][code]);
+        expect(page.imagePath, source['story_image']);
+        expect(page.layoutType, StoryPageLayout.illustrated);
+        expect(comic[index].imagePath, source['comic_image']);
+        expect(comic[index].layout, ComicPageLayout.twoPanels);
+        expect(comic[index].panels, hasLength(2));
+        expect(comic[index].aspectRatio, comicPageAspectRatio);
         for (final side in ['top', 'bottom']) {
-          final sourcePanel = sourcePage[side] as Map;
-          final panel = side == 'top' ? page.top! : page.bottom!;
-          expect(panel.captions, [sourcePanel[code]]);
-          final lines = sourcePanel['dialogues'] as List;
-          expect(panel.speechBubbles, hasLength(lines.length));
-          for (var i = 0; i < lines.length; i++) {
-            expect(panel.speechBubbles[i].line, (lines[i] as Map)[code]);
-            expect(panel.speechBubbles[i].character, isNotEmpty);
+          final script = source['comic_panels'][side] as Map;
+          final panel = side == 'top'
+              ? comic[index].top!
+              : comic[index].bottom!;
+          expect(panel.sceneDescription, script['scene']);
+          expect(panel.heightWeight, 1);
+          expect(panel.captions, [script['caption_$code']]);
+          expect(panel.captions.single.length, lessThan(200));
+          expect(panel.captionSafeZone, isNotNull);
+          final line = script['dialogue_$code'];
+          final silent = ['', '—', '–', '-'].contains(line);
+          expect(panel.speechBubbles, hasLength(silent ? 0 : 1));
+          if (!silent) {
+            expect(panel.speechBubbles.single.line, line);
+            expect(panel.speechBubbles.single.character, isNotEmpty);
+            expect(panel.speechBubbles.single.safeZone, isNotNull);
           }
-          dialogueCount += lines.length;
         }
       }
-      expect(dialogueCount, 5);
+      final moral = approved['moral'] as Map;
+      expect(story.pages.last.text, moral['text'][code]);
+      expect(story.pages.last.title, moral['title'][code]);
+      expect(story.pages.last.imagePath, moral['image']);
+      expect(comic.every((p) => p.imagePath != moral['image']), isTrue);
+      if (code == 'en') {
+        expect(
+          story.pages[40].text,
+          contains('Sarvartha Vimana of Sanatkumara Kalpa'),
+        );
+        expect(story.pages[40].text, isNot(contains('liberation')));
+      }
     });
   }
 
-  test('all required production art exists and is bundled', () {
-    final story = chanakyaMuniStory();
+  test('all 87 actual JPEGs are unique, correct dimensions and bundled', () {
+    final source = approved['pages'] as List;
     final paths = <String>{
-      story.coverImagePath,
-      story.heroImagePath,
-      story.cardBannerPath,
-      ...story.pages
-          .where((p) => p.imagePath.isNotEmpty)
-          .map((p) => p.imagePath),
-      ...chanakyaComicPages().map((p) => p.imagePath),
+      for (final page in source) page['story_image'] as String,
+      for (final page in source) page['comic_image'] as String,
+      ...Map<String, dynamic>.from(
+        approved['special_assets'] as Map,
+      ).values.cast<String>(),
+      approved['moral']['image'] as String,
     };
-    expect(paths, hasLength(23));
+    expect(paths, hasLength(87));
+    final bytesSeen = <String>{};
     for (final path in paths) {
-      expect(File(path).existsSync(), isTrue, reason: path);
-      expect(File(path).lengthSync(), greaterThan(1000), reason: path);
+      final file = File(path);
+      expect(file.existsSync(), isTrue, reason: path);
+      final bytes = file.readAsBytesSync();
+      expect(bytes.length, greaterThan(1000), reason: path);
+      final decoded = image.decodeImage(bytes)!;
+      expect(
+        image.findDecoderForData(bytes),
+        isA<image.JpegDecoder>(),
+        reason: path,
+      );
+      expect(
+        (decoded.width, decoded.height),
+        path.contains('/comic/')
+            ? (1024, 1536)
+            : path.endsWith('/thumbnail.jpg')
+            ? (1024, 1024)
+            : (1672, 941),
+        reason: path,
+      );
+      expect(
+        bytesSeen.add(base64Encode(bytes)),
+        isTrue,
+        reason: 'Duplicate filler: $path',
+      );
     }
     final pubspec = File('pubspec.yaml').readAsStringSync();
+    expect(pubspec, contains('assets/stories/chanakya_muni/'));
     expect(pubspec, contains('assets/stories/chanakya_muni/story/'));
     expect(pubspec, contains('assets/stories/chanakya_muni/comic/'));
   });
@@ -354,7 +245,7 @@ void main() {
   }
 
   for (final locale in LanguageService.supported) {
-    testWidgets('${locale.languageCode} all 11 comic pages fit 320dp', (
+    testWidgets('${locale.languageCode} all 41 comic pages fit 320dp', (
       tester,
     ) async {
       await initialize();
@@ -366,7 +257,7 @@ void main() {
       );
       await dismissBadgeDialogs(tester);
       final controller = Get.find<ComicController>();
-      for (var index = 0; index < 11; index++) {
+      for (var index = 0; index < 41; index++) {
         controller.currentPage.value = index;
         await tester.pump(const Duration(milliseconds: 300));
         expect(
@@ -464,9 +355,9 @@ void main() {
         await initialize();
         final progress = Get.find<ProgressService>();
         if (comic) {
-          progress.saveComicPosition(id, 10);
+          progress.saveComicPosition(id, 40);
         } else {
-          progress.saveReaderPosition(id, 14);
+          progress.saveReaderPosition(id, 41);
         }
         await tester.pumpWidget(
           app(

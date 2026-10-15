@@ -1,3 +1,4 @@
+import '../data/chanakya_sequence.dart';
 import '../models/quiz_variant_progress.dart';
 
 import 'dart:convert';
@@ -200,7 +201,8 @@ class BackupService {
           (key) =>
               !requiredKeys.contains(key) &&
               key != 'avatarMode' &&
-              key != 'lastCelebratedAvatarStage',
+              key != 'lastCelebratedAvatarStage' &&
+              key != 'chanakyaContentVersion',
         )) {
       throw const FormatException('Invalid backup');
     }
@@ -279,6 +281,13 @@ class BackupService {
     }
 
     return {
+      'chanakyaContentVersion': data.containsKey('chanakyaContentVersion')
+          ? _integer(
+              data['chanakyaContentVersion'],
+              minimum: 1,
+              maximum: chanakyaContentVersion,
+            )
+          : 1,
       'childName': _string(data['childName'], 80),
       // Backups before avatarMode used generic preset IDs that now overlap
       // new collection families. Only the five animal IDs existed then.
