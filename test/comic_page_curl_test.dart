@@ -359,9 +359,7 @@ void main() {
     final viewer = tester.widget<InteractiveViewer>(
       find.byType(InteractiveViewer),
     );
-    await tester.tap(find.byKey(const ValueKey('comic_magnifier_button')));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
+    // Artwork pinch zoom remains independent of the text drag handle.
     viewer.transformationController!.value = Matrix4.identity()
       ..translateByDouble(-30, -20, 0, 1)
       ..scaleByDouble(2, 2, 1, 1);
@@ -376,9 +374,9 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(controller.currentPage.value, 0);
     expect(find.byKey(const ValueKey('page_turn_curl')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('comic_magnifier_button')));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
+    // Returning a pinch to 1x restores page turns.
+    viewer.transformationController!.value = Matrix4.identity();
+    await tester.pump();
     expect(viewer.transformationController!.value, Matrix4.identity());
     controller.flipController.flipNext();
     await tester.pump(const Duration(seconds: 1));

@@ -1,0 +1,820 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:jain_stories_app/screens/comic_reader_screen.dart';
+import 'package:jain_stories_app/services/language_service.dart';
+import 'package:jain_stories_app/services/progress_service.dart';
+import 'package:jain_stories_app/services/settings_service.dart';
+import 'package:jain_stories_app/services/theme_service.dart';
+import 'package:jain_stories_app/widgets/comic_text_magnifier.dart';
+import 'package:jain_stories_app/widgets/comic_magnifier_artwork_zones.dart';
+import 'package:jain_stories_app/widgets/page_flip_view.dart';
+import 'package:jain_stories_app/widgets/vertical_flow_view.dart';
+
+import 'color_theme_test.dart' show initialize;
+
+const handle = ValueKey('comic_magnifier_button');
+const lens = ValueKey('comic_liquid_lens');
+const lensText = ValueKey('comic_lens_text');
+
+Future<void> mount(
+  WidgetTester tester, {
+  String code = 'en',
+  bool dark = false,
+  double width = 390,
+  double height = 844,
+  double textScale = 1,
+  bool reduced = false,
+  ReaderStyle style = ReaderStyle.pageFlip,
+  int page = 1,
+}) async {
+  final theme = await initialize();
+  await Get.find<LanguageService>().init();
+  final locale = Locale(code);
+  Get.locale = locale;
+  Get.find<LanguageService>().currentLocale.value = locale;
+  Get.find<SettingsService>().setReaderStyle(style);
+  Get.find<ProgressService>().saveComicPosition('bahubali', page);
+  theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = Size(width, height);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    GetMaterialApp(
+      theme: theme.themeData,
+      translations: AppTranslations(),
+      locale: locale,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: reduced,
+          padding: const EdgeInsets.only(top: 24, bottom: 16),
+        ),
+        child: child!,
+      ),
+      home: ComicReaderScreen(),
+    ),
+  );
+  await settle(tester);
+}
+
+Future<void> settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+Finder target(ComicTextKind kind, [int index = 0]) => find
+    .byWidgetPredicate((w) => w is ComicMagnifierTarget && w.kind == kind)
+    .at(index);
+
+Future<TestGesture> dragTo(WidgetTester tester, Finder to) async {
+  final gesture = await tester.startGesture(
+    tester.getCenter(find.byKey(handle)),
+  );
+  await tester.pump();
+  await gesture.moveTo(tester.getCenter(to));
+  await settle(tester);
+  return gesture;
+}
+
+// Check the full animated paint envelope against independently transformed
+// authored artwork masks, including the artwork viewport's zoom clipping.
+void expectArtworkClear(WidgetTester tester) {
+  final envelope = tester.getRect(find.byKey(lens));
+  final viewing = find.byType(ComicMagnifierViewingArea);
+  final artClip = tester.getRect(
+    find.descendant(of: viewing, matching: find.byType(ClipRect)).first,
+  );
+  final page = tester
+      .widget<ComicTextMagnifier>(find.byType(ComicTextMagnifier))
+      .pageId;
+  final panels =
+      find
+          .byWidgetPredicate(
+            (w) => w is ComicMagnifierPanel && w.pageId == page,
+          )
+          .evaluate()
+          .toList()
+        ..sort(
+          (a, b) => (a.renderObject as RenderBox)
+              .localToGlobal(Offset.zero)
+              .dy
+              .compareTo(
+                (b.renderObject as RenderBox).localToGlobal(Offset.zero).dy,
+              ),
+        );
+  for (var i = 0; i < panels.length; i++) {
+    final panel = (panels[i].widget as ComicMagnifierPanel).panel;
+    final box = panels[i].renderObject! as RenderBox;
+    final zones = panel.magnifierAvoidZones.isEmpty
+        ? comicMagnifierArtworkZones(page, i)
+        : panel.magnifierAvoidZones;
+    final local = zones.isEmpty
+        ? [Offset.zero & box.size]
+        : [
+            for (final z in zones)
+              Rect.fromLTWH(
+                z.left * box.size.width,
+                z.top * box.size.height,
+                z.width * box.size.width,
+                z.height * box.size.height,
+              ),
+          ];
+    for (final r in local) {
+      final protected = MatrixUtils.transformRect(
+        box.getTransformTo(null),
+        r,
+      ).intersect(artClip);
+      if (!protected.isEmpty) {
+        expect(
+          envelope.overlaps(protected.inflate(3)),
+          isFalse,
+          reason: 'Entire lens $envelope collides with panel $i: $protected',
+        );
+      }
+    }
+  }
+}
+
+void main() {
+  tearDown(Get.reset);
+  const a = ComicTextTarget(
+    id: 'a',
+    text: 'Caption',
+    bounds: Rect.fromLTWH(20, 100, 100, 30),
+    kind: ComicTextKind.caption,
+  );
+  const b = ComicTextTarget(
+    id: 'b',
+    text: 'Dialogue',
+    speaker: 'Speaker',
+    bounds: Rect.fromLTWH(150, 100, 100, 30),
+    kind: ComicTextKind.dialogue,
+  );
+
+  test('nearest target, proximity tolerance and empty space', () {
+    expect(selectComicText(const Offset(10, 100), [a, b])?.id, 'a');
+    expect(selectComicText(const Offset(180, 115), [a, b])?.id, 'b');
+    expect(selectComicText(const Offset(130, 115), [a, b])?.id, 'a');
+    expect(selectComicText(const Offset(300, 300), [a, b]), isNull);
+    expect(selectComicText(Offset.zero, []), isNull);
+  });
+  test('hysteresis prevents jitter and switches when meaningfully closer', () {
+    expect(
+      selectComicText(const Offset(139, 115), [a, b], previousId: 'a')?.id,
+      'a',
+    );
+    expect(
+      selectComicText(const Offset(148, 115), [a, b], previousId: 'a')?.id,
+      'b',
+    );
+    expect(
+      selectComicText(const Offset(10, 300), [a, b], previousId: 'a'),
+      isNull,
+    );
+  });
+  test('lens width adapts and large text keeps a compact reading window', () {
+    ComicLensMetrics metrics(String text, double scale) =>
+        ComicLensMetrics.measure(
+          text: text,
+          speaker: 'Speaker',
+          style: const TextStyle(fontSize: 19, height: 1.42),
+          scaler: TextScaler.linear(scale),
+          viewport: const Size(320, 740),
+          direction: TextDirection.ltr,
+        );
+    expect(
+      metrics('Hello!', 1).size.width,
+      lessThan(
+        metrics(
+          'A much longer sentence that must wrap naturally.',
+          1,
+        ).size.width,
+      ),
+    );
+    final long = metrics(List.filled(30, 'ಕನ್ನಡ ಸಂಯುಕ್ತಾಕ್ಷರಗಳು').join(' '), 2);
+    expect(long.size.width, lessThanOrEqualTo(300));
+    expect(long.size.height, lessThanOrEqualTo(740 * .31));
+    expect(long.textHeight, greaterThan(long.size.height));
+  });
+  test(
+    'even a rim-only artwork collision is rejected; compact space remains usable',
+    () {
+      const viewport = Rect.fromLTWH(0, 0, 400, 400);
+      const artwork = Rect.fromLTWH(0, 80, 400, 320);
+      Rect? locate(Size size) => placeComicLens(
+        viewport: viewport,
+        size: size,
+        finger: const Offset(200, 200),
+        target: a.bounds,
+        protected: [artwork],
+      );
+      expect(locate(const Size(260, 80)), isNull);
+      final compact = locate(const Size(260, 47));
+      expect(compact, isNotNull);
+      expect(compact!.overlaps(artwork.inflate(3)), isFalse);
+    },
+  );
+  testWidgets(
+    'unreviewed artwork receives a temporary readable gutter and restores on lift',
+    (tester) async {
+      await mount(tester, page: 0);
+      final viewing = find.byType(ComicMagnifierViewingArea);
+      final clipping = find
+          .descendant(of: viewing, matching: find.byType(ClipRect))
+          .first;
+      final original = tester.getRect(clipping);
+      final gesture = await dragTo(tester, target(ComicTextKind.caption));
+      expect(find.byKey(lens), findsOneWidget);
+      expectArtworkClear(tester);
+      expect(tester.widget<Text>(find.byKey(lensText)).style!.fontSize, 19);
+      expect(tester.getRect(clipping).height, lessThan(original.height));
+      await gesture.up();
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      expect(tester.getRect(clipping), original);
+    },
+  );
+  testWidgets(
+    'directional tip and readable interior stay inside the compact lens',
+    (tester) async {
+      const size = Size(286, 82);
+      for (final direction in [
+        const Offset(1, 0),
+        const Offset(-1, 0),
+        const Offset(0, 1),
+        const Offset(0, -1),
+        const Offset(1, 1),
+        const Offset(-1, -1),
+      ]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox.fromSize(
+                size: size,
+                child: ComicLiquidLens(
+                  target: a,
+                  metrics: const ComicLensMetrics(size, 23, 0, 23, true),
+                  style: const TextStyle(fontSize: 19),
+                  scaler: TextScaler.noScaling,
+                  dark: false,
+                  direction: direction,
+                  reducedMotion: true,
+                ),
+              ),
+            ),
+          ),
+        );
+        final clip = tester
+            .widget<ClipPath>(find.byType(ClipPath))
+            .clipper!
+            .getClip(size);
+        expect(clip.getBounds().left, greaterThanOrEqualTo(0));
+        expect(clip.getBounds().top, greaterThanOrEqualTo(0));
+        expect(clip.getBounds().right, lessThanOrEqualTo(size.width));
+        expect(clip.getBounds().bottom, lessThanOrEqualTo(size.height));
+        for (final point in [
+          const Offset(30, 18),
+          const Offset(256, 18),
+          const Offset(30, 64),
+          const Offset(256, 64),
+        ]) {
+          expect(clip.contains(point), isTrue);
+        }
+      }
+    },
+  );
+  for (final viewport in [
+    const Size(390, 844),
+    const Size(430, 900),
+    const Size(430, 720),
+  ]) {
+    testWidgets(
+      'Page 2 drag at $viewport keeps dialogue readable and artwork clear',
+      (tester) async {
+        await mount(tester, width: viewport.width, height: viewport.height);
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byKey(handle)),
+        );
+        await tester.pump();
+        for (var pass = 0; pass < 2; pass++) {
+          final start = tester.getCenter(find.byKey(handle));
+          final end = tester.getCenter(target(ComicTextKind.dialogue));
+          for (var i = 1; i <= 18; i++) {
+            await gesture.moveTo(Offset.lerp(start, end, i / 18)!);
+            await tester.pump(const Duration(milliseconds: 16));
+            if (find.byKey(lens).evaluate().isNotEmpty) {
+              expectArtworkClear(tester);
+            }
+          }
+          await settle(tester);
+        }
+        final liquid = tester.widget<ComicLiquidLens>(find.byKey(lens));
+        expect(liquid.target.text, 'What a graceful dancer!');
+        expect(
+          liquid.metrics.lineHeight * 2 + liquid.metrics.speakerHeight,
+          lessThanOrEqualTo(
+            liquid.metrics.size.height - liquid.metrics.padding.vertical + .1,
+          ),
+        );
+        expectArtworkClear(tester);
+        await gesture.up();
+        await settle(tester);
+        expect(find.byKey(lens), findsNothing);
+      },
+    );
+  }
+  testWidgets(
+    'lens shader compiles independently of the existing curl shader',
+    (tester) async {
+      final program = await tester.runAsync(
+        () => ui.FragmentProgram.fromAsset('shaders/comic_liquid_lens.frag'),
+      );
+      expect(program, isNotNull);
+      final shader = program!.fragmentShader();
+      shader.dispose();
+    },
+  );
+  testWidgets(
+    'fallback preserves colorful artwork through the glass interior',
+    (tester) async {
+      final key = GlobalKey();
+      for (final dark in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: RepaintBoundary(
+                key: key,
+                child: SizedBox(
+                  width: 270,
+                  height: 120,
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: ColoredBox(color: Color(0xFF245EBD)),
+                            ),
+                            Expanded(
+                              child: ColoredBox(color: Color(0xFFE9AC36)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ComicLiquidLens(
+                        target: a,
+                        metrics: const ComicLensMetrics(Size(270, 120), 27, 0),
+                        style: TextStyle(
+                          fontSize: 19,
+                          color: dark ? Colors.white : Colors.black,
+                        ),
+                        scaler: TextScaler.noScaling,
+                        dark: dark,
+                        direction: const Offset(0, 1),
+                        reducedMotion: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final pixels = (await tester.runAsync(() async {
+          final picture = await boundary.toImage();
+          try {
+            return (await picture.toByteData())!.buffer.asUint8List();
+          } finally {
+            picture.dispose();
+          }
+        }))!;
+        for (final sample in [
+          (55, const Color(0xFF245EBD)),
+          (220, const Color(0xFFE9AC36)),
+        ]) {
+          final offset = (90 * 270 + sample.$1) * 4;
+          final expected = sample.$2.toARGB32();
+          expect(pixels[offset], closeTo((expected >> 16) & 255, 14));
+          expect(pixels[offset + 1], closeTo((expected >> 8) & 255, 14));
+          expect(pixels[offset + 2], closeTo(expected & 255, 14));
+        }
+      }
+    },
+  );
+  testWidgets(
+    'secondary header taps, active route disposal and locale changes are safe',
+    (tester) async {
+      await mount(tester);
+      var gesture = await dragTo(tester, target(ComicTextKind.caption));
+      await tester.tap(find.byKey(const ValueKey('comic_header_more')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('comic_more_menu')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('comic_header_back')));
+      await settle(tester);
+      expect(find.byType(ComicReaderScreen), findsOneWidget);
+      Get.find<LanguageService>().setLanguage(const Locale('kn', 'IN'));
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      await gesture.cancel();
+      gesture = await dragTo(tester, target(ComicTextKind.dialogue));
+      await tester.pumpWidget(const SizedBox());
+      await gesture.moveBy(const Offset(20, 0));
+      await gesture.cancel();
+      await tester.pump(const Duration(seconds: 2));
+      expect(Get.find<ComicController>().textMagnifierActive, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  test('placement stays safe and avoids protected artwork and source', () {
+    const protected = Rect.fromLTWH(20, 150, 350, 360);
+    for (final finger in [
+      const Offset(0, 100),
+      const Offset(390, 450),
+      const Offset(10, 820),
+    ]) {
+      final rect = placeComicLens(
+        viewport: const Rect.fromLTWH(0, 0, 390, 844),
+        size: const Size(240, 90),
+        finger: finger,
+        target: a.bounds,
+        protected: [protected],
+        artwork: [protected],
+      )!;
+      expect(rect.left, greaterThanOrEqualTo(8));
+      expect(rect.right, lessThanOrEqualTo(382));
+      expect(rect.top, greaterThanOrEqualTo(8));
+      expect(rect.bottom, lessThanOrEqualTo(836));
+      expect(rect.overlaps(protected), isFalse);
+      expect(rect.overlaps(a.bounds), isFalse);
+    }
+  });
+  test('navigation and floating controls are hard placement exclusions', () {
+    const viewing = Rect.fromLTWH(14, 10, 362, 650);
+    const controls = Rect.fromLTWH(0, 670, 390, 150);
+    const floating = Rect.fromLTWH(300, 20, 54, 54);
+    for (final point in [
+      const Offset(15, 650),
+      const Offset(380, 790),
+      const Offset(320, 35),
+    ]) {
+      final placed = placeComicLens(
+        viewport: viewing,
+        size: const Size(260, 130),
+        finger: point,
+        target: Rect.fromCenter(center: point, width: 90, height: 40),
+        excluded: [floating, controls],
+      );
+      expect(placed, isNotNull);
+      expect(placed!.overlaps(controls), isFalse);
+      expect(placed.overlaps(floating), isFalse);
+      expect(placed.left, greaterThanOrEqualTo(viewing.left + 8));
+      expect(placed.bottom, lessThanOrEqualTo(viewing.bottom - 8));
+    }
+    expect(
+      placeComicLens(
+        viewport: viewing,
+        size: const Size(260, 130),
+        finger: Offset.zero,
+        target: a.bounds,
+        excluded: [viewing],
+      ),
+      isNull,
+    );
+  });
+  testWidgets('lens stays above navigation through target transitions', (
+    tester,
+  ) async {
+    await mount(tester);
+    final area = tester.getRect(find.byType(ComicMagnifierViewingArea));
+    final gesture = await dragTo(tester, target(ComicTextKind.dialogue));
+    for (final destination in [
+      target(ComicTextKind.caption, 2),
+      target(ComicTextKind.caption),
+      target(ComicTextKind.dialogue, 1),
+    ]) {
+      await gesture.moveTo(tester.getCenter(destination));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final bounds = tester.getRect(find.byKey(lens));
+        expectArtworkClear(tester);
+        expect(bounds.bottom, lessThanOrEqualTo(area.bottom - 7));
+        expect(bounds.top, greaterThanOrEqualTo(area.top + 7));
+        expect(bounds.left, greaterThanOrEqualTo(area.left + 7));
+        expect(bounds.right, lessThanOrEqualTo(area.right - 7));
+      }
+    }
+    await gesture.up();
+    await tester.pump();
+    expect(find.byKey(lens), findsNothing);
+    await settle(tester);
+  });
+  testWidgets('only the handle starts magnification; tap leaves no popup', (
+    tester,
+  ) async {
+    await mount(tester);
+    await tester.drag(target(ComicTextKind.caption), const Offset(0, 30));
+    await settle(tester);
+    expect(find.byKey(lens), findsNothing);
+    await tester.tap(find.byKey(handle));
+    await settle(tester);
+    expect(find.byKey(lens), findsNothing);
+    expect(
+      tester.widget<PageFlipView>(find.byType(PageFlipView)).turnsEnabled,
+      isTrue,
+    );
+  });
+  testWidgets(
+    'drag follows pointer, detects exact text, swaps and clears in empty space',
+    (tester) async {
+      await mount(tester);
+      final resting = tester.getCenter(find.byKey(handle));
+      final caption = tester.widget<ComicMagnifierTarget>(
+        target(ComicTextKind.caption),
+      );
+      final gesture = await dragTo(tester, target(ComicTextKind.caption));
+      expect(tester.getCenter(find.byKey(handle)), isNot(resting));
+      expect(tester.widget<Text>(find.byKey(lensText)).data, caption.text);
+      expect(
+        find.descendant(
+          of: find.byKey(lens),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsNothing,
+      ); // clear fallback, no blur
+      final dialogue = tester.widget<ComicMagnifierTarget>(
+        target(ComicTextKind.dialogue),
+      );
+      await gesture.moveTo(tester.getCenter(target(ComicTextKind.dialogue)));
+      await settle(tester);
+      expect(find.byKey(lens), findsOneWidget);
+      expect(find.byKey(lensText), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(lensText)).data, dialogue.text);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('comic_lens_speaker')))
+            .data,
+        dialogue.speaker,
+      );
+      await gesture.moveTo(resting);
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      await gesture.up();
+      await settle(tester);
+      expect(tester.getCenter(find.byKey(handle)), resting);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('approaching a caption from the side opens at its beginning', (
+    tester,
+  ) async {
+    await mount(tester);
+    final bounds = tester.getRect(target(ComicTextKind.caption, 1));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(handle)),
+    );
+    await tester.pump();
+    for (var x = bounds.left - 25; x <= bounds.center.dx; x += 4) {
+      await gesture.moveTo(Offset(x, bounds.center.dy));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await gesture.moveTo(bounds.center);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.widget<ComicLiquidLens>(find.byKey(lens)).readingProgress, 0);
+    await gesture.moveTo(Offset(bounds.right - 3, bounds.center.dy));
+    await tester.pump();
+    expect(
+      tester.widget<ComicLiquidLens>(find.byKey(lens)).readingProgress,
+      greaterThan(.5),
+    );
+    await gesture.up();
+    await settle(tester);
+    expect(find.byKey(lens), findsNothing);
+  });
+  for (final style in ReaderStyle.values) {
+    testWidgets(
+      '$style blocks all turns and secondary pointers until release',
+      (tester) async {
+        await mount(tester, style: style);
+        final controller = Get.find<ComicController>();
+        final original = controller.currentPage.value;
+        final gesture = await dragTo(tester, target(ComicTextKind.caption));
+        if (style == ReaderStyle.pageFlip) {
+          final flip = tester.widget<PageFlipView>(find.byType(PageFlipView));
+          expect(flip.turnsEnabled, isFalse);
+          expect(flip.gesturesEnabled, isFalse);
+          controller.flipController.flipNext();
+        } else {
+          expect(
+            tester
+                .widget<VerticalFlowView>(find.byType(VerticalFlowView))
+                .turnsEnabled,
+            isFalse,
+          );
+          controller.verticalController.next();
+        }
+        await tester.tap(find.bySemanticsLabel('Next'), warnIfMissed: false);
+        await settle(tester);
+        expect(controller.currentPage.value, original);
+        await gesture.up();
+        await settle(tester);
+        expect(find.byKey(lens), findsNothing);
+        if (style == ReaderStyle.pageFlip) {
+          controller.flipController.flipNext();
+        } else {
+          controller.verticalController.next();
+        }
+        await settle(tester);
+        await settle(tester);
+        expect(controller.currentPage.value, original + 1);
+        expect(
+          Get.find<ProgressService>().comicPosition('bahubali'),
+          original + 1,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  for (final code in ['kn', 'hi', 'en']) {
+    for (final dark in [false, true]) {
+      testWidgets(
+        '$code dark=$dark preserves text, fonts, compact lens and screen insets',
+        (tester) async {
+          await mount(
+            tester,
+            code: code,
+            dark: dark,
+            width: 320,
+            textScale: 1.4,
+          );
+          for (final kind in ComicTextKind.values) {
+            final source = tester.widget<ComicMagnifierTarget>(target(kind));
+            final gesture = await dragTo(tester, target(kind));
+            final text = tester.widget<Text>(find.byKey(lensText));
+            expect(text.data, source.text);
+            expect(text.style!.fontSize, greaterThanOrEqualTo(19));
+            expect(
+              text.style!.fontFamily,
+              contains(switch (code) {
+                'kn' => 'NotoSansKannada',
+                'hi' => 'NotoSansDevanagari',
+                _ => 'Nunito',
+              }),
+            );
+            expect(text.textScaler!.scale(19), closeTo(26.6, .01));
+            final measured = tester
+                .widget<ComicLiquidLens>(find.byKey(lens))
+                .metrics;
+            expect(
+              tester.getSize(find.byKey(lensText)).height,
+              closeTo(measured.textHeight, .1),
+            );
+            final rect = tester.getRect(find.byKey(lens));
+            expectArtworkClear(tester);
+            final clip = tester
+                .widget<ClipPath>(
+                  find
+                      .descendant(
+                        of: find.byKey(lens),
+                        matching: find.byType(ClipPath),
+                      )
+                      .first,
+                )
+                .clipper!
+                .getClip(rect.size);
+            // Fully wrapped lines must fit the clear interior, including the
+            // last line beside the curved lower edge (regression from visual QA).
+            for (final corner in [
+              Offset(30, measured.padding.top),
+              Offset(rect.width - 30, measured.padding.top),
+              Offset(30, rect.height - measured.padding.bottom),
+              Offset(rect.width - 30, rect.height - measured.padding.bottom),
+            ]) {
+              expect(
+                clip.contains(corner),
+                isTrue,
+                reason: '$code $dark: $corner in ${rect.size}',
+              );
+            }
+            expect(rect.left, greaterThanOrEqualTo(8));
+            expect(rect.right, lessThanOrEqualTo(312));
+            expect(rect.top, greaterThanOrEqualTo(24 + 56));
+            expect(rect.bottom, lessThanOrEqualTo(844 - 16));
+            expect(rect.height, lessThanOrEqualTo(240));
+            await gesture.cancel();
+            await settle(tester);
+            expect(find.byKey(lens), findsNothing);
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+  testWidgets('edge proximity detects caption without clipping lens', (
+    tester,
+  ) async {
+    await mount(tester);
+    final rect = tester.getRect(target(ComicTextKind.caption));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(handle)),
+    );
+    await tester.pump();
+    await gesture.moveTo(Offset(rect.right + 20, rect.center.dy));
+    await settle(tester);
+    final lensRect = tester.getRect(find.byKey(lens));
+    expect(lensRect.right, lessThanOrEqualTo(382));
+    expect(lensRect.left, greaterThanOrEqualTo(8));
+    await gesture.up();
+    await settle(tester);
+  });
+  testWidgets(
+    'cancel, lifecycle interruption, resize and disposal clean up safely',
+    (tester) async {
+      await mount(tester);
+      final resting = tester.getCenter(find.byKey(handle));
+      var gesture = await dragTo(tester, target(ComicTextKind.caption));
+      await gesture.cancel();
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      expect(tester.getCenter(find.byKey(handle)), resting);
+      gesture = await dragTo(tester, target(ComicTextKind.caption));
+      tester.binding.handleAppLifecycleStateChanged(
+        ui.AppLifecycleState.inactive,
+      );
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      await gesture.cancel();
+      tester.binding.handleAppLifecycleStateChanged(
+        ui.AppLifecycleState.resumed,
+      );
+      gesture = await dragTo(tester, target(ComicTextKind.dialogue));
+      tester.view.physicalSize = const Size(844, 390);
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      await gesture.cancel();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'reduced motion returns immediately and direct page changes clear selection',
+    (tester) async {
+      await mount(tester, reduced: true);
+      final resting = tester.getCenter(find.byKey(handle));
+      var gesture = await dragTo(tester, target(ComicTextKind.caption));
+      await gesture.up();
+      await tester.pump();
+      expect(tester.getCenter(find.byKey(handle)), resting);
+      gesture = await dragTo(tester, target(ComicTextKind.dialogue));
+      Get.find<ComicController>().jumpToPage(3);
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      expect(
+        tester.widget<PageFlipView>(find.byType(PageFlipView)).turnsEnabled,
+        isTrue,
+      );
+      await gesture.cancel();
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('artwork zoom is independent and resets on page change', (
+    tester,
+  ) async {
+    await mount(tester);
+    final viewer = tester.widget<InteractiveViewer>(
+      find.byType(InteractiveViewer),
+    );
+    expect(viewer.scaleEnabled, isTrue);
+    viewer.transformationController!.value = Matrix4.diagonal3Values(2, 2, 1);
+    await settle(tester);
+    final zoomedTarget = tester.getCenter(target(ComicTextKind.caption));
+    viewer.transformationController!.value = Matrix4.identity()
+      ..translateByDouble(180 - zoomedTarget.dx, 300 - zoomedTarget.dy, 0, 1)
+      ..scaleByDouble(2, 2, 1, 1);
+    await settle(tester);
+    expect(
+      tester.widget<PageFlipView>(find.byType(PageFlipView)).turnsEnabled,
+      isFalse,
+    );
+    final gesture = await dragTo(tester, target(ComicTextKind.caption));
+    expect(find.byKey(lens), findsOneWidget);
+    expectArtworkClear(tester);
+    await gesture.up();
+    await settle(tester);
+    expect(viewer.transformationController!.value.getMaxScaleOnAxis(), 2);
+    Get.find<ComicController>().jumpToPage(2);
+    await settle(tester);
+    expect(viewer.transformationController!.value, Matrix4.identity());
+    expect(tester.takeException(), isNull);
+  });
+}

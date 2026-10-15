@@ -96,14 +96,23 @@ void main() {
         await settleReader(tester);
         expect(find.byType(VerticalFlowView), findsOneWidget);
         if (comic) {
-          await tester.tap(find.byIcon(Icons.zoom_in_rounded));
+          final magnifierDrag = await tester.startGesture(
+            tester.getCenter(
+              find.byKey(const ValueKey('comic_magnifier_button')),
+            ),
+          );
           await settleReader(tester);
           expect(tester.widget<VerticalFlowView>(flow).turnsEnabled, isFalse);
           controller.next();
-          await tester.fling(flow, const Offset(0, -600), 5000);
+          await tester.fling(
+            flow,
+            const Offset(0, -600),
+            5000,
+            warnIfMissed: false,
+          );
           await settleReader(tester);
           expect(current(), 3);
-          await tester.tap(find.byIcon(Icons.zoom_out_map_rounded));
+          await magnifierDrag.up();
           await settleReader(tester);
           expect(tester.widget<VerticalFlowView>(flow).turnsEnabled, isTrue);
         }

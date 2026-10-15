@@ -24,6 +24,7 @@ import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/chapter_complete_toast.dart';
 import '../widgets/glass.dart';
+import '../widgets/comic_text_magnifier.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/reading_style_selector.dart';
@@ -53,6 +54,8 @@ class ComicController extends GetxController {
   final VerticalFlowController verticalController = VerticalFlowController();
   final PageFlipViewController flipController = PageFlipViewController();
   final RxInt currentPage = 0.obs;
+  // Also guards the existing header from secondary-pointer activation.
+  bool textMagnifierActive = false;
 
   /// Chapter number of each comic page, indexed like the page list, and how
   /// many chapters there are.
@@ -195,6 +198,7 @@ class ComicReaderScreen extends StatelessWidget {
   }
 
   Future<void> _showReadingOptions(BuildContext context) async {
+    if (controller.textMagnifierActive) return;
     final action = await showReadingOptionsSheet<_ComicReadingAction>(
       context,
       builder: (_) => _ComicReadingOptions(controller: controller),
@@ -278,7 +282,9 @@ class ComicReaderScreen extends StatelessWidget {
                 title: story.title,
                 titleKey: const ValueKey('comic_header_title'),
                 backKey: const ValueKey('comic_header_back'),
-                onBack: Get.back,
+                onBack: () {
+                  if (!controller.textMagnifierActive) Get.back();
+                },
                 titleStyle: AppFonts.display(
                   Get.locale,
                   base: TextStyle(
@@ -558,188 +564,100 @@ class _ComicReaderZoomStage extends StatefulWidget {
 }
 
 class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
-  static const _bubbleSize = 54.0;
   static const _maximumZoom = 4.0;
-
   final TransformationController _transformation = TransformationController();
   Worker? _pageWorker;
-  Offset? _bubblePosition;
-  bool _zoomEnabled = false;
+  bool _artZoomed = false;
+  bool _magnifying = false;
 
   @override
   void initState() {
     super.initState();
+    _transformation.addListener(_onTransform);
     _pageWorker = ever<int>(widget.controller.currentPage, (_) {
-      if (!mounted) return;
-      // A new page always starts in the familiar navigation mode.
-      _exitZoom();
+      if (mounted) _transformation.value = Matrix4.identity();
     });
+  }
+
+  void _onTransform() {
+    final zoomed = _transformation.value.getMaxScaleOnAxis() > 1.01;
+    if (mounted && zoomed != _artZoomed) setState(() => _artZoomed = zoomed);
   }
 
   @override
   void dispose() {
     _pageWorker?.dispose();
+    widget.controller.textMagnifierActive = false;
+    _transformation.removeListener(_onTransform);
     _transformation.dispose();
     super.dispose();
   }
 
-  void _toggleZoom() {
-    if (_zoomEnabled) {
-      _exitZoom();
-      return;
-    }
-    setState(() => _zoomEnabled = true);
-  }
-
-  void _exitZoom() {
-    _transformation.value = Matrix4.identity();
-    if (_zoomEnabled) setState(() => _zoomEnabled = false);
-  }
-
-  Offset _defaultBubblePosition(Size size) =>
-      Offset(size.width - _bubbleSize - 12, 12);
-
-  Offset _clampBubble(Offset position, Size size) => Offset(
-    position.dx.clamp(8.0, size.width - _bubbleSize - 8.0),
-    position.dy.clamp(8.0, size.height - _bubbleSize - 8.0),
-  );
-
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = constraints.biggest;
-          final bubble = _clampBubble(
-            _bubblePosition ?? _defaultBubblePosition(size),
-            size,
-          );
-
-          return Stack(
+  Widget build(BuildContext context) => SafeArea(
+    child: ComicTextMagnifier(
+      locale: Get.locale,
+      pageId: widget
+          .pages[widget.controller.currentPage.value.clamp(
+            0,
+            widget.pages.length - 1,
+          )]
+          .imagePath,
+      onActiveChanged: (active) {
+        widget.controller.textMagnifierActive = active;
+        if (mounted) setState(() => _magnifying = active);
+      },
+      child: Stack(
+        children: [
+          Column(
             children: [
-              Column(
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 720),
-                          child: _ComicBookStack(
-                            pages: widget.pages,
-                            controller: widget.controller,
-                            zoomEnabled: _zoomEnabled,
-                            transformationController: _transformation,
-                          ),
-                        ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: _ComicBookStack(
+                        pages: widget.pages,
+                        controller: widget.controller,
+                        zoomEnabled: _artZoomed,
+                        magnifying: _magnifying,
+                        transformationController: _transformation,
                       ),
                     ),
                   ),
-                  Obx(
-                    () => _ComicPageIndicator(
-                      pages: widget.pages,
-                      current: widget.controller.currentPage.value,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ),
-              // Non-blocking chapter announcement; the page has already
-              // turned into the next chapter by the time it shows.
-              Positioned(
-                top: 8,
-                left: 18,
-                right: 18,
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: Obx(() {
-                    final chapter =
-                        widget.controller.chapterCompleteToast.value;
-                    return ChapterCompleteToast(
-                      chapterTitle: chapter == null
-                          ? null
-                          : comicChapterTitleFor(widget.story, chapter),
-                    );
-                  }),
                 ),
               ),
-              Positioned(
-                left: bubble.dx,
-                top: bubble.dy,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onPanUpdate: (details) {
-                    setState(() {
-                      _bubblePosition = _clampBubble(
-                        bubble + details.delta,
-                        size,
-                      );
-                    });
-                  },
-                  child: _ComicMagnifierButton(
-                    active: _zoomEnabled,
-                    onTap: _toggleZoom,
-                  ),
+              Obx(
+                () => _ComicPageIndicator(
+                  pages: widget.pages,
+                  current: widget.controller.currentPage.value,
                 ),
               ),
+              const SizedBox(height: 10),
             ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _ComicMagnifierButton extends StatelessWidget {
-  final bool active;
-  final VoidCallback onTap;
-
-  const _ComicMagnifierButton({required this.active, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = isDark ? ComicInk.chromeAccent : AppColors.saffronDeep;
-
-    return Semantics(
-      key: const ValueKey('comic_magnifier_button'),
-      button: true,
-      toggled: active,
-      label: active ? 'comic_zoom_close'.tr : 'comic_zoom_open'.tr,
-      child: Tooltip(
-        message: active ? 'comic_zoom_close'.tr : 'comic_zoom_open'.tr,
-        child: GlassSurface.overlay(
-          borderRadius: BorderRadius.circular(27),
-          fill: AppColors.glassFill,
-          border: Border.all(
-            color: active
-                ? accent.withValues(alpha: .55)
-                : AppColors.glassBorder,
-            width: active ? 1.4 : 1,
           ),
-          child: SizedBox.square(
-            dimension: _ComicReaderZoomStageState._bubbleSize,
-            child: Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onTap,
-                child: Icon(
-                  active ? Icons.zoom_out_map_rounded : Icons.zoom_in_rounded,
-                  color: active
-                      ? accent
-                      : (isDark ? ComicInk.chrome : AppColors.maroonDeep),
-                  size: 27,
-                ),
-              ),
+          Positioned(
+            top: 8,
+            left: 18,
+            right: 18,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Obx(() {
+                final chapter = widget.controller.chapterCompleteToast.value;
+                return ChapterCompleteToast(
+                  chapterTitle: chapter == null
+                      ? null
+                      : comicChapterTitleFor(widget.story, chapter),
+                );
+              }),
             ),
           ),
-        ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// A warm, cinematic stage around the artwork. It deliberately lives behind
@@ -862,12 +780,14 @@ class _ComicBookStack extends StatefulWidget {
   final List<ComicPage> pages;
   final ComicController controller;
   final bool zoomEnabled;
+  final bool magnifying;
   final TransformationController transformationController;
 
   const _ComicBookStack({
     required this.pages,
     required this.controller,
     required this.zoomEnabled,
+    required this.magnifying,
     required this.transformationController,
   });
 
@@ -953,9 +873,11 @@ class _ComicBookStackState extends State<_ComicBookStack> {
     final curlPage = staticCover ? realPage - 1 : realPage;
     final canTurn =
         !widget.zoomEnabled &&
+        !widget.magnifying &&
         widget.transformationController.value == Matrix4.identity();
 
     void previousPage() {
+      if (!canTurn) return;
       if (controller.readerStyle == ReaderStyle.verticalFlow) {
         if (canTurn) controller.verticalController.previous();
         return;
@@ -968,6 +890,7 @@ class _ComicBookStackState extends State<_ComicBookStack> {
     }
 
     void nextPage() {
+      if (!canTurn) return;
       if (controller.readerStyle == ReaderStyle.verticalFlow) {
         if (canTurn) controller.verticalController.next();
         return;
@@ -984,107 +907,112 @@ class _ComicBookStackState extends State<_ComicBookStack> {
       children: [
         Positioned.fill(
           bottom: 62,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return InteractiveViewer(
-                transformationController: widget.transformationController,
-                panEnabled: widget.zoomEnabled,
-                scaleEnabled: widget.zoomEnabled,
-                minScale: 1,
-                maxScale: _ComicReaderZoomStageState._maximumZoom,
-                // Keep the page reachable while panning; users can move to
-                // every edge, but cannot fling the whole comic off-screen.
-                boundaryMargin: EdgeInsets.zero,
-                clipBehavior: Clip.none,
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: pages[realPage].aspectRatio,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        boxShadow: [
-                          BoxShadow(
-                            color: ComicInk.chromeAccent.withValues(
-                              alpha: .035,
-                            ),
-                            blurRadius: 42,
-                            spreadRadius: 2,
-                          ),
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: .18),
-                            blurRadius: 28,
-                            spreadRadius: 1,
-                            offset: const Offset(0, 12),
-                          ),
-                        ],
-                      ),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          // Keep the outline below both captured page surfaces
-                          // and the curling sheet. Its geometry is unchanged.
-                          DecoratedBox(
-                            key: const ValueKey('comic_page_frame'),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Colors.black, width: 4),
-                            ),
-                          ),
-                          if (controller.readerStyle ==
-                              ReaderStyle.verticalFlow)
-                            VerticalFlowView(
-                              controller: controller.verticalController,
-                              currentPage: realPage,
-                              itemCount: pageCount,
-                              pageLabel: (index) =>
-                                  'comic_page_progress'.trParams({
-                                    'n': '${index + 1}',
-                                    'total': '$pageCount',
-                                  }),
-                              turnsEnabled: canTurn,
-                              onPageChanged: controller.onPageChanged,
-                              onPastLastPage: controller.finishComic,
-                              itemBuilder: (_, index) => ComicPageView(
-                                page: pages[index],
-                                decodeWidth: width,
+          child: ComicMagnifierViewingArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return InteractiveViewer(
+                  transformationController: widget.transformationController,
+                  panEnabled: widget.zoomEnabled && !widget.magnifying,
+                  scaleEnabled: !widget.magnifying,
+                  minScale: 1,
+                  maxScale: _ComicReaderZoomStageState._maximumZoom,
+                  // Keep the page reachable while panning; users can move to
+                  // every edge, but cannot fling the whole comic off-screen.
+                  boundaryMargin: EdgeInsets.zero,
+                  clipBehavior: Clip.none,
+                  child: Center(
+                    child: AspectRatio(
+                      aspectRatio: pages[realPage].aspectRatio,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: ComicInk.chromeAccent.withValues(
+                                alpha: .035,
                               ),
-                            )
-                          else if (showStaticCover)
-                            ComicPageView(
-                              key: const ValueKey('shravan_static_cover'),
-                              page: pages.first,
-                              decodeWidth: width,
-                            )
-                          else
-                            PageFlipView(
-                              comicSheet: true,
-                              paperColor: const Color(0xFFF5F1E8),
-                              turnsEnabled: canTurn,
-                              controller: controller.flipController,
-                              currentPage: curlPage,
-                              onPageChanged: (index) =>
-                                  controller.onPageChanged(
-                                    staticCover ? index + 1 : index,
-                                  ),
-                              onPastLastPage: controller.finishComic,
-                              initialPage: curlPage,
-                              gesturesEnabled: !widget.zoomEnabled,
-                              pages: curlPages
-                                  .map<Widget>(
-                                    (page) => ComicPageView(
-                                      page: page,
-                                      decodeWidth: width,
-                                    ),
-                                  )
-                                  .toList(),
+                              blurRadius: 42,
+                              spreadRadius: 2,
                             ),
-                        ],
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: .18),
+                              blurRadius: 28,
+                              spreadRadius: 1,
+                              offset: const Offset(0, 12),
+                            ),
+                          ],
+                        ),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            // Keep the outline below both captured page surfaces
+                            // and the curling sheet. Its geometry is unchanged.
+                            DecoratedBox(
+                              key: const ValueKey('comic_page_frame'),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: Colors.black,
+                                  width: 4,
+                                ),
+                              ),
+                            ),
+                            if (controller.readerStyle ==
+                                ReaderStyle.verticalFlow)
+                              VerticalFlowView(
+                                controller: controller.verticalController,
+                                currentPage: realPage,
+                                itemCount: pageCount,
+                                pageLabel: (index) =>
+                                    'comic_page_progress'.trParams({
+                                      'n': '${index + 1}',
+                                      'total': '$pageCount',
+                                    }),
+                                turnsEnabled: canTurn,
+                                onPageChanged: controller.onPageChanged,
+                                onPastLastPage: controller.finishComic,
+                                itemBuilder: (_, index) => ComicPageView(
+                                  page: pages[index],
+                                  decodeWidth: width,
+                                ),
+                              )
+                            else if (showStaticCover)
+                              ComicPageView(
+                                key: const ValueKey('shravan_static_cover'),
+                                page: pages.first,
+                                decodeWidth: width,
+                              )
+                            else
+                              PageFlipView(
+                                comicSheet: true,
+                                paperColor: const Color(0xFFF5F1E8),
+                                turnsEnabled: canTurn,
+                                controller: controller.flipController,
+                                currentPage: curlPage,
+                                onPageChanged: (index) =>
+                                    controller.onPageChanged(
+                                      staticCover ? index + 1 : index,
+                                    ),
+                                onPastLastPage: controller.finishComic,
+                                initialPage: curlPage,
+                                gesturesEnabled: canTurn,
+                                pages: curlPages
+                                    .map<Widget>(
+                                      (page) => ComicPageView(
+                                        page: page,
+                                        decodeWidth: width,
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
         Positioned(
@@ -1308,16 +1236,24 @@ class ComicPageView extends StatelessWidget {
                 if (page.layout != ComicPageLayout.titleCard)
                   Column(
                     children: [
-                      for (final panel in page.panels)
+                      for (final (panelIndex, panel) in page.panels.indexed)
                         Expanded(
                           flex: panel.heightWeight,
-                          child: _PanelZone(
+                          child: ComicMagnifierPanel(
+                            pageId: page.imagePath,
                             panel: panel,
-                            // Share Chanakya's existing comic lettering style.
-                            chanakyaStyle:
-                                page.imagePath.contains('/chanakya_muni/') ||
-                                page.imagePath.contains('/gajakumara_muni/') ||
-                                page.imagePath.contains('/vidyucchora/'),
+                            child: _PanelZone(
+                              pageId: page.imagePath,
+                              panelIndex: panelIndex,
+                              panel: panel,
+                              // Share Chanakya's existing comic lettering style.
+                              chanakyaStyle:
+                                  page.imagePath.contains('/chanakya_muni/') ||
+                                  page.imagePath.contains(
+                                    '/gajakumara_muni/',
+                                  ) ||
+                                  page.imagePath.contains('/vidyucchora/'),
+                            ),
                           ),
                         ),
                     ],
@@ -1489,10 +1425,17 @@ class _PlaceholderComicPage extends StatelessWidget {
 /// third of a page tall and roughly twice as wide as it is tall — fixed sizes
 /// that look right on a phone swamp the panel on a tablet.
 class _PanelZone extends StatelessWidget {
+  final String pageId;
+  final int panelIndex;
   final ComicPanel panel;
   final bool chanakyaStyle;
 
-  const _PanelZone({required this.panel, this.chanakyaStyle = false});
+  const _PanelZone({
+    required this.pageId,
+    required this.panelIndex,
+    required this.panel,
+    this.chanakyaStyle = false,
+  });
 
   /// Keeps overlays clear of the black gutters drawn into the artwork.
   static const _inset = 7.0;
@@ -1518,17 +1461,24 @@ class _PanelZone extends StatelessWidget {
         return Stack(
           clipBehavior: Clip.hardEdge,
           children: [
-            for (final bubble in panel.speechBubbles)
+            for (final (bubbleIndex, bubble) in panel.speechBubbles.indexed)
               _anchored(
                 bubble.position,
                 safeZone: bubble.safeZone,
                 panelSize: Size(width, height),
                 maxWidth: width * bubble.maxWidthFactor,
                 maxHeight: maxOverlayHeight,
-                child: _ComicBubble(
-                  bubble: bubble,
-                  scale: scale * bubble.textScale,
-                  chanakyaStyle: chanakyaStyle,
+                child: ComicMagnifierTarget(
+                  pageId: pageId,
+                  id: '$pageId:$panelIndex:dialogue:$bubbleIndex',
+                  text: bubble.line,
+                  speaker: bubble.character,
+                  kind: ComicTextKind.dialogue,
+                  child: _ComicBubble(
+                    bubble: bubble,
+                    scale: scale * bubble.textScale,
+                    chanakyaStyle: chanakyaStyle,
+                  ),
                 ),
               ),
             if (panel.captions.isNotEmpty)
@@ -1542,11 +1492,18 @@ class _PanelZone extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final caption in panel.captions)
-                      _CaptionBox(
+                    for (final (captionIndex, caption)
+                        in panel.captions.indexed)
+                      ComicMagnifierTarget(
+                        pageId: pageId,
+                        id: '$pageId:$panelIndex:caption:$captionIndex',
                         text: caption,
-                        scale: scale * panel.captionTextScale,
-                        chanakyaStyle: chanakyaStyle,
+                        kind: ComicTextKind.caption,
+                        child: _CaptionBox(
+                          text: caption,
+                          scale: scale * panel.captionTextScale,
+                          chanakyaStyle: chanakyaStyle,
+                        ),
                       ),
                   ],
                 ),

@@ -90,6 +90,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   shaders:
+    - shaders/comic_liquid_lens.frag
     - shaders/page_curl.frag
     - shaders/comic_page_curl.frag
 

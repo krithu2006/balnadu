@@ -81,6 +81,14 @@ class ComicPanel {
   final List<SpeechBubble> speechBubbles;
   final ComicOverlayZone? captionSafeZone;
 
+  /// Optional, artwork-reviewed pockets for the transient reading lens.
+  /// Coordinates are relative to this panel, just like captionSafeZone.
+  final List<ComicOverlayZone> magnifierSafeZones;
+
+  /// Optional protected faces, idols, gestures or story objects. Without
+  /// authored metadata the reader conservatively protects the panel centre.
+  final List<ComicOverlayZone> magnifierAvoidZones;
+
   /// Relative artwork height; equal panels remain the default for other stories.
   final int heightWeight;
 
@@ -93,6 +101,8 @@ class ComicPanel {
     this.captionTextScale = 1,
     this.speechBubbles = const [],
     this.captionSafeZone,
+    this.magnifierSafeZones = const [],
+    this.magnifierAvoidZones = const [],
     this.heightWeight = 1,
   }) : assert(captionWidthFactor > 0 && captionWidthFactor <= 1),
        assert(captionTextScale > 0),
