@@ -76,6 +76,7 @@ Rect? placeComicLens({
   List<Rect> safePockets = const [],
   List<Rect> excluded = const [],
   Rect? previous,
+  bool allowArtworkOverlap = false,
 }) {
   final safe = viewport.deflate(8);
   Rect clamp(Offset p) => Rect.fromLTWH(
@@ -88,6 +89,8 @@ Rect? placeComicLens({
     clamp(
       Offset(target.center.dx - size.width / 2, target.top - size.height - 12),
     ),
+    clamp(Offset(target.left, target.top - size.height - 12)),
+    clamp(Offset(target.right - size.width, target.top - size.height - 12)),
     clamp(Offset(target.right + 12, target.center.dy - size.height / 2)),
     clamp(
       Offset(target.left - size.width - 12, target.center.dy - size.height / 2),
@@ -99,8 +102,7 @@ Rect? placeComicLens({
     for (final pocket in safePockets)
       if (pocket.width >= size.width && pocket.height >= size.height)
         clamp(pocket.center - Offset(size.width / 2, size.height / 2)),
-    // Grid candidates allow the lens to find a gutter rather than assuming
-    // that an area above the selected text contains no character's face.
+    // Use existing margins and gaps without changing page composition.
     for (final y in [safe.top, safe.bottom - size.height])
       for (final x in [safe.left, safe.right - size.width]) clamp(Offset(x, y)),
     for (final panel in artwork)
@@ -119,22 +121,38 @@ Rect? placeComicLens({
     // Sample nearby edges as well as corners, so an authored protected region
     // cannot force a lens into the controls or to the opposite end of the page.
     for (double y = safe.top; y <= safe.bottom - size.height; y += 32)
-      for (final x in [safe.left, safe.right - size.width]) clamp(Offset(x, y)),
+      for (double x = safe.left; x <= safe.right - size.width; x += 40)
+        clamp(Offset(x, y)),
+    for (final region in [...protected, ...excluded])
+      for (final y in [region.top - size.height - 4, region.bottom + 4])
+        for (double x = safe.left; x <= safe.right - size.width; x += 20)
+          clamp(Offset(x, y)),
     if (previous != null) clamp(previous.topLeft),
   ];
   double score(Rect rect) {
-    var value = _distance(target.center, rect) * 4;
-    value += _area(rect.intersect(target.inflate(6))) * 12;
+    var value = _distance(target.center, rect) * 5;
+    value += (rect.center.dx - target.center.dx).abs() * .2;
+    // Above first, provided the artwork and control exclusions allow it.
+    if (rect.bottom > target.top - 4) {
+      value += rect.center.dy < target.center.dy ? 65 : 140;
+    }
+    value += _area(rect.intersect(target.inflate(4))) * 6;
     for (final text in textBounds) {
-      value += _area(rect.intersect(text.inflate(3))) * 3;
+      value += _area(rect.intersect(text.inflate(2))) * .8;
     }
     value +=
-        _area(rect.intersect(Rect.fromCircle(center: finger, radius: 35))) * 14;
+        _area(rect.intersect(Rect.fromCircle(center: finger, radius: 24))) * 4;
     for (final pocket in safePockets) {
       value -= _area(rect.intersect(pocket)) * .4;
     }
+    for (final mask in protected) {
+      value += _area(rect.intersect(mask.inflate(3))) * 24;
+    }
+    for (final panel in artwork) {
+      value += _area(rect.intersect(panel)) * .015;
+    }
     if (previous != null) {
-      value += (rect.center - previous.center).distance * .35;
+      value += math.min(60, (rect.center - previous.center).distance * .18);
     }
     return value;
   }
@@ -145,7 +163,8 @@ Rect? placeComicLens({
         r.top >= safe.top &&
         r.right <= safe.right &&
         r.bottom <= safe.bottom &&
-        !protected.any((e) => e.inflate(3).overlaps(r)) &&
+        (allowArtworkOverlap ||
+            !protected.any((e) => e.inflate(3).overlaps(r))) &&
         !excluded.any((e) => e.overlaps(r)),
   );
   return valid.isEmpty
@@ -166,14 +185,8 @@ class ComicMagnifierViewingArea extends StatelessWidget {
   const ComicMagnifierViewingArea({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => _ViewingAreaRegistration(
-    child: Padding(
-      padding: _Scope.of(context)?.readingInset ?? EdgeInsets.zero,
-      // Also clip zoomed artwork below the reserved gutter. Its transform is
-      // untouched; there can be no painted artwork behind the fallback lens.
-      child: ClipRect(child: child),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      _ViewingAreaRegistration(child: ClipRect(child: child));
 }
 
 class _ViewingAreaRegistration extends SingleChildRenderObjectWidget {
@@ -212,18 +225,12 @@ class _ViewingAreaBox extends RenderProxyBox {
 }
 
 class _Scope extends InheritedWidget {
-  const _Scope({
-    required this.registry,
-    required this.readingInset,
-    required super.child,
-  });
+  const _Scope({required this.registry, required super.child});
   final _Registry registry;
-  final EdgeInsets readingInset;
   static _Scope? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_Scope>();
   @override
-  bool updateShouldNotify(_Scope oldWidget) =>
-      oldWidget.registry != registry || oldWidget.readingInset != readingInset;
+  bool updateShouldNotify(_Scope oldWidget) => oldWidget.registry != registry;
 }
 
 /// Wrap the painted box itself, inside its existing layout constraints.
@@ -340,10 +347,16 @@ class ComicTextMagnifier extends StatefulWidget {
 }
 
 class _ComicTextMagnifierState extends State<ComicTextMagnifier>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   final _registry = _Registry();
   final _stageKey = GlobalKey();
   late final AnimationController _return;
+  late final AnimationController _fade;
+  Widget? _lastLens;
+  Object? _placementTargetId;
+  bool _artworkFallback = false;
+  bool _unavoidableArtworkOverlap = false;
+  bool _returnPending = false;
   Offset? _finger;
   Offset _returnFrom = Offset.zero;
   Offset _grab = Offset.zero;
@@ -353,22 +366,17 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   double _readProgress = 0;
   Rect? _placement;
   bool _animatePlacement = true;
-  double _readingInset = 0;
-  bool _gutterAtBottom = false;
-  bool _gutterQueued = false;
-  bool _gutterLayoutPending = false;
   Size? _lastSize;
   Locale? _lastLocale;
   TextScaler? _lastScaler;
   Brightness? _lastBrightness;
   ComicLensMetrics? _metrics;
-  ComicLensMetrics? _marginMetrics;
   String? _metricsText, _metricsSpeaker;
   TextStyle? _metricsStyle;
   TextScaler? _metricsScaler;
   Size? _metricsViewport;
   bool _resetQueued = false;
-  static const handleSize = 54.0;
+  static const handleSize = 44.0;
   bool get _active => _pointer != null;
   RenderBox get _stage =>
       _stageKey.currentContext!.findRenderObject()! as RenderBox;
@@ -384,6 +392,21 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
       vsync: this,
       duration: const Duration(milliseconds: 280),
     );
+    _fade =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 150),
+          reverseDuration: const Duration(milliseconds: 110),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.dismissed && mounted) {
+            final returnHandle = _returnPending;
+            setState(() {
+              _lastLens = null;
+              _returnPending = false;
+            });
+            if (returnHandle && !_active) _return.forward(from: 0);
+          }
+        });
   }
 
   @override
@@ -414,7 +437,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   }
 
   void _queueReset() {
-    if (_resetQueued || !_active) return;
+    if (_resetQueued || (!_active && _lastLens == null)) return;
     _resetQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _resetQueued = false;
@@ -435,17 +458,20 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     _finger = null;
     WidgetsBinding.instance.removeObserver(this);
     _return.dispose();
+    _fade.dispose();
     // No OverlayEntry, timer, image or outstanding pointer callback is retained.
     super.dispose();
   }
 
-  Offset _rest(Size size) => Offset(size.width - handleSize - 12, 12);
+  Offset _rest(Size size) => Offset(size.width - handleSize - 14, 2);
   Offset _clamp(Offset p, Size size) => Offset(
     p.dx.clamp(8.0, math.max(8, size.width - handleSize - 8)),
-    p.dy.clamp(8.0, math.max(8, size.height - handleSize - 8)),
+    p.dy.clamp(2.0, math.max(2, size.height - handleSize - 8)),
   );
   Offset _handle(Size size) => _finger == null
-      ? (_return.isAnimating
+      ? (_returnPending
+            ? _returnFrom
+            : _return.isAnimating
             ? Offset.lerp(
                 _returnFrom,
                 _rest(size),
@@ -480,6 +506,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     _return.stop();
     setState(() {
       _pointer = event.pointer;
+      _returnPending = false;
       _finger = point;
       _selected = null;
       _placement = null;
@@ -511,53 +538,43 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
       _selected = selected;
       if (selected == null) _placement = null;
     });
+    if (selected != null) {
+      if (_reduced) {
+        _fade.value = 1;
+      } else {
+        _fade.forward();
+      }
+    } else if (_lastLens != null) {
+      if (_reduced) {
+        _fade.value = 0;
+      } else {
+        _fade.reverse();
+      }
+    }
   }
 
   void _finish({bool immediate = false}) {
-    if (!_active || !mounted) return;
+    if (!mounted || (!_active && _lastLens == null)) return;
+    final wasActive = _active;
     _returnFrom = _handle(_lastSize ?? _stage.size);
     setState(() {
       _pointer = null;
       _finger = null;
       _selected = null;
       _placement = null;
-      _readingInset = 0;
-      _gutterLayoutPending = false;
+      _placementTargetId = null;
+      _returnPending = !immediate && !_reduced && _fade.value > 0;
+      if (immediate || _reduced) _lastLens = null;
     });
-    widget.onActiveChanged(false);
+    if (wasActive) widget.onActiveChanged(false);
     if (!immediate && !_reduced) {
-      _return.forward(from: 0);
+      _fade.reverse();
+      // Let the popup clear the flight path before returning the handle.
+      if (!_returnPending) _return.forward(from: 0);
     } else {
+      _fade.value = 0;
       _return.stop();
     }
-  }
-
-  void _reserveGutter(double height) {
-    if (_gutterQueued || _readingInset > 0 || _registry.viewingAreas.isEmpty) {
-      return;
-    }
-    _gutterQueued = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _gutterQueued = false;
-      if (!mounted || !_active) return;
-      setState(() {
-        _readingInset = height + 22;
-        final area = _registry.viewingAreas.first;
-        final viewing = _rect(area);
-        // Prefer the end nearest the selection when the held handle clears it.
-        final topClear =
-            _finger!.dy - handleSize / 2 - 5 > viewing.top + _readingInset;
-        final bottomClear =
-            _finger!.dy + handleSize / 2 + 5 < viewing.bottom - _readingInset;
-        _gutterAtBottom =
-            !topClear || (bottomClear && _finger!.dy > viewing.center.dy);
-        _gutterLayoutPending = true;
-      });
-      // Registered panel/target transforms are available after this layout.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _active) setState(() => _gutterLayoutPending = false);
-      });
-    });
   }
 
   @override
@@ -571,16 +588,12 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     };
     return _Scope(
       registry: _registry,
-      readingInset: EdgeInsets.only(
-        top: _gutterAtBottom ? 0 : _readingInset,
-        bottom: _gutterAtBottom ? _readingInset : 0,
-      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest;
           if (_lastSize != null && _lastSize != size) _queueReset();
           _lastSize = size;
-          final target = _resetQueued || _gutterLayoutPending
+          final target = _resetQueued
               ? null
               : _targets().where((t) => t.id == _selected?.id).firstOrNull;
           final targets = target == null ? <ComicTextTarget>[] : _targets();
@@ -590,12 +603,6 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
           final viewing = area == null
               ? Offset.zero & size
               : _rect(area).intersect(Offset.zero & size);
-          final artworkViewport = Rect.fromLTRB(
-            viewing.left,
-            viewing.top + (_gutterAtBottom ? 0 : _readingInset),
-            viewing.right,
-            viewing.bottom - (_gutterAtBottom ? _readingInset : 0),
-          );
           final panels =
               _registry.panels
                   .where(
@@ -624,117 +631,170 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
             base: TextStyle(
               inherit: false,
               fontSize: 19,
-              height: 1.42,
+              height: 1.36,
               fontWeight: FontWeight.w700,
-              color: dark ? const Color(0xFFFFF5E5) : const Color(0xFF251A13),
+              color: const Color(0xFFFAFCFF),
               shadows: [
                 Shadow(
-                  color: (dark ? Colors.black : Colors.white).withValues(
-                    alpha: .28,
-                  ),
-                  blurRadius: 1.2,
-                  offset: const Offset(0, .4),
+                  color: Colors.black.withValues(alpha: .55),
+                  blurRadius: 3,
+                  offset: const Offset(0, .8),
                 ),
               ],
             ),
           );
           final scaler = MediaQuery.textScalerOf(context);
+          // Fit the popup around the held handle without changing the page.
+          final readingViewport = target == null
+              ? viewing.size
+              : Size(
+                  viewing.width,
+                  math.min(
+                    viewing.height,
+                    math.max(
+                      96.0,
+                      math.max(
+                            target.bounds.center.dy - viewing.top,
+                            viewing.bottom - target.bounds.center.dy,
+                          ) -
+                          handleSize -
+                          16,
+                    ),
+                  ),
+                );
           if (target != null &&
               (_metricsText != target.text ||
                   _metricsSpeaker != target.speaker ||
                   _metricsStyle != style ||
                   _metricsScaler != scaler ||
-                  _metricsViewport != viewing.size)) {
+                  _metricsViewport != readingViewport)) {
             _metricsText = target.text;
             _metricsSpeaker = target.speaker;
             _metricsStyle = style;
             _metricsScaler = scaler;
-            _metricsViewport = viewing.size;
+            _metricsViewport = readingViewport;
             _metrics = ComicLensMetrics.measure(
               text: target.text,
               speaker: target.speaker,
               style: style,
               scaler: scaler,
-              viewport: viewing.size,
+              viewport: readingViewport,
               direction: Directionality.of(context),
             );
-            _marginMetrics = null;
           }
-          var measure = target == null ? null : _metrics;
+          final measure = target == null ? null : _metrics;
           if (target != null && measure != null) {
-            final prior = _placement;
+            final oldPlacement = _placement;
+            final prior = _placementTargetId == target.id ? _placement : null;
             final handle = (_handle(size) & const Size(handleSize, handleSize))
-                .inflate(5);
+                .inflate(3);
             final avoid = <Rect>[
               for (final p in panels)
-                // No guessed face/centre detection: an unreviewed illustration
-                // is protected in full until it has authored artwork geometry.
                 if (authoredZones(p).isEmpty)
-                  _rect(p).intersect(artworkViewport)
+                  _rect(p).intersect(viewing)
                 else
                   for (final z in authoredZones(p))
-                    zone(p, z).intersect(artworkViewport),
+                    zone(p, z).intersect(viewing),
             ].where((r) => !r.isEmpty).toList();
-            final text = [for (final t in targets) t.bounds];
-            Rect? locate(ComicLensMetrics metrics) => placeComicLens(
-              viewport: viewing,
-              size: metrics.size,
-              finger: _finger!,
-              target: target.bounds,
-              previous: prior,
-              excluded: [handle],
-              artwork: [for (final p in panels) _rect(p)],
-              textBounds: text,
-              protected: avoid,
-              safePockets: [
-                for (final p in panels)
-                  for (final z in p.data.panel.magnifierSafeZones) zone(p, z),
-              ],
-            );
-            double cost(Rect? r) => r == null
-                ? double.infinity
-                : _distance(target.bounds.center, r) * 4 +
-                      _area(r.intersect(target.bounds.inflate(6))) * 12 +
-                      text.fold(
-                        0.0,
-                        (v, a) => v + _area(r.intersect(a.inflate(3))) * 3,
-                      );
-            _placement = locate(measure);
-            // A dense illustration may have no large empty pocket. Try a
-            // two-line reading window at the SAME font size before accepting
-            // distant placement or obscuring a reviewed face/action region.
-            final compact = measure.compact();
-            if (compact.size.height < measure.size.height) {
-              final alternate = locate(compact);
-              if (cost(alternate) + 120 < cost(_placement)) {
-                measure = compact;
-                _placement = alternate;
+            final critical = <Rect>[
+              for (var i = 0; i < panels.length; i++)
+                for (final z
+                    in panels[i].data.panel.magnifierAvoidZones.isNotEmpty
+                        ? panels[i].data.panel.magnifierAvoidZones
+                        : comicMagnifierCriticalZones(widget.pageId, i))
+                  zone(panels[i], z).intersect(viewing),
+            ].where((r) => !r.isEmpty).toList();
+            Rect? locate(List<Rect> masks, {bool allowOverlap = false}) =>
+                placeComicLens(
+                  viewport: viewing,
+                  size: measure.size,
+                  finger: _finger!,
+                  target: target.bounds,
+                  previous: prior,
+                  excluded: [handle],
+                  artwork: [for (final p in panels) _rect(p)],
+                  textBounds: [for (final t in targets) t.bounds],
+                  protected: masks,
+                  allowArtworkOverlap: allowOverlap,
+                  safePockets: [
+                    for (final p in panels)
+                      for (final z in p.data.panel.magnifierSafeZones)
+                        zone(p, z),
+                  ],
+                );
+            _placement = locate(avoid);
+            _artworkFallback = false;
+            _unavoidableArtworkOverlap = false;
+            // Full-character masks can leave no nearby empty space. Preserve
+            // reviewed faces/gestures first; never manufacture a reading lane.
+            if (_placement == null ||
+                _distance(target.bounds.center, _placement!) > 110) {
+              final nearby = locate(critical);
+              if (nearby != null &&
+                  (_placement == null ||
+                      _distance(target.bounds.center, nearby) + 36 <
+                          _distance(target.bounds.center, _placement!))) {
+                _placement = nearby;
+                _artworkFallback = true;
               }
             }
-            // Dense pages have narrow clear margins. Keep the same type size
-            // in a two-line window, with the speaker beside it, rather than
-            // accepting ANY collision with protected illustration or controls.
             if (_placement == null) {
-              final marginWindow = _marginMetrics ??= ComicLensMetrics.measure(
-                text: target.text,
-                speaker: target.speaker,
-                style: style,
-                scaler: scaler,
-                viewport: viewing.size,
-                direction: Directionality.of(context),
-                marginWindow: true,
-              );
-              measure = marginWindow;
-              _placement = locate(marginWindow);
-              if (_placement == null) _reserveGutter(marginWindow.size.height);
+              _placement = locate(critical, allowOverlap: true);
+              _artworkFallback = true;
+              _unavoidableArtworkOverlap = true;
             }
+            // Text and size change together. Animate position only when its
+            // whole travel envelope remains inside the safe viewing bounds.
+            final travel = oldPlacement == null || _placement == null
+                ? null
+                : (oldPlacement.topLeft & measure.size).expandToInclude(
+                    _placement!,
+                  );
             _animatePlacement =
-                prior == null ||
-                _placement == null ||
+                travel != null &&
+                viewing.deflate(8).contains(travel.topLeft) &&
+                viewing.deflate(8).contains(travel.bottomRight) &&
                 ![
                   handle,
-                  ...avoid.map((r) => r.inflate(3)),
-                ].any((r) => prior.expandToInclude(_placement!).overlaps(r));
+                  ...critical.map((r) => r.inflate(3)),
+                ].any((r) => travel.overlaps(r));
+            _placementTargetId = target.id;
+          }
+          if (target != null && measure != null && _placement != null) {
+            _lastLens = AnimatedPositioned(
+              key: const ValueKey('comic_lens_position'),
+              duration: Duration(
+                milliseconds: _reduced || !_animatePlacement ? 0 : 160,
+              ),
+              curve: Curves.easeOutCubic,
+              left: _placement!.left,
+              top: _placement!.top,
+              child: IgnorePointer(
+                child: FadeTransition(
+                  opacity: _fade,
+                  child: SizedBox.fromSize(
+                    size: measure.size,
+                    child: ComicLiquidLens(
+                      key: const ValueKey('comic_liquid_lens'),
+                      target: target,
+                      metrics: measure,
+                      style: style,
+                      scaler: scaler,
+                      dark: dark,
+                      overArtwork: panels.any(
+                        (p) => _rect(p).overlaps(_placement!),
+                      ),
+                      artworkFallback: _artworkFallback,
+                      unavoidableArtworkOverlap: _unavoidableArtworkOverlap,
+                      reducedMotion: _reduced,
+                      readingProgress: _readProgress,
+                      dragPosition: _finger!,
+                      direction: target.bounds.center - _placement!.center,
+                    ),
+                  ),
+                ),
+              ),
+            );
           }
           return Stack(
             key: _stageKey,
@@ -759,38 +819,15 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
-                          color: AppColors.gold.withValues(alpha: .9),
-                          width: 1.6,
+                          color: AppColors.gold.withValues(alpha: .62),
+                          width: 1,
                         ),
                       ),
                     ),
                   ),
                 ),
-                AnimatedPositioned.fromRect(
-                  duration: Duration(
-                    milliseconds: _reduced || !_animatePlacement ? 0 : 90,
-                  ),
-                  curve: Curves.easeOutCubic,
-                  rect: _placement!,
-                  child: IgnorePointer(
-                    child: ComicLiquidLens(
-                      key: const ValueKey('comic_liquid_lens'),
-                      target: target,
-                      metrics: measure,
-                      style: style,
-                      scaler: scaler,
-                      dark: dark,
-                      overArtwork: panels.any(
-                        (p) => _rect(p).overlaps(_placement!),
-                      ),
-                      reducedMotion: _reduced,
-                      readingProgress: _readProgress,
-                      dragPosition: _finger!,
-                      direction: target.bounds.center - _placement!.center,
-                    ),
-                  ),
-                ),
               ],
+              ?_lastLens,
               AnimatedBuilder(
                 animation: _return,
                 builder: (context, child) {
@@ -820,34 +857,10 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                     child: Tooltip(
                       message: hint,
                       triggerMode: TooltipTriggerMode.manual,
-                      child: Container(
-                        width: handleSize,
-                        height: handleSize,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.glassFill,
-                          border: Border.all(
-                            color: _active
-                                ? AppColors.gold
-                                : AppColors.glassBorder,
-                            width: _active ? 1.1 : .8,
-                          ),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Colors.white.withValues(
-                                alpha: _active ? .26 : .18,
-                              ),
-                              Colors.white.withValues(alpha: .03),
-                            ],
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.zoom_in_rounded,
-                          color: dark ? ComicInk.chrome : AppColors.maroonDeep,
-                          size: 27,
-                        ),
+                      child: _FloatingComicHandle(
+                        active: _active,
+                        dark: dark,
+                        size: handleSize,
                       ),
                     ),
                   ),
@@ -861,6 +874,64 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   }
 }
 
+class _FloatingComicHandle extends StatelessWidget {
+  const _FloatingComicHandle({
+    required this.active,
+    required this.dark,
+    required this.size,
+  });
+  final bool active, dark;
+  final double size;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: .09),
+          blurRadius: 10,
+          offset: const Offset(0, 3),
+        ),
+      ],
+    ),
+    child: ClipOval(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 130),
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: (dark ? const Color(0xFF26313B) : Colors.white).withValues(
+              alpha: active ? .18 : .12,
+            ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: active ? .7 : .46),
+              width: .8,
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: .22),
+                Colors.white.withValues(alpha: .025),
+              ],
+            ),
+          ),
+          child: Icon(
+            Icons.zoom_in_rounded,
+            size: 23,
+            color: dark
+                ? ComicInk.chrome
+                : AppColors.maroonDeep.withValues(alpha: .85),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 @immutable
 class ComicLensMetrics {
   const ComicLensMetrics(
@@ -868,31 +939,19 @@ class ComicLensMetrics {
     this.textHeight,
     this.speakerHeight, [
     this.lineHeight = 27,
-    this.marginWindow = false,
+    this.inlineSpeaker = false,
     this.speakerWidth = 0,
   ]);
   final Size size;
   final double textHeight, speakerHeight, lineHeight;
-  final bool marginWindow;
+  final bool inlineSpeaker;
   final double speakerWidth;
-  EdgeInsets get padding => EdgeInsets.symmetric(
-    horizontal: 30,
-    vertical: marginWindow ? _windowPadding(lineHeight) : 22,
-  );
-  static double _windowPadding(double lineHeight) =>
-      math.max(18.0, (lineHeight * .15 + 12).ceilToDouble());
-  ComicLensMetrics compact() => ComicLensMetrics(
-    Size(
-      size.width,
-      math.min(
-        size.height,
-        math.min(textHeight, lineHeight * 2) + speakerHeight + 44,
-      ),
-    ),
-    textHeight,
-    speakerHeight,
-    lineHeight,
-  );
+  EdgeInsets get padding => inlineSpeaker
+      ? const EdgeInsets.symmetric(horizontal: 24, vertical: 10)
+      : const EdgeInsets.symmetric(horizontal: 30, vertical: 22);
+  double get overflow =>
+      math.max(0, textHeight + speakerHeight + padding.vertical - size.height);
+
   static ComicLensMetrics measure({
     required String text,
     required String speaker,
@@ -900,37 +959,43 @@ class ComicLensMetrics {
     required TextScaler scaler,
     required Size viewport,
     required TextDirection direction,
-    bool marginWindow = false,
   }) {
-    final maxWidth = math.min(286.0, viewport.width - 20);
-    final maxHeight = math.min(210.0, math.max(84.0, viewport.height * .31));
-    final bodyStyle = marginWindow ? style.copyWith(height: 1.2) : style;
+    final maxWidth = math.max(80.0, math.min(334.0, viewport.width - 16));
     final painter = TextPainter(
-      text: TextSpan(text: text, style: bodyStyle),
+      text: TextSpan(text: text, style: style),
       textDirection: direction,
       textScaler: scaler,
     )..layout(maxWidth: maxWidth - 60);
-    // Round up with a little shaping slack, so measuring an intrinsic line
-    // cannot wrap a final word when the same text is laid out by Text.
-    final width =
-        (marginWindow
-                ? maxWidth
-                : painter.maxIntrinsicWidth.ceilToDouble() + 62)
-            .clamp(math.min(148.0, maxWidth), maxWidth);
-    painter.layout(maxWidth: width - 60);
     final label = TextPainter(
       text: TextSpan(
         text: speaker,
-        style: style.copyWith(fontSize: 12, height: 1.4),
+        style: style.copyWith(
+          fontSize: 12,
+          height: 1.4,
+          fontWeight: FontWeight.w600,
+        ),
       ),
       textDirection: direction,
       textScaler: scaler,
-    )..layout(maxWidth: width - 60);
-    final labelHeight = speaker.isEmpty ? 0.0 : label.height + 6;
-    final speakerWidth = marginWindow && speaker.isNotEmpty
-        ? math.min(68.0, label.maxIntrinsicWidth.ceilToDouble()) + 8
-        : 0.0;
-    if (marginWindow) painter.layout(maxWidth: width - 60 - speakerWidth);
+    )..layout(maxWidth: maxWidth - 60);
+    final inline =
+        speaker.isNotEmpty &&
+        !text.contains('\n') &&
+        painter.maxIntrinsicWidth + label.maxIntrinsicWidth + 58 <= maxWidth;
+    final labelWidth = inline ? label.maxIntrinsicWidth.ceilToDouble() : 0.0;
+    final horizontalPadding = inline ? 48.0 : 60.0;
+    final verticalPadding = inline ? 20.0 : 44.0;
+    final naturalWidth = inline
+        ? painter.maxIntrinsicWidth + labelWidth + 8
+        : math.max(painter.maxIntrinsicWidth, label.maxIntrinsicWidth);
+    final width = (naturalWidth.ceilToDouble() + horizontalPadding + 2)
+        .clamp(math.min(148.0, maxWidth), maxWidth)
+        .toDouble();
+    painter.layout(
+      maxWidth: width - horizontalPadding - (inline ? labelWidth + 8 : 0),
+    );
+    label.layout(maxWidth: inline ? labelWidth : width - horizontalPadding);
+    final labelHeight = speaker.isEmpty || inline ? 0.0 : label.height + 6;
     final height = painter.height;
     final lineHeight =
         painter.computeLineMetrics().firstOrNull?.height ??
@@ -939,30 +1004,23 @@ class ComicLensMetrics {
     label.dispose();
     return ComicLensMetrics(
       Size(
-        width.toDouble(),
-        marginWindow
-            ? math.min(height, lineHeight * 2) + _windowPadding(lineHeight) * 2
-            : height + labelHeight + 44 <= maxHeight
-            ? height + labelHeight + 44
-            : math.max(
-                        1,
-                        ((maxHeight - labelHeight - 44) / lineHeight).floor(),
-                      ) *
-                      lineHeight +
-                  labelHeight +
-                  44,
+        width,
+        math.min(
+          height + labelHeight + verticalPadding,
+          math.max(44, viewport.height - 16),
+        ),
       ),
       height,
-      marginWindow ? 0 : labelHeight,
+      labelHeight,
       lineHeight,
-      marginWindow,
-      speakerWidth,
+      inline,
+      labelWidth,
     );
   }
 }
 
-/// A single clipped live backdrop, with no blur or copied-page image. The
-/// supported Impeller path refracts it; other renderers retain clear glass.
+/// Live blurred glass; Impeller additionally refracts its rim. Typical comic
+/// passages are shown in full, without a fixed-height or two-line reading lane.
 class ComicLiquidLens extends StatefulWidget {
   const ComicLiquidLens({
     super.key,
@@ -976,6 +1034,8 @@ class ComicLiquidLens extends StatefulWidget {
     this.dragPosition = Offset.zero,
     this.readingProgress = 0,
     this.overArtwork = true,
+    this.artworkFallback = false,
+    this.unavoidableArtworkOverlap = false,
   });
   final ComicTextTarget target;
   final ComicLensMetrics metrics;
@@ -983,6 +1043,8 @@ class ComicLiquidLens extends StatefulWidget {
   final TextScaler scaler;
   final bool dark, reducedMotion;
   final bool overArtwork;
+  final bool artworkFallback;
+  final bool unavoidableArtworkOverlap;
   final double readingProgress;
   final Offset direction;
   final Offset dragPosition;
@@ -1046,68 +1108,74 @@ class _ComicLiquidLensState extends State<ComicLiquidLens>
     final w = widget;
     final shape = _DropClipper(w.direction, _impulse, _settle);
     Widget glass = CustomPaint(
-      painter: _GlassPainter(w.dark, w.direction, _impulse, _settle),
+      painter: _GlassPainter(
+        w.dark,
+        w.overArtwork,
+        w.direction,
+        _impulse,
+        _settle,
+      ),
       child: const SizedBox.expand(),
     );
-    if (_shader != null && ui.ImageFilter.isShaderFilterSupported) {
-      glass = BackdropFilter(
-        filter: ui.ImageFilter.shader(_shader!),
-        child: glass,
-      );
-    }
-    final available = w.metrics.size.height - w.metrics.padding.vertical;
-    final body = _contrastText(
-      w.target.text,
-      const ValueKey('comic_lens_text'),
-      w.metrics.marginWindow ? w.style.copyWith(height: 1.2) : w.style,
-    );
-    Widget window(Widget content) => ClipRect(
-      child: SingleChildScrollView(
-        physics: const NeverScrollableScrollPhysics(),
-        child: _ReadingWindow(
-          key: ValueKey((w.target.id, w.metrics.marginWindow)),
-          overflow: math.max(
-            0,
-            w.metrics.textHeight + w.metrics.speakerHeight - available,
-          ),
-          reduced: w.reducedMotion,
-          manualProgress: w.readingProgress,
-          child: content,
-        ),
-      ),
+    final blur = ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12);
+    glass = BackdropFilter(
+      filter: _shader != null && ui.ImageFilter.isShaderFilterSupported
+          ? ui.ImageFilter.compose(
+              outer: ui.ImageFilter.shader(_shader!),
+              inner: blur,
+            )
+          : blur,
+      child: glass,
     );
     final label = _contrastText(
       w.target.speaker,
       const ValueKey('comic_lens_speaker'),
-      w.style.copyWith(fontSize: 12, height: 1.4),
-      singleLine: w.metrics.marginWindow,
+      w.style.copyWith(
+        fontSize: 12,
+        height: 1.4,
+        fontWeight: FontWeight.w600,
+        color: const Color(0xFFFAFCFF).withValues(alpha: .82),
+      ),
     );
-    final content = w.metrics.marginWindow
+    final body = _contrastText(
+      w.target.text,
+      const ValueKey('comic_lens_text'),
+      w.style,
+    );
+    final passage = w.metrics.inlineSpeaker
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (w.target.speaker.isNotEmpty)
-                SizedBox(
-                  width: w.metrics.speakerWidth,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: label,
-                  ),
-                ),
-              Expanded(child: window(body)),
+              SizedBox(width: w.metrics.speakerWidth, child: label),
+              const SizedBox(width: 8),
+              Expanded(child: body),
             ],
           )
-        : window(
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (w.target.speaker.isNotEmpty) ...[
-                  label,
-                  const SizedBox(height: 6),
-                ],
-                body,
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (w.target.speaker.isNotEmpty) ...[
+                label,
+                const SizedBox(height: 6),
               ],
+              body,
+            ],
+          );
+    // Only pathological passages larger than the entire available viewport
+    // need a reading viewport. Ordinary captions never lose lines to a crop.
+    final content = w.metrics.overflow <= .1
+        ? passage
+        : ClipRect(
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: _ReadingWindow(
+                key: ValueKey(w.target.id),
+                overflow: w.metrics.overflow,
+                reduced: w.reducedMotion,
+                manualProgress: w.readingProgress,
+                child: passage,
+              ),
             ),
           );
     return TweenAnimationBuilder<double>(
@@ -1150,48 +1218,12 @@ class _ComicLiquidLensState extends State<ComicLiquidLens>
     );
   }
 
-  // Margin text needs only its theme ink. Over reviewed clear artwork use a
-  // restrained sub-pixel halo, never the previous heavy opaque glyph outline.
-  Widget _contrastText(
-    String text,
-    Key key,
-    TextStyle style, {
-    bool singleLine = false,
-  }) => Stack(
-    children: [
-      if (widget.overArtwork)
-        ExcludeSemantics(
-          child: Text(
-            text,
-            maxLines: singleLine ? 1 : null,
-            softWrap: !singleLine,
-            overflow: singleLine ? TextOverflow.fade : TextOverflow.clip,
-            textScaler: widget.scaler,
-            style: style.copyWith(
-              color: null,
-              shadows: const [],
-              foreground: Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = .3
-                ..strokeJoin = StrokeJoin.round
-                ..color =
-                    (widget.dark
-                            ? const Color(0xFF211A16)
-                            : const Color(0xFFFFFAEE))
-                        .withValues(alpha: .45),
-            ),
-          ),
-        ),
-      Text(
-        text,
-        key: key,
-        textScaler: widget.scaler,
-        style: style,
-        maxLines: singleLine ? 1 : null,
-        softWrap: !singleLine,
-        overflow: singleLine ? TextOverflow.fade : TextOverflow.clip,
-      ),
-    ],
+  Widget _contrastText(String text, Key key, TextStyle style) => Text(
+    text,
+    key: key,
+    textScaler: widget.scaler,
+    style: style,
+    softWrap: true,
   );
 }
 
@@ -1262,7 +1294,7 @@ Path _dropPath(Size size, Offset direction, Offset drift) {
     final c = math.cos(t), s = math.sin(t);
     double soft(double v, double power) =>
         v.sign * math.pow(v.abs(), power).toDouble();
-    final x = soft(c, .25), y = soft(s, .66);
+    final x = soft(c, .25), y = soft(s, .30);
     final delta = math.atan2(math.sin(t - angle), math.cos(t - angle));
     final tip = 9 * math.exp(-delta * delta / .025);
     final taper = 1 - .04 * math.max(0, y);
@@ -1311,9 +1343,14 @@ class _DropClipper extends CustomClipper<Path> {
 }
 
 class _GlassPainter extends CustomPainter {
-  _GlassPainter(this.dark, this.direction, this.impulse, this.settle)
-    : super(repaint: settle);
-  final bool dark;
+  _GlassPainter(
+    this.dark,
+    this.overArtwork,
+    this.direction,
+    this.impulse,
+    this.settle,
+  ) : super(repaint: settle);
+  final bool dark, overArtwork;
   final Offset direction, impulse;
   final Animation<double> settle;
   @override
@@ -1321,20 +1358,20 @@ class _GlassPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final drift = _settledDrift(impulse, settle);
     final path = _dropPath(size, direction, drift);
-    // Only 1–5% tint inside. Most of the optical treatment is at the edge.
+    // A cool neutral tint makes near-white text legible without an opaque
+    // slab. Pale reader margins need more contrast than the darker artwork.
+    final tint = overArtwork ? (dark ? .22 : .24) : (dark ? .32 : .46);
     canvas.drawPath(
       path,
       Paint()
         ..shader = LinearGradient(
-          begin: Alignment(-.8 + drift.dx * .04, -1),
+          begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: .05),
-            Colors.white.withValues(alpha: .012),
-            AppColors.gold.withValues(alpha: dark ? .018 : .025),
-            Colors.white.withValues(alpha: .045),
+            const Color(0xFF253646).withValues(alpha: tint),
+            const Color(0xFF101B28).withValues(alpha: tint + .06),
+            const Color(0xFF405266).withValues(alpha: tint - .04),
           ],
-          stops: const [0, .3, .8, 1],
         ).createShader(rect),
     );
     // A quiet inner reflection follows the contour, without a glowing halo.
@@ -1379,7 +1416,7 @@ class _GlassPainter extends CustomPainter {
           colors: [
             Colors.white.withValues(alpha: .92),
             Colors.white.withValues(alpha: .2),
-            const Color(0xFFE5D2AC).withValues(alpha: .3),
+            const Color(0xFFCFDDEB).withValues(alpha: .28),
             Colors.white.withValues(alpha: .7),
           ],
           stops: const [0, .32, .65, 1],
@@ -1412,6 +1449,7 @@ class _GlassPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GlassPainter oldDelegate) =>
       oldDelegate.dark != dark ||
+      oldDelegate.overArtwork != overArtwork ||
       oldDelegate.direction != direction ||
       oldDelegate.impulse != impulse;
 }

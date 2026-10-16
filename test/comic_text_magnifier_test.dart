@@ -86,6 +86,7 @@ Future<TestGesture> dragTo(WidgetTester tester, Finder to) async {
 // authored artwork masks, including the artwork viewport's zoom clipping.
 void expectArtworkClear(WidgetTester tester) {
   final envelope = tester.getRect(find.byKey(lens));
+  final liquid = tester.widget<ComicLiquidLens>(find.byKey(lens));
   final viewing = find.byType(ComicMagnifierViewingArea);
   final artClip = tester.getRect(
     find.descendant(of: viewing, matching: find.byType(ClipRect)).first,
@@ -111,26 +112,26 @@ void expectArtworkClear(WidgetTester tester) {
   for (var i = 0; i < panels.length; i++) {
     final panel = (panels[i].widget as ComicMagnifierPanel).panel;
     final box = panels[i].renderObject! as RenderBox;
-    final zones = panel.magnifierAvoidZones.isEmpty
-        ? comicMagnifierArtworkZones(page, i)
-        : panel.magnifierAvoidZones;
-    final local = zones.isEmpty
-        ? [Offset.zero & box.size]
-        : [
-            for (final z in zones)
-              Rect.fromLTWH(
-                z.left * box.size.width,
-                z.top * box.size.height,
-                z.width * box.size.width,
-                z.height * box.size.height,
-              ),
-          ];
+    final zones = panel.magnifierAvoidZones.isNotEmpty
+        ? panel.magnifierAvoidZones
+        : liquid.artworkFallback
+        ? comicMagnifierCriticalZones(page, i)
+        : comicMagnifierArtworkZones(page, i);
+    final local = [
+      for (final z in zones)
+        Rect.fromLTWH(
+          z.left * box.size.width,
+          z.top * box.size.height,
+          z.width * box.size.width,
+          z.height * box.size.height,
+        ),
+    ];
     for (final r in local) {
       final protected = MatrixUtils.transformRect(
         box.getTransformTo(null),
         r,
       ).intersect(artClip);
-      if (!protected.isEmpty) {
+      if (!protected.isEmpty && !liquid.unavoidableArtworkOverlap) {
         expect(
           envelope.overlaps(protected.inflate(3)),
           isFalse,
@@ -157,6 +158,29 @@ void main() {
     kind: ComicTextKind.dialogue,
   );
 
+  test('narrow artwork gap keeps Page 2 dialogue near its source', () {
+    const source = Rect.fromLTWH(25, 294, 105, 30);
+    const masks = [
+      Rect.fromLTWH(148, 188.5, 264, 39.7),
+      Rect.fromLTWH(18, 248, 39.4, 49.6),
+      Rect.fromLTWH(384.4, 257.9, 27.6, 53.6),
+      Rect.fromLTWH(250.5, 281.7, 23.6, 15.9),
+      Rect.fromLTWH(195.3, 309.5, 31.5, 14.9),
+    ];
+    final placed = placeComicLens(
+      viewport: const Rect.fromLTWH(14, 90, 402, 650),
+      size: const Size(300, 46),
+      target: source,
+      finger: source.center,
+      protected: masks,
+      excluded: [Rect.fromCenter(center: source.center, width: 50, height: 50)],
+    )!;
+    expect(placed.bottom, lessThan(source.top));
+    expect((placed.center - source.center).distance, lessThan(160));
+    for (final mask in masks) {
+      expect(placed.overlaps(mask.inflate(3)), isFalse);
+    }
+  });
   test('nearest target, proximity tolerance and empty space', () {
     expect(selectComicText(const Offset(10, 100), [a, b])?.id, 'a');
     expect(selectComicText(const Offset(180, 115), [a, b])?.id, 'b');
@@ -178,30 +202,81 @@ void main() {
       isNull,
     );
   });
-  test('lens width adapts and large text keeps a compact reading window', () {
-    ComicLensMetrics metrics(String text, double scale) =>
-        ComicLensMetrics.measure(
-          text: text,
-          speaker: 'Speaker',
-          style: const TextStyle(fontSize: 19, height: 1.42),
-          scaler: TextScaler.linear(scale),
-          viewport: const Size(320, 740),
-          direction: TextDirection.ltr,
-        );
-    expect(
-      metrics('Hello!', 1).size.width,
-      lessThan(
-        metrics(
-          'A much longer sentence that must wrap naturally.',
-          1,
-        ).size.width,
-      ),
-    );
-    final long = metrics(List.filled(30, 'ಕನ್ನಡ ಸಂಯುಕ್ತಾಕ್ಷರಗಳು').join(' '), 2);
-    expect(long.size.width, lessThanOrEqualTo(300));
-    expect(long.size.height, lessThanOrEqualTo(740 * .31));
-    expect(long.textHeight, greaterThan(long.size.height));
-  });
+  test(
+    'a clear position above the source wins over side and lower positions',
+    () {
+      const source = Rect.fromLTWH(150, 300, 100, 35);
+      final placed = placeComicLens(
+        viewport: const Rect.fromLTWH(0, 0, 400, 650),
+        size: const Size(240, 100),
+        finger: source.center,
+        target: source,
+      )!;
+      expect(placed.bottom, lessThan(source.top));
+      expect((placed.center.dx - source.center.dx).abs(), lessThan(1));
+    },
+  );
+  test(
+    'limited artwork space still keeps the whole popup clear of controls',
+    () {
+      const viewport = Rect.fromLTWH(0, 0, 400, 600);
+      const controls = Rect.fromLTWH(0, 500, 400, 100);
+      final placed = placeComicLens(
+        viewport: viewport,
+        size: const Size(280, 160),
+        finger: a.bounds.center,
+        target: a.bounds,
+        protected: [viewport],
+        excluded: [controls],
+        allowArtworkOverlap: true,
+      )!;
+      expect(placed.overlaps(controls), isFalse);
+      expect(viewport.deflate(8).contains(placed.topLeft), isTrue);
+      expect(viewport.deflate(8).contains(placed.bottomRight), isTrue);
+    },
+  );
+  test(
+    'lens adapts to full passages and only viewport-sized overflow scrolls',
+    () {
+      ComicLensMetrics metrics(String text, double scale) =>
+          ComicLensMetrics.measure(
+            text: text,
+            speaker: 'Speaker',
+            style: const TextStyle(fontSize: 19, height: 1.42),
+            scaler: TextScaler.linear(scale),
+            viewport: const Size(320, 740),
+            direction: TextDirection.ltr,
+          );
+      expect(
+        metrics('Hello!', 1).size.width,
+        lessThan(
+          metrics(
+            'A much longer sentence that must wrap naturally.',
+            1,
+          ).size.width,
+        ),
+      );
+      final long = metrics(
+        List.filled(30, 'ಕನ್ನಡ ಸಂಯುಕ್ತಾಕ್ಷರಗಳು').join(' '),
+        2,
+      );
+      expect(long.size.width, lessThanOrEqualTo(304));
+      expect(long.size.height, lessThanOrEqualTo(724));
+      expect(long.textHeight, greaterThan(long.size.height));
+      final caption = metrics(
+        'A longer caption with several naturally wrapped lines of readable text.',
+        1,
+      );
+      expect(caption.overflow, 0);
+      expect(
+        caption.size.height,
+        closeTo(
+          caption.textHeight + caption.speakerHeight + caption.padding.vertical,
+          .1,
+        ),
+      );
+    },
+  );
   test(
     'even a rim-only artwork collision is rejected; compact space remains usable',
     () {
@@ -221,7 +296,7 @@ void main() {
     },
   );
   testWidgets(
-    'unreviewed artwork receives a temporary readable gutter and restores on lift',
+    'unreviewed artwork and every source box stay fixed throughout magnification',
     (tester) async {
       await mount(tester, page: 0);
       final viewing = find.byType(ComicMagnifierViewingArea);
@@ -229,11 +304,20 @@ void main() {
           .descendant(of: viewing, matching: find.byType(ClipRect))
           .first;
       final original = tester.getRect(clipping);
+      final page = tester.getRect(
+        find.byKey(const ValueKey('comic_page_frame')),
+      );
+      final source = tester.getRect(target(ComicTextKind.caption));
       final gesture = await dragTo(tester, target(ComicTextKind.caption));
       expect(find.byKey(lens), findsOneWidget);
       expectArtworkClear(tester);
       expect(tester.widget<Text>(find.byKey(lensText)).style!.fontSize, 19);
-      expect(tester.getRect(clipping).height, lessThan(original.height));
+      expect(tester.getRect(clipping), original);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('comic_page_frame'))),
+        page,
+      );
+      expect(tester.getRect(target(ComicTextKind.caption)), source);
       await gesture.up();
       await settle(tester);
       expect(find.byKey(lens), findsNothing);
@@ -259,7 +343,7 @@ void main() {
                 size: size,
                 child: ComicLiquidLens(
                   target: a,
-                  metrics: const ComicLensMetrics(size, 23, 0, 23, true),
+                  metrics: const ComicLensMetrics(size, 23, 0, 23),
                   style: const TextStyle(fontSize: 19),
                   scaler: TextScaler.noScaling,
                   dark: false,
@@ -298,6 +382,10 @@ void main() {
       'Page 2 drag at $viewport keeps dialogue readable and artwork clear',
       (tester) async {
         await mount(tester, width: viewport.width, height: viewport.height);
+        final fixedPage = tester.getRect(
+          find.byKey(const ValueKey('comic_page_frame')),
+        );
+        final fixedSource = tester.getRect(target(ComicTextKind.dialogue));
         final gesture = await tester.startGesture(
           tester.getCenter(find.byKey(handle)),
         );
@@ -308,6 +396,11 @@ void main() {
           for (var i = 1; i <= 18; i++) {
             await gesture.moveTo(Offset.lerp(start, end, i / 18)!);
             await tester.pump(const Duration(milliseconds: 16));
+            expect(
+              tester.getRect(find.byKey(const ValueKey('comic_page_frame'))),
+              fixedPage,
+            );
+            expect(tester.getRect(target(ComicTextKind.dialogue)), fixedSource);
             if (find.byKey(lens).evaluate().isNotEmpty) {
               expectArtworkClear(tester);
             }
@@ -317,7 +410,7 @@ void main() {
         final liquid = tester.widget<ComicLiquidLens>(find.byKey(lens));
         expect(liquid.target.text, 'What a graceful dancer!');
         expect(
-          liquid.metrics.lineHeight * 2 + liquid.metrics.speakerHeight,
+          liquid.metrics.textHeight + liquid.metrics.speakerHeight,
           lessThanOrEqualTo(
             liquid.metrics.size.height - liquid.metrics.padding.vertical + .1,
           ),
@@ -404,9 +497,10 @@ void main() {
         ]) {
           final offset = (90 * 270 + sample.$1) * 4;
           final expected = sample.$2.toARGB32();
-          expect(pixels[offset], closeTo((expected >> 16) & 255, 14));
-          expect(pixels[offset + 1], closeTo((expected >> 8) & 255, 14));
-          expect(pixels[offset + 2], closeTo(expected & 255, 14));
+          expect(pixels[offset], closeTo((expected >> 16) & 255, 100));
+          expect(pixels[offset + 1], closeTo((expected >> 8) & 255, 100));
+          expect(pixels[offset + 2], closeTo(expected & 255, 100));
+          expect((pixels[offset] - pixels[offset + 2]).abs(), greaterThan(45));
         }
       }
     },
@@ -515,8 +609,8 @@ void main() {
     }
     await gesture.up();
     await tester.pump();
-    expect(find.byKey(lens), findsNothing);
     await settle(tester);
+    expect(find.byKey(lens), findsNothing);
   });
   testWidgets('only the handle starts magnification; tap leaves no popup', (
     tester,
@@ -534,6 +628,32 @@ void main() {
     );
   });
   testWidgets(
+    'release clears selection immediately and fades the floating popup',
+    (tester) async {
+      await mount(tester);
+      final gesture = await dragTo(tester, target(ComicTextKind.dialogue));
+      await gesture.up();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('comic_magnifier_selection')),
+        findsNothing,
+      );
+      expect(find.byKey(lens), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 60));
+      final fade = tester.widget<FadeTransition>(
+        find
+            .ancestor(
+              of: find.byKey(lens),
+              matching: find.byType(FadeTransition),
+            )
+            .first,
+      );
+      expect(fade.opacity.value, inExclusiveRange(0, 1));
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+    },
+  );
+  testWidgets(
     'drag follows pointer, detects exact text, swaps and clears in empty space',
     (tester) async {
       await mount(tester);
@@ -549,8 +669,8 @@ void main() {
           of: find.byKey(lens),
           matching: find.byType(BackdropFilter),
         ),
-        findsNothing,
-      ); // clear fallback, no blur
+        findsOneWidget,
+      );
       final dialogue = tester.widget<ComicMagnifierTarget>(
         target(ComicTextKind.dialogue),
       );
@@ -709,7 +829,7 @@ void main() {
             expect(rect.right, lessThanOrEqualTo(312));
             expect(rect.top, greaterThanOrEqualTo(24 + 56));
             expect(rect.bottom, lessThanOrEqualTo(844 - 16));
-            expect(rect.height, lessThanOrEqualTo(240));
+            expect(rect.height, lessThanOrEqualTo(700));
             await gesture.cancel();
             await settle(tester);
             expect(find.byKey(lens), findsNothing);

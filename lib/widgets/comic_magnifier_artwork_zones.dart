@@ -2,10 +2,46 @@ import '../models/comic_page.dart';
 
 /// Manually reviewed illustration geometry, normalized within each panel.
 /// These masks describe complete characters, expressions and story actions;
-/// they are not recognition estimates. Unreviewed panels are protected in full.
+/// they are not recognition estimates. Unreviewed panels use proximity and
+/// edge placement, without inventing face locations or changing page layout.
 /// Panel-authored magnifierAvoidZones take precedence over this optional map.
 List<ComicOverlayZone> comicMagnifierArtworkZones(String pageId, int panel) =>
     _zones[pageId]?.elementAtOrNull(panel) ?? const [];
+
+/// Tighter reviewed face/gesture masks for the dense Page 2 illustration.
+/// Used when the full-character masks leave no nearby room for the passage.
+List<ComicOverlayZone> comicMagnifierCriticalZones(String pageId, int panel) =>
+    _critical[pageId]?.elementAtOrNull(panel) ??
+    comicMagnifierArtworkZones(pageId, panel);
+
+const _critical = <String, List<List<ComicOverlayZone>>>{
+  'assets/stories/bahubali/comic/page_02.jpeg': [
+    [
+      ComicOverlayZone(.09, .03, .19, .31), // King's crown and expression.
+      ComicOverlayZone(.39, .09, .09, .13), // Raised hand.
+      ComicOverlayZone(.485, .14, .095, .18), // Dancer's face.
+      ComicOverlayZone(.61, .39, .075, .105), // Outstretched hand.
+      ComicOverlayZone(.33, .30, .67, .20), // Audience expressions.
+      ComicOverlayZone(0, .60, .10, .25),
+      ComicOverlayZone(.93, .65, .07, .27),
+      ComicOverlayZone(.45, .91, .08, .075), // Supporting foot.
+      ComicOverlayZone(.59, .77, .06, .08), // Lifted foot.
+    ],
+    [
+      ComicOverlayZone(.47, .08, .15, .29), // Dancer's face.
+      ComicOverlayZone(.36, 0, .11, .26), // Raised arm.
+      ComicOverlayZone(.62, .47, .20, .34), // Central hand gesture.
+      ComicOverlayZone(0, 0, .35, .43),
+      ComicOverlayZone(.69, 0, .31, .43),
+    ],
+    [
+      ComicOverlayZone(.09, .015, .23, .43), // Divine figure and raised hand.
+      ComicOverlayZone(.45, .16, .27, .34), // Dancer's face and reaching hand.
+      ComicOverlayZone(.28, .68, .18, .20), // Fallen figure's face.
+      ComicOverlayZone(.36, 0, .64, .36), // Audience expressions.
+    ],
+  ],
+};
 
 const _zones = <String, List<List<ComicOverlayZone>>>{
   'assets/stories/bahubali/comic/page_02.jpeg': [

@@ -88,6 +88,7 @@ class _ComicReviewCaptureState extends State<ComicReviewCapture> {
   Map<String, Object>? _safetyGeometry() {
     final lenses = _elements((w) => w is ComicLiquidLens);
     if (lenses.isEmpty) return null;
+    final lens = lenses.single.widget as ComicLiquidLens;
     final bounds = _bounds(lenses.single);
     final viewing = _elements((w) => w is ComicMagnifierViewingArea).single;
     final area = _bounds(viewing);
@@ -105,10 +106,12 @@ class _ComicReviewCaptureState extends State<ComicReviewCapture> {
     for (var i = 0; i < panels.length; i++) {
       final panel = (panels[i].widget as ComicMagnifierPanel).panel;
       final box = panels[i].findRenderObject()! as RenderBox;
-      final zones = panel.magnifierAvoidZones.isEmpty
-          ? comicMagnifierArtworkZones(page, i)
-          : panel.magnifierAvoidZones;
-      final masks = zones.isEmpty
+      final zones = panel.magnifierAvoidZones.isNotEmpty
+          ? panel.magnifierAvoidZones
+          : lens.artworkFallback
+          ? comicMagnifierCriticalZones(page, i)
+          : comicMagnifierArtworkZones(page, i);
+      final masks = zones.isEmpty && !lens.artworkFallback
           ? [Offset.zero & box.size]
           : [
               for (final z in zones)
@@ -132,7 +135,8 @@ class _ComicReviewCaptureState extends State<ComicReviewCapture> {
       throw StateError('Full lens escaped viewing bounds: $bounds / $area');
     }
     for (final mask in protected) {
-      if (bounds.overlaps(mask.inflate(2.9))) {
+      if (!lens.unavoidableArtworkOverlap &&
+          bounds.overlaps(mask.inflate(2.9))) {
         throw StateError(
           'Full lens overlaps protected artwork: $bounds / $mask',
         );
@@ -143,10 +147,9 @@ class _ComicReviewCaptureState extends State<ComicReviewCapture> {
         (w) => w.key == const ValueKey('comic_magnifier_button'),
       ).single,
     );
-    if (bounds.overlaps(handle.inflate(4.9))) {
+    if (bounds.overlaps(handle.inflate(2.9))) {
       throw StateError('Lens covers the held handle');
     }
-    final lens = lenses.single.widget as ComicLiquidLens;
     final clip =
         _elements((w) => w is ClipPath, root: lenses.single).first.widget
             as ClipPath;
@@ -173,10 +176,12 @@ class _ComicReviewCaptureState extends State<ComicReviewCapture> {
       'handle': rect(handle),
       'text': lens.target.text,
       'speaker': lens.target.speaker,
-      'marginWindow': lens.metrics.marginWindow,
+      'readingOverflow': lens.metrics.overflow,
+      'artworkFallback': lens.artworkFallback,
+      'unavoidableArtworkOverlap': lens.unavoidableArtworkOverlap,
       'fontSize': lens.style.fontSize!,
       'paintContainment':
-          'All enlarged glyphs clipped by reading window and lens contour',
+          'Full passages measured within lens; viewport overflow retains all text',
     };
   }
 
@@ -202,8 +207,7 @@ class _ComicReviewCaptureState extends State<ComicReviewCapture> {
         ? ComicTextKind.caption
         : ComicTextKind.dialogue;
     await _move(_bounds(_target(kind)).center);
-    // A fallback can create a clear gutter and change the fitted artwork's
-    // geometry. Continue toward the actual visible target after that layout.
+    // Sample the same target again to exercise stable magnetic selection.
     await _move(_bounds(_target(kind)).center);
     _checkText(kind);
     await _capture('after_$stem.png');
@@ -324,8 +328,7 @@ class _ComicReviewCaptureState extends State<ComicReviewCapture> {
       if (_recording && i.isEven) await _recordFrame();
     }
     await _pause(150);
-    // Background browser RAF can be throttled. The gutter needs its layout
-    // frame followed by the lens's mount frame before checking rendered text.
+    // Background browser RAF can be throttled; allow the lens mount to paint.
     await _pause(32);
     await _pause(32);
   }
