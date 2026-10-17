@@ -159,19 +159,25 @@ Rect? placeComicLens({
     return value;
   }
 
-  final valid = candidates.where(
-    (r) =>
-        r.left >= safe.left &&
+  Rect? best;
+  var bestScore = double.infinity;
+  for (final r in candidates) {
+    if (r.left >= safe.left &&
         r.top >= safe.top &&
         r.right <= safe.right &&
         r.bottom <= safe.bottom &&
         (allowArtworkOverlap ||
             !protected.any((e) => e.inflate(3).overlaps(r))) &&
-        !excluded.any((e) => e.overlaps(r)),
-  );
-  return valid.isEmpty
-      ? null
-      : valid.reduce((a, b) => score(a) <= score(b) ? a : b);
+        !excluded.any((e) => e.overlaps(r))) {
+      // Score each candidate once. Keep the original first-wins tie order.
+      final value = score(r);
+      if (value < bestScore) {
+        best = r;
+        bestScore = value;
+      }
+    }
+  }
+  return best;
 }
 
 class _Registry {
@@ -353,6 +359,13 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   final _registry = _Registry();
   final _stageKey = GlobalKey();
   late final AnimationController _dockAnimation;
+  final _handleMotion = ValueNotifier<Offset>(Offset.zero);
+  late final Listenable _handleChanges;
+  late final AnimationController _recognition;
+  late final Animation<double> _rippleOpacity;
+  late final Animation<double> _rippleScale;
+  Object? _recognizedId;
+  int? _selectionFrame;
   late final AnimationController _fade;
   Widget? _lastLens;
   Object? _placementTargetId;
@@ -371,8 +384,10 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   ComicTextTarget? _selected;
   double _readOrigin = 0;
   double _readProgress = 0;
+  double _renderedReadProgress = 0;
   Rect? _placement;
   bool _animatePlacement = true;
+  bool _placementDirty = true;
   Size? _lastSize;
   Locale? _lastLocale;
   TextScaler? _lastScaler;
@@ -380,6 +395,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   ComicLensMetrics? _metrics;
   String? _metricsText, _metricsSpeaker;
   TextStyle? _metricsStyle;
+  TextStyle? _measuredStyle;
   TextScaler? _metricsScaler;
   Size? _metricsViewport;
   bool _resetQueued = false;
@@ -402,6 +418,14 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
       vsync: this,
       duration: const Duration(milliseconds: 220),
     );
+    _handleChanges = Listenable.merge([_dockAnimation, _handleMotion]);
+    _recognition = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+      value: 1,
+    );
+    _rippleOpacity = Tween<double>(begin: .32, end: 0).animate(_recognition);
+    _rippleScale = Tween<double>(begin: 1, end: 1.28).animate(_recognition);
     _fade =
         AnimationController(
           vsync: this,
@@ -468,6 +492,9 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     _finger = null;
     WidgetsBinding.instance.removeObserver(this);
     _dockAnimation.dispose();
+    _handleMotion.dispose();
+    _recognition.dispose();
+    _cancelSelectionFrame();
     _fade.dispose();
     // No OverlayEntry, timer, image or outstanding pointer callback is retained.
     super.dispose();
@@ -496,7 +523,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     );
   }
 
-  void _refreshDockBounds(Size size) {
+  void _refreshDockBounds() {
     if (_boundsQueued) return;
     _boundsQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -513,7 +540,12 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
         math.max(8 + handleSize, _stage.size.width - 8),
         math.max(viewing.top + 2 + handleSize, viewing.bottom - 4),
       ).intersect(viewport);
-      if (_dockBounds != bounds) setState(() => _dockBounds = bounds);
+      if (_dockBounds != bounds) {
+        setState(() {
+          _dockBounds = bounds;
+          _placementDirty = true;
+        });
+      }
     });
   }
 
@@ -564,6 +596,8 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
       _finger = point;
       _selected = null;
       _placement = null;
+      _placementDirty = true;
+      _recognizedId = null;
       _lastLens = null;
     });
     _fade.value = 0;
@@ -574,6 +608,28 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     if (!mounted || !_active || _resetQueued) return;
     final point = _stage.globalToLocal(global);
     _dragged = _dragged || (point - _down).distance >= 8;
+    _finger = point;
+    // Painting/hit testing follows the latest event directly. No interpolation
+    // or Stack relayout is needed while the finger is down.
+    _handleMotion.value = _clamp(point - _grab, _stage.size);
+    // Pointer devices can emit several samples per rendered frame. Selection
+    // needs only the latest sample, before that frame's build/layout/paint.
+    _selectionFrame ??= WidgetsBinding.instance.scheduleFrameCallback((_) {
+      _selectionFrame = null;
+      _updateSelection();
+    });
+  }
+
+  void _cancelSelectionFrame() {
+    if (_selectionFrame != null) {
+      WidgetsBinding.instance.cancelFrameCallbackWithId(_selectionFrame!);
+      _selectionFrame = null;
+    }
+  }
+
+  void _updateSelection() {
+    if (!mounted || !_active || _resetQueued) return;
+    final point = _finger!;
     final viewport = Offset.zero & _stage.size;
     final targets = _targets()
         .where((t) => viewport.overlaps(t.bounds))
@@ -581,7 +637,8 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     final selected = _dragged
         ? selectComicText(point, targets, previousId: _selected?.id)
         : null;
-    if (selected?.id != _selected?.id) {
+    final changed = selected?.id != _selected?.id;
+    if (changed) {
       // Entering the magnetic radius from the side is still target acquisition,
       // not a request to advance a long passage. Anchor at its reading centre.
       _readOrigin = selected?.bounds.center.dx ?? point.dx;
@@ -591,11 +648,28 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
           ((point.dx - _readOrigin) / math.max(40, selected.bounds.width * .5))
               .clamp(0.0, 1.0);
     }
-    setState(() {
-      _finger = point;
-      _selected = selected;
-      if (selected == null) _placement = null;
-    });
+    final geometryChanged =
+        selected?.bounds != _selected?.bounds ||
+        selected?.text != _selected?.text ||
+        selected?.speaker != _selected?.speaker;
+    final handle = _handle(_stage.size) & const Size(handleSize, handleSize);
+    final blocked = _placement?.overlaps(handle.inflate(3)) ?? false;
+    final readingChanged =
+        (_metrics?.overflow ?? 0) > .1 &&
+        (_renderedReadProgress - _readProgress).abs() > .001;
+    if (changed || geometryChanged || blocked || readingChanged) {
+      setState(() {
+        _selected = selected;
+        _placementDirty =
+            _placementDirty || changed || geometryChanged || blocked;
+        if (selected == null) _placement = null;
+      });
+    }
+    if (selected != null && selected.id != _recognizedId) {
+      _recognizedId = selected.id;
+      if (!_reduced) _recognition.forward(from: 0);
+    }
+    if (!changed) return;
     if (selected != null) {
       if (_reduced) {
         _fade.value = 1;
@@ -614,6 +688,10 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   void _finish({bool cancelled = false}) {
     if (!mounted || (!_active && _lastLens == null)) return;
     final wasActive = _active;
+    _cancelSelectionFrame();
+    _recognition.stop();
+    _recognition.value = 1;
+    _recognizedId = null;
     final size = _lastSize ?? _stage.size;
     _dockFrom = _handle(size);
     final shouldDock = wasActive && _dragged && !cancelled;
@@ -665,7 +743,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest;
-          _refreshDockBounds(size);
+          _refreshDockBounds();
           if (_lastSize != null && _lastSize != size) _queueReset();
           _lastSize = size;
           final target = _resetQueued
@@ -701,11 +779,11 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
               p.size.height * z.height,
             ),
           );
-          final style = AppFonts.body(
+          var style = AppFonts.body(
             locale,
             base: TextStyle(
               inherit: false,
-              fontSize: 19,
+              fontSize: viewing.width >= 380 ? 21 : 20,
               height: 1.36,
               fontWeight: FontWeight.w700,
               color: const Color(0xFFFAFCFF),
@@ -748,6 +826,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
             _metricsStyle = style;
             _metricsScaler = scaler;
             _metricsViewport = readingViewport;
+            _placementDirty = true;
             _metrics = ComicLensMetrics.measure(
               text: target.text,
               speaker: target.speaker,
@@ -756,9 +835,31 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
               viewport: readingViewport,
               direction: Directionality.of(context),
             );
+            _measuredStyle = style;
+            // Keep a short dialogue inline when the extra point would force
+            // its speaker onto a separate row. Both sizes remain comfortable.
+            if (style.fontSize == 21 &&
+                target.speaker.isNotEmpty &&
+                !_metrics!.inlineSpeaker) {
+              final compactStyle = style.copyWith(fontSize: 20);
+              final compact = ComicLensMetrics.measure(
+                text: target.text,
+                speaker: target.speaker,
+                style: compactStyle,
+                scaler: scaler,
+                viewport: readingViewport,
+                direction: Directionality.of(context),
+              );
+              if (compact.inlineSpeaker) {
+                _metrics = compact;
+                _measuredStyle = compactStyle;
+              }
+            }
           }
-          final measure = target == null ? null : _metrics;
-          if (target != null && measure != null) {
+          style = _measuredStyle ?? style;
+          var measure = target == null ? null : _metrics;
+          if (target != null && measure != null && _placementDirty) {
+            final preferredMetrics = measure;
             final oldPlacement = _placement;
             final prior = _placementTargetId == target.id ? _placement : null;
             final handle = (_handle(size) & const Size(handleSize, handleSize))
@@ -779,24 +880,26 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                         : comicMagnifierCriticalZones(widget.pageId, i))
                   zone(panels[i], z).intersect(viewing),
             ].where((r) => !r.isEmpty).toList();
-            Rect? locate(List<Rect> masks, {bool allowOverlap = false}) =>
-                placeComicLens(
-                  viewport: viewing,
-                  size: measure.size,
-                  finger: _finger!,
-                  target: target.bounds,
-                  previous: prior,
-                  excluded: [handle],
-                  artwork: [for (final p in panels) _rect(p)],
-                  textBounds: [for (final t in targets) t.bounds],
-                  protected: masks,
-                  allowArtworkOverlap: allowOverlap,
-                  safePockets: [
-                    for (final p in panels)
-                      for (final z in p.data.panel.magnifierSafeZones)
-                        zone(p, z),
-                  ],
-                );
+            Rect? locate(
+              List<Rect> masks, {
+              bool allowOverlap = false,
+              ComicLensMetrics? metrics,
+            }) => placeComicLens(
+              viewport: viewing,
+              size: (metrics ?? preferredMetrics).size,
+              finger: _finger!,
+              target: target.bounds,
+              previous: prior,
+              excluded: [handle],
+              artwork: [for (final p in panels) _rect(p)],
+              textBounds: [for (final t in targets) t.bounds],
+              protected: masks,
+              allowArtworkOverlap: allowOverlap,
+              safePockets: [
+                for (final p in panels)
+                  for (final z in p.data.panel.magnifierSafeZones) zone(p, z),
+              ],
+            );
             _placement = locate(avoid);
             _artworkFallback = false;
             _unavoidableArtworkOverlap = false;
@@ -811,6 +914,45 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                           _distance(target.bounds.center, _placement!))) {
                 _placement = nearby;
                 _artworkFallback = true;
+              }
+            }
+            // Use the measured 20 px alternative when 21 px loses an actual
+            // nearby artwork-safe gap. Never trade safe geometry for type size.
+            if (style.fontSize == 21 &&
+                (_placement == null ||
+                    _distance(target.bounds.center, _placement!) > 110)) {
+              final compactStyle = style.copyWith(fontSize: 20);
+              final compactMetrics = ComicLensMetrics.measure(
+                text: target.text,
+                speaker: target.speaker,
+                style: compactStyle,
+                scaler: scaler,
+                viewport: readingViewport,
+                direction: Directionality.of(context),
+              );
+              var compact = locate(avoid, metrics: compactMetrics);
+              var compactFallback = false;
+              if (compact == null ||
+                  _distance(target.bounds.center, compact) > 110) {
+                final nearby = locate(critical, metrics: compactMetrics);
+                if (nearby != null &&
+                    (compact == null ||
+                        _distance(target.bounds.center, nearby) + 36 <
+                            _distance(target.bounds.center, compact))) {
+                  compact = nearby;
+                  compactFallback = true;
+                }
+              }
+              if (compact != null &&
+                  (_placement == null ||
+                      _distance(target.bounds.center, compact) + 36 <
+                          _distance(target.bounds.center, _placement!))) {
+                measure = compactMetrics;
+                _metrics = compactMetrics;
+                _measuredStyle = compactStyle;
+                style = compactStyle;
+                _placement = compact;
+                _artworkFallback = compactFallback;
               }
             }
             if (_placement == null) {
@@ -834,8 +976,10 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                   ...critical.map((r) => r.inflate(3)),
                 ].any((r) => travel.overlaps(r));
             _placementTargetId = target.id;
+            _placementDirty = false;
           }
           if (target != null && measure != null && _placement != null) {
+            _renderedReadProgress = _readProgress;
             _lastLens = AnimatedPositioned(
               key: const ValueKey('comic_lens_position'),
               duration: Duration(
@@ -875,7 +1019,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
             key: _stageKey,
             clipBehavior: Clip.hardEdge,
             children: [
-              widget.child,
+              RepaintBoundary(child: widget.child),
               // The top hit-test surface consumes secondary pointers during a drag.
               // The original pointer stays routed to the handle's Listener.
               if (_active)
@@ -903,42 +1047,97 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                 ),
               ],
               ?_lastLens,
-              AnimatedBuilder(
-                animation: _dockAnimation,
-                builder: (context, child) {
-                  final position = _handle(size);
-                  return Positioned(
-                    left: position.dx,
-                    top: position.dy,
-                    child: child!,
-                  );
-                },
-                child: Listener(
-                  behavior: HitTestBehavior.opaque,
-                  onPointerDown: _start,
-                  onPointerMove: (e) {
-                    if (e.pointer == _pointer) _move(e.position);
+              Positioned(
+                left: 0,
+                top: 0,
+                child: AnimatedBuilder(
+                  animation: _handleChanges,
+                  builder: (context, child) {
+                    final position = _handle(size);
+                    return Transform.translate(offset: position, child: child!);
                   },
-                  onPointerUp: (e) {
-                    if (e.pointer == _pointer) _finish();
-                  },
-                  onPointerCancel: (e) {
-                    if (e.pointer == _pointer) _finish(cancelled: true);
-                  },
-                  child: Semantics(
-                    key: const ValueKey('comic_magnifier_button'),
-                    label: hint,
-                    // Comic overlays retain their own screen-reader text semantics.
-                    child: Tooltip(
-                      message: hint,
-                      triggerMode: TooltipTriggerMode.manual,
-                      child: SizedBox.square(
-                        dimension: handleSize,
-                        child: Center(
-                          child: _FloatingComicHandle(
-                            active: _active,
-                            dark: dark,
-                            size: 44,
+                  child: Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: _start,
+                    onPointerMove: (e) {
+                      if (e.pointer == _pointer) _move(e.position);
+                    },
+                    onPointerUp: (e) {
+                      if (e.pointer == _pointer) _finish();
+                    },
+                    onPointerCancel: (e) {
+                      if (e.pointer == _pointer) _finish(cancelled: true);
+                    },
+                    child: Semantics(
+                      key: const ValueKey('comic_magnifier_button'),
+                      label: hint,
+                      // Comic overlays retain their own screen-reader text semantics.
+                      child: Tooltip(
+                        message: hint,
+                        triggerMode: TooltipTriggerMode.manual,
+                        child: RepaintBoundary(
+                          child: SizedBox.square(
+                            dimension: handleSize,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: FadeTransition(
+                                      key: const ValueKey(
+                                        'comic_magnifier_ripple',
+                                      ),
+                                      opacity: _rippleOpacity,
+                                      child: ScaleTransition(
+                                        scale: _rippleScale,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(2),
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: AppColors.gold,
+                                                width: .8,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Center(
+                                  child: AnimatedBuilder(
+                                    animation: _recognition,
+                                    builder: (context, child) {
+                                      final t = _recognition.value;
+                                      final pulse = t < .25
+                                          ? Curves.easeOutCubic.transform(
+                                              t / .25,
+                                            )
+                                          : 1 -
+                                                Curves.easeOutCubic.transform(
+                                                  ((t - .25) / (2 / 3 - .25))
+                                                      .clamp(0.0, 1.0),
+                                                );
+                                      return Transform.scale(
+                                        key: const ValueKey(
+                                          'comic_magnifier_recognition_scale',
+                                        ),
+                                        scale: 1 + .06 * pulse,
+                                        transformHitTests: false,
+                                        child: child,
+                                      );
+                                    },
+                                    child: _FloatingComicHandle(
+                                      active: _active,
+                                      dark: dark,
+                                      size: 44,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -955,6 +1154,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
 }
 
 class _FloatingComicHandle extends StatelessWidget {
+  static final _blur = ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8);
   const _FloatingComicHandle({
     required this.active,
     required this.dark,
@@ -976,7 +1176,7 @@ class _FloatingComicHandle extends StatelessWidget {
     ),
     child: ClipOval(
       child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+        filter: _blur,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 130),
           width: size,
@@ -1021,7 +1221,7 @@ class ComicLensMetrics {
   final bool inlineSpeaker;
   final double speakerWidth;
   EdgeInsets get padding => inlineSpeaker
-      ? const EdgeInsets.symmetric(horizontal: 24, vertical: 8)
+      ? const EdgeInsets.symmetric(horizontal: 18, vertical: 6)
       : const EdgeInsets.symmetric(horizontal: 30, vertical: 16);
   double get overflow =>
       math.max(0, textHeight + speakerHeight + padding.vertical - size.height);
@@ -1055,10 +1255,10 @@ class ComicLensMetrics {
     final inline =
         speaker.isNotEmpty &&
         !text.contains('\n') &&
-        painter.maxIntrinsicWidth + label.maxIntrinsicWidth + 58 <= maxWidth;
+        painter.maxIntrinsicWidth + label.maxIntrinsicWidth + 46 <= maxWidth;
     final labelWidth = inline ? label.maxIntrinsicWidth.ceilToDouble() : 0.0;
-    final horizontalPadding = inline ? 48.0 : 60.0;
-    final verticalPadding = inline ? 16.0 : 32.0;
+    final horizontalPadding = inline ? 36.0 : 60.0;
+    final verticalPadding = inline ? 12.0 : 32.0;
     final naturalWidth = inline
         ? painter.maxIntrinsicWidth + labelWidth + 8
         : math.max(painter.maxIntrinsicWidth, label.maxIntrinsicWidth);
@@ -1129,6 +1329,7 @@ class ComicLiquidLens extends StatefulWidget {
 class _ComicLiquidLensState extends State<ComicLiquidLens>
     with SingleTickerProviderStateMixin {
   static Future<ui.FragmentProgram>? _program;
+  static final _blur = ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5);
   ui.FragmentShader? _shader;
   late final AnimationController _settle;
   Offset _impulse = Offset.zero;
@@ -1191,14 +1392,13 @@ class _ComicLiquidLensState extends State<ComicLiquidLens>
       ),
       child: const SizedBox.expand(),
     );
-    final blur = ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5);
     glass = BackdropFilter(
       filter: _shader != null && ui.ImageFilter.isShaderFilterSupported
           ? ui.ImageFilter.compose(
               outer: ui.ImageFilter.shader(_shader!),
-              inner: blur,
+              inner: _blur,
             )
-          : blur,
+          : _blur,
       child: glass,
     );
     final label = _contrastText(
@@ -1253,11 +1453,12 @@ class _ComicLiquidLensState extends State<ComicLiquidLens>
             ),
           );
     return TweenAnimationBuilder<double>(
+      key: ValueKey(w.target.id),
       tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: w.reducedMotion ? 0 : 120),
+      duration: Duration(milliseconds: w.reducedMotion ? 0 : 150),
       builder: (context, value, child) => Opacity(
         opacity: value,
-        child: Transform.scale(scale: .97 + value * .03, child: child),
+        child: Transform.scale(scale: .985 + value * .015, child: child),
       ),
       child: Semantics(
         container: true,

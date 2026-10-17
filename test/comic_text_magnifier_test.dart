@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show debugPrint, describeIdentity;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,8 @@ import 'color_theme_test.dart' show initialize;
 const handle = ValueKey('comic_magnifier_button');
 const lens = ValueKey('comic_liquid_lens');
 const lensText = ValueKey('comic_lens_text');
+const recognitionScale = ValueKey('comic_magnifier_recognition_scale');
+const ripple = ValueKey('comic_magnifier_ripple');
 
 Future<void> mount(
   WidgetTester tester, {
@@ -145,6 +148,234 @@ void expectArtworkClear(WidgetTester tester) {
 
 void main() {
   tearDown(Get.reset);
+
+  testWidgets(
+    'latest pointer tracks directly through target switches without teleporting',
+    (tester) async {
+      await mount(tester, width: 430, height: 900);
+      final button = find.byKey(handle);
+      final page = find.byKey(const ValueKey('comic_page_frame'));
+      final original = tester.getRect(page);
+      final gesture = await tester.startGesture(tester.getCenter(button));
+      final points = [
+        tester.getCenter(target(ComicTextKind.dialogue)),
+        tester.getCenter(target(ComicTextKind.caption)),
+        tester.getCenter(target(ComicTextKind.dialogue, 1)),
+      ];
+      for (final point in points) {
+        // Coalesced Android-style samples: the visible frame must use the last
+        // sample directly, with no spring, easing or target-driven offset.
+        for (var frame = 0; frame < 12; frame++) {
+          for (var sample = 0; sample < 4; sample++) {
+            await gesture.moveTo(
+              point +
+                  Offset((frame % 3 + sample).toDouble(), sample.toDouble()),
+            );
+          }
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(
+            tester.getCenter(button),
+            point + Offset((frame % 3 + 3).toDouble(), 3),
+          );
+          expect(tester.getRect(page), original);
+        }
+      }
+      await gesture.up();
+      await settle(tester);
+      expect(tester.getRect(page), original);
+    },
+  );
+
+  testWidgets(
+    'recognition fires once per genuine target with one calm gold ripple',
+    (tester) async {
+      await mount(tester);
+      final animation = tester
+          .widget<FadeTransition>(find.byKey(ripple))
+          .opacity;
+      var acquisitions = 0;
+      animation.addStatusListener((status) {
+        if (status == AnimationStatus.forward) acquisitions++;
+      });
+      final button = find.byKey(handle);
+      final gesture = await tester.startGesture(tester.getCenter(button));
+      final point = tester.getCenter(target(ComicTextKind.dialogue));
+      await gesture.moveTo(point);
+      await tester.pump();
+      expect(acquisitions, 1);
+      await tester.pump(const Duration(milliseconds: 75));
+      expect(
+        tester
+            .widget<Transform>(find.byKey(recognitionScale))
+            .transform
+            .getMaxScaleOnAxis(),
+        closeTo(1.06, .001),
+      );
+      expect(tester.getCenter(button), point);
+      expect(animation.value, closeTo(.24, .01));
+      await tester.pump(const Duration(milliseconds: 125));
+      expect(
+        tester
+            .widget<Transform>(find.byKey(recognitionScale))
+            .transform
+            .getMaxScaleOnAxis(),
+        1,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(animation.value, 0);
+      final popup = tester.getRect(find.byKey(lens));
+      for (var i = 0; i < 20; i++) {
+        await gesture.moveTo(point + Offset(i.isEven ? 1 : -1, 1));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(animation.value, 0);
+        expect(tester.getRect(find.byKey(lens)), popup);
+      }
+      expect(acquisitions, 1);
+      await gesture.moveTo(tester.getCenter(target(ComicTextKind.caption, 1)));
+      await tester.pump();
+      expect(acquisitions, 2);
+      await settle(tester);
+      expect(animation.value, 0);
+      await gesture.moveTo(point);
+      await tester.pump();
+      expect(acquisitions, 3);
+      await gesture.up();
+      await settle(tester);
+      expect(animation.value, 0);
+    },
+  );
+
+  testWidgets(
+    'release and lifecycle cancel recognition and pending target updates',
+    (tester) async {
+      await mount(tester);
+      final button = find.byKey(handle);
+      var gesture = await tester.startGesture(tester.getCenter(button));
+      await gesture.moveTo(tester.getCenter(target(ComicTextKind.dialogue)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 75));
+      expect(
+        tester.widget<FadeTransition>(find.byKey(ripple)).opacity.value,
+        greaterThan(0),
+      );
+      await gesture.up();
+      await tester.pump();
+      expect(
+        tester.widget<FadeTransition>(find.byKey(ripple)).opacity.value,
+        0,
+      );
+      expect(
+        tester
+            .widget<Transform>(find.byKey(recognitionScale))
+            .transform
+            .getMaxScaleOnAxis(),
+        1,
+      );
+      await settle(tester);
+      final dock = tester.getCenter(button);
+      gesture = await tester.startGesture(dock);
+      await gesture.moveTo(tester.getCenter(target(ComicTextKind.caption)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      tester.binding.handleAppLifecycleStateChanged(
+        ui.AppLifecycleState.inactive,
+      );
+      await settle(tester);
+      expect(
+        tester.widget<FadeTransition>(find.byKey(ripple)).opacity.value,
+        0,
+      );
+      expect(find.byKey(lens), findsNothing);
+      expect(tester.getCenter(button), dock);
+      await gesture.cancel();
+      tester.binding.handleAppLifecycleStateChanged(
+        ui.AppLifecycleState.resumed,
+      );
+      gesture = await tester.startGesture(dock);
+      // Release before the scheduled selection callback: no orphan popup/ripple.
+      await gesture.moveTo(tester.getCenter(target(ComicTextKind.dialogue)));
+      await gesture.up();
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      expect(
+        tester.widget<FadeTransition>(find.byKey(ripple)).opacity.value,
+        0,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'reduced motion disables recognition while preserving selection and docking',
+    (tester) async {
+      await mount(tester, reduced: true);
+      final gesture = await dragTo(tester, target(ComicTextKind.dialogue));
+      expect(find.byKey(lens), findsOneWidget);
+      expect(
+        tester.widget<FadeTransition>(find.byKey(ripple)).opacity.value,
+        0,
+      );
+      expect(
+        tester
+            .widget<Transform>(find.byKey(recognitionScale))
+            .transform
+            .getMaxScaleOnAxis(),
+        1,
+      );
+      final released = tester.getCenter(find.byKey(handle));
+      await gesture.up();
+      await tester.pump();
+      expect(tester.getCenter(find.byKey(handle)).dy, released.dy);
+      expect(tester.getCenter(find.byKey(handle)).dx, 32);
+      expect(find.byKey(lens), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'handle movement does not rebuild or lay out the page and calm popup',
+    (tester) async {
+      await mount(tester);
+      final gesture = await dragTo(tester, target(ComicTextKind.dialogue));
+      final point = tester.getCenter(target(ComicTextKind.dialogue));
+      final page = find.byKey(const ValueKey('comic_page_frame'));
+      final pageBox = tester.renderObject<RenderBox>(page);
+      var overlayBuilds = 0, popupBuilds = 0, pageBuilds = 0;
+      var pageLayouts = 0;
+      final pageIdentity = describeIdentity(pageBox);
+      final oldPrint = debugPrint;
+      final oldLayoutLogging = debugPrintLayouts;
+      debugPrintLayouts = true;
+      debugPrint = (message, {wrapWidth}) {
+        if (message?.startsWith('Laying out ') ?? false) {
+          if (message!.contains(pageIdentity)) pageLayouts++;
+        } else {
+          oldPrint(message, wrapWidth: wrapWidth);
+        }
+      };
+      debugOnRebuildDirtyWidget = (element, builtOnce) {
+        if (element.widget is ComicTextMagnifier) overlayBuilds++;
+        if (element.widget is ComicLiquidLens) popupBuilds++;
+        if (element.widget is PageFlipView) pageBuilds++;
+      };
+      try {
+        for (var i = 0; i < 30; i++) {
+          await gesture.moveTo(point + Offset((i % 3 - 1).toDouble(), 1));
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(pageBox.debugNeedsLayout, isFalse);
+        }
+      } finally {
+        debugOnRebuildDirtyWidget = null;
+        debugPrintLayouts = oldLayoutLogging;
+        debugPrint = oldPrint;
+      }
+      expect(overlayBuilds, 0);
+      expect(popupBuilds, 0);
+      expect(pageBuilds, 0);
+      expect(pageLayouts, 0);
+      await gesture.up();
+      await settle(tester);
+    },
+  );
 
   testWidgets(
     'continuous edge docking in both directions starts each drag at its last dock',
@@ -549,7 +780,7 @@ void main() {
       final gesture = await dragTo(tester, target(ComicTextKind.caption));
       expect(find.byKey(lens), findsOneWidget);
       expectArtworkClear(tester);
-      expect(tester.widget<Text>(find.byKey(lensText)).style!.fontSize, 19);
+      expect(tester.widget<Text>(find.byKey(lensText)).style!.fontSize, 20);
       expect(tester.getRect(clipping), original);
       expect(
         tester.getRect(find.byKey(const ValueKey('comic_page_frame'))),
@@ -932,32 +1163,130 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('approaching a caption from the side opens at its beginning', (
-    tester,
-  ) async {
-    await mount(tester);
-    final bounds = tester.getRect(target(ComicTextKind.caption, 1));
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(handle)),
-    );
-    await tester.pump();
-    for (var x = bounds.left - 25; x <= bounds.center.dx; x += 4) {
-      await gesture.moveTo(Offset(x, bounds.center.dy));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    await gesture.moveTo(bounds.center);
-    await tester.pump(const Duration(milliseconds: 150));
-    expect(tester.widget<ComicLiquidLens>(find.byKey(lens)).readingProgress, 0);
-    await gesture.moveTo(Offset(bounds.right - 3, bounds.center.dy));
-    await tester.pump();
-    expect(
-      tester.widget<ComicLiquidLens>(find.byKey(lens)).readingProgress,
-      greaterThan(.5),
-    );
-    await gesture.up();
-    await settle(tester);
-    expect(find.byKey(lens), findsNothing);
-  });
+  testWidgets(
+    'a fully fitting caption does not rebuild for unused reading progress',
+    (tester) async {
+      await mount(tester);
+      final bounds = tester.getRect(target(ComicTextKind.caption, 1));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(handle)),
+      );
+      await tester.pump();
+      for (var x = bounds.left - 25; x <= bounds.center.dx; x += 4) {
+        await gesture.moveTo(Offset(x, bounds.center.dy));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.moveTo(bounds.center);
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(
+        tester.widget<ComicLiquidLens>(find.byKey(lens)).readingProgress,
+        0,
+      );
+      await gesture.moveTo(Offset(bounds.right - 3, bounds.center.dy));
+      await tester.pump();
+      expect(
+        tester.widget<ComicLiquidLens>(find.byKey(lens)).metrics.overflow,
+        0,
+      );
+      expect(
+        tester.widget<ComicLiquidLens>(find.byKey(lens)).readingProgress,
+        0,
+      );
+      await gesture.up();
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+    },
+  );
+  testWidgets(
+    'long scaled captions start at the first line and can reveal the complete last line',
+    (tester) async {
+      await initialize();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final fullText = [
+        'First line',
+        ...List.filled(24, 'A long caption for progressive reading.'),
+        'Last line',
+      ].join('\n');
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.6)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ComicTextMagnifier(
+              pageId: 'long-caption',
+              onActiveChanged: (_) {},
+              child: ComicMagnifierViewingArea(
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 100,
+                      top: 300,
+                      width: 160,
+                      height: 30,
+                      child: ComicMagnifierTarget(
+                        pageId: 'long-caption',
+                        id: 'long',
+                        text: fullText,
+                        kind: ComicTextKind.caption,
+                        child: const ColoredBox(color: Colors.amber),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      final bounds = tester.getRect(target(ComicTextKind.caption));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(handle)),
+      );
+      await gesture.moveTo(Offset(bounds.left - 25, bounds.center.dy));
+      await settle(tester);
+      final liquid = tester.widget<ComicLiquidLens>(find.byKey(lens));
+      expect(liquid.metrics.overflow, greaterThan(0));
+      expect(liquid.readingProgress, 0);
+      expect(tester.widget<Text>(find.byKey(lensText)).data, fullText);
+      expect(
+        tester.widget<Text>(find.byKey(lensText)).overflow,
+        isNot(TextOverflow.ellipsis),
+      );
+      expect(
+        tester.getTopLeft(find.byKey(lensText)).dy,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byKey(lens)).top +
+              liquid.metrics.padding.top -
+              .1,
+        ),
+      );
+      await gesture.moveTo(Offset(bounds.right + 25, bounds.center.dy));
+      await tester.pump();
+      expect(
+        tester.widget<ComicLiquidLens>(find.byKey(lens)).readingProgress,
+        1,
+      );
+      expect(
+        tester.getBottomRight(find.byKey(lensText)).dy,
+        closeTo(
+          tester.getRect(find.byKey(lens)).bottom -
+              liquid.metrics.padding.bottom,
+          .1,
+        ),
+      );
+      await gesture.up();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final style in ReaderStyle.values) {
     testWidgets(
       '$style blocks all turns and secondary pointers until release',
@@ -1019,7 +1348,7 @@ void main() {
             final gesture = await dragTo(tester, target(kind));
             final text = tester.widget<Text>(find.byKey(lensText));
             expect(text.data, source.text);
-            expect(text.style!.fontSize, greaterThanOrEqualTo(19));
+            expect(text.style!.fontSize, greaterThanOrEqualTo(20));
             expect(
               text.style!.fontFamily,
               contains(switch (code) {
