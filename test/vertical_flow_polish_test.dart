@@ -189,11 +189,11 @@ void main() {
       await tester.pump();
       await gesture.moveBy(const Offset(0, -300));
       await tester.pump();
-      expect(scale(0), lessThan(.99));
-      expect(opacity(0), lessThan(.85));
-      expect(offset(0), lessThan(0));
-      expect(scale(1), inInclusiveRange(.965, .995));
-      expect(opacity(1), inInclusiveRange(.70, .90));
+      expect(scale(0), 1);
+      expect(opacity(0), 1);
+      expect(offset(0), 0);
+      expect(scale(1), inExclusiveRange(.975, 1));
+      expect(opacity(1), 1);
       expect(offset(1), greaterThan(0));
       expect(committed, isEmpty);
       await gesture.moveBy(const Offset(0, 330));
