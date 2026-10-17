@@ -203,17 +203,17 @@ void main() {
       await gesture.moveTo(point);
       await tester.pump();
       expect(acquisitions, 1);
-      await tester.pump(const Duration(milliseconds: 75));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(
         tester
             .widget<Transform>(find.byKey(recognitionScale))
             .transform
             .getMaxScaleOnAxis(),
-        closeTo(1.06, .001),
+        closeTo(1.12, .001),
       );
       expect(tester.getCenter(button), point);
-      expect(animation.value, closeTo(.24, .01));
-      await tester.pump(const Duration(milliseconds: 125));
+      expect(animation.value, closeTo(.78 * (1 - 100 / 450), .01));
+      await tester.pump(const Duration(milliseconds: 180));
       expect(
         tester
             .widget<Transform>(find.byKey(recognitionScale))
@@ -221,7 +221,7 @@ void main() {
             .getMaxScaleOnAxis(),
         1,
       );
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 170));
       expect(animation.value, 0);
       final popup = tester.getRect(find.byKey(lens));
       for (var i = 0; i < 20; i++) {
@@ -242,6 +242,166 @@ void main() {
       await gesture.up();
       await settle(tester);
       expect(animation.value, 0);
+    },
+  );
+
+  testWidgets(
+    'recognition paints an unclipped ring outside the stable hitbox at 1x',
+    (tester) async {
+      final theme = await initialize();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: theme.themeData,
+          home: RepaintBoundary(
+            key: key,
+            child: ComicTextMagnifier(
+              pageId: 'recognition-pixels',
+              onActiveChanged: (_) {},
+              child: const ComicMagnifierViewingArea(
+                child: ColoredBox(
+                  color: Colors.black,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: 100,
+                        top: 380,
+                        width: 180,
+                        height: 40,
+                        child: ComicMagnifierTarget(
+                          pageId: 'recognition-pixels',
+                          id: 'pixels',
+                          text: 'Readable',
+                          kind: ComicTextKind.dialogue,
+                          child: SizedBox.expand(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(handle)),
+      );
+      final point = tester.getCenter(target(ComicTextKind.dialogue));
+      await gesture.moveTo(point);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final touch = tester.getRect(find.byKey(handle));
+      final visual = tester.getRect(
+        find.byKey(const ValueKey('comic_magnifier_visible_handle')),
+      );
+      expect(touch.size, const Size.square(48));
+      expect(visual.width, closeTo(49.28, .01));
+      expect(visual.center, touch.center);
+      Future<List<int>> pixels() async => (await tester.runAsync(() async {
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 1);
+        try {
+          return (await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          ))!.buffer.asUint8List().toList();
+        } finally {
+          image.dispose();
+        }
+      }))!;
+      final peak = await pixels();
+      final quadrants = List.filled(4, 0);
+      for (var y = point.dy.floor() - 34; y <= point.dy.ceil() + 34; y++) {
+        for (var x = point.dx.floor() - 34; x <= point.dx.ceil() + 34; x++) {
+          final delta = Offset(x + .5, y + .5) - point;
+          if (delta.distance < 25 || delta.distance > 32) continue;
+          final i = (y * 390 + x) * 4;
+          if (peak[i] > 70 && peak[i + 1] > 35 && peak[i] > peak[i + 2] + 35) {
+            quadrants[(delta.dx >= 0 ? 1 : 0) + (delta.dy >= 0 ? 2 : 0)]++;
+          }
+        }
+      }
+      for (final count in quadrants) {
+        expect(
+          count,
+          greaterThan(15),
+          reason:
+              'All four arcs must paint beyond the 48 dp hitbox at native scale',
+        );
+      }
+      await tester.pump(const Duration(milliseconds: 350));
+      final calm = await pixels();
+      expect(tester.getRect(find.byKey(handle)), touch);
+      expect(
+        tester
+            .getRect(
+              find.byKey(const ValueKey('comic_magnifier_visible_handle')),
+            )
+            .width,
+        44,
+      );
+      // A real filled handle pixel at radius 23 grows beyond its idle radius 22;
+      // the ring is farther out, so this is independent evidence of enlargement.
+      final sample = (point.dy.floor() * 390 + (point.dx + 23).floor()) * 4;
+      expect(peak[sample] - calm[sample], greaterThan(20));
+      await gesture.up();
+      await settle(tester);
+    },
+  );
+
+  test(
+    'nearby source placement uses above then below instead of a distant pocket',
+    () {
+      const viewport = Rect.fromLTWH(0, 0, 400, 650);
+      for (final source in [
+        const Rect.fromLTWH(150, 300, 100, 40),
+        const Rect.fromLTWH(150, 25, 100, 40),
+      ]) {
+        final rect = placeComicLens(
+          viewport: viewport,
+          size: const Size(240, 100),
+          finger: source.center,
+          target: source,
+          safePockets: const [Rect.fromLTWH(0, 450, 400, 200)],
+        )!;
+        if (source.top == 300) {
+          expect(rect.bottom, source.top - 12);
+        } else {
+          expect(rect.top, source.bottom + 12);
+        }
+      }
+    },
+  );
+
+  test(
+    'compact reading window retains large Unicode passages and bounds a long speaker',
+    () {
+      final metrics = ComicLensMetrics.measure(
+        text: List.filled(12, 'ಕನ್ನಡ ಸಂಯುಕ್ತಾಕ್ಷರಗಳು हिन्दी पाठ').join(' '),
+        speaker: List.filled(8, 'ವಕ್ತಾರ').join(' '),
+        style: const TextStyle(fontSize: 20, height: 1.36),
+        scaler: const TextScaler.linear(2.3),
+        viewport: const Size(220, 150),
+        direction: TextDirection.ltr,
+        compact: true,
+      );
+      expect(metrics.size.width, lessThanOrEqualTo(204));
+      expect(metrics.size.height, lessThanOrEqualTo(134));
+      expect(metrics.speakerWidth, lessThanOrEqualTo(68));
+      expect(metrics.overflow, greaterThan(0));
+      expect(
+        metrics.size.width -
+            metrics.padding.horizontal -
+            metrics.speakerWidth -
+            8,
+        greaterThan(0),
+      );
     },
   );
 

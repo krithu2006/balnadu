@@ -117,7 +117,12 @@ Finder target(ComicTextKind kind, [int index = 0]) => find
     .byWidgetPredicate((w) => w is ComicMagnifierTarget && w.kind == kind)
     .at(index);
 
-Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
+Future<void> capture(
+  WidgetTester tester,
+  GlobalKey key,
+  String name, {
+  double pixelRatio = 2,
+}) async {
   final boundary =
       key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   final lens = find.byType(ComicLiquidLens);
@@ -157,6 +162,7 @@ Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
     );
   }
   final protected = <Rect>[];
+  final faces = <Rect>[];
   if (liquid != null && phase == 'after') {
     final page = tester
         .widget<ComicTextMagnifier>(find.byType(ComicTextMagnifier))
@@ -178,6 +184,19 @@ Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
           );
     for (var i = 0; i < panels.length; i++) {
       final box = panels[i].renderObject! as RenderBox;
+      for (final zone in comicMagnifierFaceZones(page, i)) {
+        faces.add(
+          MatrixUtils.transformRect(
+            box.getTransformTo(null),
+            Rect.fromLTWH(
+              zone.left * box.size.width,
+              zone.top * box.size.height,
+              zone.width * box.size.width,
+              zone.height * box.size.height,
+            ),
+          ),
+        );
+      }
       for (final zone in comicMagnifierCriticalZones(page, i)) {
         protected.add(
           MatrixUtils.transformRect(
@@ -209,12 +228,14 @@ Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
     if (liquid != null && phase == 'after')
       'protectedArtwork': protected.map(rect).toList(),
     if (liquid != null && phase == 'after')
+      'protectedFaces': faces.map(rect).toList(),
+    if (liquid != null && phase == 'after')
       'artworkFallback': liquid.artworkFallback,
     if (liquid != null && phase == 'after')
       'unavoidableArtworkOverlap': liquid.unavoidableArtworkOverlap,
   };
   await tester.runAsync(() async {
-    final image = await boundary.toImage(pixelRatio: 2);
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
     try {
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       await File('$output/$name.png').writeAsBytes(bytes!.buffer.asUint8List());

@@ -14,6 +14,28 @@ List<ComicOverlayZone> comicMagnifierCriticalZones(String pageId, int panel) =>
     _critical[pageId]?.elementAtOrNull(panel) ??
     comicMagnifierArtworkZones(pageId, panel);
 
+/// Reviewed expressions from the same authored masks, retained even when a
+/// dense caption needs a compact reading window over less important details.
+/// Indices refer to the explicit geometry below; no runtime face inference.
+List<ComicOverlayZone> comicMagnifierFaceZones(String pageId, int panel) {
+  final zones = comicMagnifierCriticalZones(pageId, panel);
+  final indices = _faces[pageId]?.elementAtOrNull(panel);
+  return indices == null ? zones : [for (final i in indices) zones[i]];
+}
+
+const _faces = <String, List<List<int>>>{
+  'assets/stories/bahubali/comic/page_02.jpeg': [
+    [0, 2, 4, 5, 6],
+    [0, 3, 4],
+    [0, 1, 2, 3],
+  ],
+  'assets/stories/bahubali/comic/page_03.jpeg': [
+    [0, 1, 4, 6],
+    [0],
+    [0],
+  ],
+};
+
 const _critical = <String, List<List<ComicOverlayZone>>>{
   'assets/stories/bahubali/comic/page_03.jpeg': [
     [
