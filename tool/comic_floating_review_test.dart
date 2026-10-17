@@ -223,18 +223,27 @@ Future<void> capture(WidgetTester tester, GlobalKey key, String name) async {
 void main() {
   setUpAll(() async {
     await Directory(output).create(recursive: true);
+    final previous = File('$output/geometry.json');
+    if (previous.existsSync()) {
+      evidence.addAll(
+        Map<String, Object>.from(
+          jsonDecode(await previous.readAsString()) as Map,
+        ),
+      );
+    }
     await loadFonts();
   });
   tearDown(Get.reset);
   for (final config in [
-    ('en', false, 1),
-    ('kn', false, 1),
-    ('hi', false, 1),
-    ('en', true, 1),
-    ('en', false, 2),
+    ('en', false, 1, 900),
+    ('kn', false, 1, 900),
+    ('hi', false, 1, 900),
+    ('en', true, 1, 900),
+    ('en', false, 2, 900),
+    ('en', false, 1, 1100),
   ]) {
     testWidgets(
-      'real reader captures ${config.$1} dark=${config.$2} page=${config.$3 + 1}',
+      'real reader captures ${config.$1} dark=${config.$2} page=${config.$3 + 1} height=${config.$4}',
       (tester) async {
         final theme = await initialize();
         final locale = Locale(config.$1);
@@ -242,7 +251,7 @@ void main() {
         Get.find<LanguageService>().currentLocale.value = locale;
         Get.find<ProgressService>().saveComicPosition('bahubali', config.$3);
         theme.setMode(config.$2 ? AppThemeMode.dark : AppThemeMode.light);
-        tester.view.physicalSize = const Size(430, 900);
+        tester.view.physicalSize = Size(430, config.$4.toDouble());
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -275,7 +284,7 @@ void main() {
         }
         await settle(tester);
         final stem =
-            '${config.$1}_${config.$2 ? 'dark' : 'light'}${config.$3 == 1 ? '' : '_page${config.$3 + 1}'}';
+            '${config.$1}_${config.$2 ? 'dark' : 'light'}${config.$3 == 1 ? '' : '_page${config.$3 + 1}'}${config.$4 > 900 ? '_tall' : ''}';
         final original = tester.getRect(
           find.byKey(const ValueKey('comic_page_frame')),
         );
@@ -319,6 +328,12 @@ void main() {
           if (phase == 'after') {
             expect(find.byType(ComicLiquidLens), findsOneWidget);
             if (stem == 'en_light' && step.$3 == '03_dialogue') {
+              expect(
+                tester.getRect(find.byType(ComicLiquidLens)).bottom,
+                lessThan(tester.getRect(target(step.$1, step.$2)).top),
+              );
+            }
+            if (stem == 'en_light_tall' && step.$3 == '05_edge') {
               expect(
                 tester.getRect(find.byType(ComicLiquidLens)).bottom,
                 lessThan(tester.getRect(target(step.$1, step.$2)).top),

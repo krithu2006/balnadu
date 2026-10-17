@@ -8,13 +8,39 @@ import '../models/comic_page.dart';
 List<ComicOverlayZone> comicMagnifierArtworkZones(String pageId, int panel) =>
     _zones[pageId]?.elementAtOrNull(panel) ?? const [];
 
-/// Tighter reviewed face/gesture masks for the dense Page 2 illustration.
+/// Tighter reviewed face/gesture masks for dense illustrations.
 /// Used when the full-character masks leave no nearby room for the passage.
 List<ComicOverlayZone> comicMagnifierCriticalZones(String pageId, int panel) =>
     _critical[pageId]?.elementAtOrNull(panel) ??
     comicMagnifierArtworkZones(pageId, panel);
 
 const _critical = <String, List<List<ComicOverlayZone>>>{
+  'assets/stories/bahubali/comic/page_03.jpeg': [
+    [
+      ComicOverlayZone(.16, .01, .08, .22), // King's crown and face.
+      ComicOverlayZone(.63, .22, .09, .18), // Dancer's face.
+      ComicOverlayZone(.525, .23, .05, .075), // Raised hand.
+      ComicOverlayZone(.755, .50, .055, .075), // Extended hand.
+      ComicOverlayZone(.32, .30, .68, .25), // Audience expressions.
+      ComicOverlayZone(.61, .91, .08, .08), // Supporting foot.
+      ComicOverlayZone(.91, .73, .09, .27), // Foreground expression.
+    ],
+    [
+      ComicOverlayZone(
+        .26,
+        .05,
+        .12,
+        .32,
+      ), // Rishabhadeva's head and expression.
+      ComicOverlayZone(.30, .53, .22, .29), // Both hands and the removed crown.
+    ],
+    [
+      ComicOverlayZone(0, 0, 1, .28), // All three expressions and onlookers.
+      ComicOverlayZone(.44, .57, .08, .15), // Hand pointing to the kingdom map.
+      ComicOverlayZone(.55, .53, .09, .10), // Supporting hand at the map.
+      ComicOverlayZone(.84, .68, .10, .10), // Bahubali's hand at the table.
+    ],
+  ],
   'assets/stories/bahubali/comic/page_02.jpeg': [
     [
       ComicOverlayZone(.09, .03, .19, .31), // King's crown and expression.

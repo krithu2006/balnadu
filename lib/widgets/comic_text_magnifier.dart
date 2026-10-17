@@ -947,8 +947,8 @@ class ComicLensMetrics {
   final bool inlineSpeaker;
   final double speakerWidth;
   EdgeInsets get padding => inlineSpeaker
-      ? const EdgeInsets.symmetric(horizontal: 24, vertical: 10)
-      : const EdgeInsets.symmetric(horizontal: 30, vertical: 22);
+      ? const EdgeInsets.symmetric(horizontal: 24, vertical: 8)
+      : const EdgeInsets.symmetric(horizontal: 30, vertical: 16);
   double get overflow =>
       math.max(0, textHeight + speakerHeight + padding.vertical - size.height);
 
@@ -960,7 +960,7 @@ class ComicLensMetrics {
     required Size viewport,
     required TextDirection direction,
   }) {
-    final maxWidth = math.max(80.0, math.min(334.0, viewport.width - 16));
+    final maxWidth = math.max(80.0, math.min(386.0, viewport.width - 16));
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: direction,
@@ -984,7 +984,7 @@ class ComicLensMetrics {
         painter.maxIntrinsicWidth + label.maxIntrinsicWidth + 58 <= maxWidth;
     final labelWidth = inline ? label.maxIntrinsicWidth.ceilToDouble() : 0.0;
     final horizontalPadding = inline ? 48.0 : 60.0;
-    final verticalPadding = inline ? 20.0 : 44.0;
+    final verticalPadding = inline ? 16.0 : 32.0;
     final naturalWidth = inline
         ? painter.maxIntrinsicWidth + labelWidth + 8
         : math.max(painter.maxIntrinsicWidth, label.maxIntrinsicWidth);
@@ -1294,7 +1294,7 @@ Path _dropPath(Size size, Offset direction, Offset drift) {
     final c = math.cos(t), s = math.sin(t);
     double soft(double v, double power) =>
         v.sign * math.pow(v.abs(), power).toDouble();
-    final x = soft(c, .25), y = soft(s, .30);
+    final x = soft(c, .25), y = soft(s, .25);
     final delta = math.atan2(math.sin(t - angle), math.cos(t - angle));
     final tip = 9 * math.exp(-delta * delta / .025);
     final taper = 1 - .04 * math.max(0, y);
@@ -1306,7 +1306,7 @@ Path _dropPath(Size size, Offset direction, Offset drift) {
               math.cos(angle) * tip +
               drift.dx * (1 - y * y),
           size.height / 2 +
-              y * (size.height / 2 - 8) +
+              y * (size.height / 2 - 6) +
               math.sin(angle) * tip +
               drift.dy * (1 - x * x) +
               x * 1.5,
