@@ -3,8 +3,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:get/get.dart';
 
 import '../models/comic_page.dart';
+import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import 'comic_magnifier_artwork_zones.dart';
 
@@ -350,15 +352,20 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   final _registry = _Registry();
   final _stageKey = GlobalKey();
-  late final AnimationController _return;
+  late final AnimationController _dockAnimation;
   late final AnimationController _fade;
   Widget? _lastLens;
   Object? _placementTargetId;
   bool _artworkFallback = false;
   bool _unavoidableArtworkOverlap = false;
-  bool _returnPending = false;
+  bool _dockPending = false;
+  late ComicMagnifierDock _dock;
+  Rect? _dockBounds;
+  bool _boundsQueued = false;
+  bool _dragged = false;
+  Offset _down = Offset.zero;
   Offset? _finger;
-  Offset _returnFrom = Offset.zero;
+  Offset _dockFrom = Offset.zero;
   Offset _grab = Offset.zero;
   int? _pointer;
   ComicTextTarget? _selected;
@@ -376,7 +383,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   TextScaler? _metricsScaler;
   Size? _metricsViewport;
   bool _resetQueued = false;
-  static const handleSize = 44.0;
+  static const handleSize = 48.0;
   bool get _active => _pointer != null;
   RenderBox get _stage =>
       _stageKey.currentContext!.findRenderObject()! as RenderBox;
@@ -388,9 +395,12 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _return = AnimationController(
+    _dock = Get.isRegistered<SettingsService>()
+        ? Get.find<SettingsService>().comicMagnifierDock
+        : const ComicMagnifierDock();
+    _dockAnimation = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
+      duration: const Duration(milliseconds: 220),
     );
     _fade =
         AnimationController(
@@ -399,12 +409,12 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
           reverseDuration: const Duration(milliseconds: 110),
         )..addStatusListener((status) {
           if (status == AnimationStatus.dismissed && mounted) {
-            final returnHandle = _returnPending;
+            final dockHandle = _dockPending;
             setState(() {
               _lastLens = null;
-              _returnPending = false;
+              _dockPending = false;
             });
-            if (returnHandle && !_active) _return.forward(from: 0);
+            if (dockHandle && !_active) _dockAnimation.forward(from: 0);
           }
         });
   }
@@ -441,15 +451,15 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     _resetQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _resetQueued = false;
-      if (mounted) _finish(immediate: true);
+      if (mounted) _finish(cancelled: true);
     });
   }
 
   @override
-  void didChangeMetrics() => _finish(immediate: true);
+  void didChangeMetrics() => _finish(cancelled: true);
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _finish(immediate: true);
+    if (state != AppLifecycleState.resumed) _finish(cancelled: true);
   }
 
   @override
@@ -457,26 +467,68 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     _pointer = null;
     _finger = null;
     WidgetsBinding.instance.removeObserver(this);
-    _return.dispose();
+    _dockAnimation.dispose();
     _fade.dispose();
     // No OverlayEntry, timer, image or outstanding pointer callback is retained.
     super.dispose();
   }
 
-  Offset _rest(Size size) => Offset(size.width - handleSize - 14, 2);
-  Offset _clamp(Offset p, Size size) => Offset(
-    p.dx.clamp(8.0, math.max(8, size.width - handleSize - 8)),
-    p.dy.clamp(2.0, math.max(2, size.height - handleSize - 8)),
-  );
+  // This is the available TOUCH rectangle, not the artwork's page rectangle.
+  // The registered viewing area excludes the header and bottom control lane.
+  Rect _bounds(Size size) =>
+      (_dockBounds ?? (Offset.zero & size)).intersect(Offset.zero & size);
+  Offset _rest(Size size) {
+    final bounds = _bounds(size);
+    final bottom = math.max(bounds.top, bounds.bottom - handleSize);
+    return Offset(
+      _dock.right
+          ? math.max(bounds.left, bounds.right - handleSize)
+          : bounds.left,
+      bounds.top + (bottom - bounds.top) * _dock.normalizedY,
+    );
+  }
+
+  Offset _clamp(Offset p, Size size) {
+    final bounds = _bounds(size);
+    return Offset(
+      p.dx.clamp(bounds.left, math.max(bounds.left, bounds.right - handleSize)),
+      p.dy.clamp(bounds.top, math.max(bounds.top, bounds.bottom - handleSize)),
+    );
+  }
+
+  void _refreshDockBounds(Size size) {
+    if (_boundsQueued) return;
+    _boundsQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _boundsQueued = false;
+      if (!mounted) return;
+      final area = _registry.viewingAreas
+          .where((r) => r.attached && r.hasSize)
+          .firstOrNull;
+      final viewport = Offset.zero & _stage.size;
+      final viewing = area == null ? viewport : _rect(area).intersect(viewport);
+      final bounds = Rect.fromLTRB(
+        8,
+        viewing.top + 2,
+        math.max(8 + handleSize, _stage.size.width - 8),
+        math.max(viewing.top + 2 + handleSize, viewing.bottom - 4),
+      ).intersect(viewport);
+      if (_dockBounds != bounds) setState(() => _dockBounds = bounds);
+    });
+  }
+
   Offset _handle(Size size) => _finger == null
-      ? (_returnPending
-            ? _returnFrom
-            : _return.isAnimating
-            ? Offset.lerp(
-                _returnFrom,
-                _rest(size),
-                Curves.easeOutCubic.transform(_return.value),
-              )!
+      ? (_dockPending
+            ? _clamp(_dockFrom, size)
+            : _dockAnimation.isAnimating
+            ? _clamp(
+                Offset.lerp(
+                  _dockFrom,
+                  _rest(size),
+                  Curves.easeOutCubic.transform(_dockAnimation.value),
+                )!,
+                size,
+              )
             : _rest(size))
       : _clamp(_finger! - _grab, size);
 
@@ -503,26 +555,32 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     if (_active) return;
     final point = _stage.globalToLocal(event.position);
     _grab = point - _handle(_stage.size);
-    _return.stop();
+    _dockAnimation.stop();
     setState(() {
       _pointer = event.pointer;
-      _returnPending = false;
+      _dockPending = false;
+      _dragged = false;
+      _down = point;
       _finger = point;
       _selected = null;
       _placement = null;
+      _lastLens = null;
     });
+    _fade.value = 0;
     widget.onActiveChanged(true);
-    _move(event.position);
   }
 
   void _move(Offset global) {
     if (!mounted || !_active || _resetQueued) return;
     final point = _stage.globalToLocal(global);
+    _dragged = _dragged || (point - _down).distance >= 8;
     final viewport = Offset.zero & _stage.size;
     final targets = _targets()
         .where((t) => viewport.overlaps(t.bounds))
         .toList();
-    final selected = selectComicText(point, targets, previousId: _selected?.id);
+    final selected = _dragged
+        ? selectComicText(point, targets, previousId: _selected?.id)
+        : null;
     if (selected?.id != _selected?.id) {
       // Entering the magnetic radius from the side is still target acquisition,
       // not a request to advance a long passage. Anchor at its reading centre.
@@ -553,27 +611,43 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     }
   }
 
-  void _finish({bool immediate = false}) {
+  void _finish({bool cancelled = false}) {
     if (!mounted || (!_active && _lastLens == null)) return;
     final wasActive = _active;
-    _returnFrom = _handle(_lastSize ?? _stage.size);
+    final size = _lastSize ?? _stage.size;
+    _dockFrom = _handle(size);
+    final shouldDock = wasActive && _dragged && !cancelled;
+    if (shouldDock) {
+      final bounds = _bounds(size);
+      final travel = math.max(0.0, bounds.height - handleSize);
+      _dock = ComicMagnifierDock(
+        right: _dockFrom.dx + handleSize / 2 >= bounds.center.dx,
+        normalizedY: travel == 0
+            ? 0
+            : ((_dockFrom.dy - bounds.top) / travel).clamp(0.0, 1.0),
+      );
+      if (Get.isRegistered<SettingsService>()) {
+        Get.find<SettingsService>().saveComicMagnifierDock(_dock);
+      }
+    }
+    final animate = shouldDock && !_reduced;
     setState(() {
       _pointer = null;
       _finger = null;
       _selected = null;
       _placement = null;
       _placementTargetId = null;
-      _returnPending = !immediate && !_reduced && _fade.value > 0;
-      if (immediate || _reduced) _lastLens = null;
+      _dockPending = animate && _fade.value > 0;
+      if (cancelled || _reduced || !shouldDock) _lastLens = null;
     });
     if (wasActive) widget.onActiveChanged(false);
-    if (!immediate && !_reduced) {
+    if (animate) {
       _fade.reverse();
-      // Let the popup clear the flight path before returning the handle.
-      if (!_returnPending) _return.forward(from: 0);
+      // Let the popup clear the short docking path before moving the handle.
+      if (!_dockPending) _dockAnimation.forward(from: 0);
     } else {
       _fade.value = 0;
-      _return.stop();
+      _dockAnimation.stop();
     }
   }
 
@@ -591,6 +665,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest;
+          _refreshDockBounds(size);
           if (_lastSize != null && _lastSize != size) _queueReset();
           _lastSize = size;
           final target = _resetQueued
@@ -829,7 +904,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
               ],
               ?_lastLens,
               AnimatedBuilder(
-                animation: _return,
+                animation: _dockAnimation,
                 builder: (context, child) {
                   final position = _handle(size);
                   return Positioned(
@@ -848,7 +923,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                     if (e.pointer == _pointer) _finish();
                   },
                   onPointerCancel: (e) {
-                    if (e.pointer == _pointer) _finish();
+                    if (e.pointer == _pointer) _finish(cancelled: true);
                   },
                   child: Semantics(
                     key: const ValueKey('comic_magnifier_button'),
@@ -857,10 +932,15 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                     child: Tooltip(
                       message: hint,
                       triggerMode: TooltipTriggerMode.manual,
-                      child: _FloatingComicHandle(
-                        active: _active,
-                        dark: dark,
-                        size: handleSize,
+                      child: SizedBox.square(
+                        dimension: handleSize,
+                        child: Center(
+                          child: _FloatingComicHandle(
+                            active: _active,
+                            dark: dark,
+                            size: 44,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -919,13 +999,7 @@ class _FloatingComicHandle extends StatelessWidget {
               ],
             ),
           ),
-          child: Icon(
-            Icons.zoom_in_rounded,
-            size: 23,
-            color: dark
-                ? ComicInk.chrome
-                : AppColors.maroonDeep.withValues(alpha: .85),
-          ),
+          child: Icon(Icons.zoom_in_rounded, size: 23, color: AppColors.gold),
         ),
       ),
     ),
@@ -1117,7 +1191,7 @@ class _ComicLiquidLensState extends State<ComicLiquidLens>
       ),
       child: const SizedBox.expand(),
     );
-    final blur = ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12);
+    final blur = ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5);
     glass = BackdropFilter(
       filter: _shader != null && ui.ImageFilter.isShaderFilterSupported
           ? ui.ImageFilter.compose(
@@ -1222,7 +1296,17 @@ class _ComicLiquidLensState extends State<ComicLiquidLens>
     text,
     key: key,
     textScaler: widget.scaler,
-    style: style,
+    // Keep contrast local to glyphs instead of darkening the whole illustration.
+    // Pale margins need a crisper shadow; artwork uses a softer one. No stroke.
+    style: style.copyWith(
+      shadows: [
+        Shadow(
+          color: Colors.black.withValues(alpha: widget.overArtwork ? .78 : .86),
+          blurRadius: widget.overArtwork ? 1.8 : 1.3,
+          offset: const Offset(0, .8),
+        ),
+      ],
+    ),
     softWrap: true,
   );
 }
@@ -1358,9 +1442,9 @@ class _GlassPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final drift = _settledDrift(impulse, settle);
     final path = _dropPath(size, direction, drift);
-    // A cool neutral tint makes near-white text legible without an opaque
-    // slab. Pale reader margins need more contrast than the darker artwork.
-    final tint = overArtwork ? (dark ? .22 : .24) : (dark ? .32 : .46);
+    // Clear neutral glass: most of the original artwork's light is retained.
+    // Contrast protection belongs to the glyphs, not an opaque coloured plate.
+    final tint = overArtwork ? (dark ? .12 : .14) : (dark ? .16 : .18);
     canvas.drawPath(
       path,
       Paint()
@@ -1368,9 +1452,9 @@ class _GlassPainter extends CustomPainter {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF253646).withValues(alpha: tint),
-            const Color(0xFF101B28).withValues(alpha: tint + .06),
-            const Color(0xFF405266).withValues(alpha: tint - .04),
+            const Color(0xFF30383F).withValues(alpha: tint),
+            const Color(0xFF202830).withValues(alpha: tint + .02),
+            const Color(0xFF485058).withValues(alpha: tint - .02),
           ],
         ).createShader(rect),
     );

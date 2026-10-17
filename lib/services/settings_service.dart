@@ -1,4 +1,5 @@
 import 'tracked_preferences.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,6 +42,14 @@ enum LineSpacing { compact, normal, relaxed }
 
 enum NarrationVoiceGender { male, female }
 
+/// Device-local reader chrome, independent of profiles and reading progress.
+@immutable
+class ComicMagnifierDock {
+  const ComicMagnifierDock({this.right = true, this.normalizedY = 0});
+  final bool right;
+  final double normalizedY;
+}
+
 extension LineSpacingMetrics on LineSpacing {
   double get heightMultiplier => switch (this) {
     LineSpacing.compact => 1.35,
@@ -52,6 +61,7 @@ extension LineSpacingMetrics on LineSpacing {
 /// App-wide preferences (as opposed to [ProgressService], which tracks
 /// earned progress). Backed by SharedPreferences so they survive a restart.
 class SettingsService extends GetxService {
+  static const _keyComicMagnifierDock = 'device_comic_magnifier_dock_v1';
   static const _keyReaderStyle = 'settings_reader_style';
   static const _keyTextSize = 'settings_text_size';
   static const _keyAudioNarration = 'settings_audio_narration';
@@ -112,6 +122,28 @@ class SettingsService extends GetxService {
   }
 
   String _key(String key) => _profiles.scopedKey(key);
+
+  ComicMagnifierDock get comicMagnifierDock {
+    final stored = _prefs.getStringList(_keyComicMagnifierDock);
+    if (stored == null || stored.length != 2) return const ComicMagnifierDock();
+    final y = double.tryParse(stored[1]);
+    if (!['left', 'right'].contains(stored[0]) || y == null || !y.isFinite) {
+      return const ComicMagnifierDock();
+    }
+    return ComicMagnifierDock(
+      right: stored[0] == 'right',
+      normalizedY: y.clamp(0.0, 1.0),
+    );
+  }
+
+  Future<bool> saveComicMagnifierDock(ComicMagnifierDock dock) {
+    // One atomic local preference. Chrome movement must not trigger profile
+    // backups/cloud sync or change another reading preference.
+    return _prefs.preferences.setStringList(_keyComicMagnifierDock, [
+      dock.right ? 'right' : 'left',
+      dock.normalizedY.clamp(0.0, 1.0).toString(),
+    ]);
+  }
 
   void _loadActiveProfile() {
     readerStyle.value = ReaderStyle.values.firstWhere(

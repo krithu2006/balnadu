@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
@@ -144,6 +145,243 @@ void expectArtworkClear(WidgetTester tester) {
 
 void main() {
   tearDown(Get.reset);
+
+  testWidgets(
+    'continuous edge docking in both directions starts each drag at its last dock',
+    (tester) async {
+      await mount(tester);
+      final button = find.byKey(handle);
+      final page = find.byKey(const ValueKey('comic_page_frame'));
+      final originalPage = tester.getRect(page);
+      final viewing = tester.getRect(find.byType(ComicMagnifierViewingArea));
+      expect(tester.getSize(button), const Size(48, 48));
+      for (final point in [
+        Offset(80, viewing.top + 107.3),
+        Offset(305, viewing.top + 281.7),
+        Offset(105, viewing.bottom - 61.2),
+        Offset(290, viewing.top + 153.6),
+      ]) {
+        final start = tester.getCenter(button);
+        final gesture = await tester.startGesture(start);
+        await tester.pump();
+        expect(tester.getCenter(button), start);
+        final nudge = Offset(start.dx < viewing.center.dx ? 7 : -7, 4);
+        await gesture.moveBy(nudge);
+        await tester.pump();
+        expect(tester.getCenter(button), start + nudge);
+        await gesture.moveTo(point);
+        await settle(tester);
+        expect(tester.getCenter(button), point);
+        await gesture.up();
+        await settle(tester);
+        final docked = tester.getCenter(button);
+        expect(docked.dx, point.dx < viewing.center.dx ? 32 : 358);
+        expect(docked.dy, closeTo(point.dy, .01));
+        expect(tester.getRect(page), originalPage);
+        expect(find.byKey(lens), findsNothing);
+        final settings = Get.find<SettingsService>().comicMagnifierDock;
+        expect(settings.right, docked.dx > viewing.center.dx);
+        expect(settings.normalizedY, inInclusiveRange(0.0, 1.0));
+      }
+    },
+  );
+
+  testWidgets(
+    'no-target release docks and quick taps preserve the saved position',
+    (tester) async {
+      await mount(tester);
+      final button = find.byKey(handle);
+      // The margin above the artwork contains no dialogue/caption target.
+      final viewing = tester.getRect(find.byType(ComicMagnifierViewingArea));
+      final gesture = await tester.startGesture(tester.getCenter(button));
+      await gesture.moveTo(Offset(70, viewing.top + 25));
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      await gesture.up();
+      await settle(tester);
+      final saved = tester.getCenter(button);
+      expect(saved.dx, 32);
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getStringList('device_comic_magnifier_dock_v1');
+      await tester.tap(button);
+      await settle(tester);
+      expect(tester.getCenter(button), saved);
+      expect(find.byKey(lens), findsNothing);
+      expect(prefs.getStringList('device_comic_magnifier_dock_v1'), stored);
+    },
+  );
+
+  testWidgets(
+    'selected release docks while cancellation and interruption retain that dock',
+    (tester) async {
+      await mount(tester);
+      final button = find.byKey(handle);
+      var gesture = await dragTo(tester, target(ComicTextKind.dialogue));
+      final release = tester.getCenter(button);
+      expect(find.byKey(lens), findsOneWidget);
+      await gesture.up();
+      await settle(tester);
+      final saved = tester.getCenter(button);
+      expect(saved.dy, release.dy);
+      expect(saved.dx, 32);
+      expect(find.byKey(lens), findsNothing);
+      gesture = await dragTo(tester, target(ComicTextKind.caption));
+      await gesture.cancel();
+      await settle(tester);
+      expect(tester.getCenter(button), saved);
+      gesture = await dragTo(tester, target(ComicTextKind.caption));
+      tester.binding.handleAppLifecycleStateChanged(
+        ui.AppLifecycleState.inactive,
+      );
+      await settle(tester);
+      expect(tester.getCenter(button), saved);
+      expect(find.byKey(lens), findsNothing);
+      await gesture.cancel();
+      tester.binding.handleAppLifecycleStateChanged(
+        ui.AppLifecycleState.resumed,
+      );
+    },
+  );
+
+  testWidgets(
+    'saved dock survives pages, locale and theme changes, and reader/service recreation',
+    (tester) async {
+      await mount(tester);
+      final button = find.byKey(handle);
+      final gesture = await tester.startGesture(tester.getCenter(button));
+      await gesture.moveTo(const Offset(70, 380.25));
+      await gesture.up();
+      await settle(tester);
+      final saved = tester.getCenter(button);
+      Get.find<ComicController>().jumpToPage(2);
+      await settle(tester);
+      expect(tester.getCenter(button), saved);
+      Get.find<LanguageService>().currentLocale.value = const Locale('hi');
+      final localeDock = Get.find<SettingsService>().comicMagnifierDock;
+      final localeUpdate = Get.updateLocale(const Locale('hi'));
+      await settle(tester);
+      await localeUpdate;
+      expect(tester.getCenter(button).dx, saved.dx);
+      expect(
+        Get.find<SettingsService>().comicMagnifierDock.normalizedY,
+        localeDock.normalizedY,
+      );
+      final localizedViewing = tester.getRect(
+        find.byType(ComicMagnifierViewingArea),
+      );
+      expect(
+        tester.getCenter(button).dy,
+        closeTo(
+          localizedViewing.top +
+              2 +
+              24 +
+              (localizedViewing.height - 6 - 48) * localeDock.normalizedY,
+          .01,
+        ),
+      );
+      Get.find<AppThemeService>().setMode(AppThemeMode.dark);
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: Get.find<AppThemeService>().themeData,
+          locale: const Locale('hi'),
+          translations: AppTranslations(),
+          home: ComicReaderScreen(),
+        ),
+      );
+      await settle(tester);
+      // Padding changed, so compare the persisted normalized position below.
+      final stored = Get.find<SettingsService>().comicMagnifierDock;
+      final prior = tester.getCenter(button);
+      await tester.pumpWidget(const SizedBox());
+      await Get.delete<SettingsService>(force: true);
+      await Get.putAsync(() => SettingsService().init());
+      expect(
+        Get.find<SettingsService>().comicMagnifierDock.right,
+        stored.right,
+      );
+      expect(
+        Get.find<SettingsService>().comicMagnifierDock.normalizedY,
+        stored.normalizedY,
+      );
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: Get.find<AppThemeService>().themeData,
+          locale: const Locale('hi'),
+          translations: AppTranslations(),
+          home: ComicReaderScreen(),
+        ),
+      );
+      await settle(tester);
+      expect(tester.getCenter(button), prior);
+    },
+  );
+
+  testWidgets(
+    'normalized dock remains visible and clear of controls after rotation and extreme drags',
+    (tester) async {
+      await mount(tester);
+      final button = find.byKey(handle);
+      for (final point in [
+        const Offset(-100, 2000),
+        const Offset(1200, -100),
+      ]) {
+        final gesture = await tester.startGesture(tester.getCenter(button));
+        await gesture.moveTo(point);
+        await gesture.up();
+        await settle(tester);
+        final bounds = tester.getRect(button);
+        final viewing = tester.getRect(find.byType(ComicMagnifierViewingArea));
+        expect(bounds.top, greaterThanOrEqualTo(viewing.top));
+        expect(bounds.bottom, lessThanOrEqualTo(viewing.bottom));
+        for (final key in [
+          'comic_header_back',
+          'comic_header_more',
+          'comic_page_number_pill',
+        ]) {
+          expect(
+            bounds.overlaps(tester.getRect(find.byKey(ValueKey(key)))),
+            isFalse,
+          );
+        }
+      }
+      final stored = Get.find<SettingsService>().comicMagnifierDock;
+      for (final size in [
+        const Size(844, 390),
+        const Size(320, 640),
+        const Size(390, 844),
+      ]) {
+        tester.view.physicalSize = size;
+        await settle(tester);
+        final bounds = tester.getRect(button);
+        final viewing = tester.getRect(find.byType(ComicMagnifierViewingArea));
+        expect(bounds.top, greaterThanOrEqualTo(viewing.top));
+        expect(bounds.bottom, lessThanOrEqualTo(viewing.bottom));
+        expect(bounds.left, greaterThanOrEqualTo(0));
+        expect(bounds.right, lessThanOrEqualTo(size.width));
+        expect(
+          Get.find<SettingsService>().comicMagnifierDock.normalizedY,
+          stored.normalizedY,
+        );
+      }
+    },
+  );
+
+  test(
+    'malformed device dock preference falls back without changing profile data',
+    () async {
+      for (final value in [
+        <String>[],
+        ['up', '.2'],
+        ['left', 'NaN'],
+        ['right', 'Infinity'],
+      ]) {
+        await initialize({'device_comic_magnifier_dock_v1': value});
+        final dock = Get.find<SettingsService>().comicMagnifierDock;
+        expect(dock.right, isTrue);
+        expect(dock.normalizedY, 0);
+      }
+    },
+  );
   const a = ComicTextTarget(
     id: 'a',
     text: 'Caption',
@@ -497,9 +735,9 @@ void main() {
         ]) {
           final offset = (90 * 270 + sample.$1) * 4;
           final expected = sample.$2.toARGB32();
-          expect(pixels[offset], closeTo((expected >> 16) & 255, 100));
-          expect(pixels[offset + 1], closeTo((expected >> 8) & 255, 100));
-          expect(pixels[offset + 2], closeTo(expected & 255, 100));
+          expect(pixels[offset], closeTo((expected >> 16) & 255, 40));
+          expect(pixels[offset + 1], closeTo((expected >> 8) & 255, 40));
+          expect(pixels[offset + 2], closeTo(expected & 255, 40));
           expect((pixels[offset] - pixels[offset + 2]).abs(), greaterThan(45));
         }
       }
@@ -887,14 +1125,15 @@ void main() {
     },
   );
   testWidgets(
-    'reduced motion returns immediately and direct page changes clear selection',
+    'reduced motion docks immediately and direct page changes clear selection',
     (tester) async {
       await mount(tester, reduced: true);
-      final resting = tester.getCenter(find.byKey(handle));
       var gesture = await dragTo(tester, target(ComicTextKind.caption));
+      final released = tester.getCenter(find.byKey(handle));
       await gesture.up();
       await tester.pump();
-      expect(tester.getCenter(find.byKey(handle)), resting);
+      expect(tester.getCenter(find.byKey(handle)).dy, released.dy);
+      expect(find.byKey(lens), findsNothing);
       gesture = await dragTo(tester, target(ComicTextKind.dialogue));
       Get.find<ComicController>().jumpToPage(3);
       await settle(tester);

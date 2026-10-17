@@ -25,7 +25,11 @@ const phase = String.fromEnvironment(
   'COMIC_REVIEW_PHASE',
   defaultValue: 'after',
 );
-const output = '.codex-review/comic_floating/$phase';
+const reviewRoot = String.fromEnvironment(
+  'COMIC_REVIEW_ROOT',
+  defaultValue: '.codex-review/comic_floating',
+);
+const output = '$reviewRoot/$phase';
 const fonts = '.codex-review/comic_liquid_magnifier/artwork_safety/test_fonts';
 final evidence = <String, Object>{};
 
