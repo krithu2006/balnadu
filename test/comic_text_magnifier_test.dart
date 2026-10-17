@@ -146,8 +146,384 @@ void expectArtworkClear(WidgetTester tester) {
   }
 }
 
+InteractiveViewer artworkViewer(WidgetTester tester) =>
+    tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+
+Future<void> pinchArtwork(WidgetTester tester, {double distance = 110}) async {
+  final center = tester.getCenter(find.byType(InteractiveViewer));
+  final first = await tester.startGesture(
+    center - const Offset(30, 0),
+    pointer: 21,
+  );
+  final second = await tester.startGesture(
+    center + const Offset(30, 0),
+    pointer: 22,
+  );
+  for (var i = 1; i <= 8; i++) {
+    final radius = 30 + (distance - 30) * i / 8;
+    await first.moveTo(center - Offset(radius, 0));
+    await second.moveTo(center + Offset(radius, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await first.up();
+  await second.up();
+  await settle(tester);
+}
+
 void main() {
   tearDown(Get.reset);
+
+  testWidgets(
+    'quick tap toggles the original artwork zoom without moving the dock or progress',
+    (tester) async {
+      await mount(tester, width: 430, height: 900);
+      final button = find.byKey(handle);
+      final dock = tester.getRect(button);
+      final frame = tester.getRect(
+        find.byKey(const ValueKey('comic_page_frame')),
+      );
+      final controller = artworkViewer(tester).transformationController;
+      final progress = Get.find<ProgressService>();
+      final backup = progress.exportBackupData();
+      expect(artworkViewer(tester).scaleEnabled, isFalse);
+      await tester.tap(button);
+      await tester.pump();
+      expect(artworkViewer(tester).scaleEnabled, isTrue);
+      expect(artworkViewer(tester).panEnabled, isTrue);
+      await settle(tester);
+      expect(find.byIcon(Icons.zoom_out_map_rounded), findsOneWidget);
+      expect(tester.widget<Semantics>(button).properties.toggled, isTrue);
+      expect(
+        tester.widget<Semantics>(button).properties.label,
+        contains('Tap to reset'),
+      );
+      expect(tester.getRect(button), dock);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('comic_page_frame'))),
+        frame,
+      );
+      expect(
+        identical(artworkViewer(tester).transformationController, controller),
+        isTrue,
+      );
+      expect(progress.exportBackupData(), backup);
+      expect(find.byKey(lens), findsNothing);
+      await tester.tap(button);
+      await settle(tester);
+      expect(artworkViewer(tester).scaleEnabled, isFalse);
+      expect(
+        artworkViewer(tester).transformationController!.value,
+        Matrix4.identity(),
+      );
+      expect(find.byIcon(Icons.zoom_in_rounded), findsOneWidget);
+      expect(progress.exportBackupData(), backup);
+      expect(tester.getRect(button), dock);
+    },
+  );
+
+  testWidgets('double tap toggles only once and a later single tap resets', (
+    tester,
+  ) async {
+    await mount(tester);
+    final button = find.byKey(handle);
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(artworkViewer(tester).scaleEnabled, isTrue);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(button);
+    await settle(tester);
+    expect(artworkViewer(tester).scaleEnabled, isFalse);
+    expect(find.byKey(lens), findsNothing);
+  });
+
+  testWidgets(
+    'tap slop keeps the handle stationary; long holds and cancelled taps do not zoom',
+    (tester) async {
+      await mount(tester);
+      final button = find.byKey(handle);
+      final origin = tester.getCenter(button);
+      var gesture = await tester.startGesture(origin);
+      await gesture.moveBy(const Offset(-8, 4));
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(tester.getCenter(button), origin);
+      await gesture.up();
+      await settle(tester);
+      expect(artworkViewer(tester).scaleEnabled, isTrue);
+      await tester.tap(button);
+      await settle(tester);
+      gesture = await tester.startGesture(origin);
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.up();
+      await settle(tester);
+      expect(artworkViewer(tester).scaleEnabled, isFalse);
+      gesture = await tester.startGesture(origin);
+      await gesture.cancel();
+      await settle(tester);
+      expect(artworkViewer(tester).scaleEnabled, isFalse);
+      expect(tester.getCenter(button), origin);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a second pointer during a handle press suppresses its pending tap',
+    (tester) async {
+      await mount(tester);
+      final first = await tester.startGesture(
+        tester.getCenter(find.byKey(handle)),
+        pointer: 31,
+      );
+      await tester.pump();
+      final second = await tester.startGesture(
+        tester.getCenter(find.byType(InteractiveViewer)),
+        pointer: 32,
+      );
+      await second.up();
+      await first.up();
+      await settle(tester);
+      expect(artworkViewer(tester).scaleEnabled, isFalse);
+      expect(find.byKey(lens), findsNothing);
+    },
+  );
+
+  for (final style in ReaderStyle.values) {
+    testWidgets(
+      '$style genuine pinch and pan work; turning resumes after button reset',
+      (tester) async {
+        await mount(tester, width: 430, height: 900, style: style);
+        final button = find.byKey(handle);
+        final dock = tester.getRect(button);
+        final view = tester.getRect(find.byType(ComicMagnifierViewingArea));
+        final fitted = tester.getRect(
+          find.byKey(const ValueKey('comic_page_frame')),
+        );
+        final controller = Get.find<ComicController>();
+        final page = controller.currentPage.value;
+        await tester.tap(button);
+        await settle(tester);
+        await pinchArtwork(tester);
+        final transform = artworkViewer(tester).transformationController!;
+        expect(
+          transform.value.getMaxScaleOnAxis(),
+          inInclusiveRange(1.3, 4.001),
+        );
+        final beforePan = transform.value.clone();
+        await tester.dragFrom(view.center, const Offset(-52, 28));
+        await settle(tester);
+        expect(transform.value, isNot(beforePan));
+        expect(
+          transform.value.getMaxScaleOnAxis(),
+          closeTo(beforePan.getMaxScaleOnAxis(), .01),
+        );
+        expect(controller.currentPage.value, page);
+        expect(find.byKey(lens), findsNothing);
+        expect(tester.getRect(button), dock);
+        expect(tester.getRect(find.byType(ComicMagnifierViewingArea)), view);
+        await tester.tap(find.bySemanticsLabel('Next'), warnIfMissed: false);
+        if (style == ReaderStyle.pageFlip) {
+          controller.flipController.flipNext();
+          expect(
+            tester.widget<PageFlipView>(find.byType(PageFlipView)).turnsEnabled,
+            isFalse,
+          );
+        } else {
+          controller.verticalController.next();
+        }
+        await settle(tester);
+        expect(controller.currentPage.value, page);
+        await tester.tap(button);
+        await settle(tester);
+        expect(transform.value, Matrix4.identity());
+        expect(
+          tester.getRect(find.byKey(const ValueKey('comic_page_frame'))),
+          fitted,
+        );
+        await tester.dragFrom(
+          view.center,
+          style == ReaderStyle.pageFlip
+              ? const Offset(-270, 0)
+              : const Offset(0, -330),
+        );
+        await settle(tester);
+        expect(controller.currentPage.value, page + 1);
+        expect(Get.find<ProgressService>().comicPosition('bahubali'), page + 1);
+        expect(tester.getRect(button), dock);
+      },
+    );
+  }
+
+  testWidgets(
+    'text acquisition changes the real icon; loss and release restore idle without zooming',
+    (tester) async {
+      await mount(tester, width: 430, height: 900);
+      final button = find.byKey(handle);
+      final frame = tester.getRect(
+        find.byKey(const ValueKey('comic_page_frame')),
+      );
+      final backup = Get.find<ProgressService>().exportBackupData();
+      final gesture = await dragTo(tester, target(ComicTextKind.dialogue));
+      expect(find.byIcon(Icons.document_scanner_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.zoom_in_rounded), findsNothing);
+      expect(
+        tester.widget<Semantics>(button).properties.label,
+        contains('Reading enlarged text'),
+      );
+      expect(tester.widget<Semantics>(button).properties.toggled, isFalse);
+      await gesture.moveTo(tester.getCenter(target(ComicTextKind.caption, 1)));
+      await settle(tester);
+      expect(find.byIcon(Icons.document_scanner_outlined), findsOneWidget);
+      await gesture.moveTo(
+        Offset(
+          180,
+          tester.getRect(find.byType(ComicMagnifierViewingArea)).top + 8,
+        ),
+      );
+      await settle(tester);
+      expect(find.byIcon(Icons.zoom_in_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.document_scanner_outlined), findsNothing);
+      expect(find.byKey(lens), findsNothing);
+      final release = tester.getCenter(button);
+      await gesture.up();
+      await settle(tester);
+      expect(artworkViewer(tester).scaleEnabled, isFalse);
+      expect(tester.getCenter(button).dy, closeTo(release.dy, .01));
+      expect(
+        tester.getRect(find.byKey(const ValueKey('comic_page_frame'))),
+        frame,
+      );
+      expect(Get.find<ProgressService>().exportBackupData(), backup);
+      await tester.tap(button);
+      await settle(tester);
+      expect(artworkViewer(tester).scaleEnabled, isTrue);
+    },
+  );
+
+  testWidgets(
+    'dragging text while artwork is zoomed preserves its matrix and zoom mode',
+    (tester) async {
+      await mount(tester, width: 430, height: 900);
+      final button = find.byKey(handle);
+      await tester.tap(button);
+      await settle(tester);
+      await pinchArtwork(tester, distance: 70);
+      final matrix = artworkViewer(
+        tester,
+      ).transformationController!.value.clone();
+      final view = tester.getRect(find.byType(ComicMagnifierViewingArea));
+      final visible = find
+          .byType(ComicMagnifierTarget)
+          .evaluate()
+          .map((e) => tester.getRect(find.byWidget(e.widget)))
+          .where(
+            (r) =>
+                r.overlaps(view) &&
+                r.intersect(view).width > 30 &&
+                r.intersect(view).height > 15,
+          )
+          .first
+          .intersect(view);
+      final gesture = await tester.startGesture(tester.getCenter(button));
+      await gesture.moveTo(visible.center);
+      await settle(tester);
+      expect(find.byIcon(Icons.document_scanner_outlined), findsOneWidget);
+      expect(find.byKey(lens), findsOneWidget);
+      expect(artworkViewer(tester).transformationController!.value, matrix);
+      await gesture.up();
+      await settle(tester);
+      expect(artworkViewer(tester).transformationController!.value, matrix);
+      expect(find.byIcon(Icons.zoom_out_map_rounded), findsOneWidget);
+      expect(find.byKey(lens), findsNothing);
+      final dock = tester.getRect(button);
+      await tester.tap(button);
+      await settle(tester);
+      expect(
+        artworkViewer(tester).transformationController!.value,
+        Matrix4.identity(),
+      );
+      expect(tester.getRect(button), dock);
+    },
+  );
+
+  testWidgets(
+    'page and lifecycle changes reset both modes without moving the saved dock',
+    (tester) async {
+      await mount(tester, width: 430, height: 900);
+      final button = find.byKey(handle);
+      final drag = await tester.startGesture(tester.getCenter(button));
+      await drag.moveTo(const Offset(65, 370));
+      await drag.up();
+      await settle(tester);
+      final dock = tester.getRect(button);
+      await tester.tap(button);
+      await settle(tester);
+      await pinchArtwork(tester);
+      tester.binding.handleAppLifecycleStateChanged(
+        ui.AppLifecycleState.inactive,
+      );
+      await settle(tester);
+      expect(
+        artworkViewer(tester).transformationController!.value,
+        Matrix4.identity(),
+      );
+      expect(find.byIcon(Icons.zoom_in_rounded), findsOneWidget);
+      expect(tester.getRect(button), dock);
+      tester.binding.handleAppLifecycleStateChanged(
+        ui.AppLifecycleState.resumed,
+      );
+      await tester.tap(button);
+      await settle(tester);
+      final pending = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      Get.find<ComicController>().jumpToPage(2);
+      await settle(tester);
+      await pending.up();
+      await settle(tester);
+      expect(artworkViewer(tester).scaleEnabled, isFalse);
+      expect(find.byKey(lens), findsNothing);
+      expect(tester.getRect(button), dock);
+      expect(Get.find<ProgressService>().comicPosition('bahubali'), 2);
+    },
+  );
+
+  for (final config in [
+    ('en', false),
+    ('kn', false),
+    ('hi', false),
+    ('en', true),
+  ]) {
+    testWidgets(
+      '${config.$1} dark=${config.$2} reduced motion keeps all three icon states',
+      (tester) async {
+        await mount(tester, code: config.$1, dark: config.$2, reduced: true);
+        final button = find.byKey(handle);
+        await tester.tap(button);
+        await settle(tester);
+        expect(find.byIcon(Icons.zoom_out_map_rounded), findsOneWidget);
+        final gesture = await dragTo(tester, target(ComicTextKind.dialogue));
+        expect(find.byIcon(Icons.document_scanner_outlined), findsOneWidget);
+        expect(
+          tester.widget<FadeTransition>(find.byKey(ripple)).opacity.value,
+          0,
+        );
+        expect(
+          tester
+              .widget<Transform>(find.byKey(recognitionScale))
+              .transform
+              .getMaxScaleOnAxis(),
+          1,
+        );
+        await gesture.up();
+        await settle(tester);
+        expect(find.byIcon(Icons.zoom_out_map_rounded), findsOneWidget);
+        await tester.tap(button);
+        await settle(tester);
+        expect(find.byIcon(Icons.zoom_in_rounded), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'latest pointer tracks directly through target switches without teleporting',
@@ -559,7 +935,7 @@ void main() {
         final nudge = Offset(start.dx < viewing.center.dx ? 7 : -7, 4);
         await gesture.moveBy(nudge);
         await tester.pump();
-        expect(tester.getCenter(button), start + nudge);
+        expect(tester.getCenter(button), start);
         await gesture.moveTo(point);
         await settle(tester);
         expect(tester.getCenter(button), point);
@@ -1241,21 +1617,22 @@ void main() {
     await settle(tester);
     expect(find.byKey(lens), findsNothing);
   });
-  testWidgets('only the handle starts magnification; tap leaves no popup', (
-    tester,
-  ) async {
-    await mount(tester);
-    await tester.drag(target(ComicTextKind.caption), const Offset(0, 30));
-    await settle(tester);
-    expect(find.byKey(lens), findsNothing);
-    await tester.tap(find.byKey(handle));
-    await settle(tester);
-    expect(find.byKey(lens), findsNothing);
-    expect(
-      tester.widget<PageFlipView>(find.byType(PageFlipView)).turnsEnabled,
-      isTrue,
-    );
-  });
+  testWidgets(
+    'only the handle starts magnification; tap enables artwork without a popup',
+    (tester) async {
+      await mount(tester);
+      await tester.drag(target(ComicTextKind.caption), const Offset(0, 30));
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      await tester.tap(find.byKey(handle));
+      await settle(tester);
+      expect(find.byKey(lens), findsNothing);
+      expect(
+        tester.widget<PageFlipView>(find.byType(PageFlipView)).turnsEnabled,
+        isFalse,
+      );
+    },
+  );
   testWidgets(
     'release clears selection immediately and fades the floating popup',
     (tester) async {
@@ -1642,7 +2019,10 @@ void main() {
     final viewer = tester.widget<InteractiveViewer>(
       find.byType(InteractiveViewer),
     );
-    expect(viewer.scaleEnabled, isTrue);
+    expect(viewer.scaleEnabled, isFalse);
+    await tester.tap(find.byKey(handle));
+    await settle(tester);
+    expect(artworkViewer(tester).scaleEnabled, isTrue);
     viewer.transformationController!.value = Matrix4.diagonal3Values(2, 2, 1);
     await settle(tester);
     final zoomedTarget = tester.getCenter(target(ComicTextKind.caption));

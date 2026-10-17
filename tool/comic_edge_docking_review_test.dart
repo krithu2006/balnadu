@@ -146,6 +146,8 @@ void main() {
     await drag.up();
     await review.settle(tester);
     final dock = tester.getRect(button);
+    await tester.tap(button);
+    await review.settle(tester);
     final viewer = tester.widget<InteractiveViewer>(
       find.byType(InteractiveViewer),
     );
@@ -171,7 +173,7 @@ void main() {
       greaterThan(1.15),
     );
     expect(tester.getRect(button), dock);
-    viewer.transformationController!.value = Matrix4.identity();
+    await tester.tap(button);
     await review.settle(tester);
     expect(
       tester.widget<PageFlipView>(find.byType(PageFlipView)).turnsEnabled,

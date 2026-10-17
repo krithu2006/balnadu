@@ -563,19 +563,22 @@ class _ComicReaderZoomStage extends StatefulWidget {
   State<_ComicReaderZoomStage> createState() => _ComicReaderZoomStageState();
 }
 
-class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
+class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage>
+    with WidgetsBindingObserver {
   static const _maximumZoom = 4.0;
   final TransformationController _transformation = TransformationController();
   Worker? _pageWorker;
   bool _artZoomed = false;
+  bool _zoomEnabled = false;
   bool _magnifying = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _transformation.addListener(_onTransform);
     _pageWorker = ever<int>(widget.controller.currentPage, (_) {
-      if (mounted) _transformation.value = Matrix4.identity();
+      if (mounted) _exitZoom();
     });
   }
 
@@ -584,9 +587,29 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
     if (mounted && zoomed != _artZoomed) setState(() => _artZoomed = zoomed);
   }
 
+  void _toggleZoom() {
+    if (_magnifying) return;
+    if (_zoomEnabled || _artZoomed) {
+      _exitZoom();
+    } else {
+      setState(() => _zoomEnabled = true);
+    }
+  }
+
+  void _exitZoom() {
+    _transformation.value = Matrix4.identity();
+    if (mounted && _zoomEnabled) setState(() => _zoomEnabled = false);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _exitZoom();
+  }
+
   @override
   void dispose() {
     _pageWorker?.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.textMagnifierActive = false;
     _transformation.removeListener(_onTransform);
     _transformation.dispose();
@@ -596,6 +619,8 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
   @override
   Widget build(BuildContext context) => SafeArea(
     child: ComicTextMagnifier(
+      artworkZoomEnabled: _zoomEnabled || _artZoomed,
+      onToggleArtworkZoom: _toggleZoom,
       locale: Get.locale,
       pageId: widget
           .pages[widget.controller.currentPage.value.clamp(
@@ -621,7 +646,7 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage> {
                       child: _ComicBookStack(
                         pages: widget.pages,
                         controller: widget.controller,
-                        zoomEnabled: _artZoomed,
+                        zoomEnabled: _zoomEnabled || _artZoomed,
                         magnifying: _magnifying,
                         transformationController: _transformation,
                       ),
@@ -913,7 +938,7 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                 return InteractiveViewer(
                   transformationController: widget.transformationController,
                   panEnabled: widget.zoomEnabled && !widget.magnifying,
-                  scaleEnabled: !widget.magnifying,
+                  scaleEnabled: widget.zoomEnabled && !widget.magnifying,
                   minScale: 1,
                   maxScale: _ComicReaderZoomStageState._maximumZoom,
                   // Keep the page reachable while panning; users can move to

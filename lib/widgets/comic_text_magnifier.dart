@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:get/get.dart';
 
@@ -11,6 +13,8 @@ import '../theme/app_theme.dart';
 import 'comic_magnifier_artwork_zones.dart';
 
 enum ComicTextKind { caption, dialogue }
+
+enum ComicMagnifierIconState { idle, textReading, artworkZoom }
 
 /// Actual laid-out overlay bounds, after FittedBox and artwork zoom transforms.
 @immutable
@@ -374,12 +378,16 @@ class ComicTextMagnifier extends StatefulWidget {
     super.key,
     required this.pageId,
     required this.onActiveChanged,
+    this.artworkZoomEnabled = false,
+    this.onToggleArtworkZoom,
     this.locale,
     required this.child,
   });
   final String pageId;
   final Locale? locale;
   final ValueChanged<bool> onActiveChanged;
+  final bool artworkZoomEnabled;
+  final VoidCallback? onToggleArtworkZoom;
   final Widget child;
   @override
   State<ComicTextMagnifier> createState() => _ComicTextMagnifierState();
@@ -409,6 +417,9 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   Rect? _dockBounds;
   bool _boundsQueued = false;
   bool _dragged = false;
+  double _touchSlop = kTouchSlop;
+  bool _quickTap = false, _tapReady = false;
+  Timer? _pressDeadline, _tapGuard;
   Offset _down = Offset.zero;
   Offset? _finger;
   Offset _dockFrom = Offset.zero;
@@ -530,6 +541,8 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     _dockAnimation.dispose();
     _handleMotion.dispose();
     _recognition.dispose();
+    _pressDeadline?.cancel();
+    _tapGuard?.cancel();
     _cancelSelectionFrame();
     _fade.dispose();
     // No OverlayEntry, timer, image or outstanding pointer callback is retained.
@@ -630,7 +643,18 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   }
 
   void _start(PointerDownEvent event) {
-    if (_active) return;
+    if (_active) {
+      _quickTap = false;
+      return;
+    }
+    _tapReady = false;
+    _quickTap = true;
+    _touchSlop = computeHitSlop(
+      event.kind,
+      MediaQuery.gestureSettingsOf(context),
+    );
+    _pressDeadline?.cancel();
+    _pressDeadline = Timer(kLongPressTimeout, () => _quickTap = false);
     _gestureTargets = null;
     final point = _stage.globalToLocal(event.position);
     _grab = point - _handle(_stage.size);
@@ -654,7 +678,12 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   void _move(Offset global) {
     if (!mounted || !_active || _resetQueued) return;
     final point = _stage.globalToLocal(global);
-    _dragged = _dragged || (point - _down).distance >= 8;
+    if (!_dragged) {
+      if ((point - _down).distance <= _touchSlop) return;
+      _dragged = true;
+      _quickTap = false;
+      _pressDeadline?.cancel();
+    }
     _finger = point;
     // Painting/hit testing follows the latest event directly. No interpolation
     // or Stack relayout is needed while the finger is down.
@@ -735,6 +764,13 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   void _finish({bool cancelled = false}) {
     if (!mounted || (!_active && _lastLens == null)) return;
     final wasActive = _active;
+    _tapReady = wasActive && !cancelled && !_dragged && _quickTap;
+    _quickTap = false;
+    _pressDeadline?.cancel();
+    if (cancelled || _dragged) {
+      _tapGuard?.cancel();
+      _tapGuard = null;
+    }
     _cancelSelectionFrame();
     _recognition.stop();
     _recognition.value = 1;
@@ -777,14 +813,51 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     }
   }
 
+  void _tap() {
+    // TapGestureRecognizer rejects drags using the same device touch slop.
+    // The Listener has already finished its pointer before onTap is dispatched.
+    if (!_tapReady) return;
+    _tapReady = false;
+    _toggleArtworkZoom();
+  }
+
+  void _toggleArtworkZoom() {
+    if (_active ||
+        _tapGuard?.isActive == true ||
+        widget.onToggleArtworkZoom == null) {
+      return;
+    }
+    // Act on the first tap immediately; suppress its double-tap partner instead
+    // of delaying every single tap by the double-tap recognition timeout.
+    _tapGuard = Timer(kDoubleTapTimeout, () => _tapGuard = null);
+    widget.onToggleArtworkZoom!();
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final locale = widget.locale ?? Localizations.localeOf(context);
-    final hint = switch (locale.languageCode) {
-      'kn' => 'ದೊಡ್ಡದಾಗಿ ಓದಲು ಕಾಮಿಕ್ ಪಠ್ಯದ ಕಡೆಗೆ ಎಳೆಯಿರಿ',
-      'hi' => 'बड़ा पढ़ने के लिए कॉमिक के पाठ की ओर खींचें',
-      _ => 'Drag toward comic text to read it larger',
+    final iconState = _selected != null && _dragged
+        ? ComicMagnifierIconState.textReading
+        : widget.artworkZoomEnabled && !(_active && _dragged)
+        ? ComicMagnifierIconState.artworkZoom
+        : ComicMagnifierIconState.idle;
+    final hint = switch ((locale.languageCode, iconState)) {
+      ('kn', ComicMagnifierIconState.textReading) =>
+        'ಪಠ್ಯ ಓದುತ್ತಿದ್ದೀರಿ. ಮುಚ್ಚಲು ಬೆರಳನ್ನು ಬಿಡಿ.',
+      ('hi', ComicMagnifierIconState.textReading) =>
+        'बड़ा पाठ पढ़ रहे हैं। हटाने के लिए उंगली उठाएँ।',
+      (_, ComicMagnifierIconState.textReading) =>
+        'Reading enlarged text. Lift your finger to dismiss.',
+      ('kn', ComicMagnifierIconState.artworkZoom) =>
+        'ಚಿತ್ರ ಜೂಮ್ ಸಕ್ರಿಯವಾಗಿದೆ. ಮರುಹೊಂದಿಸಲು ತಟ್ಟಿ; ಪಠ್ಯ ಓದಲು ಎಳೆಯಿರಿ.',
+      ('hi', ComicMagnifierIconState.artworkZoom) =>
+        'चित्र ज़ूम चालू है। रीसेट करने के लिए टैप करें; पाठ पढ़ने के लिए खींचें।',
+      (_, ComicMagnifierIconState.artworkZoom) =>
+        'Artwork zoom enabled. Tap to reset; drag toward text to read.',
+      ('kn', _) => 'ಚಿತ್ರ ದೊಡ್ಡದಾಗಿಸಲು ತಟ್ಟಿ; ಪಠ್ಯ ದೊಡ್ಡದಾಗಿ ಓದಲು ಎಳೆಯಿರಿ.',
+      ('hi', _) => 'चित्र ज़ूम के लिए टैप करें; बड़ा पाठ पढ़ने के लिए खींचें।',
+      _ => 'Tap to zoom artwork; drag toward comic text to read it larger',
     };
     return _Scope(
       registry: _registry,
@@ -1105,10 +1178,13 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
               // The top hit-test surface consumes secondary pointers during a drag.
               // The original pointer stays routed to the handle's Listener.
               if (_active)
-                const Positioned.fill(
-                  child: ModalBarrier(
-                    dismissible: false,
-                    color: Colors.transparent,
+                Positioned.fill(
+                  child: Listener(
+                    onPointerDown: (_) => _quickTap = false,
+                    child: const ModalBarrier(
+                      dismissible: false,
+                      color: Colors.transparent,
+                    ),
                   ),
                 ),
               if (target != null && measure != null && _placement != null) ...[
@@ -1130,6 +1206,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
               ],
               ?_lastLens,
               Positioned(
+                key: const ValueKey('comic_magnifier_handle_position'),
                 left: 0,
                 top: 0,
                 child: AnimatedBuilder(
@@ -1138,100 +1215,113 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                     final position = _handle(size);
                     return Transform.translate(offset: position, child: child!);
                   },
-                  child: Listener(
-                    behavior: HitTestBehavior.opaque,
-                    onPointerDown: _start,
-                    onPointerMove: (e) {
-                      if (e.pointer == _pointer) _move(e.position);
-                    },
-                    onPointerUp: (e) {
-                      if (e.pointer == _pointer) _finish();
-                    },
-                    onPointerCancel: (e) {
-                      if (e.pointer == _pointer) _finish(cancelled: true);
-                    },
-                    child: Semantics(
-                      key: const ValueKey('comic_magnifier_button'),
-                      label: hint,
-                      // Comic overlays retain their own screen-reader text semantics.
-                      child: Tooltip(
-                        message: hint,
-                        triggerMode: TooltipTriggerMode.manual,
-                        child: SizedBox.square(
-                          dimension: handleSize,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              // Explicit oversized paint bounds: neither the
-                              // pulse nor the ring relies on cache overflow of
-                              // the 48 dp hitbox. Only the screen clips it.
-                              Positioned(
-                                left: -16,
-                                top: -16,
-                                width: 80,
-                                height: 80,
-                                child: IgnorePointer(
-                                  child: RepaintBoundary(
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        AnimatedBuilder(
-                                          animation: _recognition,
-                                          builder: (context, child) {
-                                            final ms = _recognition.value * 450;
-                                            final pulse = ms < 100
-                                                ? Curves.easeOutCubic.transform(
-                                                    ms / 100,
-                                                  )
-                                                : 1 -
-                                                      Curves.easeOutCubic
-                                                          .transform(
-                                                            ((ms - 100) / 180)
-                                                                .clamp(
-                                                                  0.0,
-                                                                  1.0,
-                                                                ),
-                                                          );
-                                            return Transform.scale(
-                                              key: const ValueKey(
-                                                'comic_magnifier_recognition_scale',
-                                              ),
-                                              scale: 1 + .12 * pulse,
-                                              transformHitTests: false,
-                                              child: _FloatingComicHandle(
-                                                active: _active,
-                                                dark: dark,
-                                                size: 44,
-                                                highlight: pulse,
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                        // Foreground ring remains distinguishable
-                                        // from the enlarged glass circumference.
-                                        FadeTransition(
-                                          key: const ValueKey(
-                                            'comic_magnifier_ripple',
-                                          ),
-                                          opacity: _rippleOpacity,
-                                          child: AnimatedBuilder(
-                                            animation: _rippleRadius,
-                                            builder: (context, child) =>
-                                                CustomPaint(
-                                                  size: const Size.square(80),
-                                                  painter:
-                                                      _RecognitionRingPainter(
-                                                        _rippleRadius.value,
-                                                      ),
+                  child: GestureDetector(
+                    excludeFromSemantics: true,
+                    onTap: widget.onToggleArtworkZoom == null ? null : _tap,
+                    child: Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: _start,
+                      onPointerMove: (e) {
+                        if (e.pointer == _pointer) _move(e.position);
+                      },
+                      onPointerUp: (e) {
+                        if (e.pointer == _pointer) _finish();
+                      },
+                      onPointerCancel: (e) {
+                        if (e.pointer == _pointer) _finish(cancelled: true);
+                      },
+                      child: Semantics(
+                        key: const ValueKey('comic_magnifier_button'),
+                        label: hint,
+                        button: true,
+                        toggled: widget.onToggleArtworkZoom == null
+                            ? null
+                            : widget.artworkZoomEnabled,
+                        onTap: widget.onToggleArtworkZoom == null
+                            ? null
+                            : _toggleArtworkZoom,
+                        // Comic overlays retain their own screen-reader text semantics.
+                        child: Tooltip(
+                          message: hint,
+                          triggerMode: TooltipTriggerMode.manual,
+                          child: SizedBox.square(
+                            dimension: handleSize,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                // Explicit oversized paint bounds: neither the
+                                // pulse nor the ring relies on cache overflow of
+                                // the 48 dp hitbox. Only the screen clips it.
+                                Positioned(
+                                  left: -16,
+                                  top: -16,
+                                  width: 80,
+                                  height: 80,
+                                  child: IgnorePointer(
+                                    child: RepaintBoundary(
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          AnimatedBuilder(
+                                            animation: _recognition,
+                                            builder: (context, child) {
+                                              final ms =
+                                                  _recognition.value * 450;
+                                              final pulse = ms < 100
+                                                  ? Curves.easeOutCubic
+                                                        .transform(ms / 100)
+                                                  : 1 -
+                                                        Curves.easeOutCubic
+                                                            .transform(
+                                                              ((ms - 100) / 180)
+                                                                  .clamp(
+                                                                    0.0,
+                                                                    1.0,
+                                                                  ),
+                                                            );
+                                              return Transform.scale(
+                                                key: const ValueKey(
+                                                  'comic_magnifier_recognition_scale',
                                                 ),
+                                                scale: 1 + .12 * pulse,
+                                                transformHitTests: false,
+                                                child: _FloatingComicHandle(
+                                                  active: _active,
+                                                  dark: dark,
+                                                  size: 44,
+                                                  highlight: pulse,
+                                                  state: iconState,
+                                                  reduced: _reduced,
+                                                ),
+                                              );
+                                            },
                                           ),
-                                        ),
-                                      ],
+                                          // Foreground ring remains distinguishable
+                                          // from the enlarged glass circumference.
+                                          FadeTransition(
+                                            key: const ValueKey(
+                                              'comic_magnifier_ripple',
+                                            ),
+                                            opacity: _rippleOpacity,
+                                            child: AnimatedBuilder(
+                                              animation: _rippleRadius,
+                                              builder: (context, child) =>
+                                                  CustomPaint(
+                                                    size: const Size.square(80),
+                                                    painter:
+                                                        _RecognitionRingPainter(
+                                                          _rippleRadius.value,
+                                                        ),
+                                                  ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1286,7 +1376,11 @@ class _FloatingComicHandle extends StatelessWidget {
     required this.dark,
     required this.size,
     this.highlight = 0,
+    required this.state,
+    required this.reduced,
   });
+  final ComicMagnifierIconState state;
+  final bool reduced;
   final double highlight;
   final bool active, dark;
   final double size;
@@ -1319,8 +1413,16 @@ class _FloatingComicHandle extends StatelessWidget {
               alpha: active ? .18 : .12,
             ),
             border: Border.all(
-              color: Colors.white.withValues(alpha: active ? .7 : .46),
-              width: .8,
+              color: Color.lerp(
+                state == ComicMagnifierIconState.artworkZoom
+                    ? AppColors.gold
+                    : Colors.white.withValues(alpha: active ? .7 : .46),
+                const Color(0xFFFFD77A),
+                highlight,
+              )!,
+              width: state == ComicMagnifierIconState.artworkZoom
+                  ? 1.4
+                  : .8 + highlight * .6,
             ),
             gradient: LinearGradient(
               begin: Alignment.topLeft,
@@ -1331,13 +1433,26 @@ class _FloatingComicHandle extends StatelessWidget {
               ],
             ),
           ),
-          child: Icon(
-            Icons.zoom_in_rounded,
-            size: 23,
-            color: Color.lerp(
-              AppColors.gold,
-              const Color(0xFFFFD77A),
-              highlight,
+          child: RepaintBoundary(
+            key: const ValueKey('comic_magnifier_icon_surface'),
+            child: AnimatedSwitcher(
+              duration: Duration(milliseconds: reduced ? 0 : 180),
+              child: Icon(
+                switch (state) {
+                  ComicMagnifierIconState.idle => Icons.zoom_in_rounded,
+                  ComicMagnifierIconState.textReading =>
+                    Icons.document_scanner_outlined,
+                  ComicMagnifierIconState.artworkZoom =>
+                    Icons.zoom_out_map_rounded,
+                },
+                key: ValueKey('comic_magnifier_icon_${state.name}'),
+                size: state == ComicMagnifierIconState.textReading ? 25 : 23,
+                color: Color.lerp(
+                  AppColors.gold,
+                  const Color(0xFFFFD77A),
+                  highlight,
+                ),
+              ),
             ),
           ),
         ),
