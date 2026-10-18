@@ -10,6 +10,7 @@ import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/widgets/page_flip_view.dart';
 import 'package:jain_stories_app/widgets/vertical_flow_view.dart';
+import 'package:jain_stories_app/widgets/manuscript_page_view.dart';
 import 'color_theme_test.dart' show initialize;
 
 Future<void> settleReader(WidgetTester tester) async {
@@ -183,7 +184,7 @@ void main() {
       await settleReader(tester);
       calls.clear();
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byType(PageView)),
+        tester.getCenter(find.byType(ManuscriptPageView)),
       );
       await gesture.moveBy(const Offset(0, -80));
       await tester.pump(const Duration(milliseconds: 500));

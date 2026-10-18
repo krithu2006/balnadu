@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'manuscript_page_view.dart';
+
 /// Commands only: the reader's committed index remains the source of truth.
 class VerticalFlowController {
   _VerticalFlowViewState? _state;
@@ -35,12 +37,9 @@ class VerticalFlowView extends StatefulWidget {
   State<VerticalFlowView> createState() => _VerticalFlowViewState();
 }
 
-class _VerticalFlowViewState extends State<VerticalFlowView>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _VerticalFlowViewState extends State<VerticalFlowView> {
   late final PageController _pages;
-  late final AnimationController _reflection;
   late int _committed;
-  int? _reflectionPage;
   double? _suspendedPage;
   double _endDrag = 0;
   double _proseEdgeDrag = 0;
@@ -52,33 +51,9 @@ class _VerticalFlowViewState extends State<VerticalFlowView>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _committed = widget.currentPage;
     _pages = PageController(initialPage: _committed);
-    _reflection =
-        AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 280),
-          value: 1,
-        )..addStatusListener((status) {
-          if (status == AnimationStatus.completed && _reflectionPage != null) {
-            setState(() => _reflectionPage = null);
-          }
-        });
     widget.controller._state = this;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_reduced) _clearReflection();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && _reflectionPage != null) {
-      setState(_clearReflection);
-    }
   }
 
   @override
@@ -91,11 +66,9 @@ class _VerticalFlowViewState extends State<VerticalFlowView>
     if (widget.currentPage != _committed) {
       _committed = widget.currentPage;
       _suspendedPage = null;
-      _clearReflection();
       _pages.jumpToPage(_committed);
     }
     if (!widget.turnsEnabled) {
-      _clearReflection();
       if (oldWidget.turnsEnabled &&
           _pages.hasClients &&
           _pages.position.isScrollingNotifier.value) {
@@ -131,11 +104,6 @@ class _VerticalFlowViewState extends State<VerticalFlowView>
     }
   }
 
-  void _clearReflection() {
-    _reflection.stop();
-    _reflectionPage = null;
-  }
-
   void _turn(int direction) {
     if (!widget.turnsEnabled ||
         !_pages.hasClients ||
@@ -151,7 +119,7 @@ class _VerticalFlowViewState extends State<VerticalFlowView>
       } else {
         _pages.animateToPage(
           target,
-          duration: const Duration(milliseconds: 440),
+          duration: const Duration(milliseconds: 500),
           curve: Curves.easeInOutCubic,
         );
       }
@@ -188,9 +156,6 @@ class _VerticalFlowViewState extends State<VerticalFlowView>
         notification is ScrollUpdateNotification) {
       _endDrag = 0;
     }
-    if (notification is ScrollStartNotification && _reflectionPage != null) {
-      setState(_clearReflection);
-    }
     if (notification is OverscrollNotification &&
         notification.dragDetails != null &&
         _committed == widget.itemCount - 1) {
@@ -204,11 +169,7 @@ class _VerticalFlowViewState extends State<VerticalFlowView>
       if (index != _committed) {
         setState(() {
           _committed = index;
-          // Commit-on-settle is the hysteresis: crossing halfway while held,
-          // tiny reversals and cancelled turns never acknowledge a page.
-          _reflectionPage = !_reduced && widget.turnsEnabled ? index : null;
         });
-        if (_reflectionPage != null) _reflection.forward(from: 0);
         widget.onPageChanged(index);
       } else if (widget.turnsEnabled && _endDrag >= 64) {
         widget.onPastLastPage();
@@ -230,86 +191,114 @@ class _VerticalFlowViewState extends State<VerticalFlowView>
       label: widget.pageLabel?.call(_committed),
       child: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: PageView.builder(
-          controller: _pages,
-          scrollDirection: Axis.vertical,
-          // The custom physics owns snapping and clamps even a very long drag.
-          pageSnapping: false,
-          physics: widget.turnsEnabled
-              ? _SinglePagePhysics(anchor: () => _committed)
-              : const NeverScrollableScrollPhysics(),
-          itemCount: widget.itemCount,
-          itemBuilder: (context, index) => AnimatedBuilder(
-            key: ValueKey('living_story_scroll_surface_$index'),
-            animation: _pages,
-            child: RepaintBoundary(
-              child: Semantics(
-                container: true,
-                child: widget.itemBuilder(context, index),
-              ),
-            ),
-            builder: (context, child) {
-              final distance =
-                  ((_pages.hasClients ? _pages.page : null) ??
-                      _committed.toDouble()) -
-                  index;
-              final visible = (1 - distance.abs()).clamp(0.0, 1.0);
-              // Living Story Scroll: only the incoming sheet reveals. The
-              // outgoing reading surface stays sharp and completely opaque.
-              // Both are already at identity before a commit changes roles.
-              final entering = !quiet && index != _committed;
-              final progress = (visible / .72).clamp(0.0, 1.0);
-              final settle = progress * progress * (3 - 2 * progress);
-              final depth = entering ? 1 - settle : 0.0;
-              final opacity = entering
-                  ? .92 + .08 * (visible / .38).clamp(0.0, 1.0)
-                  : 1.0;
-              // Travel belongs exclusively to PageController. No ticker or
-              // interpolation chases the finger; these are paint transforms,
-              // never layout changes or separate artwork/text transforms.
-              return Transform.translate(
-                key: ValueKey('vertical_flow_page_$index'),
-                offset: Offset(0, -distance.sign * 14 * depth),
-                child: Transform.scale(
-                  key: ValueKey('vertical_flow_scale_$index'),
-                  scale: 1 - .025 * depth,
-                  child: CustomPaint(
-                    painter: depth > 0
-                        ? _PageElevation(depth, colors.shadow)
-                        : null,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Opacity(
-                          key: ValueKey('vertical_flow_opacity_$index'),
-                          // Alpha compositing is confined to the incoming
-                          // sliver; at 38% visibility it becomes a no-op.
-                          opacity: opacity,
-                          child: child,
-                        ),
-                        if (!quiet && index == _reflectionPage)
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: RepaintBoundary(
-                                child: CustomPaint(
-                                  key: const ValueKey(
-                                    'living_story_scroll_edge',
-                                  ),
-                                  painter: _PageEdgeReflection(
-                                    _reflection,
-                                    colors.secondary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // At short heights the initial lift must not delay the first visible
+            // edge. Ramp it in with the first finger movement, then release it
+            // as the sheet settles; the page still moves on every scroll tick.
+            final entranceLift = (constraints.maxHeight * .06).clamp(0.0, 48.0);
+            return ManuscriptPageView(
+              key: const ValueKey('vertical_flow_viewport'),
+              controller: _pages,
+              anchor: _committed,
+              layered: !quiet,
+              physics: widget.turnsEnabled
+                  ? _SinglePagePhysics(anchor: () => _committed)
+                  : const NeverScrollableScrollPhysics(),
+              itemCount: widget.itemCount,
+              itemBuilder: (context, index) => AnimatedBuilder(
+                key: ValueKey('living_story_scroll_surface_$index'),
+                animation: _pages,
+                child: RepaintBoundary(
+                  child: Semantics(
+                    container: true,
+                    child: widget.itemBuilder(context, index),
                   ),
                 ),
-              );
-            },
-          ),
+                builder: (context, child) {
+                  final page =
+                      (_pages.hasClients ? _pages.page : null) ??
+                      _committed.toDouble();
+                  final travel = page - _committed;
+                  final progress = travel.abs().clamp(0.0, 1.0);
+                  final moving = !quiet && progress > 0 && progress < 1;
+                  final entering = index != _committed;
+                  final settle = progress * progress * (3 - 2 * progress);
+                  final depth = moving ? (entering ? 1 - settle : settle) : 0.0;
+                  // The sliver keeps the outgoing sheet beneath the incoming
+                  // sheet. These transforms belong to the entire cached surface,
+                  // including its artwork, captions and nested prose scroller.
+                  // No animation controller chases the finger.
+                  return Transform.translate(
+                    key: ValueKey('vertical_flow_page_$index'),
+                    offset: !moving
+                        ? Offset.zero
+                        : Offset(
+                            0,
+                            entering
+                                ? travel.sign *
+                                      entranceLift *
+                                      (1 - progress) *
+                                      (progress / .12).clamp(0.0, 1.0)
+                                : -travel.sign * 10 * settle,
+                          ),
+                    child: Transform.scale(
+                      key: ValueKey('vertical_flow_scale_$index'),
+                      scale: 1 - (entering ? .07 : .025) * depth,
+                      alignment: entering && moving
+                          ? (travel > 0
+                                ? Alignment.topCenter
+                                : Alignment.bottomCenter)
+                          : Alignment.center,
+                      child: CustomPaint(
+                        painter: moving && entering
+                            ? _PageElevation(1 - progress, colors.shadow)
+                            : null,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(14 * depth),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Opacity(
+                                key: ValueKey('vertical_flow_opacity_$index'),
+                                opacity: 1,
+                                child: child,
+                              ),
+                              if (moving && !entering)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: ColoredBox(
+                                      color: colors.shadow.withValues(
+                                        alpha: .035 * settle,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              if (moving && entering && widget.turnsEnabled)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: CustomPaint(
+                                      key: const ValueKey(
+                                        'living_story_scroll_edge',
+                                      ),
+                                      painter: _PageEdgeReflection(
+                                        progress,
+                                        colors.secondary,
+                                        travel.sign,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
         ),
       ),
     );
@@ -317,16 +306,14 @@ class _VerticalFlowViewState extends State<VerticalFlowView>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     widget.controller._state = null;
-    _reflection.dispose();
     _pages.dispose();
     super.dispose();
   }
 }
 
-/// Three faint exterior strokes suggest elevation without a per-frame blur,
-/// saveLayer, changing shadow kernel, perspective, or extra layout space.
+/// Graduated exterior strokes give the raised sheet a soft, bounded shadow.
+/// No blur kernel, texture capture, saveLayer or extra layout is involved.
 class _PageElevation extends CustomPainter {
   final double depth;
   final Color color;
@@ -334,16 +321,16 @@ class _PageElevation extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (var band = 3; band >= 1; band--) {
+    for (var band = 6; band >= 1; band--) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          (Offset(0, 2) & size).inflate(band.toDouble()),
-          const Radius.circular(18),
+          (Offset(0, -2) & size).inflate(band * 1.5),
+          const Radius.circular(14),
         ),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = color.withValues(alpha: depth * .035 / band),
+          ..strokeWidth = 3
+          ..color = color.withValues(alpha: depth * .16 / band),
       );
     }
   }
@@ -353,42 +340,53 @@ class _PageElevation extends CustomPainter {
       depth != oldDelegate.depth || color != oldDelegate.color;
 }
 
-/// Reflection lives only in the upper 3 dp border, never on page content.
-/// Its own paint listener runs for one acknowledgment; page content/chrome
-/// do not rebuild for the sweep. The active theme supplies the accent.
+/// A scroll-linked reflection travels along the leading paper edge. It is
+/// visible during entrance in either direction, and absent at rest.
 class _PageEdgeReflection extends CustomPainter {
-  final Animation<double> progress;
+  final double progress;
   final Color color;
-  _PageEdgeReflection(this.progress, this.color) : super(repaint: progress);
+  final double direction;
+  const _PageEdgeReflection(this.progress, this.color, this.direction);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = progress.value;
-    final strength = t < .28 ? t / .28 : (1 - t) / .72;
+    final t = progress;
+    final strength =
+        (t / .12).clamp(0.0, 1.0) * ((1 - t) / .25).clamp(0.0, 1.0);
     if (strength <= 0 || size.width < 64) return;
-    final width = (size.width * .32).clamp(56.0, 180.0);
-    final center = size.width * (.36 + .28 * Curves.easeOut.transform(t));
+    final width = size.width * .48;
+    final center = size.width * (.24 + .52 * t);
     final left = center - width / 2;
     final right = center + width / 2;
+    final y = direction > 0 ? 1.5 : size.height - 1.5;
     canvas.drawLine(
-      Offset(left, 2),
-      Offset(right, 2),
+      Offset(14, y),
+      Offset(size.width - 14, y),
       Paint()
-        ..strokeWidth = 1.4
+        ..strokeWidth = .8
+        ..color = color.withValues(alpha: .38 * strength),
+    );
+    canvas.drawLine(
+      Offset(left, y),
+      Offset(right, y),
+      Paint()
+        ..strokeWidth = 1.8
         ..strokeCap = StrokeCap.round
         ..shader = LinearGradient(
           colors: [
             color.withValues(alpha: 0),
-            color.withValues(alpha: .76 * strength),
+            color.withValues(alpha: .98 * strength),
             color.withValues(alpha: 0),
           ],
-        ).createShader(Rect.fromLTRB(left, 1, right, 3)),
+        ).createShader(Rect.fromLTRB(left, y - 1, right, y + 1)),
     );
   }
 
   @override
   bool shouldRepaint(_PageEdgeReflection oldDelegate) =>
-      progress != oldDelegate.progress || color != oldDelegate.color;
+      progress != oldDelegate.progress ||
+      color != oldDelegate.color ||
+      direction != oldDelegate.direction;
 }
 
 class _SinglePagePhysics extends ScrollPhysics {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jain_stories_app/widgets/vertical_flow_view.dart';
+import 'package:jain_stories_app/widgets/manuscript_page_view.dart';
 
 void main() {
   testWidgets('long prose scrolls before an edge swipe turns the page', (
@@ -60,7 +61,7 @@ void main() {
       );
       expect(find.text('Page 3'), findsOneWidget);
       expect(built.length, lessThan(4));
-      final view = find.byType(PageView);
+      final view = find.byType(ManuscriptPageView);
       final gesture = await tester.startGesture(tester.getCenter(view));
       await gesture.moveBy(const Offset(0, -380));
       await tester.pump();
@@ -115,7 +116,7 @@ void main() {
         ),
       ),
     );
-    final view = find.byType(PageView);
+    final view = find.byType(ManuscriptPageView);
     await tester.fling(view, const Offset(0, 900), 5000);
     await tester.pumpAndSettle();
     expect(current, 0);

@@ -13,6 +13,7 @@ import 'package:jain_stories_app/widgets/glossary_text.dart';
 import 'package:jain_stories_app/widgets/page_flip_view.dart';
 import 'package:jain_stories_app/widgets/story_image.dart';
 import 'package:jain_stories_app/widgets/vertical_flow_view.dart';
+import 'package:jain_stories_app/widgets/manuscript_page_view.dart';
 import 'color_theme_test.dart' show initialize;
 
 void main() {
@@ -183,16 +184,16 @@ void main() {
       expect(scale(0), closeTo(1, .001));
       expect(opacity(0), closeTo(1, .001));
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byType(PageView)),
+        tester.getCenter(find.byType(ManuscriptPageView)),
       );
       await gesture.moveBy(const Offset(0, -30));
       await tester.pump();
       await gesture.moveBy(const Offset(0, -300));
       await tester.pump();
-      expect(scale(0), 1);
+      expect(scale(0), inExclusiveRange(.975, 1));
       expect(opacity(0), 1);
-      expect(offset(0), 0);
-      expect(scale(1), inExclusiveRange(.975, 1));
+      expect(offset(0), lessThan(0));
+      expect(scale(1), inExclusiveRange(.93, 1));
       expect(opacity(1), 1);
       expect(offset(1), greaterThan(0));
       expect(committed, isEmpty);
@@ -205,7 +206,7 @@ void main() {
       rebuild(() => reduced = true);
       await tester.pump();
       final reducedDrag = await tester.startGesture(
-        tester.getCenter(find.byType(PageView)),
+        tester.getCenter(find.byType(ManuscriptPageView)),
       );
       await reducedDrag.moveBy(const Offset(0, -30));
       await tester.pump();

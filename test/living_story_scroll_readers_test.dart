@@ -11,6 +11,7 @@ import 'package:jain_stories_app/widgets/comic_text_magnifier.dart';
 import 'package:jain_stories_app/widgets/glossary_text.dart';
 import 'package:jain_stories_app/widgets/page_flip_view.dart';
 import 'package:jain_stories_app/widgets/vertical_flow_view.dart';
+import 'package:jain_stories_app/widgets/manuscript_page_view.dart';
 
 import 'color_theme_test.dart' show initialize;
 import 'comic_text_magnifier_test.dart' as magnifier;
@@ -129,10 +130,13 @@ void main() {
               await tester.pump();
               await tester.pump(const Duration(milliseconds: 180));
               final pages = tester
-                  .widget<PageView>(
-                    find.descendant(of: flow, matching: find.byType(PageView)),
+                  .widget<ManuscriptPageView>(
+                    find.descendant(
+                      of: flow,
+                      matching: find.byType(ManuscriptPageView),
+                    ),
                   )
-                  .controller!;
+                  .controller;
               final paused = pages.page;
               final entering = find.byKey(
                 ValueKey('vertical_flow_scale_${initial + 2}'),
