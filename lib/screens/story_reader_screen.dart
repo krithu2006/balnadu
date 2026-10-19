@@ -24,6 +24,7 @@ import '../widgets/decorations.dart';
 import '../widgets/glossary_text.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
+import '../widgets/reader_page_wheel.dart';
 import '../widgets/vertical_flow_view.dart';
 import '../widgets/scene_decor.dart';
 import '../widgets/story_image.dart';
@@ -119,7 +120,10 @@ class ReaderController extends GetxController {
         ? Get.find<SettingsService>().readerStyle.value
         : ReaderStyle.pageFlip;
     _openedAt = DateTime.now();
-    initialPage = Get.find<ProgressService>().readerPosition(storyId);
+    pageCount = storyForId(storyId).pages.length;
+    initialPage = Get.find<ProgressService>()
+        .readerPosition(storyId)
+        .clamp(0, pageCount - 1);
     currentPage.value = initialPage;
 
     // Turning narration off mid-read should silence playback immediately,
@@ -177,14 +181,27 @@ class ReaderController extends GetxController {
   }
 
   void onPageChanged(int index) {
+    if (isClosed ||
+        index < 0 ||
+        index >= pageCount ||
+        index == currentPage.value) {
+      return;
+    }
     currentPage.value = index;
     narrationHighlight.value = null;
     _progress.saveReaderPosition(storyId, index);
     unawaited(_restartNarrationForPage());
   }
 
+  /// A settled wheel selection uses the engines' existing direct-position
+  /// input. Intermediate previews never save progress or restart narration.
+  void jumpToPage(int index) => onPageChanged(index);
+
   Future<void> _restartNarrationForPage() async {
-    await stopNarration();
+    final stopping = stopNarration();
+    final request = _narrationRequest;
+    await stopping;
+    if (isClosed || request != _narrationRequest) return;
     _maybeAutoplay();
   }
 
@@ -1040,7 +1057,7 @@ class _BookStackState extends State<_BookStack> {
     final pageCount = widget.pageCount;
     final scene = widget.scene;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const navBand = 84.0;
+    final navBand = ReaderPageWheel.footerExtent(context);
     return Stack(
       children: [
         Positioned.fill(
@@ -1095,6 +1112,7 @@ class _BookStackState extends State<_BookStack> {
                       onPageChanged: controller.onPageChanged,
                       onPastLastPage: controller.finishStory,
                       initialPage: controller.initialPage,
+                      currentPage: controller.currentPage.value,
                       pages: story.pages
                           .asMap()
                           .entries
@@ -1138,10 +1156,13 @@ class _BookStackState extends State<_BookStack> {
               ),
               Expanded(
                 child: Obx(
-                  () => _PageIndicator(
-                    current: controller.currentPage.value,
-                    total: pageCount,
-                    accent: scene.accent,
+                  () => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: ReaderPageWheel(
+                      currentPage: controller.currentPage.value,
+                      pageCount: pageCount,
+                      onSelected: controller.jumpToPage,
+                    ),
                   ),
                 ),
               ),
@@ -1525,156 +1546,6 @@ class _NarrationScrollViewState extends State<_NarrationScrollView> {
                 : widget.child,
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// The page dots, sized and coloured for a child rather than for a settings
-/// screen: fat dots, a scene-tinted active dot that bounces as it lands, and
-/// the "Page 3 / 16" label tucked into a small glass pill so the whole
-/// cluster reads as one object between the two arrows.
-class _PageIndicator extends StatelessWidget {
-  final int current; // 0-based
-  final int total;
-  final Color accent;
-
-  const _PageIndicator({
-    required this.current,
-    required this.total,
-    required this.accent,
-  });
-
-  /// How many dots fit without crowding a small phone. Each dot is wide
-  /// enough now that six is the comfortable maximum.
-  static const _window = 6;
-
-  @override
-  Widget build(BuildContext context) {
-    // A moving window over the whole story. This used to window over the
-    // current *chapter*, but prose stories read straight through with no
-    // chapters at all, which made the filter a no-op that still had to be
-    // reasoned about.
-    final windowStart = (current - 3).clamp(
-      0,
-      (total - _window).clamp(0, total),
-    );
-    final visible = [
-      for (var i = windowStart; i < total && i < windowStart + _window; i++) i,
-    ];
-    final label = '${'page_label'.tr} ${current + 1} / $total';
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (final i in visible)
-              _PageDot(key: ValueKey(i), active: i == current, accent: accent),
-          ],
-        ),
-        const SizedBox(height: 8),
-        GlassSurface(
-          borderRadius: BorderRadius.circular(12),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          sheen: false,
-          boxShadow: const [],
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.inkSoft,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One pagination dot. The active dot grows a white core and plays a short
-/// elastic bounce as the page lands on it; inactive dots carry the scene
-/// accent at low alpha rather than a flat grey.
-class _PageDot extends StatefulWidget {
-  final bool active;
-  final Color accent;
-
-  const _PageDot({super.key, required this.active, required this.accent});
-
-  @override
-  State<_PageDot> createState() => _PageDotState();
-}
-
-class _PageDotState extends State<_PageDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _bounce = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 420),
-    value: 1,
-  );
-
-  @override
-  void didUpdateWidget(covariant _PageDot oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Only the dot being *arrived at* bounces — leaving one is silent.
-    if (widget.active && !oldWidget.active) _bounce.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _bounce.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final active = widget.active;
-    return ScaleTransition(
-      scale: Tween<double>(
-        begin: .6,
-        end: 1,
-      ).animate(CurvedAnimation(parent: _bounce, curve: Curves.elasticOut)),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-        margin: const EdgeInsets.symmetric(horizontal: 3.5),
-        height: active ? 14 : 9,
-        width: active ? 14 : 9,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: active
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.gold, widget.accent],
-                )
-              : null,
-          color: active ? null : widget.accent.withValues(alpha: .26),
-          boxShadow: active
-              ? [
-                  BoxShadow(
-                    color: widget.accent.withValues(alpha: .45),
-                    blurRadius: 8,
-                  ),
-                ]
-              : null,
-        ),
-        child: active
-            ? Container(
-                width: 4.5,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.creamCard.withValues(alpha: .92),
-                ),
-              )
-            : null,
       ),
     );
   }

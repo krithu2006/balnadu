@@ -31,6 +31,7 @@ import '../widgets/reading_style_selector.dart';
 import '../widgets/reading_options_sheet.dart';
 import 'story_detail_screen.dart';
 import '../widgets/page_flip_view.dart';
+import '../widgets/reader_page_wheel.dart';
 import '../widgets/vertical_flow_view.dart';
 import '../widgets/story_image.dart';
 import 'quiz_intro_screen.dart';
@@ -115,7 +116,12 @@ class ComicController extends GetxController {
         ? Get.find<SettingsService>().readerStyle.value
         : ReaderStyle.pageFlip;
     _openedAt = DateTime.now();
-    initialPage = Get.find<ProgressService>().comicPosition(storyId);
+    pageChapters = comicPagesForStory(
+      storyId,
+    ).map((p) => p.chapter).toList(growable: false);
+    initialPage = Get.find<ProgressService>()
+        .comicPosition(storyId)
+        .clamp(0, pageCount - 1);
     currentPage.value = initialPage;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -138,6 +144,12 @@ class ComicController extends GetxController {
   }
 
   void onPageChanged(int index) {
+    if (isClosed ||
+        index < 0 ||
+        index >= pageCount ||
+        index == currentPage.value) {
+      return;
+    }
     final previous = currentPage.value;
     currentPage.value = index;
     _progress.saveComicPosition(storyId, index);
@@ -148,10 +160,20 @@ class ComicController extends GetxController {
   /// External page selection uses the engines' existing currentPage inputs.
   /// Their update hooks settle directly, while the zoom worker resets the lens.
   void jumpToPage(int index) {
-    if (index < 0 || index >= pageCount || index == currentPage.value) return;
     onPageChanged(index);
   }
 }
+
+List<ComicPage> comicPagesForStory(String storyId) => switch (storyId) {
+  'shravanabelagola' => shravanabelagolaComicPages(),
+  'parshvanath' => parshvanathComicPages(),
+  'sukumaraswami' => sukumaraswamiComicPages(),
+  'chanakya_muni' => chanakyaComicPages(),
+  'vidyucchora' => vidyucchoraComicPages(),
+  'gajakumara_muni' => gajakumaraComicPages(),
+  'chilataputra' => chilataputraComicPages(),
+  _ => bahubaliStoryComicPages(),
+};
 
 /// Localized title for a completed comic chapter.
 ///
@@ -257,16 +279,7 @@ class ComicReaderScreen extends StatelessWidget {
       // Keep the existing page-driven rebuild for frame geometry and curl state.
       controller.currentPage.value;
       final story = storyForId(storyId);
-      final pages = switch (storyId) {
-        'shravanabelagola' => shravanabelagolaComicPages(),
-        'parshvanath' => parshvanathComicPages(),
-        'sukumaraswami' => sukumaraswamiComicPages(),
-        'chanakya_muni' => chanakyaComicPages(),
-        'vidyucchora' => vidyucchoraComicPages(),
-        'gajakumara_muni' => gajakumaraComicPages(),
-        'chilataputra' => chilataputraComicPages(),
-        _ => bahubaliStoryComicPages(),
-      };
+      final pages = comicPagesForStory(storyId);
       controller.pageChapters = pages
           .map((p) => p.chapter)
           .toList(growable: false);
@@ -654,12 +667,6 @@ class _ComicReaderZoomStageState extends State<_ComicReaderZoomStage>
                   ),
                 ),
               ),
-              Obx(
-                () => _ComicPageIndicator(
-                  pages: widget.pages,
-                  current: widget.controller.currentPage.value,
-                ),
-              ),
               const SizedBox(height: 10),
             ],
           ),
@@ -931,7 +938,9 @@ class _ComicBookStackState extends State<_ComicBookStack> {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
-          bottom: 62,
+          // The wheel occupies the former arrow lane plus the old counter's
+          // height. Artwork retains the same total footer allocation.
+          bottom: ReaderPageWheel.footerExtent(context, baseHeight: 104),
           child: ComicMagnifierViewingArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -1038,6 +1047,19 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                 );
               },
             ),
+          ),
+        ),
+        Positioned(
+          left: 64,
+          right: 64,
+          bottom: 0,
+          child: ReaderPageWheel(
+            key: const ValueKey('comic_page_number_pill'),
+            captionKey: const ValueKey('comic_page_number'),
+            currentPage: realPage,
+            pageCount: pageCount,
+            enabled: !widget.magnifying,
+            onSelected: controller.jumpToPage,
           ),
         ),
         Positioned(
@@ -1927,96 +1949,4 @@ class _BubbleShapePainter extends CustomPainter {
       oldDelegate.tailRises != tailRises ||
       oldDelegate.tailTipFraction != tailTipFraction ||
       oldDelegate.chanakyaStyle != chanakyaStyle;
-}
-
-/// Compact glass page marker shared by every comic and reading style.
-class _ComicPageIndicator extends StatelessWidget {
-  final List<ComicPage> pages;
-  final int current; // 0-based
-
-  const _ComicPageIndicator({required this.pages, required this.current});
-
-  @override
-  Widget build(BuildContext context) {
-    final label = 'comic_page_progress'.trParams({
-      'n': '${current + 1}',
-      'total': '${pages.length}',
-    });
-    final accent = AppColors.palette.primaryAccent;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 72, vertical: 5),
-      child: Center(
-        child: Semantics(
-          label: label,
-          liveRegion: true,
-          excludeSemantics: true,
-          child: GlassSurface(
-            key: const ValueKey('comic_page_number_pill'),
-            blurSigma: 18,
-            borderRadius: BorderRadius.circular(28),
-            fill: AppColors.creamCard.withValues(alpha: .12),
-            border: Border.all(color: accent.withValues(alpha: .42)),
-            boxShadow: const [],
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 24,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: (current + 1) / pages.length,
-                      minHeight: 3,
-                      color: accent,
-                      backgroundColor: accent.withValues(alpha: .16),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 1,
-                      color: accent.withValues(alpha: .30),
-                    ),
-                    const SizedBox(width: 6),
-                    Icon(
-                      Icons.menu_book_rounded,
-                      size: 12,
-                      color: AppColors.ink,
-                    ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        label,
-                        key: const ValueKey('comic_page_number'),
-                        textAlign: TextAlign.center,
-                        style: AppFonts.body(
-                          Get.locale,
-                          base: TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 10,
-                      height: 1,
-                      color: accent.withValues(alpha: .30),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

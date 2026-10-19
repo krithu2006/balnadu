@@ -180,12 +180,12 @@ void main() {
     await tester.pumpAndSettle();
 
     await _openReader(tester);
-    expect(find.textContaining('Page 1 / $_sceneCount'), findsOneWidget);
+    expect(find.textContaining('Page 1 of $_sceneCount'), findsOneWidget);
 
     for (var page = 2; page <= 3; page++) {
       await _tapForward(tester);
       expect(
-        find.textContaining('Page $page / $_sceneCount'),
+        find.textContaining('Page $page of $_sceneCount'),
         findsOneWidget,
         reason: 'expected exactly one page to advance per tap',
       );
@@ -194,7 +194,7 @@ void main() {
     // Flip back one page, confirming backward flip also moves by exactly one.
     await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Page 2 / $_sceneCount'), findsOneWidget);
+    expect(find.textContaining('Page 2 of $_sceneCount'), findsOneWidget);
   });
 
   testWidgets(
@@ -282,7 +282,7 @@ void main() {
     for (var i = 0; i < 3; i++) {
       await _tapForward(tester);
     }
-    expect(find.textContaining('Page 4 / $_sceneCount'), findsOneWidget);
+    expect(find.textContaining('Page 4 of $_sceneCount'), findsOneWidget);
 
     // Not `pageBack()`: that looks for an AppBar's back button, and the
     // reader has no AppBar any more — its exit is the floating glass button
@@ -297,7 +297,7 @@ void main() {
     // Story Detail swaps its Read action for a resume one once there is
     // progress to resume, so this is the affordance a returning child sees.
     await _openReader(tester, button: find.text('continue_reading'.tr));
-    expect(find.textContaining('Page 4 / $_sceneCount'), findsOneWidget);
+    expect(find.textContaining('Page 4 of $_sceneCount'), findsOneWidget);
   });
 
   testWidgets(
@@ -314,7 +314,7 @@ void main() {
       for (var page = 2; page <= _sceneCount; page++) {
         await _tapForward(tester);
         expect(
-          find.textContaining('Page $page / $_sceneCount'),
+          find.textContaining('Page $page of $_sceneCount'),
           findsOneWidget,
         );
       }
@@ -405,6 +405,11 @@ void main() {
     // Reader shows the Kannada body text and page label. Scene headings are
     // not rendered any more — the floating story title is the only heading.
     expect(find.textContaining('ಬಾಹುಬಲಿ'), findsWidgets);
-    expect(find.textContaining('ಪುಟ 1 / $_sceneCount'), findsOneWidget);
+    expect(
+      find.text(
+        'comic_page_progress'.trParams({'n': '1', 'total': '$_sceneCount'}),
+      ),
+      findsOneWidget,
+    );
   });
 }
