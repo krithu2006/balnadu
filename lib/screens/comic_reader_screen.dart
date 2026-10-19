@@ -938,9 +938,8 @@ class _ComicBookStackState extends State<_ComicBookStack> {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
-          // The wheel occupies the former arrow lane plus the old counter's
-          // height. Artwork retains the same total footer allocation.
-          bottom: ReaderPageWheel.footerExtent(context, baseHeight: 104),
+          // Keep the glass counter and its halo outside the artwork gestures.
+          bottom: ReaderPageWheel.footerExtent(context),
           child: ComicMagnifierViewingArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -960,21 +959,8 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: ComicInk.chromeAccent.withValues(
-                                alpha: .035,
-                              ),
-                              blurRadius: 42,
-                              spreadRadius: 2,
-                            ),
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: .18),
-                              blurRadius: 28,
-                              spreadRadius: 1,
-                              offset: const Offset(0, 12),
-                            ),
-                          ],
+                          // The authored frame supplies the settled edge.
+                          // Manuscript depth is painted only during a turn.
                         ),
                         child: Stack(
                           fit: StackFit.expand,
@@ -1050,60 +1036,60 @@ class _ComicBookStackState extends State<_ComicBookStack> {
           ),
         ),
         Positioned(
-          left: 64,
-          right: 64,
-          bottom: 0,
-          child: ReaderPageWheel(
-            key: const ValueKey('comic_page_number_pill'),
-            captionKey: const ValueKey('comic_page_number'),
-            currentPage: realPage,
-            pageCount: pageCount,
-            enabled: !widget.magnifying,
-            onSelected: controller.jumpToPage,
-          ),
-        ),
-        Positioned(
           left: 0,
-          // Both controls occupy the reserved lane below the artwork.
+          right: 0,
           bottom: 0,
-          child: Obx(
-            () => AnimatedOpacity(
-              opacity: controller.currentPage.value > 0 ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: controller.currentPage.value == 0,
-                child: _ComicNavButton(
-                  icon: Icons.chevron_left_rounded,
-                  onTap: previousPage,
-                  isPrimary: false,
-                  semanticLabel: 'previous'.tr,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Obx(
+                () => AnimatedOpacity(
+                  opacity: controller.currentPage.value > 0 ? 1 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: IgnorePointer(
+                    ignoring: controller.currentPage.value == 0,
+                    child: _ComicNavButton(
+                      icon: Icons.chevron_left_rounded,
+                      onTap: previousPage,
+                      isPrimary: false,
+                      semanticLabel: 'previous'.tr,
+                    ),
+                  ),
                 ),
               ),
-            ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 5, 6, 0),
+                  child: ReaderPageWheel(
+                    key: const ValueKey('comic_page_number_pill'),
+                    captionKey: const ValueKey('comic_page_number'),
+                    currentPage: realPage,
+                    pageCount: pageCount,
+                    enabled: !widget.magnifying,
+                    onSelected: controller.jumpToPage,
+                  ),
+                ),
+              ),
+              Obx(() {
+                final isLast = controller.currentPage.value == pageCount - 1;
+                return _ComicNavButton(
+                  icon: isLast
+                      ? Icons.auto_awesome_rounded
+                      : Icons.chevron_right_rounded,
+                  onTap: nextPage,
+                  isPrimary: true,
+                  semanticLabel: isLast
+                      ? (quizForStory(
+                              controller.storyId,
+                              variant: QuizVariant.comic,
+                            ).isEmpty
+                            ? 'finish'.tr
+                            : 'take_quiz'.tr)
+                      : 'next'.tr,
+                );
+              }),
+            ],
           ),
-        ),
-        Positioned(
-          right: 0,
-          // Keep the forward control inside the stage, clear of the artwork.
-          bottom: 0,
-          child: Obx(() {
-            final isLast = controller.currentPage.value == pageCount - 1;
-            return _ComicNavButton(
-              icon: isLast
-                  ? Icons.auto_awesome_rounded
-                  : Icons.chevron_right_rounded,
-              onTap: nextPage,
-              isPrimary: true,
-              semanticLabel: isLast
-                  ? (quizForStory(
-                          controller.storyId,
-                          variant: QuizVariant.comic,
-                        ).isEmpty
-                        ? 'finish'.tr
-                        : 'take_quiz'.tr)
-                  : 'next'.tr,
-            );
-          }),
         ),
       ],
     );

@@ -73,7 +73,7 @@ void main() {
           findsOneWidget,
         );
         final wheelGlass = find.descendant(
-          of: pill,
+          of: find.byKey(const ValueKey('reader_page_wheel')),
           matching: find.byType(GlassSurface),
         );
         expect(tester.widget<GlassSurface>(wheelGlass).border, isNotNull);

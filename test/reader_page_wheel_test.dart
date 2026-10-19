@@ -80,9 +80,12 @@ void main() {
       final commits = <int>[];
       await mount(tester, current, commits);
       expect(find.text('Page 20 of 41'), findsOneWidget);
-      expect(number(18), findsOneWidget);
-      expect(number(22), findsOneWidget);
-      expect(tester.getCenter(number(20)).dx, tester.getCenter(wheelScroll).dx);
+      expect(number(19), findsOneWidget);
+      expect(number(21), findsOneWidget);
+      expect(
+        tester.getCenter(number(20)).dx,
+        closeTo(tester.getCenter(wheelScroll).dx, .001),
+      );
       await tester.tap(number(21));
       await tester.pumpAndSettle();
       expect(commits, [20]);
@@ -103,7 +106,9 @@ void main() {
       final current = ValueNotifier(1);
       final commits = <int>[];
       await mount(tester, current, commits);
-      final extent = tester.getSize(wheelScroll).width / 5;
+      final extent =
+          tester.getSize(wheelScroll).width *
+          tester.widget<PageView>(wheelScroll).controller!.viewportFraction;
       final drag = await tester.startGesture(tester.getCenter(wheelScroll));
       await drag.moveBy(const Offset(-20, 0));
       await tester.pump();
@@ -128,14 +133,16 @@ void main() {
     final commits = <int>[];
     await mount(tester, current, commits);
     await tester.tap(number(10));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 40));
-    await tester.tap(number(11));
+    // Interrupt toward the other visible neighbor in the compact viewport.
+    await tester.tap(number(8));
     await tester.pumpAndSettle();
-    expect(commits, [10]);
+    expect(commits, [7]);
     await tester.fling(wheelScroll, const Offset(-80, 0), 1600);
     await tester.pumpAndSettle();
     expect(commits, hasLength(2));
-    expect(current.value, inInclusiveRange(12, 17));
+    expect(current.value, inInclusiveRange(10, 16));
     expect(
       tester.getCenter(number(current.value + 1)).dx,
       closeTo(tester.getCenter(wheelScroll).dx, .1),

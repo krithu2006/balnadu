@@ -1059,6 +1059,7 @@ class _BookStackState extends State<_BookStack> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final navBand = ReaderPageWheel.footerExtent(context);
     return Stack(
+      clipBehavior: Clip.none,
       children: [
         Positioned.fill(
           bottom: navBand,
@@ -1136,6 +1137,7 @@ class _BookStackState extends State<_BookStack> {
           bottom: 6,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Obx(
                 () => IgnorePointer(
@@ -1157,7 +1159,7 @@ class _BookStackState extends State<_BookStack> {
               Expanded(
                 child: Obx(
                   () => Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
                     child: ReaderPageWheel(
                       currentPage: controller.currentPage.value,
                       pageCount: pageCount,

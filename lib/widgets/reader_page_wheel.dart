@@ -14,9 +14,9 @@ import 'glass.dart';
 class ReaderPageWheel extends StatefulWidget {
   /// Extra room for a localized caption at large accessibility text sizes.
   /// Both readers reserve this space outside their page gesture surface.
-  static double footerExtent(BuildContext context, {double baseHeight = 84}) =>
+  static double footerExtent(BuildContext context, {double baseHeight = 112}) =>
       baseHeight +
-      (MediaQuery.textScalerOf(context).scale(20) - 20).clamp(0.0, 40.0) * 5;
+      (MediaQuery.textScalerOf(context).scale(20) - 20).clamp(0.0, 40.0) * 8;
 
   final int currentPage;
   final int pageCount;
@@ -58,7 +58,7 @@ class _ReaderPageWheelState extends State<ReaderPageWheel> {
 
   @override
   Widget build(BuildContext context) {
-    Theme.of(context); // Refresh the active palette with the reader chrome.
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final preview = _preview;
     final previewing = preview != null && preview != widget.currentPage;
     final label = _label(widget.currentPage);
@@ -89,55 +89,112 @@ class _ReaderPageWheelState extends State<ReaderPageWheel> {
         mainAxisSize: MainAxisSize.min,
         children: [
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 272),
+            constraints: const BoxConstraints(maxWidth: 176),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final scale = MediaQuery.textScalerOf(context).scale(20) / 20;
-                final slots = constraints.maxWidth >= 250 * scale ? 5 : 3;
+                const slots = 3;
                 final height = (48 * scale).clamp(48.0, 76.0);
-                return GlassSurface(
-                  key: const ValueKey('reader_page_wheel'),
-                  blurSigma: 16,
-                  borderRadius: BorderRadius.circular(28),
-                  fill: AppColors.glassFill,
-                  border: Border.all(color: accent.withValues(alpha: .38)),
-                  boxShadow: const [],
-                  child: SizedBox(
-                    height: height,
-                    child: _WheelStrip(
-                      currentPage: widget.currentPage,
-                      pageCount: widget.pageCount,
-                      slots: slots,
-                      extent: constraints.maxWidth / slots,
-                      enabled: widget.enabled,
-                      label: _label,
-                      onPreview: (index) {
-                        if (mounted && _preview != index) {
-                          setState(() => _preview = index);
-                        }
-                      },
-                      onSelected: widget.onSelected,
-                    ),
+                return SizedBox(
+                  height: height,
+                  child: Stack(
+                    // The halo and selection rim paint beyond the pill. Only
+                    // the moving digits are clipped by their own viewport.
+                    clipBehavior: Clip.none,
+                    fit: StackFit.expand,
+                    children: [
+                      _WheelGlass(
+                        key: const ValueKey('reader_page_wheel'),
+                        dark: dark,
+                        child: const SizedBox.expand(),
+                      ),
+                      Center(
+                        child: IgnorePointer(
+                          child: _WheelGlass(
+                            key: const ValueKey('reader_page_wheel_selection'),
+                            dark: dark,
+                            selected: true,
+                            child: SizedBox(
+                              width: constraints.maxWidth / slots - 12,
+                              height: height - 6,
+                            ),
+                          ),
+                        ),
+                      ),
+                      _WheelStrip(
+                        currentPage: widget.currentPage,
+                        pageCount: widget.pageCount,
+                        slots: slots,
+                        extent: constraints.maxWidth / slots,
+                        enabled: widget.enabled,
+                        label: _label,
+                        onPreview: (index) {
+                          if (mounted && _preview != index) {
+                            setState(() => _preview = index);
+                          }
+                        },
+                        onSelected: widget.onSelected,
+                      ),
+                    ],
                   ),
                 );
               },
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 8),
           ExcludeSemantics(
-            child: Text(
-              caption,
-              key:
-                  widget.captionKey ??
-                  const ValueKey('reader_page_wheel_caption'),
-              textAlign: TextAlign.center,
-              style: AppFonts.body(
-                Get.locale,
-                base: TextStyle(
-                  fontSize: 11,
-                  height: 1.25,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.inkSoft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 196),
+              child: LayoutBuilder(
+                builder: (context, constraints) => _WheelGlass(
+                  key: const ValueKey('reader_page_wheel_counter'),
+                  dark: dark,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 36),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 7,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (constraints.maxWidth >= 184) ...[
+                            _CounterDash(accent),
+                            const SizedBox(width: 7),
+                          ],
+                          Icon(
+                            Icons.menu_book_rounded,
+                            size: 12,
+                            color: AppColors.inkSoft,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              caption,
+                              key:
+                                  widget.captionKey ??
+                                  const ValueKey('reader_page_wheel_caption'),
+                              textAlign: TextAlign.center,
+                              style: AppFonts.body(
+                                Get.locale,
+                                base: TextStyle(
+                                  fontSize: 11.5,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (constraints.maxWidth >= 184) ...[
+                            const SizedBox(width: 7),
+                            _CounterDash(accent),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -146,6 +203,86 @@ class _ReaderPageWheelState extends State<ReaderPageWheel> {
       ),
     );
   }
+}
+
+/// The same small frosted material for the wheel, focus frame and caption.
+/// Accent roles keep Peacock cyan and preserve each other theme's identity.
+class _WheelGlass extends StatelessWidget {
+  const _WheelGlass({
+    super.key,
+    required this.dark,
+    required this.child,
+    this.selected = false,
+  });
+
+  final bool dark, selected;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppColors.gold;
+    final radius = BorderRadius.circular(selected ? 13 : 28);
+    final rim = selected
+        ? Color.lerp(accent, Colors.white, dark ? .42 : .15)!
+        : accent;
+    return GlassSurface(
+      blurSigma: selected ? 8 : 16,
+      borderRadius: radius,
+      sheen: false,
+      fill: Color.alphaBlend(
+        accent.withValues(alpha: selected ? .10 : .025),
+        AppColors.creamCard.withValues(alpha: dark ? .62 : .32),
+      ),
+      border: Border.all(
+        color: rim.withValues(alpha: selected ? (dark ? .92 : .8) : .46),
+        width: selected ? 1.25 : .85,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: accent.withValues(
+            alpha: selected ? (dark ? .30 : .12) : (dark ? .16 : .055),
+          ),
+          blurRadius: selected ? 12 : 16,
+          spreadRadius: selected ? .5 : 0,
+        ),
+        if (selected)
+          BoxShadow(
+            color: rim.withValues(alpha: dark ? .30 : .12),
+            blurRadius: 4,
+          ),
+      ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white.withValues(
+                alpha: selected ? (dark ? .16 : .55) : (dark ? .06 : .32),
+              ),
+              accent.withValues(alpha: selected ? .035 : .015),
+              Colors.transparent,
+            ],
+            stops: const [0, .4, 1],
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _CounterDash extends StatelessWidget {
+  const _CounterDash(this.color);
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 8,
+    height: 1,
+    child: ColoredBox(color: color.withValues(alpha: .5)),
+  );
 }
 
 class _WheelStrip extends StatefulWidget {
@@ -284,7 +421,6 @@ class _WheelStripState extends State<_WheelStrip> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.gold;
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.depth != 0) return false;
@@ -357,19 +493,8 @@ class _WheelStripState extends State<_WheelStrip> with WidgetsBindingObserver {
                       child: Center(
                         child: Container(
                           key: ValueKey('reader_wheel_page_${index + 1}'),
-                          margin: const EdgeInsets.symmetric(
-                            vertical: 4,
-                            horizontal: 2,
-                          ),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(15),
-                            color: accent.withValues(alpha: .10 * emphasis),
-                            border: Border.all(
-                              color: accent.withValues(alpha: .8 * emphasis),
-                              width: 1.3,
-                            ),
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          color: Colors.transparent,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
@@ -377,7 +502,7 @@ class _WheelStripState extends State<_WheelStrip> with WidgetsBindingObserver {
                               style: AppFonts.body(
                                 Get.locale,
                                 base: TextStyle(
-                                  fontSize: _reduced ? 22 : 16 + 8 * emphasis,
+                                  fontSize: 14 + 10 * emphasis,
                                   fontWeight: emphasis > .5
                                       ? FontWeight.w800
                                       : FontWeight.w500,
