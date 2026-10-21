@@ -73,7 +73,8 @@ const chanakyaCaptionZones = <String, ComicOverlayZone>{
   '32_t': ComicOverlayZone(.55, .02, .43, .26),
   '32_b': ComicOverlayZone(.02, .02, .43, .28),
   '33_t': ComicOverlayZone(.02, .02, .62, .21),
-  '33_b': ComicOverlayZone(.56, .02, .42, .26),
+  // The birth/death sequence needs a wider band above both figures.
+  '33_b': ComicOverlayZone(.36, .02, .62, .26),
   '34_t': ComicOverlayZone(.02, .02, .59, .25),
   '34_b': ComicOverlayZone(.56, .02, .42, .27),
   '35_t': ComicOverlayZone(.40, .02, .58, .25),
