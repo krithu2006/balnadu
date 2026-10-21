@@ -67,8 +67,8 @@ class ComicController extends GetxController {
   /// Purely an announcement — nothing in the reading flow waits on it.
   final RxnInt chapterCompleteToast = RxnInt();
 
-  /// Chapters already announced this session, so flipping back and forth
-  /// across a boundary doesn't re-fire the same toast.
+  /// Chapters already behind the saved resume point or announced this session.
+  /// Reopening and scrubbing back across them must not replay celebrations.
   final Set<int> _announcedChapters = {};
 
   Timer? _toastTimer;
@@ -123,6 +123,11 @@ class ComicController extends GetxController {
         .comicPosition(storyId)
         .clamp(0, pageCount - 1);
     currentPage.value = initialPage;
+    for (var i = 0; i < initialPage; i++) {
+      if (pageChapters[i] != pageChapters[i + 1]) {
+        _announcedChapters.add(pageChapters[i]);
+      }
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Get.find<ProgressService>().recordStoryOpened();
@@ -834,7 +839,6 @@ class _ComicBookStackState extends State<_ComicBookStack> {
   /// bitmap for a page turn that only ever needs the neighbour.
   static const _precacheRadius = 1;
 
-  final Set<int> _precached = {};
   Worker? _pageWorker;
 
   /// Width, in raw pixels, to decode page art at.
@@ -876,8 +880,13 @@ class _ComicBookStackState extends State<_ComicBookStack> {
     final from = (current - _precacheRadius).clamp(0, pages.length - 1);
     final to = (current + _precacheRadius).clamp(0, pages.length - 1);
     final width = _decodeWidth;
-    for (var i = from; i <= to; i++) {
-      if (!_precached.add(i)) continue;
+    // Resolve the destination first. The ImageCache already deduplicates work;
+    // a permanent "visited" set incorrectly skips pages evicted from that cache.
+    for (final i in [
+      current,
+      for (var i = from; i <= to; i++)
+        if (i != current) i,
+    ]) {
       precacheImage(
         // Must match how _ComicPageArt resolves the same file, or the warmed
         // entry sits in the cache unused and the page decodes a second time.
@@ -1258,40 +1267,38 @@ class ComicPageView extends StatelessWidget {
           padding: const EdgeInsets.all(4),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(11),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _ComicPageArt(
-                  imagePath: page.imagePath,
-                  decodeWidth: decodeWidth,
-                  panelCount: page.panels.isEmpty ? 3 : page.panels.length,
-                ),
-                if (page.layout != ComicPageLayout.titleCard)
-                  Column(
-                    children: [
-                      for (final (panelIndex, panel) in page.panels.indexed)
-                        Expanded(
-                          flex: panel.heightWeight,
-                          child: ComicMagnifierPanel(
-                            pageId: page.imagePath,
-                            panel: panel,
-                            child: _PanelZone(
+            child: _ComicPageArt(
+              imagePath: page.imagePath,
+              decodeWidth: decodeWidth,
+              overlayBuilder: (context) =>
+                  page.layout == ComicPageLayout.titleCard
+                  ? const SizedBox.shrink()
+                  : Column(
+                      children: [
+                        for (final (panelIndex, panel) in page.panels.indexed)
+                          Expanded(
+                            flex: panel.heightWeight,
+                            child: ComicMagnifierPanel(
                               pageId: page.imagePath,
-                              panelIndex: panelIndex,
                               panel: panel,
-                              // Share Chanakya's existing comic lettering style.
-                              chanakyaStyle:
-                                  page.imagePath.contains('/chanakya_muni/') ||
-                                  page.imagePath.contains(
-                                    '/gajakumara_muni/',
-                                  ) ||
-                                  page.imagePath.contains('/vidyucchora/'),
+                              child: _PanelZone(
+                                pageId: page.imagePath,
+                                panelIndex: panelIndex,
+                                panel: panel,
+                                // Share Chanakya's existing comic lettering style.
+                                chanakyaStyle:
+                                    page.imagePath.contains(
+                                      '/chanakya_muni/',
+                                    ) ||
+                                    page.imagePath.contains(
+                                      '/gajakumara_muni/',
+                                    ) ||
+                                    page.imagePath.contains('/vidyucchora/'),
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-              ],
+                      ],
+                    ),
             ),
           ),
         ),
@@ -1300,39 +1307,38 @@ class ComicPageView extends StatelessWidget {
   }
 }
 
-/// The page artwork, falling back to a matching panel placeholder while the real
-/// comic page files haven't been dropped in yet — so caption and
-/// bubble placement can be checked against the panel boundaries right away.
+/// Artwork and lettering share one decoded-frame boundary. Until that frame
+/// exists, no caption or magnifier target can float over the loading surface.
 class _ComicPageArt extends StatelessWidget {
   final String imagePath;
   final int decodeWidth;
-  final int panelCount;
+  final WidgetBuilder overlayBuilder;
 
   const _ComicPageArt({
     required this.imagePath,
     required this.decodeWidth,
-    required this.panelCount,
+    required this.overlayBuilder,
   });
 
   @override
   Widget build(BuildContext context) => Image.asset(
     imagePath,
+    key: ValueKey(imagePath),
     fit: BoxFit.contain,
     // Decode to the size actually drawn rather than the file's full
     // resolution; see `_decodeWidth` on the book stack.
     cacheWidth: decodeWidth,
     frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-      if (wasSynchronouslyLoaded) return child;
-      return AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
-        switchInCurve: Curves.easeOut,
-        switchOutCurve: Curves.easeIn,
-        child: frame == null
-            ? const _ComicPageLoading(key: ValueKey('comic-loading'))
-            : KeyedSubtree(key: const ValueKey('comic-art'), child: child),
+      if (!wasSynchronouslyLoaded && frame == null) {
+        return const _ComicPageLoading(key: ValueKey('comic-loading'));
+      }
+      return Stack(
+        key: const ValueKey('comic-art-ready'),
+        fit: StackFit.expand,
+        children: [child, overlayBuilder(context)],
       );
     },
-    errorBuilder: (_, _, _) => _PlaceholderComicPage(panelCount: panelCount),
+    errorBuilder: (_, _, _) => const _ComicPageUnavailable(),
   );
 }
 
@@ -1401,50 +1407,26 @@ class _ComicPageLoading extends StatelessWidget {
   }
 }
 
-/// Stand-in page art: matches the page panel count with black gutters. Deliberately plain — it exists to make the
-/// panel boundaries visible, and disappears the moment a real page ships.
-class _PlaceholderComicPage extends StatelessWidget {
-  final int panelCount;
-
-  const _PlaceholderComicPage({required this.panelCount});
-
-  static const _panelTints = [
-    [ComicInk.placeholderA, ComicInk.placeholderB],
-    [ComicInk.placeholderB, ComicInk.placeholderC],
-    [ComicInk.placeholderD, ComicInk.placeholderE],
-  ];
-
+/// A real asset failure is visibly different from a decode still in progress.
+class _ComicPageUnavailable extends StatelessWidget {
+  const _ComicPageUnavailable();
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: Colors.black,
-      child: Column(
-        children: [
-          for (var i = 0; i < panelCount; i++) ...[
-            if (i > 0) const SizedBox(height: 5),
-            Expanded(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: _panelTints[i],
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    'PANEL ${i + 1}',
-                    style: GoogleFonts.bangers(
-                      fontSize: 24,
-                      letterSpacing: 2,
-                      color: Colors.white.withValues(alpha: 0.30),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+      key: const ValueKey('comic-art-unavailable'),
+      color: Theme.of(context).colorScheme.surface,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.broken_image_outlined, size: 36),
+              const SizedBox(height: 12),
+              Text('comic_art_unavailable'.tr, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -278,6 +278,8 @@ class AppTranslations extends Translations {
       'continue_comic': 'Continue',
       'comic_page_progress': 'Page @n of @total',
       'reader_page_preview': 'Preview: @page',
+      'comic_art_unavailable':
+          'This illustration could not be loaded. Please reopen the page.',
       'comic_reading_options': 'Reading options',
       'comic_jump_to_page': 'Jump to Page',
       'comic_story_details': 'Story Details',
@@ -1122,6 +1124,8 @@ class AppTranslations extends Translations {
       'continue_comic': 'जारी रखें',
       'comic_page_progress': '@total में से पृष्ठ @n',
       'reader_page_preview': 'पूर्वावलोकन: @page',
+      'comic_art_unavailable':
+          'यह चित्र लोड नहीं हो सका। कृपया पृष्ठ फिर से खोलें।',
       'comic_reading_options': 'पठन विकल्प',
       'comic_jump_to_page': 'पृष्ठ पर जाएँ',
       'comic_story_details': 'कहानी का विवरण',
@@ -1964,6 +1968,8 @@ class AppTranslations extends Translations {
       'continue_comic': 'ಮುಂದುವರಿಸಿ',
       'comic_page_progress': '@total ರಲ್ಲಿ ಪುಟ @n',
       'reader_page_preview': 'ಮುನ್ನೋಟ: @page',
+      'comic_art_unavailable':
+          'ಈ ಚಿತ್ರವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಪುಟವನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ.',
       'comic_reading_options': 'ಓದುವ ಆಯ್ಕೆಗಳು',
       'comic_jump_to_page': 'ಪುಟಕ್ಕೆ ಹೋಗಿ',
       'comic_story_details': 'ಕಥೆಯ ವಿವರಗಳು',

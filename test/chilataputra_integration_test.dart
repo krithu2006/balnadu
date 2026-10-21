@@ -168,9 +168,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(ComicReaderScreen), findsOneWidget);
-    expect(find.text('PANEL 1'), findsWidgets);
-    expect(find.text('PANEL 2'), findsWidgets);
-    expect(find.text('PANEL 3'), findsNothing);
+    expect(find.byKey(const ValueKey('comic-art-unavailable')), findsOneWidget);
+    expect(find.text('comic_art_unavailable'.tr), findsOneWidget);
+    expect(find.textContaining('PANEL '), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

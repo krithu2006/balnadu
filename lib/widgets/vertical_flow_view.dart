@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/material.dart';
 
 import 'manuscript_page_view.dart';
@@ -7,6 +8,105 @@ class VerticalFlowController {
   _VerticalFlowViewState? _state;
   void next() => _state?._turn(1);
   void previous() => _state?._turn(-1);
+}
+
+/// Prose consumes its own scroll extent first, then hands the remaining finger
+/// movement to the surrounding manuscript viewport in the SAME gesture.
+/// Outside Vertical Flow this is an ordinary narration ScrollController.
+class VerticalFlowProseController extends ScrollController {
+  static ScrollPhysics? physicsOf(BuildContext context) =>
+      context.findAncestorStateOfType<_VerticalFlowViewState>() == null
+      ? null
+      : const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics());
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _ProsePosition(
+    physics: physics,
+    context: context,
+    initialPixels: initialScrollOffset,
+    oldPosition: oldPosition,
+    flow: context.storageContext
+        .findAncestorStateOfType<_VerticalFlowViewState>(),
+  );
+}
+
+class _ProsePosition extends ScrollPositionWithSingleContext {
+  _ProsePosition({
+    required super.physics,
+    required super.context,
+    required super.initialPixels,
+    super.oldPosition,
+    required this.flow,
+  });
+
+  final _VerticalFlowViewState? flow;
+  DragStartDetails? _start;
+  Drag? _pageDrag;
+  bool _handedOff = false;
+
+  @override
+  Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
+    _start = details;
+    _handedOff = false;
+    return super.drag(details, dragCancelCallback);
+  }
+
+  @override
+  void applyUserOffset(double delta) {
+    final owner = flow;
+    if (owner == null || _start == null) {
+      super.applyUserOffset(delta);
+      return;
+    }
+    if (!owner.mounted || !owner.widget.turnsEnabled) return;
+    if (!_handedOff) {
+      final target = (pixels - delta).clamp(minScrollExtent, maxScrollExtent);
+      final consumed = pixels - target;
+      if (consumed != 0) super.applyUserOffset(consumed);
+      delta -= consumed;
+      if (delta.abs() < .0001 || !owner._pages.hasClients) return;
+      _handedOff = true;
+      _pageDrag = owner._pages.position.drag(_start!, () => _pageDrag = null);
+    }
+    // Once handed off, reversal belongs to the same sheet. An external wheel
+    // jump cancels this Drag; ignore its remaining pointer updates until up.
+    _pageDrag?.update(
+      DragUpdateDetails(
+        delta: Offset(0, delta),
+        primaryDelta: delta,
+        globalPosition: _start!.globalPosition,
+      ),
+    );
+  }
+
+  @override
+  void goBallistic(double velocity) {
+    final pageDrag = _pageDrag;
+    _pageDrag = null;
+    _start = null;
+    if (_handedOff) {
+      pageDrag?.end(
+        DragEndDetails(
+          velocity: Velocity(pixelsPerSecond: Offset(0, -velocity)),
+          primaryVelocity: -velocity,
+        ),
+      );
+      super.goBallistic(0);
+    } else {
+      super.goBallistic(velocity);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageDrag?.cancel();
+    _pageDrag = null;
+    super.dispose();
+  }
 }
 
 /// Lazy, full-page vertical navigation. Commits only after scrolling stops,
@@ -43,6 +143,7 @@ class _VerticalFlowViewState extends State<VerticalFlowView> {
   double? _suspendedPage;
   double _endDrag = 0;
   double _proseEdgeDrag = 0;
+  bool _positioning = false;
 
   bool get _reduced =>
       MediaQuery.disableAnimationsOf(context) ||
@@ -66,7 +167,14 @@ class _VerticalFlowViewState extends State<VerticalFlowView> {
     if (widget.currentPage != _committed) {
       _committed = widget.currentPage;
       _suspendedPage = null;
-      _pages.jumpToPage(_committed);
+      // Cancelling a drag emits its old ScrollEnd synchronously. It must not
+      // overwrite the wheel's newer committed destination during this build.
+      _positioning = true;
+      try {
+        _pages.jumpToPage(_committed);
+      } finally {
+        _positioning = false;
+      }
     }
     if (!widget.turnsEnabled) {
       if (oldWidget.turnsEnabled &&
@@ -127,6 +235,7 @@ class _VerticalFlowViewState extends State<VerticalFlowView> {
   }
 
   bool _onScroll(ScrollNotification notification) {
+    if (_positioning) return false;
     if (!widget.turnsEnabled) {
       _endDrag = _proseEdgeDrag = 0;
       return false;

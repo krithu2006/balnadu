@@ -17,6 +17,7 @@ import 'package:jain_stories_app/widgets/vertical_flow_view.dart';
 import 'color_theme_test.dart' show initialize;
 import 'comic_text_magnifier_test.dart' as magnifier;
 import 'reader_page_wheel_test.dart' show wheelScroll, number;
+import 'reader_artwork_test_utils.dart' show decodeComicFixture;
 import 'vertical_flow_readers_test.dart' as flow_tests;
 
 Future<void> settleReader(WidgetTester tester) async {
@@ -83,6 +84,13 @@ void main() {
           final progress = Get.find<ProgressService>();
           progress.saveReaderPosition('chanakya_muni', comic ? 4 : 1);
           progress.saveComicPosition('chanakya_muni', comic ? 1 : 4);
+          if (comic) {
+            await decodeComicFixture(
+              tester,
+              comicPagesForStory('chanakya_muni')[2].imagePath,
+              320,
+            );
+          }
           tester.view.physicalSize = const Size(320, 740);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);

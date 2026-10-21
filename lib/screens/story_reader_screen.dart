@@ -1485,7 +1485,7 @@ class _NarrationScrollView extends StatefulWidget {
 }
 
 class _NarrationScrollViewState extends State<_NarrationScrollView> {
-  final ScrollController _scrollController = ScrollController();
+  final ScrollController _scrollController = VerticalFlowProseController();
   DateTime _lastUserScroll = DateTime.fromMillisecondsSinceEpoch(0);
   int? _lastSentenceStart;
 
@@ -1535,6 +1535,7 @@ class _NarrationScrollViewState extends State<_NarrationScrollView> {
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           controller: _scrollController,
+          physics: VerticalFlowProseController.physicsOf(context),
           child: ConstrainedBox(
             // Long prose continues to scroll normally. Short, text-only
             // scenes get the same intentional vertical balance as an

@@ -7,14 +7,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
+import 'package:jain_stories_app/data/chanakya_translations.dart';
 import 'package:jain_stories_app/screens/story_detail_screen.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
+import 'package:jain_stories_app/services/settings_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/screens/home_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
+import 'package:jain_stories_app/widgets/comic_text_magnifier.dart';
 import 'color_theme_test.dart' show initialize;
 
 // Opt-in captures of real application widgets using local font fixtures.
@@ -23,7 +26,11 @@ const fontDir = String.fromEnvironment('POLISH_FONT_DIR');
 const iconFont = String.fromEnvironment('POLISH_ICON_FONT');
 const reviewArt = String.fromEnvironment('CHANAKYA_ART_DIR');
 const onlyComics = bool.fromEnvironment('CHANAKYA_ONLY_COMICS');
+const onlyLight = bool.fromEnvironment('CHANAKYA_ONLY_LIGHT');
 const comicEnd = int.fromEnvironment('CHANAKYA_COMIC_END', defaultValue: 41);
+const comicPages = String.fromEnvironment('CHANAKYA_COMIC_PAGES');
+const verticalReview = bool.fromEnvironment('CHANAKYA_VERTICAL_REVIEW');
+const magnifierReview = bool.fromEnvironment('CHANAKYA_MAGNIFIER_REVIEW');
 void main() {
   setUpAll(() async {
     if (output.isEmpty) return;
@@ -112,7 +119,7 @@ void main() {
   });
   tearDown(Get.reset);
   for (final code in ['en', 'hi', 'kn']) {
-    for (final dark in [false, true]) {
+    for (final dark in onlyLight ? [false] : [false, true]) {
       final scenes = [
         if (!onlyComics) ...[
           'home',
@@ -121,14 +128,21 @@ void main() {
           for (final n in [1, 15, 16, 25, 36, 40, 41, 42]) 'story$n',
         ],
         for (final n
-            in dark
+            in (comicPages.isNotEmpty
+                ? comicPages.split(',').map(int.parse)
+                : dark
                 ? [1, 15, 16, 25, 36, 39, 40, 41].where((n) => n <= comicEnd)
-                : List.generate(comicEnd, (i) => i + 1))
+                : List.generate(comicEnd, (i) => i + 1)))
           'comic$n',
       ];
       for (final scene in scenes) {
         testWidgets('$code $dark $scene actual reader capture', (tester) async {
           final theme = await initialize();
+          if (verticalReview) {
+            Get.find<SettingsService>().setReaderStyle(
+              ReaderStyle.verticalFlow,
+            );
+          }
           theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
           final locale = Locale(code);
           Get.locale = locale;
@@ -202,22 +216,75 @@ void main() {
               isTrue,
             );
             expect(find.byKey(const ValueKey('comic-loading')), findsNothing);
+            if (scene == 'comic33') {
+              final targetTexts = tester
+                  .widgetList<ComicMagnifierTarget>(
+                    find.byType(ComicMagnifierTarget),
+                  )
+                  .map((target) => target.text)
+                  .toSet();
+              final text = chanakyaTextFor(code);
+              expect(targetTexts, contains(text['chanakya_c33_t']));
+              expect(targetTexts, contains(text['chanakya_c33_b']));
+            }
           }
           expect(tester.takeException(), isNull);
-          final boundary =
-              key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-          await tester.runAsync(() async {
-            final image = await boundary.toImage(pixelRatio: 2);
-            final bytes = await image.toByteData(
-              format: ui.ImageByteFormat.png,
+          Future<void> capture(String suffix) async {
+            final boundary =
+                key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+            await tester.runAsync(() async {
+              final image = await boundary.toImage(pixelRatio: 2);
+              final bytes = await image.toByteData(
+                format: ui.ImageByteFormat.png,
+              );
+              image.dispose();
+              final file = File(
+                '$output/${code}_${dark ? 'dark' : 'light'}_$scene$suffix.png',
+              );
+              await file.parent.create(recursive: true);
+              await file.writeAsBytes(bytes!.buffer.asUint8List());
+            });
+          }
+
+          await capture('');
+          if (magnifierReview && scene == 'comic33') {
+            final caption = chanakyaTextFor(code)['chanakya_c33_b']!;
+            final target = find
+                .byWidgetPredicate(
+                  (widget) =>
+                      widget is ComicMagnifierTarget && widget.text == caption,
+                )
+                .first;
+            final frame = tester.getRect(
+              find.byKey(const ValueKey('comic_page_frame')),
             );
-            image.dispose();
-            final file = File(
-              '$output/${code}_${dark ? 'dark' : 'light'}_$scene.png',
+            final gesture = await tester.startGesture(
+              tester.getCenter(
+                find.byKey(const ValueKey('comic_magnifier_button')),
+              ),
             );
-            await file.parent.create(recursive: true);
-            await file.writeAsBytes(bytes!.buffer.asUint8List());
-          });
+            await tester.pump();
+            await gesture.moveTo(tester.getCenter(target));
+            await tester.pump(const Duration(milliseconds: 600));
+            await tester.pump(const Duration(milliseconds: 500));
+            final lens = find.byKey(const ValueKey('comic_liquid_lens'));
+            expect(lens, findsOneWidget);
+            expect(tester.widget<ComicLiquidLens>(lens).target.text, caption);
+            final popup = tester.getRect(lens);
+            expect(popup.left, greaterThanOrEqualTo(frame.left - 1));
+            expect(popup.right, lessThanOrEqualTo(frame.right + 1));
+            expect(popup.top, greaterThanOrEqualTo(frame.top - 1));
+            expect(popup.bottom, lessThanOrEqualTo(frame.bottom + 1));
+            await capture('_magnifier');
+            await gesture.up();
+            await tester.pump(const Duration(milliseconds: 600));
+            await tester.pump(const Duration(milliseconds: 500));
+            expect(
+              find.byKey(const ValueKey('comic_liquid_lens')),
+              findsNothing,
+            );
+            expect(tester.takeException(), isNull);
+          }
         }, skip: output.isEmpty);
       }
     }

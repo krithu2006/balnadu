@@ -1,5 +1,7 @@
 # Source Coverage / page-to-panel audit
 
+The October 2026 continuity repair retains this one-to-one mapping. The actual comic captions and before/after review for all 41 pages are recorded in [`continuity_fix_report.md`](continuity_fix_report.md); all 82 comic panels retain their existing images.
+
 Every numbered page from the supplied Word document maps directly to the matching Story Mode page and the TOP/BOTTOM of the same numbered Comic page. The first is the prologue and the next is the historical backstory; later narrative returns to the opening cowshed.
 
 | Kannada source page | Event title | Story Mode | Comic Mode | Coverage |

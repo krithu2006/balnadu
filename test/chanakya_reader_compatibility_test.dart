@@ -9,6 +9,7 @@ import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'color_theme_test.dart' show initialize;
+import 'reader_artwork_test_utils.dart' show decodeComicFixture;
 
 void main() {
   tearDown(Get.reset);
@@ -26,6 +27,11 @@ void main() {
           final progress = Get.find<ProgressService>();
           if (comic) {
             progress.saveComicPosition('chanakya_muni', 14);
+            await decodeComicFixture(
+              tester,
+              comicPagesForStory('chanakya_muni')[14].imagePath,
+              390,
+            );
           } else {
             progress.saveReaderPosition('chanakya_muni', 14);
           }

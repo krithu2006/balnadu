@@ -1,6 +1,6 @@
 # Balnadu — Chanakya Rishi / ಚಾಣಕ್ಯ ಋಷಿ
 
-**Source of truth:** uploaded `Chanakya final(1).docx` (41 numbered Kannada narrative pages and its concluding moral).
+**Source of truth:** `C:\Users\Lenovo\Downloads\Chanakya final.docx` (41 numbered Kannada narrative pages and its concluding moral). Its normalized text matches the earlier extracted screenplay. The Kannada prose is unchanged.
 
 **Deliverables:** story in KN/EN/HI; real comic script in KN/HI/EN with concise captions and character dialogue; separate full image-generation prompts; structured JSON manifest.
 
@@ -10,7 +10,7 @@
 2. **Kannada:** inherited from the Word document with only paragraph joining, not rewritten. English and Hindi are readable translations; no outside plot details are treated as source facts.
 3. **All story pages illustrated:** the latest request explicitly asks for an illustration on each story page (41 story JPEGs). This means considerable new artwork; skip none in this version.
 4. **Comic has much less text:** one short caption per panel plus optional brief speaker dialogue. No speech bubble is required when nobody speaks. Captions should not restate the dialogue.
-5. **Images:** prompts only; no JPEGs are created by this package. Layout positions are suggested and must be validated against actual rendered images.
+5. **Images:** 41 story JPEGs, 41 two-panel comic JPEGs and five special JPEGs are integrated in `assets/stories/chanakya_muni/`. The final artwork and overlay positions were inspected against the production images.
 6. **Traditional / sensitive source material:** keep the Kapi murder, imprisonment, infant’s tooth filing, staged political removal, alchemy story, poisoned food, deaths and burning non-graphic and non-instructional for children. These episodes are part of the source, not endorsement.
 7. **Important ending:** Chanakya is said to be reborn as a celestial in *Sarvartha Vimana of Sanatkumara Kalpa*, NOT to attain moksha at this moment.
 8. **Name distinction:** Chandrabhukta and Bindusagara are the **document’s names**. Do not silently replace with names from alternative historical versions. Kapi/Vishvasena is Subandhu’s father. Chandramati serves as Mahapadma’s chief queen and later Chandrabhukta’s chief queen as the supplied document states.
@@ -54,4 +54,4 @@
 
 ## Image generation workflow
 
-Approve content and terminology first. Generate 41 comic illustrations and 41 Story Mode images with the separate prompt file; verify original art for captions/dialogue safe zones; then update Flutter metadata with a separate Codex task. Avoid editing original existing Chanakya production assets until replacement images are reviewed.
+The integrated runtime text is in `lib/data/chanakya_translations.dart`. The page-by-page source, artwork and before/after comic continuity review is in [`continuity_fix_report.md`](continuity_fix_report.md). New bridge captions are editorial explanations of the source events; Akarsha Jain should review the source ambiguities flagged there.

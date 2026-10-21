@@ -16,6 +16,7 @@ import 'package:jain_stories_app/widgets/manuscript_page_view.dart';
 import 'color_theme_test.dart' show initialize;
 import 'comic_text_magnifier_test.dart' as magnifier;
 import 'vertical_flow_readers_test.dart' show settleReader;
+import 'reader_artwork_test_utils.dart' show decodeComicFixture;
 
 void main() {
   tearDown(Get.reset);
@@ -39,6 +40,14 @@ void main() {
           final initial = comic ? 1 : 3;
           if (comic) {
             progress.saveComicPosition('bahubali', initial);
+            final book = comicPagesForStory('bahubali');
+            for (final index in [initial, initial + 1, initial + 2]) {
+              await decodeComicFixture(
+                tester,
+                book[index].imagePath,
+                config.$2.width.round(),
+              );
+            }
           } else {
             progress.saveReaderPosition('bahubali', initial);
           }
