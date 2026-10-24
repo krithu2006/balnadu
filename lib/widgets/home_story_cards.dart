@@ -5,6 +5,7 @@ import '../data/search_taxonomy.dart';
 import '../models/story.dart';
 import '../theme/app_theme.dart';
 import 'story_image.dart';
+import 'spring_press_feedback.dart';
 
 String homeStoryValue(Story story) {
   for (final id in story.virtues) {
@@ -38,92 +39,99 @@ class _BannerSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final surface = AppColors.creamCard;
     final radius = BorderRadius.circular(spotlight ? 30 : 24);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadow.withValues(
-              alpha: AppColors.isDark ? .12 : .07,
-            ),
-            blurRadius: 20,
-            offset: const Offset(0, 7),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: ExcludeSemantics(
-                child: StoryImage(
-                  key: bannerKey,
-                  imagePath: story.cardBannerPath.isEmpty
-                      ? story.coverImagePath
-                      : story.cardBannerPath,
-                  cacheWidth: spotlight ? 1000 : 800,
-                  alignment: spotlight
-                      ? Alignment.centerRight
-                      : Alignment.center,
-                ),
+    return SpringPressFeedback.builder(
+      builder: (context, states) => Container(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadow.withValues(
+                alpha: AppColors.isDark ? .12 : .07,
               ),
+              blurRadius: 20,
+              offset: const Offset(0, 7),
             ),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: spotlight
-                        ? Alignment.topCenter
-                        : Alignment.centerLeft,
-                    end: spotlight
-                        ? Alignment.bottomCenter
-                        : Alignment.centerRight,
-                    colors: spotlight
-                        ? [
-                            surface.withValues(alpha: .04),
-                            surface.withValues(alpha: .25),
-                            surface.withValues(alpha: .95),
-                            surface,
-                          ]
-                        : [
-                            surface.withValues(
-                              alpha: AppColors.isDark ? .97 : .93,
-                            ),
-                            surface.withValues(
-                              alpha: AppColors.isDark ? .87 : .80,
-                            ),
-                            surface.withValues(
-                              alpha: AppColors.isDark ? .64 : .42,
-                            ),
-                          ],
-                    stops: spotlight
-                        ? const [0, .25, .66, 1]
-                        : const [0, .52, 1],
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: ExcludeSemantics(
+                  child: StoryImage(
+                    key: bannerKey,
+                    imagePath: story.cardBannerPath.isEmpty
+                        ? story.coverImagePath
+                        : story.cardBannerPath,
+                    cacheWidth: spotlight ? 1000 : 800,
+                    alignment: spotlight
+                        ? Alignment.centerRight
+                        : Alignment.center,
                   ),
                 ),
               ),
-            ),
-            Material(
-              color: Colors.transparent,
-              child: Semantics(
-                button: true,
-                child: InkWell(key: tapKey, onTap: onTap, child: child),
-              ),
-            ),
-            Positioned.fill(
-              child: IgnorePointer(
+              Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: radius,
-                    border: Border.all(
-                      color: AppColors.glassSpecular.withValues(alpha: .35),
+                    gradient: LinearGradient(
+                      begin: spotlight
+                          ? Alignment.topCenter
+                          : Alignment.centerLeft,
+                      end: spotlight
+                          ? Alignment.bottomCenter
+                          : Alignment.centerRight,
+                      colors: spotlight
+                          ? [
+                              surface.withValues(alpha: .04),
+                              surface.withValues(alpha: .25),
+                              surface.withValues(alpha: .95),
+                              surface,
+                            ]
+                          : [
+                              surface.withValues(
+                                alpha: AppColors.isDark ? .97 : .93,
+                              ),
+                              surface.withValues(
+                                alpha: AppColors.isDark ? .87 : .80,
+                              ),
+                              surface.withValues(
+                                alpha: AppColors.isDark ? .64 : .42,
+                              ),
+                            ],
+                      stops: spotlight
+                          ? const [0, .25, .66, 1]
+                          : const [0, .52, 1],
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+              Material(
+                color: Colors.transparent,
+                child: Semantics(
+                  button: true,
+                  child: InkWell(
+                    key: tapKey,
+                    statesController: states,
+                    onTap: onTap,
+                    child: child,
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: radius,
+                      border: Border.all(
+                        color: AppColors.glassSpecular.withValues(alpha: .35),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

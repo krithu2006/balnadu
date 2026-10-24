@@ -11,6 +11,7 @@ import '../widgets/glass_nav_cluster.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/home_story_cards.dart';
+import '../widgets/spring_press_feedback.dart';
 import '../widgets/glass.dart';
 import 'settings_screen.dart';
 import 'about_page.dart';
@@ -467,26 +468,31 @@ class _HomeTab extends StatelessWidget {
                           children: [
                             const BalnaduWordmark(height: 47),
                             const Spacer(),
-                            GlassSurface.chrome(
-                              borderRadius: BorderRadius.circular(25),
-                              fill: AppColors.creamCard.withValues(
-                                alpha: AppColors.isDark ? .18 : .12,
-                              ),
-                              boxShadow: const [],
-                              border: Border.all(
-                                color: AppColors.glassSpecular.withValues(
-                                  alpha: .18,
+                            SpringPressFeedback.builder(
+                              builder: (context, states) => GlassSurface.chrome(
+                                borderRadius: BorderRadius.circular(25),
+                                fill: AppColors.creamCard.withValues(
+                                  alpha: AppColors.isDark ? .18 : .12,
                                 ),
-                                width: .7,
-                              ),
-                              child: IconButton(
-                                key: const ValueKey('home_utility_menu_button'),
-                                tooltip: 'home_menu'.tr,
-                                onPressed: () => _showHomeMenu(context),
-                                icon: Icon(
-                                  Icons.menu_rounded,
-                                  color: AppColors.ink,
-                                  size: 23,
+                                boxShadow: const [],
+                                border: Border.all(
+                                  color: AppColors.glassSpecular.withValues(
+                                    alpha: .18,
+                                  ),
+                                  width: .7,
+                                ),
+                                child: IconButton(
+                                  statesController: states,
+                                  key: const ValueKey(
+                                    'home_utility_menu_button',
+                                  ),
+                                  tooltip: 'home_menu'.tr,
+                                  onPressed: () => _showHomeMenu(context),
+                                  icon: Icon(
+                                    Icons.menu_rounded,
+                                    color: AppColors.ink,
+                                    size: 23,
+                                  ),
                                 ),
                               ),
                             ),

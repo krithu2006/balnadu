@@ -16,6 +16,7 @@ import '../widgets/glass_nav_cluster.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/story_list_card.dart';
+import '../widgets/spring_press_feedback.dart';
 import 'comic_reader_screen.dart';
 import 'story_detail_screen.dart';
 import 'story_reader_screen.dart';
@@ -290,11 +291,14 @@ class AllStoriesPage extends StatelessWidget {
                         }
 
                         final story = stories[index - 1];
-                        return StoryListCard(
-                          key: ValueKey('all_stories_card_${story.id}'),
-                          story: story,
-                          onTap: () => Get.to(
-                            () => BahubaliDetailScreen(storyOverride: story),
+                        return SpringPressFeedback.builder(
+                          builder: (context, states) => StoryListCard(
+                            statesController: states,
+                            key: ValueKey('all_stories_card_${story.id}'),
+                            story: story,
+                            onTap: () => Get.to(
+                              () => BahubaliDetailScreen(storyOverride: story),
+                            ),
                           ),
                         );
                       },

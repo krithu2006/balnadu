@@ -7,6 +7,7 @@ import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
+import '../widgets/spring_press_feedback.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/language_toggle_button.dart';
@@ -491,41 +492,44 @@ class _LiquidActionButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => GlassSurface.chrome(
-    borderRadius: BorderRadius.circular(22),
-    fill: _storyGlassFill(),
-    border: _storyGoldBorder(strong: true),
-    boxShadow: _storyGoldGlow(strong: true),
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: resume.started ? 72 : 58),
-          child: resume.started
-              ? _CompactResumeAction(icon: icon, resume: resume)
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 24, color: AppColors.goldText),
-                    const SizedBox(width: 7),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(
-                                color: AppColors.ink,
-                                fontWeight: FontWeight.w900,
-                              ),
+  Widget build(BuildContext context) => SpringPressFeedback.builder(
+    builder: (context, states) => GlassSurface.chrome(
+      borderRadius: BorderRadius.circular(22),
+      fill: _storyGlassFill(),
+      border: _storyGoldBorder(strong: true),
+      boxShadow: _storyGoldGlow(strong: true),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          statesController: states,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: resume.started ? 72 : 58),
+            child: resume.started
+                ? _CompactResumeAction(icon: icon, resume: resume)
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icon, size: 24, color: AppColors.goldText),
+                      const SizedBox(width: 7),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  color: AppColors.ink,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         ),
       ),
     ),

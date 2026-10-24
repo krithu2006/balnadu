@@ -1,0 +1,217 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
+
+/// Visual-only, pointer-down spring feedback around an existing control.
+///
+/// The child remains responsible for activation, focus, semantics, and its
+/// disabled/loading behavior. [enabled] and [loading] only suppress this effect;
+/// they never enable, disable, or invoke the child. Layout and logical hit-test
+/// bounds stay unchanged, including during compression.
+///
+/// Prefer [SpringPressFeedback.builder] with Material controls: attach the
+/// supplied [WidgetStatesController] to the child's `statesController` so native
+/// gesture-arena cancellation also releases the effect. Do not add another tap
+/// recognizer or wrap a control that already has scale feedback.
+class SpringPressFeedback extends StatefulWidget {
+  const SpringPressFeedback({
+    super.key,
+    required Widget this.child,
+    this.enabled = true,
+    this.loading = false,
+  }) : builder = null;
+
+  const SpringPressFeedback.builder({
+    super.key,
+    required Widget Function(BuildContext, WidgetStatesController) this.builder,
+    this.enabled = true,
+    this.loading = false,
+  }) : child = null;
+
+  final Widget? child;
+  final Widget Function(BuildContext, WidgetStatesController)? builder;
+  final bool enabled;
+  final bool loading;
+
+  static const double pressedScale = .97;
+  static final SpringDescription pressSpring =
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 900, ratio: 1);
+  static final SpringDescription releaseSpring =
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 500, ratio: .78);
+
+  @override
+  State<SpringPressFeedback> createState() => _SpringPressFeedbackState();
+}
+
+class _SpringPressFeedbackState extends State<SpringPressFeedback>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final AnimationController _compression = AnimationController.unbounded(
+    vsync: this,
+  );
+  final WidgetStatesController _states = WidgetStatesController();
+  int? _pointer;
+  Offset _origin = Offset.zero;
+  double _slop = kTouchSlop;
+  bool _held = false;
+  bool _nativePressed = false;
+  bool _nativeUpdatePending = false;
+  bool _reduceMotion = false;
+  bool _tickersEnabled = true;
+
+  bool get _canAnimate =>
+      widget.enabled && !widget.loading && !_reduceMotion && _tickersEnabled;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _states.addListener(_nativeStateChanged);
+  }
+
+  void _nativeStateChanged() {
+    final pressed = _states.value.contains(WidgetState.pressed);
+    final released = _nativePressed && !pressed && _pointer != null;
+    _nativePressed = pressed;
+    if (!_states.value.contains(WidgetState.disabled) && !released) return;
+    // InkWell may publish disabled/pressed changes in didUpdateWidget. Do not
+    // notify our ancestor AnimatedBuilder while that descendant is building.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      if (_nativeUpdatePending) return;
+      _nativeUpdatePending = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _nativeUpdatePending = false;
+        if (mounted) _applyNativeRelease();
+      });
+    } else {
+      _applyNativeRelease();
+    }
+  }
+
+  void _applyNativeRelease() {
+    if (_states.value.contains(WidgetState.disabled)) {
+      _reset();
+    } else if (!_states.value.contains(WidgetState.pressed) &&
+        _pointer != null) {
+      // Keyboard activation is owned by the child; only release a real pointer.
+      _release();
+    }
+  }
+
+  void _retarget(bool held) {
+    if (!mounted) return;
+    // Pointer-down and native highlight must not restart the same target.
+    if (_held == held) return;
+    _held = held;
+    final value = _compression.value;
+    final velocity = _compression.velocity;
+    _compression.animateWith(
+      SpringSimulation(
+        held
+            ? SpringPressFeedback.pressSpring
+            : SpringPressFeedback.releaseSpring,
+        value,
+        held ? 1 : 0,
+        velocity,
+        tolerance: const Tolerance(distance: .001, velocity: .001),
+        snapToEnd: true,
+      ),
+    );
+  }
+
+  void _down(PointerDownEvent event) {
+    if (!mounted ||
+        !_canAnimate ||
+        _states.value.contains(WidgetState.disabled) ||
+        _pointer != null ||
+        event.buttons != kPrimaryButton) {
+      return;
+    }
+    _pointer = event.pointer;
+    _origin = event.position;
+    _slop = computeHitSlop(event.kind, MediaQuery.gestureSettingsOf(context));
+    _retarget(true);
+  }
+
+  void _move(PointerMoveEvent event) {
+    if (event.pointer == _pointer &&
+        (event.position - _origin).distance > _slop) {
+      // Covers cancellation before InkWell's delayed highlight, without joining
+      // the gesture arena or competing with a surrounding scroll view.
+      _release();
+    }
+  }
+
+  void _end(PointerEvent event) {
+    if (event.pointer == _pointer) _release();
+  }
+
+  void _release() {
+    if (!mounted) return;
+    _pointer = null;
+    if (_canAnimate) {
+      _retarget(false);
+    } else {
+      _reset();
+    }
+  }
+
+  void _reset() {
+    _pointer = null;
+    _held = false;
+    if (_compression.isAnimating || _compression.value != 0) {
+      _compression.value = 0;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _tickersEnabled = TickerMode.valuesOf(context).enabled;
+    if (!_canAnimate) _reset();
+  }
+
+  @override
+  void didUpdateWidget(SpringPressFeedback oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_canAnimate) _reset();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _reset();
+  }
+
+  @override
+  void dispose() {
+    _pointer = null;
+    _held = false;
+    WidgetsBinding.instance.removeObserver(this);
+    _states.removeListener(_nativeStateChanged);
+    _states.dispose();
+    _compression.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: _down,
+    onPointerMove: _move,
+    onPointerUp: _end,
+    onPointerCancel: _end,
+    child: AnimatedBuilder(
+      animation: _compression,
+      // The original material, glass, text, and callbacks never rebuild per tick.
+      child: widget.builder?.call(context, _states) ?? widget.child!,
+      builder: (context, child) => Transform.scale(
+        scale: _canAnimate
+            ? 1 - (1 - SpringPressFeedback.pressedScale) * _compression.value
+            : 1,
+        transformHitTests: false,
+        child: child,
+      ),
+    ),
+  );
+}

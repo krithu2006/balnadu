@@ -12,7 +12,15 @@ class StoryListCard extends StatelessWidget {
   final Story story;
   final VoidCallback onTap;
 
-  const StoryListCard({super.key, required this.story, required this.onTap});
+  /// Optional native state observation; the owning screen chooses its feedback.
+  final WidgetStatesController? statesController;
+
+  const StoryListCard({
+    super.key,
+    required this.story,
+    required this.onTap,
+    this.statesController,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +187,7 @@ class StoryListCard extends StatelessWidget {
               Material(
                 color: Colors.transparent,
                 child: InkWell(
+                  statesController: statesController,
                   onTap: onTap,
                   borderRadius: BorderRadius.circular(24),
                   child: Container(
