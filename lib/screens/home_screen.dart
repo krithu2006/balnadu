@@ -5,12 +5,15 @@ import '../data/sample_stories.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/request_accepted_haptic.dart';
 import '../widgets/balnadu_wordmark.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/home_story_cards.dart';
+import '../widgets/home_utility_menu_route.dart';
+import '../widgets/home_scroll_under_header.dart';
 import '../widgets/spring_press_feedback.dart';
 import '../widgets/glass.dart';
 import 'settings_screen.dart';
@@ -256,12 +259,15 @@ class _HomeTab extends StatelessWidget {
   final List<Story> Function() storyCatalog;
   const _HomeTab({required this.onTabSelected, required this.storyCatalog});
 
-  void _openStory(Story story) => Get.to(
-    () => BahubaliDetailScreen(
-      storyOverride: story,
-      onTabSelected: onTabSelected,
-    ),
-  );
+  void _openStory(Story story) {
+    requestAcceptedLightHaptic();
+    Get.to(
+      () => BahubaliDetailScreen(
+        storyOverride: story,
+        onTabSelected: onTabSelected,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Obx(() {
@@ -319,187 +325,184 @@ class _HomeTab extends StatelessWidget {
                 builder: (context, constraints) {
                   final inset = constraints.maxWidth <= 360 ? 16.0 : 22.0;
                   final available = constraints.maxWidth - inset * 2;
-                  return Stack(
-                    children: [
-                      Positioned.fill(
-                        child: ListView(
-                          key: const ValueKey('home_scroll'),
-                          padding: EdgeInsets.fromLTRB(
-                            inset,
-                            14,
-                            inset,
-                            kGlassNavContentUnderlapPadding +
-                                MediaQuery.paddingOf(context).bottom +
-                                22,
+                  return HomeScrollUnderHeader(
+                    backgroundColor: AppColors.cream,
+                    scrollable: ListView(
+                      key: const ValueKey('home_scroll'),
+                      padding: EdgeInsets.fromLTRB(
+                        inset,
+                        14,
+                        inset,
+                        kGlassNavContentUnderlapPadding +
+                            MediaQuery.paddingOf(context).bottom +
+                            22,
+                      ),
+                      children: [
+                        const SizedBox(height: 50),
+                        const SizedBox(height: 25),
+                        Text(
+                          name.isEmpty
+                              ? 'home_welcome_back'.tr
+                              : 'home_welcome_name'.trParams({'name': name}),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: AppColors.inkSoft,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'home_choose_journey'.tr,
+                          style: AppFonts.display(
+                            Get.locale,
+                            base: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 29,
+                              height: 1.12,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                          children: [
-                            const SizedBox(height: 50),
-                            const SizedBox(height: 25),
-                            Text(
-                              name.isEmpty
-                                  ? 'home_welcome_back'.tr
-                                  : 'home_welcome_name'.trParams({
-                                      'name': name,
-                                    }),
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(
-                                    color: AppColors.inkSoft,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              'home_choose_journey'.tr,
-                              style: AppFonts.display(
-                                Get.locale,
-                                base: TextStyle(
-                                  color: AppColors.ink,
-                                  fontSize: 29,
-                                  height: 1.12,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            if (journeys.isNotEmpty) ...[
-                              _FloatingHeading(
-                                'home_continue_journey'.tr,
-                                icon: Icons.bookmark_border_rounded,
-                              ),
-                              const SizedBox(height: 12),
-                              SingleChildScrollView(
-                                key: const ValueKey('home_continue_shelf'),
-                                scrollDirection: Axis.horizontal,
-                                clipBehavior: Clip.none,
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    for (final journey in journeys) ...[
-                                      SizedBox(
-                                        width:
-                                            (journeys.length == 1
-                                                    ? available
-                                                    : available - 22)
-                                                .clamp(240.0, 420.0),
-                                        child: HomeContinuationCard(
-                                          story: journey.story,
-                                          comic: journey.comic,
-                                          index: journey.index,
-                                          onTap: () => journey.comic
-                                              ? Get.to(
-                                                  () => ComicReaderScreen(
-                                                    story: journey.story,
-                                                  ),
-                                                )
-                                              : Get.to(
-                                                  () => StoryReaderScreen(
-                                                    story: journey.story,
-                                                  ),
+                        ),
+                        const SizedBox(height: 24),
+                        if (journeys.isNotEmpty) ...[
+                          _FloatingHeading(
+                            'home_continue_journey'.tr,
+                            icon: Icons.bookmark_border_rounded,
+                          ),
+                          const SizedBox(height: 12),
+                          SingleChildScrollView(
+                            key: const ValueKey('home_continue_shelf'),
+                            scrollDirection: Axis.horizontal,
+                            clipBehavior: Clip.none,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final journey in journeys) ...[
+                                  SizedBox(
+                                    width:
+                                        (journeys.length == 1
+                                                ? available
+                                                : available - 22)
+                                            .clamp(240.0, 420.0),
+                                    child: HomeContinuationCard(
+                                      story: journey.story,
+                                      comic: journey.comic,
+                                      index: journey.index,
+                                      onTap: () {
+                                        requestAcceptedLightHaptic();
+                                        journey.comic
+                                            ? Get.to(
+                                                () => ComicReaderScreen(
+                                                  story: journey.story,
                                                 ),
-                                        ),
+                                              )
+                                            : Get.to(
+                                                () => StoryReaderScreen(
+                                                  story: journey.story,
+                                                ),
+                                              );
+                                      },
+                                    ),
+                                  ),
+                                  if (journey != journeys.last)
+                                    const SizedBox(width: 12),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
+                        if (featured != null) ...[
+                          HomeSpotlightCard(
+                            story: featured,
+                            starting: journeys.isEmpty,
+                            onTap: () => _openStory(featured),
+                          ),
+                          const SizedBox(height: 28),
+                        ],
+                        if (stories.isNotEmpty) ...[
+                          _FloatingHeading(
+                            'home_explore_stories'.tr,
+                            icon: Icons.auto_stories_outlined,
+                          ),
+                          const SizedBox(height: 15),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final columns = constraints.maxWidth >= 720
+                                  ? 2
+                                  : 1;
+                              final cardWidth =
+                                  (constraints.maxWidth - (columns - 1) * 16) /
+                                  columns;
+                              return Wrap(
+                                key: const ValueKey('home_explore_stories'),
+                                spacing: 16,
+                                runSpacing: 16,
+                                children: [
+                                  for (final story in stories)
+                                    SizedBox(
+                                      width: cardWidth,
+                                      child: HomeLandscapeStoryCard(
+                                        story: story,
+                                        started:
+                                            progress.readerPosition(story.id) >
+                                                0 ||
+                                            progress.comicPosition(story.id) >
+                                                0,
+                                        onTap: () => _openStory(story),
                                       ),
-                                      if (journey != journeys.last)
-                                        const SizedBox(width: 12),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                            ],
-                            if (featured != null) ...[
-                              HomeSpotlightCard(
-                                story: featured,
-                                starting: journeys.isEmpty,
-                                onTap: () => _openStory(featured),
-                              ),
-                              const SizedBox(height: 28),
-                            ],
-                            if (stories.isNotEmpty) ...[
-                              _FloatingHeading(
-                                'home_explore_stories'.tr,
-                                icon: Icons.auto_stories_outlined,
-                              ),
-                              const SizedBox(height: 15),
-                              LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final columns = constraints.maxWidth >= 720
-                                      ? 2
-                                      : 1;
-                                  final cardWidth =
-                                      (constraints.maxWidth -
-                                          (columns - 1) * 16) /
-                                      columns;
-                                  return Wrap(
-                                    key: const ValueKey('home_explore_stories'),
-                                    spacing: 16,
-                                    runSpacing: 16,
-                                    children: [
-                                      for (final story in stories)
-                                        SizedBox(
-                                          width: cardWidth,
-                                          child: HomeLandscapeStoryCard(
-                                            story: story,
-                                            started:
-                                                progress.readerPosition(
-                                                      story.id,
-                                                    ) >
-                                                    0 ||
-                                                progress.comicPosition(
-                                                      story.id,
-                                                    ) >
-                                                    0,
-                                            onTap: () => _openStory(story),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                    header: Positioned(
+                      top: 14,
+                      left: inset,
+                      right: inset,
+                      child: Row(
+                        key: const ValueKey('home_brand_header'),
+                        children: [
+                          const BalnaduWordmark(height: 47),
+                          const Spacer(),
+                          HomeUtilityMenuAnchor(
+                            builder: (context, anchor) =>
+                                SpringPressFeedback.builder(
+                                  builder: (context, states) =>
+                                      GlassSurface.chrome(
+                                        borderRadius: BorderRadius.circular(25),
+                                        fill: AppColors.creamCard.withValues(
+                                          alpha: AppColors.isDark ? .18 : .12,
+                                        ),
+                                        boxShadow: const [],
+                                        border: Border.all(
+                                          color: AppColors.glassSpecular
+                                              .withValues(alpha: .18),
+                                          width: .7,
+                                        ),
+                                        child: IconButton(
+                                          statesController: states,
+                                          key: const ValueKey(
+                                            'home_utility_menu_button',
+                                          ),
+                                          tooltip: 'home_menu'.tr,
+                                          onPressed: () =>
+                                              _showHomeMenu(context, anchor),
+                                          icon: Icon(
+                                            Icons.menu_rounded,
+                                            color: AppColors.ink,
+                                            size: 23,
                                           ),
                                         ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ],
-                          ],
-                        ),
+                                      ),
+                                ),
+                          ),
+                        ],
                       ),
-                      Positioned(
-                        top: 14,
-                        left: inset,
-                        right: inset,
-                        child: Row(
-                          key: const ValueKey('home_brand_header'),
-                          children: [
-                            const BalnaduWordmark(height: 47),
-                            const Spacer(),
-                            SpringPressFeedback.builder(
-                              builder: (context, states) => GlassSurface.chrome(
-                                borderRadius: BorderRadius.circular(25),
-                                fill: AppColors.creamCard.withValues(
-                                  alpha: AppColors.isDark ? .18 : .12,
-                                ),
-                                boxShadow: const [],
-                                border: Border.all(
-                                  color: AppColors.glassSpecular.withValues(
-                                    alpha: .18,
-                                  ),
-                                  width: .7,
-                                ),
-                                child: IconButton(
-                                  statesController: states,
-                                  key: const ValueKey(
-                                    'home_utility_menu_button',
-                                  ),
-                                  tooltip: 'home_menu'.tr,
-                                  onPressed: () => _showHomeMenu(context),
-                                  icon: Icon(
-                                    Icons.menu_rounded,
-                                    color: AppColors.ink,
-                                    size: 23,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    ),
                   );
                 },
               ),
@@ -544,114 +547,96 @@ class _FloatingHeading extends StatelessWidget {
 
 enum _HomeMenuAction { switchChild, parents, settings, about }
 
-Future<void> _showHomeMenu(BuildContext context) async {
-  final action = await showGeneralDialog<_HomeMenuAction>(
+void _dismissHomeMenu(BuildContext context, [_HomeMenuAction? action]) {
+  if (!context.mounted) return;
+  final route = ModalRoute.of(context);
+  if (route is HomeUtilityMenuRoute<_HomeMenuAction>) route.dismiss(action);
+}
+
+Future<void> _showHomeMenu(BuildContext context, HomeMenuAnchor anchor) async {
+  final action = await showHomeUtilityMenu<_HomeMenuAction>(
     context: context,
-    barrierDismissible: true,
+    anchor: anchor,
+    triggerLabel: 'home_menu'.tr,
     barrierLabel: 'close'.tr,
     barrierColor: AppColors.ink.withValues(alpha: .12),
-    transitionDuration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 200),
-    transitionBuilder: (context, animation, secondaryAnimation, child) =>
-        FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween(begin: const Offset(0, -.025), end: Offset.zero)
-                .animate(
-                  CurvedAnimation(
-                    parent: animation,
-                    curve: Curves.easeOutCubic,
-                  ),
-                ),
-            child: child,
-          ),
-        ),
-    pageBuilder: (context, animation, secondaryAnimation) => SafeArea(
-      child: Align(
-        alignment: Alignment.topRight,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 72, 16, 16),
-          child: SizedBox(
-            width: 294,
-            child: Material(
-              color: Colors.transparent,
-              child: GlassSurface.overlay(
-                key: const ValueKey('home_utility_menu'),
-                fill: AppColors.creamCard.withValues(
-                  alpha: AppColors.isDark ? .86 : .88,
-                ),
-                padding: const EdgeInsets.fromLTRB(10, 7, 10, 12),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'home_menu'.tr,
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    color: AppColors.ink,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                            ),
+    pageBuilder: (context, animation, secondaryAnimation) =>
+        HomeUtilityMenuTransition(
+          child: Material(
+            color: Colors.transparent,
+            child: GlassSurface.overlay(
+              key: const ValueKey('home_utility_menu'),
+              fill: AppColors.creamCard.withValues(
+                alpha: AppColors.isDark ? .86 : .88,
+              ),
+              padding: const EdgeInsets.fromLTRB(10, 7, 10, 12),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'home_menu'.tr,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: AppColors.ink,
+                                  fontWeight: FontWeight.w800,
+                                ),
                           ),
-                          IconButton(
-                            key: const ValueKey('home_menu_close'),
-                            tooltip: 'close'.tr,
-                            onPressed: () => Navigator.of(context).pop(),
-                            icon: Icon(
-                              Icons.close_rounded,
-                              color: AppColors.inkSoft,
-                              size: 21,
-                            ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('home_menu_close'),
+                          tooltip: 'close'.tr,
+                          onPressed: () => _dismissHomeMenu(context),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: AppColors.inkSoft,
+                            size: 21,
                           ),
-                        ],
-                      ),
-                      _MenuEntry(
-                        action: _HomeMenuAction.switchChild,
-                        icon: Icons.switch_account_outlined,
-                        label: 'profile_switch_title'.tr,
-                      ),
-                      _MenuEntry(
-                        action: _HomeMenuAction.parents,
-                        icon: Icons.family_restroom_rounded,
-                        label: 'home_parent_menu'.tr,
-                      ),
-                      const _HomeLanguageEntry(),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
                         ),
-                        child: Divider(
-                          height: 1,
-                          color: AppColors.ink.withValues(alpha: .1),
-                        ),
+                      ],
+                    ),
+                    _MenuEntry(
+                      action: _HomeMenuAction.switchChild,
+                      icon: Icons.switch_account_outlined,
+                      label: 'profile_switch_title'.tr,
+                    ),
+                    _MenuEntry(
+                      action: _HomeMenuAction.parents,
+                      icon: Icons.family_restroom_rounded,
+                      label: 'home_parent_menu'.tr,
+                    ),
+                    const _HomeLanguageEntry(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
                       ),
-                      _MenuEntry(
-                        action: _HomeMenuAction.settings,
-                        icon: Icons.tune_rounded,
-                        label: 'settings_title'.tr,
+                      child: Divider(
+                        height: 1,
+                        color: AppColors.ink.withValues(alpha: .1),
                       ),
-                      _MenuEntry(
-                        action: _HomeMenuAction.about,
-                        icon: Icons.info_outline_rounded,
-                        label: 'settings_about_section'.tr,
-                      ),
-                    ],
-                  ),
+                    ),
+                    _MenuEntry(
+                      action: _HomeMenuAction.settings,
+                      icon: Icons.tune_rounded,
+                      label: 'settings_title'.tr,
+                    ),
+                    _MenuEntry(
+                      action: _HomeMenuAction.about,
+                      icon: Icons.info_outline_rounded,
+                      label: 'settings_about_section'.tr,
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
-      ),
-    ),
   );
   if (!context.mounted) return;
   switch (action) {
@@ -681,7 +666,7 @@ class _MenuEntry extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     key: ValueKey('home_menu_${action.name}'),
     borderRadius: BorderRadius.circular(16),
-    onTap: () => Navigator.of(context).pop(action),
+    onTap: () => _dismissHomeMenu(context, action),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
       child: Row(

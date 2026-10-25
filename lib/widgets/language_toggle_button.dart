@@ -4,8 +4,10 @@ import 'package:get/get.dart';
 import '../services/language_service.dart';
 import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/request_accepted_haptic.dart';
 import 'glass.dart';
 import 'reading_options_sheet.dart';
+import 'spring_press_feedback.dart';
 
 /// The reader's sheet presentation uses the existing locale service and lock.
 Future<void> showLanguageSheet(BuildContext context) async {
@@ -70,6 +72,8 @@ class LanguageToggleButton extends StatelessWidget {
   final bool plain;
   final bool circular;
   final Widget? child;
+  final bool enablePressFeedback;
+  final bool enableHaptics;
 
   const LanguageToggleButton({
     super.key,
@@ -77,6 +81,8 @@ class LanguageToggleButton extends StatelessWidget {
     this.plain = false,
     this.circular = false,
     this.child,
+    this.enablePressFeedback = false,
+    this.enableHaptics = false,
   });
 
   @override
@@ -91,10 +97,21 @@ class LanguageToggleButton extends StatelessWidget {
       final locked = parent?.languageLocked.value ?? false;
 
       return LanguageSelectorMenu(
+        enablePressFeedback: enablePressFeedback,
+        enableHaptics: enableHaptics,
         popupKey: popupKey,
         current: current,
         locked: locked,
-        onSelected: language.setLanguage,
+        onSelected: enableHaptics
+            ? (locale) {
+                if (parent?.languageLocked.value ?? false) return;
+                if (!LanguageService.supported.contains(locale)) return;
+                if (language.currentLocale.value != locale) {
+                  requestAcceptedSelectionHaptic();
+                }
+                language.setLanguage(locale);
+              }
+            : language.setLanguage,
         child: Semantics(
           button: !locked,
           enabled: !locked,
@@ -202,6 +219,8 @@ class LanguageSelectorMenu extends StatelessWidget {
   final bool locked;
   final ValueChanged<Locale> onSelected;
   final Widget child;
+  final bool enablePressFeedback;
+  final bool enableHaptics;
 
   const LanguageSelectorMenu({
     super.key,
@@ -210,37 +229,55 @@ class LanguageSelectorMenu extends StatelessWidget {
     required this.onSelected,
     required this.child,
     this.popupKey,
+    this.enablePressFeedback = false,
+    this.enableHaptics = false,
   });
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<Locale>(
-    key: popupKey,
-    tooltip: 'Language',
-    enabled: !locked,
-    position: PopupMenuPosition.under,
-    offset: const Offset(0, 6),
-    elevation: 0,
-    color: Colors.transparent,
-    surfaceTintColor: Colors.transparent,
-    padding: EdgeInsets.zero,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-    itemBuilder: (context) => [
-      PopupMenuItem<Locale>(
-        enabled: false,
-        padding: EdgeInsets.zero,
-        height: 162,
-        child: _LanguagePopupPanel(current: current, onSelected: onSelected),
-      ),
-    ],
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    return PopupMenuButton<Locale>(
+      key: popupKey,
+      tooltip: 'Language',
+      enabled: !locked,
+      onOpened: enableHaptics ? requestAcceptedLightHaptic : null,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 6),
+      elevation: 0,
+      color: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      padding: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      itemBuilder: (context) => [
+        PopupMenuItem<Locale>(
+          enabled: false,
+          padding: EdgeInsets.zero,
+          height: 162,
+          child: _LanguagePopupPanel(
+            current: current,
+            onSelected: onSelected,
+            enablePressFeedback: enablePressFeedback,
+          ),
+        ),
+      ],
+      // Keep the native popup anchor fixed while its original trigger scales.
+      // PopupMenuButton owns its InkWell and exposes no statesController.
+      child: enablePressFeedback
+          ? SpringPressFeedback(enabled: !locked, child: child)
+          : child,
+    );
+  }
 }
 
 class _LanguagePopupPanel extends StatelessWidget {
   final Locale current;
   final ValueChanged<Locale> onSelected;
+  final bool enablePressFeedback;
 
-  const _LanguagePopupPanel({required this.current, required this.onSelected});
+  const _LanguagePopupPanel({
+    required this.current,
+    required this.onSelected,
+    this.enablePressFeedback = false,
+  });
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -256,6 +293,10 @@ class _LanguagePopupPanel extends StatelessWidget {
         children: [
           for (final locale in LanguageService.supported) ...[
             _LanguageMenuRow(
+              key: enablePressFeedback
+                  ? ValueKey('language_menu_${locale.languageCode}')
+                  : null,
+              enablePressFeedback: enablePressFeedback,
               label: LanguageService.labels[locale.languageCode]!,
               selected: locale.languageCode == current.languageCode,
               onTap: () {
@@ -280,15 +321,24 @@ class _LanguageMenuRow extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool enablePressFeedback;
 
   const _LanguageMenuRow({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.enablePressFeedback = false,
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => enablePressFeedback
+      ? SpringPressFeedback.builder(
+          builder: (context, states) => _row(context, states),
+        )
+      : _row(context, null);
+
+  Widget _row(BuildContext context, WidgetStatesController? states) => SizedBox(
     width: 172,
     child: GlassSurface.overlay(
       borderRadius: BorderRadius.circular(14),
@@ -298,6 +348,7 @@ class _LanguageMenuRow extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
+          statesController: states,
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: SizedBox(

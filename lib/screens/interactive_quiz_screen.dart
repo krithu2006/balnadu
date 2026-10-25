@@ -7,6 +7,7 @@ import '../models/interactive_quiz.dart';
 import '../models/story_progress.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
+import '../utils/verified_haptic_operation.dart';
 import '../widgets/comic_panel_view.dart';
 import '../widgets/language_toggle_button.dart';
 import 'comic_reader_screen.dart';
@@ -30,6 +31,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   final scroll = ScrollController();
   String? activeLeft;
   bool saved = false;
+  VerifiedHapticOperation? _resultFeedback;
   @override
   void initState() {
     super.initState();
@@ -40,12 +42,22 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
 
   @override
   void dispose() {
+    _resultFeedback?.dispose();
     session.dispose();
     scroll.dispose();
     super.dispose();
   }
 
   void next() {
+    if (session.submitted &&
+        !session.finished &&
+        session.index == session.questions.length - 1) {
+      final route = ModalRoute.of(context);
+      _resultFeedback ??= VerifiedHapticOperation.capture(
+        isCurrent: () => mounted && route?.isCurrent == true,
+      );
+    }
+    var resultAccepted = false;
     setState(() {
       session.next();
       activeLeft = null;
@@ -59,8 +71,10 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
           quizId: quizVariantId(widget.storyId, widget.variant),
           answers: session.answers,
         );
+        resultAccepted = true;
       }
     });
+    if (resultAccepted) _resultFeedback?.confirmation();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scroll.hasClients) scroll.jumpTo(0);
     });
@@ -473,6 +487,8 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             ),
         FilledButton(
           onPressed: () {
+            _resultFeedback?.dispose();
+            _resultFeedback = null;
             setState(() {
               saved = false;
               activeLeft = null;

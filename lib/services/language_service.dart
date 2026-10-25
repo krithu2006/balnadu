@@ -1,4 +1,6 @@
 import '../data/auth_translations.dart';
+import '../data/help_faq_translations.dart';
+import '../data/haptic_settings_translations.dart';
 import 'tracked_preferences.dart';
 import '../data/chanakya_translations.dart';
 import '../data/vidyucchora_translations.dart';
@@ -19,6 +21,8 @@ class AppTranslations extends Translations {
       ...vidyucchoraTagsEN,
       ...interactiveQuizEN,
       ...parshvanathEnglish,
+      ...helpFaqEnglish,
+      ...hapticSettingsEnglish,
       'app_title': 'Balnadu',
       'profile_switch_title': 'Switch Profile',
       'profile_add_new': 'Add New Profile',
@@ -1009,6 +1013,8 @@ class AppTranslations extends Translations {
       ...vidyucchoraTagsHI,
       ...interactiveQuizHI,
       ...parshvanathHindi,
+      ...helpFaqHindi,
+      ...hapticSettingsHindi,
       'app_title': 'Balnadu',
       'profile_switch_title': 'प्रोफ़ाइल बदलें',
       'profile_add_new': 'नई प्रोफ़ाइल जोड़ें',
@@ -1851,6 +1857,8 @@ class AppTranslations extends Translations {
       ...vidyucchoraTagsKN,
       ...interactiveQuizKN,
       ...parshvanathKannada,
+      ...helpFaqKannada,
+      ...hapticSettingsKannada,
       'app_title': 'Balnadu',
       'profile_switch_title': 'ಪ್ರೊಫೈಲ್ ಬದಲಿಸಿ',
       'profile_add_new': 'ಹೊಸ ಪ್ರೊಫೈಲ್ ಸೇರಿಸಿ',

@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/request_accepted_haptic.dart';
 import 'glass.dart';
 import 'reading_options_sheet.dart';
+import 'spring_press_feedback.dart';
 
 /// The Settings selector shared with reader options; saves the same preference.
 Future<ReaderStyle?> showReadingStyleSelector(
   BuildContext context, {
   bool readerOptions = false,
+  bool enablePressFeedback = false,
+  bool enableHaptics = false,
 }) {
   final settings = Get.find<SettingsService>();
   if (readerOptions) {
@@ -83,9 +87,14 @@ Future<ReaderStyle?> showReadingStyleSelector(
                   ),
                   for (final style in ReaderStyle.values)
                     _ReadingStyleOption(
+                      enablePressFeedback: enablePressFeedback,
                       style: style,
                       selected: settings.readerStyle.value == style,
                       onTap: () {
+                        if (enableHaptics &&
+                            settings.readerStyle.value != style) {
+                          requestAcceptedSelectionHaptic();
+                        }
                         settings.setReaderStyle(style);
                         Navigator.pop(sheetContext, style);
                       },
@@ -107,61 +116,74 @@ class _ReadingStyleOption extends StatelessWidget {
   final ReaderStyle style;
   final bool selected;
   final VoidCallback onTap;
+  final bool enablePressFeedback;
 
   const _ReadingStyleOption({
     required this.style,
     required this.selected,
     required this.onTap,
+    this.enablePressFeedback = false,
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Material(
-      key: ValueKey('reader_style_${style.name}'),
-      color: selected
-          ? AppColors.goldTintSoft.withValues(alpha: .28)
-          : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: selected
-            ? BorderSide(color: AppColors.glassBorder, width: 1)
-            : BorderSide.none,
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Icon(
-                readerStyleIcon(style),
-                color: selected ? AppColors.goldText : AppColors.inkSoft,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('reader_style_${style.name}'.tr),
-                    Text(
-                      'reader_style_${style.name}_hint'.tr,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
+  Widget build(BuildContext context) => enablePressFeedback
+      ? SpringPressFeedback.builder(
+          builder: (context, states) => _option(context, states),
+        )
+      : _option(context, null);
+
+  Widget _option(BuildContext context, WidgetStatesController? states) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Material(
+          key: ValueKey('reader_style_${style.name}'),
+          color: selected
+              ? AppColors.goldTintSoft.withValues(alpha: .28)
+              : Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: selected
+                ? BorderSide(color: AppColors.glassBorder, width: 1)
+                : BorderSide.none,
+          ),
+          child: InkWell(
+            statesController: states,
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
+                  Icon(
+                    readerStyleIcon(style),
+                    color: selected ? AppColors.goldText : AppColors.inkSoft,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('reader_style_${style.name}'.tr),
+                        Text(
+                          'reader_style_${style.name}_hint'.tr,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.inkSoft),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  if (selected)
+                    Icon(
+                      Icons.check_rounded,
+                      color: AppColors.goldText,
+                      size: 20,
+                    ),
+                ],
               ),
-              if (selected)
-                Icon(Icons.check_rounded, color: AppColors.goldText, size: 20),
-            ],
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 IconData readerStyleIcon(ReaderStyle style) => switch (style) {

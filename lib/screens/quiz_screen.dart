@@ -15,6 +15,7 @@ import '../services/profile_service.dart';
 import '../services/progress_service.dart';
 import '../services/share_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/verified_haptic_operation.dart';
 import '../widgets/decorations.dart';
 import '../widgets/glass.dart';
 import '../widgets/floating_page_header.dart';
@@ -36,8 +37,22 @@ class QuizController extends GetxController {
   final RxBool answered = false.obs;
   final RxBool finished = false.obs;
 
+  VerifiedHapticOperation? _resultFeedback;
+  bool Function()? _feedbackOwnerIsCurrent;
+
+  /// Called by the actual answer control; binding itself is silent.
+  void bindHapticOwner(BuildContext context) {
+    final route = ModalRoute.of(context);
+    _feedbackOwnerIsCurrent = () => context.mounted && route?.isCurrent == true;
+  }
+
   void selectAnswer(int optionIndex, int correctIndex, int questionCount) {
     if (answered.value) return;
+    final completionFeedback = currentIndex.value == questionCount - 1
+        ? (_resultFeedback ??= VerifiedHapticOperation.capture(
+            isCurrent: _feedbackOwnerIsCurrent ?? () => false,
+          ))
+        : null;
     selectedIndex.value = optionIndex;
     answered.value = true;
     if (optionIndex == correctIndex) score.value += pointsPerQuestion;
@@ -50,22 +65,37 @@ class QuizController extends GetxController {
         answered.value = false;
       } else {
         finished.value = true;
-        _progressService.recordQuizResult(
-          storyId: storyId,
-          storyTitle: storyForId(storyId).title,
-          score: score.value,
-          total: questionCount * pointsPerQuestion,
-        );
+        try {
+          _progressService.recordQuizResult(
+            storyId: storyId,
+            storyTitle: storyForId(storyId).title,
+            score: score.value,
+            total: questionCount * pointsPerQuestion,
+          );
+          completionFeedback?.confirmation();
+        } finally {
+          completionFeedback?.dispose();
+        }
       }
     });
   }
 
   void restart() {
+    _resultFeedback?.dispose();
+    _resultFeedback = null;
+    _feedbackOwnerIsCurrent = null;
     currentIndex.value = 0;
     score.value = 0;
     selectedIndex.value = null;
     answered.value = false;
     finished.value = false;
+  }
+
+  @override
+  void onClose() {
+    _resultFeedback?.dispose();
+    _feedbackOwnerIsCurrent = null;
+    super.onClose();
   }
 }
 
@@ -282,11 +312,14 @@ class _QuestionView extends StatelessWidget {
                       quiz.correctOptionIndex,
                       answered,
                     ),
-                    onTap: () => controller.selectAnswer(
-                      optionIndex,
-                      quiz.correctOptionIndex,
-                      questions.length,
-                    ),
+                    onTap: () {
+                      controller.bindHapticOwner(context);
+                      controller.selectAnswer(
+                        optionIndex,
+                        quiz.correctOptionIndex,
+                        questions.length,
+                      );
+                    },
                   );
                 },
               ),

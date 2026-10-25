@@ -8,6 +8,7 @@ import '../data/search_taxonomy.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/request_accepted_haptic.dart';
 import '../widgets/decorations.dart';
 import '../widgets/balnadu_wordmark.dart';
 import '../widgets/glass.dart';
@@ -119,6 +120,13 @@ class SearchTab extends StatelessWidget {
     Theme.of(context); // Refresh the page gradient on color-theme changes.
     final controller = Get.find<SearchTabController>();
     final language = Get.find<LanguageService>();
+    void toggleSearchTag(String id) {
+      final wasSelected = controller.selectedTags.contains(id);
+      controller.toggleTag(id);
+      if (controller.selectedTags.contains(id) != wasSelected) {
+        requestAcceptedSelectionHaptic();
+      }
+    }
 
     return Obx(() {
       language.currentLocale.value;
@@ -165,13 +173,22 @@ class SearchTab extends StatelessWidget {
                       focusNode: controller.searchFocusNode,
                       hasValue: controller.query.value.isNotEmpty,
                       onChanged: (value) => controller.query.value = value,
-                      onClear: controller.clearQuery,
+                      onClear: () {
+                        final hadQuery =
+                            controller.textController.text.isNotEmpty ||
+                            controller.query.value.isNotEmpty;
+                        controller.clearQuery();
+                        if (hadQuery) requestAcceptedLightHaptic();
+                      },
                     ),
                     const SizedBox(height: 20),
                     _SectionHeading(
                       label: 'stories_section'.tr,
                       actionLabel: 'view_all'.tr,
-                      onAction: () => Get.to(() => const AllStoriesPage()),
+                      onAction: () {
+                        requestAcceptedLightHaptic();
+                        Get.to(() => const AllStoriesPage());
+                      },
                     ),
                     const SizedBox(height: 11),
                     if (results.isEmpty)
@@ -188,7 +205,7 @@ class SearchTab extends StatelessWidget {
                         'Peace',
                       ]),
                       selected: selected,
-                      onTap: controller.toggleTag,
+                      onTap: toggleSearchTag,
                     ),
                     const SizedBox(height: 20),
                     _DiscoverTagSection(
@@ -199,7 +216,7 @@ class SearchTab extends StatelessWidget {
                         'Rishabhanatha',
                       ]),
                       selected: selected,
-                      onTap: controller.toggleTag,
+                      onTap: toggleSearchTag,
                     ),
                     const SizedBox(height: 20),
                     _DiscoverTagSection(
@@ -209,7 +226,7 @@ class SearchTab extends StatelessWidget {
                         'MahavirJayanti',
                       ]),
                       selected: selected,
-                      onTap: controller.toggleTag,
+                      onTap: toggleSearchTag,
                     ),
                   ],
                 ),
@@ -296,9 +313,13 @@ class AllStoriesPage extends StatelessWidget {
                             statesController: states,
                             key: ValueKey('all_stories_card_${story.id}'),
                             story: story,
-                            onTap: () => Get.to(
-                              () => BahubaliDetailScreen(storyOverride: story),
-                            ),
+                            onTap: () {
+                              requestAcceptedLightHaptic();
+                              Get.to(
+                                () =>
+                                    BahubaliDetailScreen(storyOverride: story),
+                              );
+                            },
                           ),
                         );
                       },
@@ -412,10 +433,14 @@ class _SearchField extends StatelessWidget {
             color: AppColors.goldDeep,
           ),
           suffixIcon: hasValue
-              ? IconButton(
-                  tooltip: MaterialLocalizations.of(context).closeButtonLabel,
-                  icon: Icon(Icons.close_rounded, color: AppColors.goldDeep),
-                  onPressed: onClear,
+              ? SpringPressFeedback.builder(
+                  builder: (context, states) => IconButton(
+                    key: const ValueKey('discover_clear_search'),
+                    statesController: states,
+                    tooltip: MaterialLocalizations.of(context).closeButtonLabel,
+                    icon: Icon(Icons.close_rounded, color: AppColors.goldDeep),
+                    onPressed: onClear,
+                  ),
                 )
               : null,
           filled: true,
@@ -478,20 +503,24 @@ class _SectionHeading extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         if (actionLabel != null)
-          TextButton.icon(
-            key: const ValueKey('discover_view_all'),
-            onPressed: onAction,
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.goldText,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              minimumSize: const Size(0, 48),
+          SpringPressFeedback.builder(
+            enabled: onAction != null,
+            builder: (context, states) => TextButton.icon(
+              statesController: states,
+              key: const ValueKey('discover_view_all'),
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.goldText,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                minimumSize: const Size(0, 48),
+              ),
+              label: Text(
+                actionLabel!,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              icon: const Icon(Icons.chevron_right_rounded, size: 22),
+              iconAlignment: IconAlignment.end,
             ),
-            label: Text(
-              actionLabel!,
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-            icon: const Icon(Icons.chevron_right_rounded, size: 22),
-            iconAlignment: IconAlignment.end,
           )
         else if (showChevron)
           Icon(Icons.chevron_right_rounded, color: AppColors.goldDeep),
@@ -593,144 +622,152 @@ class _DiscoverStoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(22);
-    return Container(
-      key: ValueKey('discover_story_${story.id}'),
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(
-          color: AppColors.goldDeep.withValues(
-            alpha: AppColors.isDark ? .28 : .20,
-          ),
-          width: 1.25,
-        ),
-        boxShadow: [
-          BoxShadow(
+    return SpringPressFeedback.builder(
+      builder: (context, states) => Container(
+        key: ValueKey('discover_story_${story.id}'),
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(
             color: AppColors.goldDeep.withValues(
-              alpha: AppColors.isDark ? .025 : .04,
+              alpha: AppColors.isDark ? .28 : .20,
             ),
-            blurRadius: AppColors.isDark ? 9 : 18,
-            spreadRadius: AppColors.isDark ? 0 : 1,
-            offset: const Offset(0, 6),
+            width: 1.25,
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Material(
-          color: AppColors.creamCard,
-          child: InkWell(
-            onTap: () => Get.to(() => StoryReaderScreen(story: story)),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (story.cardBannerPath.isNotEmpty)
-                  ExcludeSemantics(
-                    child: Image.asset(
-                      story.cardBannerPath,
-                      key: ValueKey('discover_banner_${story.id}'),
-                      fit: BoxFit.cover,
-                      cacheWidth: 600,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                    ),
-                  ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: AppColors.isDark
-                          ? [
-                              AppColors.creamCard.withValues(alpha: .88),
-                              AppColors.creamCard.withValues(alpha: .96),
-                            ]
-                          : [
-                              AppColors.creamCard.withValues(alpha: .88),
-                              AppColors.creamCard.withValues(alpha: .96),
-                            ],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 18,
-                  left: 13,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(15),
-                    child: Image.asset(
-                      story.coverImagePath,
-                      key: ValueKey('discover_cover_${story.id}'),
-                      width: 99,
-                      height: 99,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                      cacheWidth: 240,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Tooltip(
-                    message: 'read_comic'.tr,
-                    child: Material(
-                      color: UiPigments.imageBadgeFill,
-                      shape: CircleBorder(
-                        side: BorderSide(
-                          color: AppColors.gold.withValues(alpha: .72),
-                        ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.goldDeep.withValues(
+                alpha: AppColors.isDark ? .025 : .04,
+              ),
+              blurRadius: AppColors.isDark ? 9 : 18,
+              spreadRadius: AppColors.isDark ? 0 : 1,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Material(
+            color: AppColors.creamCard,
+            child: InkWell(
+              statesController: states,
+              onTap: () {
+                requestAcceptedLightHaptic();
+                Get.to(() => StoryReaderScreen(story: story));
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (story.cardBannerPath.isNotEmpty)
+                    ExcludeSemantics(
+                      child: Image.asset(
+                        story.cardBannerPath,
+                        key: ValueKey('discover_banner_${story.id}'),
+                        fit: BoxFit.cover,
+                        cacheWidth: 600,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
-                      child: InkWell(
-                        key: ValueKey('discover_comic_${story.id}'),
-                        customBorder: const CircleBorder(),
-                        onTap: () =>
-                            Get.to(() => ComicReaderScreen(story: story)),
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Icon(
-                            Icons.menu_book_rounded,
-                            size: 18,
-                            color: AppColors.gold,
+                    ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: AppColors.isDark
+                            ? [
+                                AppColors.creamCard.withValues(alpha: .88),
+                                AppColors.creamCard.withValues(alpha: .96),
+                              ]
+                            : [
+                                AppColors.creamCard.withValues(alpha: .88),
+                                AppColors.creamCard.withValues(alpha: .96),
+                              ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 18,
+                    left: 13,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(15),
+                      child: Image.asset(
+                        story.coverImagePath,
+                        key: ValueKey('discover_cover_${story.id}'),
+                        width: 99,
+                        height: 99,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        cacheWidth: 240,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Tooltip(
+                      message: 'read_comic'.tr,
+                      child: Material(
+                        color: UiPigments.imageBadgeFill,
+                        shape: CircleBorder(
+                          side: BorderSide(
+                            color: AppColors.gold.withValues(alpha: .72),
+                          ),
+                        ),
+                        child: InkWell(
+                          key: ValueKey('discover_comic_${story.id}'),
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            requestAcceptedLightHaptic();
+                            Get.to(() => ComicReaderScreen(story: story));
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Icon(
+                              Icons.menu_book_rounded,
+                              size: 18,
+                              color: AppColors.gold,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 13,
-                  right: 13,
-                  bottom: 13,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        story.title,
-                        softWrap: true,
-                        style: AppFonts.display(
-                          Get.locale,
-                          base: TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 18,
-                            height: 1.1,
-                            fontWeight: FontWeight.w900,
+                  Positioned(
+                    left: 13,
+                    right: 13,
+                    bottom: 13,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          story.title,
+                          softWrap: true,
+                          style: AppFonts.display(
+                            Get.locale,
+                            base: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 18,
+                              height: 1.1,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        story.storyCardDescription,
-                        softWrap: true,
-                        style: TextStyle(
-                          color: AppColors.inkSoft,
-                          fontSize: 13.2,
-                          height: 1.35,
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(height: 5),
+                        Text(
+                          story.storyCardDescription,
+                          softWrap: true,
+                          style: TextStyle(
+                            color: AppColors.inkSoft,
+                            fontSize: 13.2,
+                            height: 1.35,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -817,67 +854,70 @@ class _DiscoverChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = AppColors.isDark;
     final radius = BorderRadius.circular(27);
-    return GlassSurface(
-      blurSigma: 0,
-      borderRadius: radius,
-      fill: AppColors.glassFillStrong,
-      border: Border.all(
-        color: AppColors.softGreen.withValues(
-          alpha: selected ? .60 : (isDark ? .20 : .16),
-        ),
-        width: 1,
-      ),
-      boxShadow: [
-        BoxShadow(
+    return SpringPressFeedback.builder(
+      builder: (context, states) => GlassSurface(
+        blurSigma: 0,
+        borderRadius: radius,
+        fill: AppColors.glassFillStrong,
+        border: Border.all(
           color: AppColors.softGreen.withValues(
-            alpha: isDark ? (selected ? .04 : .02) : (selected ? .06 : .03),
+            alpha: selected ? .60 : (isDark ? .20 : .16),
           ),
-          blurRadius: isDark ? 8 : (selected ? 16 : 11),
-          spreadRadius: isDark ? 0 : (selected ? .5 : 0),
-          offset: const Offset(0, 3),
+          width: 1,
         ),
-        ...AppColors.glassShadow,
-      ],
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: ValueKey('discover_chip_${tag.id}'),
-          borderRadius: radius,
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              gradient: selected
-                  ? LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.softGreen.withValues(
-                          alpha: isDark ? .20 : .17,
-                        ),
-                        AppColors.softGreen.withValues(
-                          alpha: isDark ? .28 : .20,
-                        ),
-                      ],
-                    )
-                  : null,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.softGreen.withValues(
+              alpha: isDark ? (selected ? .04 : .02) : (selected ? .06 : .03),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(_icon, size: 20, color: AppColors.softGreen),
-                const SizedBox(width: 8),
-                Text(
-                  tag.labelKey.tr,
-                  softWrap: false,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w800,
+            blurRadius: isDark ? 8 : (selected ? 16 : 11),
+            spreadRadius: isDark ? 0 : (selected ? .5 : 0),
+            offset: const Offset(0, 3),
+          ),
+          ...AppColors.glassShadow,
+        ],
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            statesController: states,
+            key: ValueKey('discover_chip_${tag.id}'),
+            borderRadius: radius,
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                gradient: selected
+                    ? LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          AppColors.softGreen.withValues(
+                            alpha: isDark ? .20 : .17,
+                          ),
+                          AppColors.softGreen.withValues(
+                            alpha: isDark ? .28 : .20,
+                          ),
+                        ],
+                      )
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_icon, size: 20, color: AppColors.softGreen),
+                  const SizedBox(width: 8),
+                  Text(
+                    tag.labelKey.tr,
+                    softWrap: false,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

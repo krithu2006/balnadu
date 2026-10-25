@@ -3,12 +3,25 @@ import 'package:get/get.dart';
 
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/request_accepted_haptic.dart';
 import 'glass.dart';
+import 'spring_press_feedback.dart';
+import 'settings_liquid_glass_controls.dart';
 
 /// Theme selection applies immediately; preview brightness is local to the
 /// gallery and never writes the child's Light / Dark / System preference.
 class ThemePicker extends StatefulWidget {
-  const ThemePicker({super.key});
+  const ThemePicker({
+    super.key,
+    this.enablePressFeedback = false,
+    this.enableHaptics = false,
+    this.enableLiquidControls = false,
+  });
+
+  /// Settings opts in; existing callers retain their original interactions.
+  final bool enablePressFeedback;
+  final bool enableHaptics;
+  final bool enableLiquidControls;
 
   @override
   State<ThemePicker> createState() => _ThemePickerState();
@@ -70,39 +83,79 @@ class _ThemePickerState extends State<ThemePicker> {
                               style: TextStyle(color: palette.secondaryText),
                             ),
                             const SizedBox(height: 12),
-                            SegmentedButton<bool>(
-                              segments: [
-                                ButtonSegment(
-                                  value: false,
-                                  icon: const Icon(Icons.light_mode_outlined),
-                                  label: Text('theme_light'.tr),
-                                ),
-                                ButtonSegment(
-                                  value: true,
-                                  icon: const Icon(Icons.dark_mode_outlined),
-                                  label: Text('theme_dark'.tr),
-                                ),
-                              ],
-                              selected: {_previewDark},
-                              onSelectionChanged: (value) =>
-                                  setState(() => _previewDark = value.single),
-                              showSelectedIcon: false,
-                              style: ButtonStyle(
-                                backgroundColor:
-                                    WidgetStateProperty.resolveWith(
-                                      (states) =>
-                                          states.contains(WidgetState.selected)
-                                          ? palette.buttonFill
-                                          : palette.background,
+                            Builder(
+                              builder: (_) {
+                                final selector = SegmentedButton<bool>(
+                                  expandedInsets: widget.enableLiquidControls
+                                      ? EdgeInsets.zero
+                                      : null,
+                                  segments: [
+                                    ButtonSegment(
+                                      value: false,
+                                      icon: const Icon(
+                                        Icons.light_mode_outlined,
+                                      ),
+                                      label: Text('theme_light'.tr),
                                     ),
-                                foregroundColor:
-                                    WidgetStateProperty.resolveWith(
-                                      (states) =>
-                                          states.contains(WidgetState.selected)
-                                          ? palette.onButton
-                                          : palette.primaryText,
+                                    ButtonSegment(
+                                      value: true,
+                                      icon: const Icon(
+                                        Icons.dark_mode_outlined,
+                                      ),
+                                      label: Text('theme_dark'.tr),
                                     ),
-                              ),
+                                  ],
+                                  selected: {_previewDark},
+                                  onSelectionChanged: (value) => setState(
+                                    () => _previewDark = value.single,
+                                  ),
+                                  showSelectedIcon: false,
+                                  style: ButtonStyle(
+                                    side: widget.enableLiquidControls
+                                        ? const WidgetStatePropertyAll(
+                                            BorderSide.none,
+                                          )
+                                        : null,
+                                    backgroundColor:
+                                        WidgetStateProperty.resolveWith(
+                                          (states) =>
+                                              widget.enableLiquidControls
+                                              ? Colors.transparent
+                                              : states.contains(
+                                                  WidgetState.selected,
+                                                )
+                                              ? palette.buttonFill
+                                              : palette.background,
+                                        ),
+                                    foregroundColor:
+                                        WidgetStateProperty.resolveWith(
+                                          (states) =>
+                                              states.contains(
+                                                WidgetState.selected,
+                                              )
+                                              ? (widget.enableLiquidControls
+                                                    ? palette.secondaryAccent
+                                                    : palette.onButton)
+                                              : palette.primaryText,
+                                        ),
+                                  ),
+                                );
+                                return widget.enableLiquidControls
+                                    ? SettingsGlassSegmentedControl(
+                                        keyPrefix: 'settings_theme_preview',
+                                        labels: [
+                                          'theme_light'.tr,
+                                          'theme_dark'.tr,
+                                        ],
+                                        selectedIndex: _previewDark ? 1 : 0,
+                                        onSelected: (index) => setState(
+                                          () => _previewDark = index == 1,
+                                        ),
+                                        palette: palette,
+                                        inputLayer: selector,
+                                      )
+                                    : selector;
+                              },
                             ),
                             const SizedBox(height: 16),
                             LayoutBuilder(
@@ -127,11 +180,19 @@ class _ThemePickerState extends State<ThemePicker> {
                                       SizedBox(
                                         width: width,
                                         child: _ThemePreview(
+                                          enablePressFeedback:
+                                              widget.enablePressFeedback,
                                           option: option,
                                           palette: option.palette(_previewDark),
                                           selected: active == option,
-                                          onTap: () =>
-                                              service.setColorTheme(option),
+                                          onTap: () {
+                                            if (widget.enableHaptics &&
+                                                service.colorTheme.value !=
+                                                    option) {
+                                              requestAcceptedSelectionHaptic();
+                                            }
+                                            service.setColorTheme(option);
+                                          },
                                         ),
                                       ),
                                   ],
@@ -143,11 +204,13 @@ class _ThemePickerState extends State<ThemePicker> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    ElevatedButton(
-                      key: const ValueKey('theme_picker_done'),
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text('theme_picker_done'.tr),
-                    ),
+                    if (widget.enablePressFeedback)
+                      SpringPressFeedback.builder(
+                        builder: (context, states) =>
+                            _doneButton(context, states),
+                      )
+                    else
+                      _doneButton(context, null),
                   ],
                 ),
               ),
@@ -157,6 +220,17 @@ class _ThemePickerState extends State<ThemePicker> {
       );
     });
   }
+
+  Widget _doneButton(BuildContext context, WidgetStatesController? states) =>
+      ElevatedButton(
+        key: const ValueKey('theme_picker_done'),
+        statesController: states,
+        onPressed: () {
+          if (widget.enableHaptics) requestAcceptedLightHaptic();
+          Navigator.of(context).pop();
+        },
+        child: Text('theme_picker_done'.tr),
+      );
 }
 
 class _ThemePreview extends StatelessWidget {
@@ -165,15 +239,23 @@ class _ThemePreview extends StatelessWidget {
     required this.palette,
     required this.selected,
     required this.onTap,
+    this.enablePressFeedback = false,
   });
 
   final AppColorTheme option;
   final AppPalette palette;
   final bool selected;
   final VoidCallback onTap;
+  final bool enablePressFeedback;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => enablePressFeedback
+      ? SpringPressFeedback.builder(
+          builder: (context, states) => _preview(context, states),
+        )
+      : _preview(context, null);
+
+  Widget _preview(BuildContext context, WidgetStatesController? states) {
     final p = palette;
     final text = Theme.of(context).textTheme;
     return Semantics(
@@ -198,6 +280,7 @@ class _ThemePreview extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
+            statesController: states,
             onTap: onTap,
             excludeFromSemantics: true,
             splashColor: p.primaryAccent.withValues(alpha: .12),

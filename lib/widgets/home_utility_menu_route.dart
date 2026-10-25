@@ -1,0 +1,622 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart';
+
+import '../theme/app_theme.dart';
+import 'glass.dart';
+
+// The original route stays current until the surface has returned to its source.
+// A second activation retargets it instead of pushing another glass surface.
+final _homeMenus = Expando<HomeUtilityMenuRoute<dynamic>>();
+
+class _MenuStateChanges extends ChangeNotifier {
+  void changed() => notifyListeners();
+}
+
+/// A stable layout anchor outside the existing button's press transform.
+class HomeMenuAnchor {
+  HomeMenuAnchor._();
+
+  final _key = GlobalKey();
+  final _hidden = ValueNotifier(false);
+  bool _disposed = false;
+
+  Rect? _bounds(NavigatorState navigator) {
+    final source = _key.currentContext?.findRenderObject();
+    final overlay = navigator.overlay?.context.findRenderObject();
+    if (source is! RenderBox || overlay is! RenderBox || !source.hasSize) {
+      return null;
+    }
+    return source.localToGlobal(Offset.zero, ancestor: overlay) & source.size;
+  }
+
+  void _setHidden(bool hidden) {
+    if (!_disposed && _hidden.value != hidden) _hidden.value = hidden;
+  }
+
+  void _dispose() {
+    _disposed = true;
+    _hidden.dispose();
+  }
+}
+
+/// Changes only source visibility; the original press spring keeps its layout,
+/// semantics and animation. The overlay paints that source during the morph.
+class HomeUtilityMenuAnchor extends StatefulWidget {
+  const HomeUtilityMenuAnchor({super.key, required this.builder});
+
+  final Widget Function(BuildContext context, HomeMenuAnchor anchor) builder;
+
+  @override
+  State<HomeUtilityMenuAnchor> createState() => _HomeUtilityMenuAnchorState();
+}
+
+class _HomeUtilityMenuAnchorState extends State<HomeUtilityMenuAnchor> {
+  final _anchor = HomeMenuAnchor._();
+
+  @override
+  void dispose() {
+    _anchor._dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: _anchor._hidden,
+    child: widget.builder(context, _anchor),
+    builder: (context, hidden, child) => KeyedSubtree(
+      key: _anchor._key,
+      child: Opacity(
+        key: const ValueKey('home_menu_trigger_visibility'),
+        opacity: hidden ? 0 : 1,
+        child: child,
+      ),
+    ),
+  );
+}
+
+Future<T?> showHomeUtilityMenu<T>({
+  required BuildContext context,
+  required HomeMenuAnchor anchor,
+  required RoutePageBuilder pageBuilder,
+  required Color barrierColor,
+  required String barrierLabel,
+  required String triggerLabel,
+}) {
+  if (!context.mounted) return Future<T?>.value();
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final existing = _homeMenus[navigator];
+  if (existing != null) {
+    existing.reopen();
+    // Only the original caller owns the eventual navigation result.
+    return Future<T?>.value();
+  }
+  final trigger = anchor._bounds(navigator);
+  if (trigger == null || trigger.isEmpty) return Future<T?>.value();
+  final route = HomeUtilityMenuRoute<T>(
+    anchor: anchor,
+    triggerRect: trigger,
+    pageBuilder: pageBuilder,
+    barrierColor: barrierColor,
+    barrierLabel: barrierLabel,
+    triggerLabel: triggerLabel,
+    reducedMotion: MediaQuery.disableAnimationsOf(context),
+  );
+  _homeMenus[navigator] = route;
+  anchor._setHidden(true);
+  unawaited(
+    route.completed.then((_) {
+      anchor._setHidden(false);
+      if (identical(_homeMenus[navigator], route)) _homeMenus[navigator] = null;
+    }),
+  );
+  return navigator.push<T>(route);
+}
+
+/// Native modal focus, Escape, Back and the dismissible barrier are retained.
+/// Pop is committed only after the SAME progress/geometry returns to zero.
+class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
+  HomeUtilityMenuRoute({
+    required this._anchor,
+    required Rect triggerRect,
+    required super.pageBuilder,
+    required Color barrierColor,
+    required String barrierLabel,
+    required this.triggerLabel,
+    required this._reducedMotion,
+  }) : _triggerRect = triggerRect,
+       _expandedRect = triggerRect,
+       super(
+         barrierDismissible: true,
+         barrierColor: barrierColor,
+         barrierLabel: barrierLabel,
+         transitionDuration: Duration.zero,
+         transitionBuilder: (context, animation, secondaryAnimation, child) =>
+             child,
+       );
+
+  // Match the actual Demo 05 expansion; no shared button physics are changed.
+  static final openingSpring = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 320,
+    ratio: .9,
+  );
+  static final closingSpring = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 500,
+    ratio: .9,
+  );
+
+  final HomeMenuAnchor _anchor;
+  Rect _triggerRect;
+  final String triggerLabel;
+  final _stateChanges = _MenuStateChanges();
+  late final AnimationController _progress;
+  Rect _expandedRect;
+  bool _reducedMotion;
+  bool _closing = false;
+  bool _disposed = false;
+  bool _allowFinalPop = false;
+  bool _actionCommitted = false;
+  bool _finishScheduled = false;
+  bool _popRequestedThisTurn = false;
+  int _generation = 0;
+  T? _pendingResult;
+
+  Animation<double> get progress => _progress.view;
+  Animation<double> get progressAnimation => progress;
+  Listenable get _repaint => Listenable.merge([_progress, _stateChanges]);
+  double get _t => _progress.value.clamp(0.0, 1.0);
+  Rect get triggerRect => _triggerRect;
+  Rect get expandedRect => _expandedRect;
+  Rect get currentRect => Rect.lerp(triggerRect, _expandedRect, _t)!;
+  double get currentRadius => lerpDouble(25, 28, _t)!;
+  double get contentOpacity => ((_t - .35) / .65).clamp(0.0, 1.0);
+  bool get closing => _closing;
+
+  /// Menu callbacks are idempotent even when invoked twice synchronously.
+  void dismiss([T? result]) {
+    if (!_disposed && !_closing && isCurrent) navigator?.pop<T>(result);
+  }
+
+  @override
+  AnimationController createAnimationController() {
+    _progress = AnimationController.unbounded(
+      vsync: navigator!,
+      value: _reducedMotion ? 1 : 0,
+      debugLabel: 'Home utility button-menu morph progress',
+    );
+    return super.createAnimationController();
+  }
+
+  @override
+  TickerFuture didPush() {
+    final result = super.didPush();
+    _retarget(1);
+    return result;
+  }
+
+  void _retarget(double target) {
+    final generation = ++_generation;
+    _finishScheduled = false;
+    if (_reducedMotion) {
+      _progress.value = target;
+      if (target == 0) _scheduleFinalPop(generation);
+      return;
+    }
+    // Read speed before replacing the simulation, so either reversal is C1.
+    final velocity = _progress.velocity;
+    final ticking = _progress.animateWith(
+      SpringSimulation(
+        target == 1 ? openingSpring : closingSpring,
+        _progress.value,
+        target,
+        velocity,
+        tolerance: const Tolerance(distance: .001, velocity: .01),
+        snapToEnd: true,
+      ),
+    );
+    ticking.whenCompleteOrCancel(() {
+      if (_disposed || generation != _generation) return;
+      if (target == 0 && _closing && _progress.value == 0) {
+        _scheduleFinalPop(generation);
+      }
+    });
+  }
+
+  void reopen() {
+    if (_disposed || _allowFinalPop || _actionCommitted || !_closing) return;
+    _closing = false;
+    _pendingResult = null;
+    _retarget(1);
+    _stateChanges.changed();
+  }
+
+  void _toggleAtTrigger() {
+    if (_closing) {
+      reopen();
+    } else {
+      dismiss();
+    }
+  }
+
+  @override
+  bool didPop(T? result) {
+    if (_allowFinalPop) return super.didPop(result);
+    if (_disposed) return false;
+    // Navigator.popUntil retries didPop synchronously while this route stays
+    // current. Such a structural stack unwind cannot wait for an async morph.
+    // Ordinary pointer/Back events arrive in separate event-loop turns.
+    if (_closing && _popRequestedThisTurn) {
+      ++_generation;
+      _allowFinalPop = true;
+      _pendingResult = null;
+      return super.didPop(null);
+    }
+    _popRequestedThisTurn = true;
+    scheduleMicrotask(() => _popRequestedThisTurn = false);
+    // Repeated outside/Back events cannot erase an accepted destination.
+    if (!_actionCommitted && result != null) {
+      _pendingResult = result;
+      _actionCommitted = true;
+    }
+    if (!_closing) {
+      // A settled menu may have survived an orientation/viewport change.
+      // At progress one changing only the source leaves the visible rectangle
+      // untouched and returns to the real button's updated resting position.
+      // Never remeasure mid-flight: that would change the interruption path.
+      if (_progress.value == 1 && navigator != null) {
+        _triggerRect = _anchor._bounds(navigator!) ?? _triggerRect;
+      }
+      _closing = true;
+      _retarget(0);
+      _stateChanges.changed();
+    }
+    return false;
+  }
+
+  void _scheduleFinalPop(int generation) {
+    if (_finishScheduled || _disposed || generation != _generation) return;
+    _finishScheduled = true;
+    // Keep a real compact-endpoint paint before handing the surface back.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_disposed || generation != _generation || !_closing) return;
+      if (!isCurrent) {
+        _finishScheduled = false;
+        return;
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_disposed || generation != _generation || !_closing) return;
+        _finishScheduled = false;
+        if (!isCurrent) return;
+        _allowFinalPop = true;
+        navigator?.pop<T>(_pendingResult);
+      });
+      WidgetsBinding.instance.scheduleFrame();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  @override
+  void didPopNext(Route<dynamic> nextRoute) {
+    super.didPopNext(nextRoute);
+    if (_closing && _progress.value == 0) _scheduleFinalPop(_generation);
+  }
+
+  @override
+  Widget buildModalBarrier() => AnimatedBuilder(
+    animation: _progress,
+    builder: (context, _) => ModalBarrier(
+      color: Color.lerp(Colors.transparent, barrierColor, _t),
+      dismissible: true,
+      semanticsLabel: barrierLabel,
+      barrierSemanticsDismissible: semanticsDismissible,
+    ),
+  );
+
+  void updateReducedMotion(bool reduced) {
+    if (_reducedMotion == reduced) return;
+    _reducedMotion = reduced;
+    // Inherited accessibility updates happen in build; retarget after that.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed && reduced) _retarget(_closing ? 0 : 1);
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    ++_generation;
+    _anchor._setHidden(false);
+    _progress.dispose();
+    _stateChanges.dispose();
+    super.dispose();
+  }
+}
+
+/// One changing glass surface; full-sized contents are clipped, never scaled.
+class HomeUtilityMenuTransition extends StatelessWidget {
+  const HomeUtilityMenuTransition({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final route = ModalRoute.of(context)! as HomeUtilityMenuRoute<dynamic>;
+    route.updateReducedMotion(MediaQuery.disableAnimationsOf(context));
+    final material = child as Material;
+    final panel = material.child! as GlassSurface;
+    final padding = MediaQuery.paddingOf(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final content = Material(
+      color: material.color,
+      type: material.type,
+      child: Padding(
+        padding: panel.padding ?? EdgeInsets.zero,
+        child: panel.child,
+      ),
+    );
+    return AnimatedBuilder(
+      animation: route._repaint,
+      child: content,
+      builder: (context, content) {
+        final t = route._t;
+        // Material develops ahead of geometry so a still-large closing surface
+        // retains its weight. Both directions use this same endpoint-preserving
+        // curve; contents keep their independent, original reveal/fade.
+        final fillProgress = const Cubic(.23, 1, .32, 1).transform(t);
+        final rim =
+            panel.border ??
+            Border.all(color: AppColors.glassFloatingRim, width: 1);
+        final shadow =
+            panel.boxShadow ??
+            (dark ? AppColors.glassShadowLifted : AppColors.glassShadow);
+        final visible = route.contentOpacity > 0;
+        final focusable = !route.closing && route.contentOpacity > .9;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            _HomeMenuMorphLayout(
+              route: route,
+              progress: t,
+              padding: padding,
+              children: [
+                SizedBox(
+                  key: const ValueKey('home_menu_morph_surface'),
+                  child: GlassSurface(
+                    key: panel.key,
+                    blurSigma: lerpDouble(
+                      AppColors.glassBlur,
+                      panel.blurSigma,
+                      t,
+                    )!,
+                    borderRadius: BorderRadius.circular(route.currentRadius),
+                    fill: Color.lerp(
+                      AppColors.creamCard.withValues(alpha: dark ? .18 : .12),
+                      panel.fill ?? AppColors.glassFill,
+                      fillProgress,
+                    ),
+                    border: BoxBorder.lerp(
+                      Border.all(
+                        color: AppColors.glassSpecular.withValues(alpha: .18),
+                        width: .7,
+                      ),
+                      rim,
+                      t,
+                    ),
+                    // Even zero-alpha shadow entries create a compositing
+                    // layer that changes the backdrop at the compact endpoint.
+                    boxShadow: t == 0
+                        ? const []
+                        : BoxShadow.lerpList(const [], shadow, t),
+                    sheen: panel.sheen,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                IgnorePointer(
+                  ignoring: route.closing || !visible,
+                  child: ExcludeFocus(
+                    excluding: !focusable,
+                    child: ExcludeSemantics(
+                      excluding: !focusable,
+                      child: Opacity(
+                        key: const ValueKey('home_menu_fade'),
+                        opacity: route.contentOpacity,
+                        child: content,
+                      ),
+                    ),
+                  ),
+                ),
+                IgnorePointer(
+                  ignoring: !route.closing,
+                  child: ExcludeFocus(
+                    excluding: !route.closing || t >= 1 / 3,
+                    child: ExcludeSemantics(
+                      excluding: !route.closing || t >= 1 / 3,
+                      child: Opacity(
+                        opacity: (1 - 3 * t).clamp(0.0, 1.0),
+                        child: Semantics(
+                          button: true,
+                          label: route.triggerLabel,
+                          onTap: route.reopen,
+                          child: Center(
+                            child: Icon(
+                              Icons.menu_rounded,
+                              color: AppColors.ink,
+                              size: 23,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Positioned.fromRect(
+              rect: route.triggerRect,
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  key: const ValueKey('home_menu_trigger_hot_zone'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: route._toggleAtTrigger,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _HomeMenuMorphLayout extends MultiChildRenderObjectWidget {
+  const _HomeMenuMorphLayout({
+    required this.route,
+    required this.progress,
+    required this.padding,
+    required super.children,
+  });
+
+  final HomeUtilityMenuRoute<dynamic> route;
+  final double progress;
+  final EdgeInsets padding;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _HomeMenuMorphBox(route: route, progress: progress, padding: padding);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _HomeMenuMorphBox renderObject,
+  ) {
+    renderObject
+      ..route = route
+      ..progress = progress
+      ..padding = padding;
+  }
+}
+
+class _MorphParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _HomeMenuMorphBox extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _MorphParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _MorphParentData> {
+  _HomeMenuMorphBox({
+    required this._route,
+    required this._progress,
+    required this._padding,
+  });
+
+  HomeUtilityMenuRoute<dynamic> _route;
+  double _progress;
+  EdgeInsets _padding;
+  Rect _liveRect = Rect.zero;
+
+  set route(HomeUtilityMenuRoute<dynamic> value) {
+    if (_route == value) return;
+    _route = value;
+    markNeedsLayout();
+  }
+
+  set progress(double value) {
+    if (_progress == value) return;
+    _progress = value;
+    markNeedsLayout();
+    markNeedsSemanticsUpdate();
+  }
+
+  set padding(EdgeInsets value) {
+    if (_padding == value) return;
+    _padding = value;
+    markNeedsLayout();
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _MorphParentData) {
+      child.parentData = _MorphParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    final glass = firstChild!;
+    final contents = childAfter(glass)!;
+    final compact = childAfter(contents)!;
+    final width = math.min(
+      294.0,
+      math.max(0.0, size.width - _padding.horizontal - 32),
+    );
+    final maxHeight = math.max(0.0, size.height - _padding.vertical - 88);
+    // The target layout is identical at every progress and in both directions.
+    contents.layout(
+      BoxConstraints(minWidth: width, maxWidth: width, maxHeight: maxHeight),
+      parentUsesSize: true,
+    );
+    _route._expandedRect = Rect.fromLTWH(
+      size.width - _padding.right - 16 - width,
+      _padding.top + 72,
+      width,
+      contents.size.height,
+    );
+    _liveRect = Rect.lerp(_route.triggerRect, _route.expandedRect, _progress)!;
+    glass.layout(BoxConstraints.tight(_liveRect.size));
+    compact.layout(BoxConstraints.tight(_route.triggerRect.size));
+    for (final child in [glass, contents, compact]) {
+      (child.parentData! as _MorphParentData).offset = _liveRect.topLeft;
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final glass = firstChild!;
+    final contents = childAfter(glass)!;
+    final compact = childAfter(contents)!;
+    context.paintChild(glass, offset + _liveRect.topLeft);
+    context.pushClipRRect(
+      needsCompositing,
+      offset,
+      _liveRect,
+      BorderRadius.circular(_route.currentRadius).toRRect(_liveRect),
+      (context, offset) {
+        context.paintChild(contents, offset + _liveRect.topLeft);
+        context.paintChild(compact, offset + _liveRect.topLeft);
+      },
+    );
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) =>
+      child == firstChild ? null : _liveRect;
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    if (!BorderRadius.circular(
+      _route.currentRadius,
+    ).toRRect(_liveRect).contains(position)) {
+      return false;
+    }
+    return defaultHitTestChildren(result, position: position);
+  }
+
+  @override
+  bool hitTestSelf(Offset position) => BorderRadius.circular(
+    _route.currentRadius,
+  ).toRRect(_liveRect).contains(position);
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final data = child.parentData! as _MorphParentData;
+    transform.translateByDouble(data.offset.dx, data.offset.dy, 0, 1);
+  }
+}

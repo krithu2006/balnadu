@@ -6,6 +6,7 @@ import '../models/story.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/request_accepted_haptic.dart';
 import '../widgets/glass.dart';
 import '../widgets/spring_press_feedback.dart';
 import '../widgets/floating_page_header.dart';
@@ -460,7 +461,10 @@ class _LiquidReadingActions extends StatelessWidget {
           icon: Icons.menu_book_rounded,
           label: 'read_story'.tr,
           resume: storyResume,
-          onTap: () => Get.to(() => StoryReaderScreen(story: story)),
+          onTap: () {
+            requestAcceptedLightHaptic();
+            Get.to(() => StoryReaderScreen(story: story));
+          },
         ),
       ),
       const SizedBox(width: 10),
@@ -470,7 +474,10 @@ class _LiquidReadingActions extends StatelessWidget {
           icon: Icons.auto_stories_rounded,
           label: 'read_comic'.tr,
           resume: comicResume,
-          onTap: () => Get.to(() => ComicReaderScreen(story: story)),
+          onTap: () {
+            requestAcceptedLightHaptic();
+            Get.to(() => ComicReaderScreen(story: story));
+          },
         ),
       ),
     ],

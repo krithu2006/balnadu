@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../app_info.dart';
 import '../services/auth_service.dart';
+import '../services/balnadu_haptic_service.dart';
 import '../widgets/auth/account_section.dart';
 import '../services/language_service.dart';
 import '../services/local_notification_service.dart';
@@ -22,12 +23,16 @@ import '../services/narration_configuration.dart';
 import '../services/share_image_cache_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/request_accepted_haptic.dart';
+import '../utils/verified_haptic_operation.dart';
 import '../widgets/glass.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/theme_picker.dart';
 import '../widgets/reading_style_selector.dart';
+import '../widgets/spring_press_feedback.dart';
+import '../widgets/settings_liquid_glass_controls.dart';
 import 'about_page.dart';
 import 'parent_gate_screen.dart';
 import 'story_reader_screen.dart';
@@ -106,6 +111,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             _LanguageSettingRow(),
                             _CardDivider(),
                             _SegmentedSettingRow(
+                              keyPrefix: 'settings_appearance',
                               icon: Icons.light_mode_outlined,
                               label: 'settings_appearance'.tr,
                               labels: [
@@ -115,36 +121,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               selectedIndex: AppThemeMode.values.indexOf(
                                 themeMode,
                               ),
-                              onSelected: (index) =>
-                                  theme.setMode(AppThemeMode.values[index]),
+                              onSelected: (index) {
+                                final value = AppThemeMode.values[index];
+                                if (theme.mode.value != value) {
+                                  requestAcceptedSelectionHaptic();
+                                }
+                                theme.setMode(value);
+                              },
                             ),
                             _CardDivider(),
-                            Material(
-                              color: Colors.transparent,
-                              child: ListTile(
-                                key: const ValueKey('settings_color_theme'),
-                                leading: Icon(
-                                  Icons.palette_outlined,
-                                  color: AppColors.goldText,
-                                ),
-                                title: Text('settings_color_theme'.tr),
-                                subtitle: Text(colorTheme.label),
-                                trailing: const Icon(
-                                  Icons.chevron_right_rounded,
-                                ),
-                                onTap: () => showModalBottomSheet<void>(
-                                  context: context,
-                                  isScrollControlled: true,
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 760,
+                            SpringPressFeedback.builder(
+                              builder: (context, states) => Material(
+                                color: Colors.transparent,
+                                child: ListTile(
+                                  statesController: states,
+                                  key: const ValueKey('settings_color_theme'),
+                                  leading: Icon(
+                                    Icons.palette_outlined,
+                                    color: AppColors.goldText,
                                   ),
-                                  backgroundColor: Colors.transparent,
-                                  builder: (_) => const ThemePicker(),
+                                  title: Text('settings_color_theme'.tr),
+                                  subtitle: Text(colorTheme.label),
+                                  trailing: const Icon(
+                                    Icons.chevron_right_rounded,
+                                  ),
+                                  onTap: () {
+                                    requestAcceptedLightHaptic();
+                                    showModalBottomSheet<void>(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 760,
+                                      ),
+                                      backgroundColor: Colors.transparent,
+                                      builder: (_) => const ThemePicker(
+                                        enablePressFeedback: true,
+                                        enableHaptics: true,
+                                        enableLiquidControls: true,
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
                             ),
                             _CardDivider(),
                             _SegmentedSettingRow(
+                              keyPrefix: 'settings_text_size',
                               icon: Icons.text_fields_rounded,
                               label: 'settings_text_size'.tr,
                               labels: [
@@ -154,12 +176,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               selectedIndex: ReaderTextSize.values.indexOf(
                                 textSize,
                               ),
-                              onSelected: (index) => settings.setTextSize(
-                                ReaderTextSize.values[index],
-                              ),
+                              onSelected: (index) {
+                                final value = ReaderTextSize.values[index];
+                                if (settings.textSize.value != value) {
+                                  requestAcceptedSelectionHaptic();
+                                }
+                                settings.setTextSize(value);
+                              },
                             ),
                             _CardDivider(),
                             _SegmentedSettingRow(
+                              keyPrefix: 'settings_line_spacing',
                               icon: Icons.format_line_spacing_rounded,
                               label: 'settings_line_spacing'.tr,
                               labels: [
@@ -169,9 +196,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               selectedIndex: LineSpacing.values.indexOf(
                                 lineSpacing,
                               ),
-                              onSelected: (index) => settings.setLineSpacing(
-                                LineSpacing.values[index],
-                              ),
+                              onSelected: (index) {
+                                final value = LineSpacing.values[index];
+                                if (settings.lineSpacing.value != value) {
+                                  requestAcceptedSelectionHaptic();
+                                }
+                                settings.setLineSpacing(value);
+                              },
                             ),
                             _CardDivider(),
                             _SwitchRow(
@@ -238,6 +269,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 24),
                       _Section(
+                        titleKey: null,
+                        child: _AppTouchFeedbackRow(settings: settings),
+                      ),
+                      const SizedBox(height: 24),
+                      _Section(
                         titleKey: 'settings_notifications',
                         padding: const EdgeInsets.all(10),
                         child: _NotificationSettingsControls(
@@ -257,6 +293,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Column(
                           children: [
                             _ActionButton(
+                              key: const ValueKey('settings_export_data'),
                               icon: Icons.file_download_outlined,
                               label: 'settings_export_data'.tr,
                               hint: 'settings_export_data_hint'.tr,
@@ -264,6 +301,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             _CardDivider(),
                             _ActionButton(
+                              key: const ValueKey('settings_import_data'),
                               icon: Icons.file_upload_outlined,
                               label: 'settings_import_data'.tr,
                               hint: 'settings_import_data_hint'.tr,
@@ -271,6 +309,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             _CardDivider(),
                             _ActionButton(
+                              key: const ValueKey('settings_clear_cache'),
                               icon: Icons.image_outlined,
                               label: 'settings_clear_cache'.tr,
                               hint: 'settings_clear_cache_hint'.tr,
@@ -278,6 +317,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             _CardDivider(),
                             _ActionButton(
+                              key: const ValueKey('settings_reset_progress'),
                               icon: Icons.restart_alt_rounded,
                               label: 'settings_reset_progress'.tr,
                               hint: 'settings_reset_progress_hint'.tr,
@@ -297,7 +337,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               icon: Icons.info_outline_rounded,
                               label: 'about_title'.tr,
                               hint: 'about_settings_hint'.tr,
-                              onPressed: () => Get.to(() => const AboutPage()),
+                              onPressed: () {
+                                requestAcceptedLightHaptic();
+                                Get.to(() => const AboutPage());
+                              },
                             ),
                           ],
                         ),
@@ -406,6 +449,26 @@ Future<void> _exportData(BuildContext context) async {
 }
 
 Future<void> _importData(BuildContext context) async {
+  final ownerRoute = ModalRoute.of(context);
+  final feedbackToken = Object();
+  bool isFeedbackOwnerCurrent() =>
+      context.mounted && ownerRoute?.isCurrent == true;
+  var feedback = VerifiedHapticOperation.capture(
+    isCurrent: isFeedbackOwnerCurrent,
+    token: feedbackToken,
+  );
+  VerifiedHapticOperation? restoreFeedback;
+  var feedbackFinished = false;
+  void finishFeedback({required bool success}) {
+    if (feedbackFinished) return;
+    feedbackFinished = true;
+    if (success) {
+      feedback.confirmation();
+    } else {
+      feedback.warning();
+    }
+  }
+
   try {
     final picked = await FilePicker.pickFile(
       type: FileType.custom,
@@ -413,16 +476,24 @@ Future<void> _importData(BuildContext context) async {
     );
     if (picked == null) return;
     if (!context.mounted) return;
+    // Accepting a file is an explicit new user action after the native picker.
+    feedback.dispose();
+    feedback = VerifiedHapticOperation.capture(
+      isCurrent: isFeedbackOwnerCurrent,
+      token: feedbackToken,
+    );
     final length = await picked.length();
     if (!context.mounted) return;
     if ((length ?? 0) > 5 * 1024 * 1024) {
       _showDataMessage(context, 'settings_backup_invalid'.tr);
+      finishFeedback(success: false);
       return;
     }
     final bytes = await picked.readAsBytes();
     if (!context.mounted) return;
     if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
       _showDataMessage(context, 'settings_backup_invalid'.tr);
+      finishFeedback(success: false);
       return;
     }
 
@@ -431,6 +502,7 @@ Future<void> _importData(BuildContext context) async {
       backup = BackupService.decodeAndValidate(utf8.decode(bytes));
     } catch (_) {
       _showDataMessage(context, 'settings_backup_invalid'.tr);
+      finishFeedback(success: false);
       return;
     }
     if (!context.mounted) return;
@@ -454,7 +526,18 @@ Future<void> _importData(BuildContext context) async {
             child: Text('cancel'.tr),
           ),
           ElevatedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
+            onPressed: () {
+              // Restore acceptance starts new foreground work, not a queued pulse.
+              if (restoreFeedback == null) {
+                feedback.dispose();
+                restoreFeedback = VerifiedHapticOperation.capture(
+                  isCurrent: isFeedbackOwnerCurrent,
+                  token: feedbackToken,
+                );
+              }
+              feedback = restoreFeedback!;
+              Navigator.of(dialogContext).pop(true);
+            },
             child: Text('settings_restore_button'.tr),
           ),
         ],
@@ -466,13 +549,21 @@ Future<void> _importData(BuildContext context) async {
     });
     if (context.mounted) {
       _showDataMessage(context, 'settings_restore_success'.tr);
+      finishFeedback(success: true);
     }
   } on FormatException {
     if (context.mounted) {
       _showDataMessage(context, 'settings_backup_invalid'.tr);
+      finishFeedback(success: false);
     }
   } catch (_) {
-    if (context.mounted) _showDataMessage(context, 'settings_import_failed'.tr);
+    if (context.mounted) {
+      _showDataMessage(context, 'settings_import_failed'.tr);
+      finishFeedback(success: false);
+    }
+  } finally {
+    feedback.dispose();
+    restoreFeedback?.dispose();
   }
 }
 
@@ -713,6 +804,7 @@ class _NotificationSettingsControls extends StatelessWidget {
     );
     final cells = <Widget>[
       _NotificationCell(
+        keyPrefix: 'settings_daily_reminder_switch',
         icon: Icons.calendar_month_outlined,
         label: 'settings_daily_reminder'.tr,
         value: dailyReminderOn,
@@ -723,18 +815,21 @@ class _NotificationSettingsControls extends StatelessWidget {
         onDetailTap: () => unawaited(_changeDailyTime(context)),
       ),
       _NotificationCell(
+        keyPrefix: 'settings_streak_warning_switch',
         icon: Icons.shield_outlined,
         label: 'settings_streak_risk_warning'.tr,
         value: streakWarningOn,
         onChanged: (value) => unawaited(_toggleStreak(value)),
       ),
       _NotificationCell(
+        keyPrefix: 'settings_badge_alerts_switch',
         icon: Icons.emoji_events_outlined,
         label: 'settings_badge_notifications'.tr,
         value: badgeNotificationsOn,
         onChanged: (value) => unawaited(_toggleBadges(value)),
       ),
       _NotificationCell(
+        keyPrefix: 'settings_new_story_alerts_switch',
         icon: Icons.auto_stories_outlined,
         label: 'settings_new_story_notifications'.tr,
         value: newStoryNotificationsOn,
@@ -762,6 +857,7 @@ class _NotificationSettingsControls extends StatelessWidget {
 }
 
 class _NotificationCell extends StatelessWidget {
+  final String keyPrefix;
   final IconData icon;
   final String label;
   final bool value;
@@ -770,6 +866,7 @@ class _NotificationCell extends StatelessWidget {
   final VoidCallback? onDetailTap;
 
   const _NotificationCell({
+    required this.keyPrefix,
     required this.icon,
     required this.label,
     required this.value,
@@ -798,14 +895,11 @@ class _NotificationCell extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Icon(icon, color: AppColors.saffronDeep, size: 25),
-              Transform.scale(
-                scale: .82,
-                child: Switch(
-                  value: value,
-                  onChanged: onChanged,
-                  activeThumbColor: Colors.white,
-                  activeTrackColor: AppColors.brightOrange,
-                ),
+              SettingsLiquidGlassSwitch(
+                keyPrefix: keyPrefix,
+                semanticLabel: label,
+                value: value,
+                onChanged: onChanged,
               ),
             ],
           ),
@@ -819,15 +913,20 @@ class _NotificationCell extends StatelessWidget {
             ),
           ),
           if (detail != null)
-            InkWell(
-              onTap: onDetailTap,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2, bottom: 2),
-                child: Text(
-                  detail!,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.saffronText,
-                    fontWeight: FontWeight.w800,
+            SpringPressFeedback.builder(
+              enabled: onDetailTap != null,
+              builder: (context, states) => InkWell(
+                key: const ValueKey('settings_daily_reminder_time'),
+                statesController: states,
+                onTap: onDetailTap,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2, bottom: 2),
+                  child: Text(
+                    detail!,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.saffronText,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -975,10 +1074,16 @@ class _NarrationSettingsControlsState
                 child: Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: _ChoiceButton(
+                    key: ValueKey('settings_voice_${gender.name}'),
                     label: _genderLabel(gender),
                     selected: gender == widget.gender,
-                    onTap: () =>
-                        widget.settings.setNarrationVoiceGender(gender),
+                    onTap: () {
+                      if (widget.settings.narrationVoiceGender.value !=
+                          gender) {
+                        requestAcceptedSelectionHaptic();
+                      }
+                      widget.settings.setNarrationVoiceGender(gender);
+                    },
                     fullWidth: true,
                   ),
                 ),
@@ -1009,6 +1114,7 @@ class _NarrationSettingsControlsState
         ),
         const SizedBox(height: 16),
         _ActionButton(
+          key: const ValueKey('settings_test_voice'),
           icon: _previewing
               ? Icons.stop_circle_outlined
               : Icons.play_circle_outline_rounded,
@@ -1165,6 +1271,7 @@ class _MandalaPainter extends CustomPainter {
 }
 
 class _SegmentedSettingRow extends StatelessWidget {
+  final String keyPrefix;
   final IconData icon;
   final String label;
   final List<String> labels;
@@ -1172,6 +1279,7 @@ class _SegmentedSettingRow extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   const _SegmentedSettingRow({
+    required this.keyPrefix,
     required this.icon,
     required this.label,
     required this.labels,
@@ -1199,29 +1307,11 @@ class _SegmentedSettingRow extends StatelessWidget {
       ],
     );
 
-    final segments = Container(
-      constraints: const BoxConstraints(minHeight: 50),
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: AppColors.cream.withValues(alpha: AppColors.isDark ? .55 : .58),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: AppColors.ink.withValues(alpha: AppColors.isDark ? .18 : .10),
-        ),
-      ),
-      child: Row(
-        children: [
-          for (var index = 0; index < labels.length; index++)
-            Expanded(
-              child: _ChoiceButton(
-                label: labels[index],
-                selected: index == selectedIndex,
-                onTap: () => onSelected(index),
-                fullWidth: true,
-              ),
-            ),
-        ],
-      ),
+    final segments = SettingsGlassSegmentedControl(
+      keyPrefix: keyPrefix,
+      labels: labels,
+      selectedIndex: selectedIndex,
+      onSelected: onSelected,
     );
 
     return LayoutBuilder(
@@ -1273,7 +1363,11 @@ class _LanguageSettingRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        LanguageToggleButton(),
+        const LanguageToggleButton(
+          popupKey: ValueKey('settings_language_button'),
+          enablePressFeedback: true,
+          enableHaptics: true,
+        ),
       ],
     ),
   );
@@ -1408,6 +1502,7 @@ class _ChoiceButton extends StatelessWidget {
   final bool fullWidth;
 
   const _ChoiceButton({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -1418,60 +1513,141 @@ class _ChoiceButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final foreground = selected ? AppColors.saffronText : AppColors.ink;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          width: fullWidth ? double.infinity : null,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected
-                ? (AppColors.isDark
-                      ? AppColors.creamCard.withValues(alpha: .92)
-                      : Colors.white.withValues(alpha: .94))
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
+    return SpringPressFeedback.builder(
+      builder: (context, states) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          statesController: states,
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            width: fullWidth ? double.infinity : null,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
+            decoration: BoxDecoration(
               color: selected
-                  ? AppColors.saffron.withValues(alpha: .12)
+                  ? (AppColors.isDark
+                        ? AppColors.creamCard.withValues(alpha: .92)
+                        : Colors.white.withValues(alpha: .94))
                   : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected
+                    ? AppColors.saffron.withValues(alpha: .12)
+                    : Colors.transparent,
+              ),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: AppColors.shadow.withValues(alpha: .10),
+                        blurRadius: 9,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
             ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: AppColors.shadow.withValues(alpha: .10),
-                      blurRadius: 9,
-                      offset: const Offset(0, 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                      height: 1.05,
                     ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
-                    height: 1.05,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// The native input retains H1 ownership; its glass presentation is silent.
+class _AppTouchFeedbackRow extends StatelessWidget {
+  const _AppTouchFeedbackRow({required this.settings});
+
+  final SettingsService settings;
+
+  Future<void> _save(BuildContext context, bool value) async {
+    final saved = await settings.setAppTouchFeedbackEnabled(value);
+    if (!saved && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('settings_app_touch_feedback_save_failed'.tr)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final supported = Get.isRegistered<BalnaduHapticService>()
+        ? Get.find<BalnaduHapticService>().isSupported
+        : !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    return Obx(() {
+      final value = settings.appTouchFeedbackEnabled.value;
+      return Padding(
+        key: const ValueKey('settings_app_touch_feedback_row'),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: MergeSemantics(
+          child: Row(
+            children: [
+              Icon(
+                Icons.vibration_rounded,
+                color: supported
+                    ? AppColors.saffronDeep
+                    : AppColors.ink.withValues(alpha: .3),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'settings_app_touch_feedback'.tr,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'settings_app_touch_feedback_hint'.tr,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
+                    ),
+                    if (!supported) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'settings_app_touch_feedback_unavailable'.tr,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.inkSoft,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              SettingsLiquidGlassSwitch(
+                keyPrefix: 'settings_app_touch_feedback_switch',
+                switchKey: const ValueKey('settings_app_touch_feedback_switch'),
+                value: value,
+                onChanged: supported
+                    ? (value) => unawaited(_save(context, value))
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 }
 
@@ -1514,11 +1690,11 @@ class _SwitchRow extends StatelessWidget {
             ],
           ),
         ),
-        Switch(
+        SettingsLiquidGlassSwitch(
+          keyPrefix: '${labelKey}_switch',
+          semanticLabel: labelKey.tr,
           value: value,
           onChanged: onChanged,
-          activeThumbColor: Colors.white,
-          activeTrackColor: AppColors.brightOrange,
         ),
       ],
     );
@@ -1544,42 +1720,44 @@ class _ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = color ?? AppColors.maroon;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            children: [
-              Icon(icon, color: fg, size: 20),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (hint != null) ...[
-                      const SizedBox(height: 2),
+    return SpringPressFeedback.builder(
+      builder: (context, states) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          statesController: states,
+          borderRadius: BorderRadius.circular(14),
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              children: [
+                Icon(icon, color: fg, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        hint!,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.inkFaint,
+                        label,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
+                      if (hint != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          hint!,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.inkFaint),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: AppColors.inkSoft),
-            ],
+                Icon(Icons.chevron_right_rounded, color: AppColors.inkSoft),
+              ],
+            ),
           ),
         ),
       ),
@@ -1593,20 +1771,28 @@ class _ReadingStyleRow extends StatelessWidget {
   const _ReadingStyleRow({required this.settings});
 
   @override
-  Widget build(BuildContext context) => Obx(
-    () => Material(
-      color: Colors.transparent,
-      child: ListTile(
-        key: const ValueKey('settings_reader_style'),
-        leading: Icon(
-          readerStyleIcon(settings.readerStyle.value),
-          color: AppColors.goldText,
+  Widget build(BuildContext context) => Obx(() {
+    final style = settings.readerStyle.value;
+    return SpringPressFeedback.builder(
+      builder: (context, states) => Material(
+        color: Colors.transparent,
+        child: ListTile(
+          statesController: states,
+          key: const ValueKey('settings_reader_style'),
+          leading: Icon(readerStyleIcon(style), color: AppColors.goldText),
+          title: Text('settings_reader_style'.tr),
+          subtitle: Text('reader_style_${style.name}'.tr),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () {
+            requestAcceptedLightHaptic();
+            showReadingStyleSelector(
+              context,
+              enablePressFeedback: true,
+              enableHaptics: true,
+            );
+          },
         ),
-        title: Text('settings_reader_style'.tr),
-        subtitle: Text('reader_style_${settings.readerStyle.value.name}'.tr),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () => showReadingStyleSelector(context),
       ),
-    ),
-  );
+    );
+  });
 }

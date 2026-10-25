@@ -10,9 +10,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_info.dart';
 import '../theme/app_theme.dart';
+import '../utils/request_accepted_haptic.dart';
 import '../widgets/glass.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/responsive_layout.dart';
+import '../widgets/spring_press_feedback.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -101,36 +103,53 @@ class AboutPage extends StatelessWidget {
                               icon: Icons.help_outline_rounded,
                               title: 'about_faq'.tr,
                               subtitle: 'about_faq_hint'.tr,
-                              onTap: () => _showFaq(context),
+                              onTap: () {
+                                requestAcceptedLightHaptic();
+                                _showFaq(context);
+                              },
                             ),
                             const _AboutDivider(),
                             _AboutRow(
+                              key: const ValueKey('about_contact'),
                               icon: Icons.mail_outline_rounded,
                               title: 'about_contact'.tr,
                               subtitle: 'about_contact_hint'.tr,
-                              onTap: () => unawaited(
-                                _openSupportEmail(
-                                  subject: 'about_contact_subject'.tr,
-                                ),
-                              ),
+                              onTap: () {
+                                requestAcceptedLightHaptic();
+                                unawaited(
+                                  _openSupportEmail(
+                                    subject: 'about_contact_subject'.tr,
+                                  ),
+                                );
+                              },
                             ),
                             const _AboutDivider(),
                             _AboutRow(
+                              key: const ValueKey('about_report'),
                               icon: Icons.bug_report_outlined,
                               title: 'about_report'.tr,
                               subtitle: 'about_report_hint'.tr,
-                              onTap: () => unawaited(
-                                _openSupportEmail(
-                                  subject: 'about_report_subject'.tr,
-                                ),
-                              ),
+                              onTap: () {
+                                requestAcceptedLightHaptic();
+                                unawaited(
+                                  _openSupportEmail(
+                                    subject: 'about_report_subject'.tr,
+                                  ),
+                                );
+                              },
                             ),
                             const _AboutDivider(),
                             _AboutRow(
+                              key: const ValueKey('about_share'),
                               icon: Icons.share_outlined,
                               title: 'about_share'.tr,
                               subtitle: 'about_share_hint'.tr,
-                              onTap: () => unawaited(_shareBalnadu(context)),
+                              onTap: () {
+                                if (!_sharingBalnadu) {
+                                  requestAcceptedLightHaptic();
+                                }
+                                unawaited(_shareBalnadu(context));
+                              },
                             ),
                             const _AboutDivider(),
                             _AboutRow(
@@ -185,11 +204,14 @@ class AboutPage extends StatelessWidget {
                               icon: Icons.code_rounded,
                               title: 'about_licenses'.tr,
                               subtitle: 'about_licenses_hint'.tr,
-                              onTap: () => showLicensePage(
-                                context: context,
-                                applicationName: 'Balnadu',
-                                applicationVersion: appVersion,
-                              ),
+                              onTap: () {
+                                requestAcceptedLightHaptic();
+                                showLicensePage(
+                                  context: context,
+                                  applicationName: 'Balnadu',
+                                  applicationVersion: appVersion,
+                                );
+                              },
                             ),
                             const _AboutDivider(),
                             _AboutRow(
@@ -598,18 +620,27 @@ class _ContributorRow extends StatelessWidget {
         ],
       ),
     );
+    void openProfile() {
+      requestAcceptedLightHaptic();
+      unawaited(_openExternalUrl(context, profileUrl));
+    }
+
     return Semantics(
       label: '$name, ${roleKey.tr}, ${detailKey.tr}',
       hint: 'about_external_profile'.tr,
       button: true,
       excludeSemantics: true,
-      onTap: () => unawaited(_openExternalUrl(context, profileUrl)),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () => unawaited(_openExternalUrl(context, profileUrl)),
-          child: contents,
+      onTap: openProfile,
+      child: SpringPressFeedback.builder(
+        key: ValueKey('about_contributor_$initials'),
+        builder: (context, states) => Material(
+          color: Colors.transparent,
+          child: InkWell(
+            statesController: states,
+            borderRadius: BorderRadius.circular(14),
+            onTap: openProfile,
+            child: contents,
+          ),
         ),
       ),
     );
@@ -685,12 +716,15 @@ class _AboutRow extends StatelessWidget {
       ),
     );
     if (onTap == null) return contents;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: contents,
+    return SpringPressFeedback.builder(
+      builder: (context, states) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          statesController: states,
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: contents,
+        ),
       ),
     );
   }
@@ -759,7 +793,7 @@ void _showFaq(BuildContext context) {
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
-                        for (var i = 1; i <= 4; i++) ...[
+                        for (var i = 1; i <= 12; i++) ...[
                           if (i > 1) const _AboutDivider(),
                           _FaqItem(
                             questionKey: 'settings_faq_q$i',
@@ -797,33 +831,40 @@ class _FaqItemState extends State<_FaqItem> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => setState(() => _open = !_open),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.questionKey.tr,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
+        SpringPressFeedback.builder(
+          key: ValueKey('about_faq_header_${widget.questionKey}'),
+          builder: (context, states) => Material(
+            color: Colors.transparent,
+            child: InkWell(
+              statesController: states,
+              borderRadius: BorderRadius.circular(12),
+              onTap: () {
+                setState(() => _open = !_open);
+                requestAcceptedSelectionHaptic();
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.questionKey.tr,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
                       ),
                     ),
-                  ),
-                  AnimatedRotation(
-                    turns: _open ? .5 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: Icon(
-                      Icons.expand_more_rounded,
-                      color: AppColors.saffronDeep,
+                    AnimatedRotation(
+                      turns: _open ? .5 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        color: AppColors.saffronDeep,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

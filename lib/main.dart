@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home_screen.dart';
 import 'auth/auth_gate.dart';
 import 'services/auth_service.dart';
+import 'services/balnadu_haptic_service.dart';
 import 'services/auth_session_cloud_repository.dart';
 import 'services/cloud_sync_service.dart';
 import 'services/cloud_local_store.dart';
@@ -38,6 +39,13 @@ void main() async {
   await Get.putAsync(() => LanguageService().init());
   await Get.putAsync(() => AppThemeService().init());
   await Get.putAsync(() => SettingsService().init());
+  Get.put(
+    BalnaduHapticService(
+      enabled: Get.find<SettingsService>().appTouchFeedbackEnabled,
+      mapping: HapticEventMapping.confirmedActions,
+    ),
+    permanent: true,
+  );
   await Get.putAsync(() => ProgressService().init());
   final notifications = await Get.putAsync(
     () => LocalNotificationService().init(),

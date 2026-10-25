@@ -61,6 +61,8 @@ extension LineSpacingMetrics on LineSpacing {
 /// App-wide preferences (as opposed to [ProgressService], which tracks
 /// earned progress). Backed by SharedPreferences so they survive a restart.
 class SettingsService extends GetxService {
+  static const appTouchFeedbackPreferenceKey =
+      'device_haptic_feedback_enabled_v1';
   static const _keyComicMagnifierDock = 'device_comic_magnifier_dock_v1';
   static const _keyReaderStyle = 'settings_reader_style';
   static const _keyTextSize = 'settings_text_size';
@@ -86,6 +88,9 @@ class SettingsService extends GetxService {
   late TrackedPreferences _prefs;
   late ProfileService _profiles;
   Worker? _profileWorker;
+
+  /// Device-only opt-in. Never profile-scoped, tracked, exported or restored.
+  final RxBool appTouchFeedbackEnabled = false.obs;
 
   final Rx<ReaderStyle> readerStyle = ReaderStyle.pageFlip.obs;
   final Rx<ReaderTextSize> textSize = ReaderTextSize.medium.obs;
@@ -113,6 +118,8 @@ class SettingsService extends GetxService {
   Future<SettingsService> init() async {
     _prefs = TrackedPreferences(await SharedPreferences.getInstance());
     _profiles = Get.find<ProfileService>();
+    appTouchFeedbackEnabled.value =
+        _prefs.get(appTouchFeedbackPreferenceKey) == true;
     _loadActiveProfile();
     _profileWorker = ever<String>(
       _profiles.activeProfileId,
@@ -122,6 +129,21 @@ class SettingsService extends GetxService {
   }
 
   String _key(String key) => _profiles.scopedKey(key);
+
+  /// The session choice applies synchronously, including Off. A failed disk
+  /// write is reported to the caller without re-enabling feedback or emitting
+  /// a profile/cloud change. No retry or demonstration pulse is scheduled.
+  Future<bool> setAppTouchFeedbackEnabled(bool enabled) async {
+    appTouchFeedbackEnabled.value = enabled;
+    try {
+      return await _prefs.preferences.setBool(
+        appTouchFeedbackPreferenceKey,
+        enabled,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
 
   ComicMagnifierDock get comicMagnifierDock {
     final stored = _prefs.getStringList(_keyComicMagnifierDock);
