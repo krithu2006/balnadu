@@ -3,7 +3,9 @@ import 'package:get/get.dart';
 
 import '../models/avatar_family.dart';
 import '../theme/app_theme.dart';
+import 'glass.dart';
 import 'profile_avatar.dart';
+import 'spring_press_feedback.dart';
 
 /// Intrinsic-height cards allow translated labels and large text to wrap.
 class AvatarFamilyChooser extends StatelessWidget {
@@ -37,48 +39,60 @@ class AvatarFamilyChooser extends StatelessWidget {
                 button: true,
                 selected: selected == family,
                 label: '${family.labelKey.tr}, ${family.personalityKey.tr}',
-                child: Material(
-                  color: selected == family
-                      ? AppColors.saffron.withValues(alpha: .14)
-                      : AppColors.cream,
-                  shape: RoundedRectangleBorder(
+                child: SpringPressFeedback.builder(
+                  builder: (context, states) => GlassSurface(
                     borderRadius: BorderRadius.circular(18),
-                    side: BorderSide(
+                    fill: selected == family
+                        ? Color.alphaBlend(
+                            AppColors.saffron.withValues(
+                              alpha: AppColors.isDark ? .22 : .14,
+                            ),
+                            AppColors.glassFillStrong,
+                          )
+                        : AppColors.glassFill,
+                    border: Border.all(
                       color: selected == family
                           ? AppColors.saffronDeep
-                          : AppColors.goldDeep.withValues(alpha: .20),
-                      width: selected == family ? 2 : 1,
+                          : AppColors.glassBorder,
+                      width: selected == family ? 1.6 : 1,
                     ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: ValueKey('avatar-family-${family.name}'),
-                    onTap: () => onSelected(family),
-                    child: ExcludeSemantics(
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ProfileAvatar(
-                              avatarId: family.name,
-                              photoPath: '',
-                              radius: 32,
-                              stage: stage,
+                    boxShadow: selected == family
+                        ? AppColors.glassShadow
+                        : const [],
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: ValueKey('avatar-family-${family.name}'),
+                        statesController: states,
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => onSelected(family),
+                        child: ExcludeSemantics(
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ProfileAvatar(
+                                  avatarId: family.name,
+                                  photoPath: '',
+                                  radius: 32,
+                                  stage: stage,
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  family.labelKey.tr,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  family.personalityKey.tr,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              family.labelKey.tr,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              family.personalityKey.tr,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),

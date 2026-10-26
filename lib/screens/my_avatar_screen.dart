@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/spring_press_feedback.dart';
 
 /// The child's collection. Only previews visible in the grid are built;
 /// each image is decoded near its display size by ProfileAvatar.
@@ -39,20 +40,26 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
     }
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.creamCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (context) => SafeArea(
         top: false,
-        child: Padding(
+        child: GlassSurface(
+          key: const ValueKey('avatar_evolution_glass'),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          blurSigma: AppColors.isDark ? AppColors.glassBlurOverlay : 0,
+          fill: AppColors.isDark
+              ? AppColors.glassFillStrong
+              : AppColors.creamCard.withValues(alpha: .97),
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'avatar_evolved'.tr,
-                style: Theme.of(context).textTheme.titleLarge,
+              Semantics(
+                header: true,
+                child: Text(
+                  'avatar_evolved'.tr,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
               const SizedBox(height: 16),
               Row(
@@ -121,111 +128,120 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.creamCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (context) => SafeArea(
         top: false,
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * .85,
           ),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.inkFaint.withValues(alpha: .35),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.saffron.withValues(alpha: .10),
-                        border: Border.all(
-                          color: AppColors.goldDeep.withValues(alpha: .32),
-                          width: 2,
-                        ),
-                      ),
-                      child: ProfileAvatar(
-                        avatarId: family.name,
-                        photoPath: '',
-                        radius: 53,
-                        stage: stage,
-                      ),
-                    ),
-                    Positioned(
-                      right: -4,
-                      bottom: -2,
-                      child: CircleAvatar(
-                        radius: 17,
-                        backgroundColor: AppColors.goldDeep,
-                        child: const Icon(
-                          Icons.lock_rounded,
-                          color: Colors.white,
-                          size: 17,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  family.labelKey.tr,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'avatar_unlock_heading'.tr,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleMedium?.copyWith(color: AppColors.goldText),
-                ),
-                const SizedBox(height: 18),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.saffron.withValues(alpha: .09),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: AppColors.goldDeep.withValues(alpha: .24),
+          child: GlassSurface(
+            key: const ValueKey('avatar_locked_glass'),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            blurSigma: AppColors.isDark ? AppColors.glassBlurOverlay : 0,
+            fill: AppColors.isDark
+                ? AppColors.glassFillStrong
+                : AppColors.creamCard.withValues(alpha: .97),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.inkFaint.withValues(alpha: .35),
+                      borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-                  child: Text(
-                    family.requirementKey.tr,
+                  const SizedBox(height: 20),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.saffron.withValues(alpha: .10),
+                          border: Border.all(
+                            color: AppColors.goldDeep.withValues(alpha: .32),
+                            width: 2,
+                          ),
+                        ),
+                        child: ProfileAvatar(
+                          avatarId: family.name,
+                          photoPath: '',
+                          radius: 53,
+                          stage: stage,
+                        ),
+                      ),
+                      Positioned(
+                        right: -4,
+                        bottom: -2,
+                        child: CircleAvatar(
+                          radius: 17,
+                          backgroundColor: AppColors.goldDeep,
+                          child: const Icon(
+                            Icons.lock_rounded,
+                            color: Colors.white,
+                            size: 17,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      family.labelKey.tr,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'avatar_unlock_heading'.tr,
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: AppColors.goldText,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'avatar_unlock_encouragement'.tr,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text('avatar_got_it'.tr),
+                  const SizedBox(height: 18),
+                  GlassSurface(
+                    fill: Color.alphaBlend(
+                      AppColors.saffron.withValues(alpha: .07),
+                      AppColors.glassFillStrong,
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: const [],
+                    padding: const EdgeInsets.all(16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Text(
+                        family.requirementKey.tr,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Text(
+                    'avatar_unlock_encouragement'.tr,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text('avatar_got_it'.tr),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -279,9 +295,12 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                       children: [
                         const SizedBox(height: 16),
                         GlassSurface(
+                          key: const ValueKey('avatar_growth_glass'),
                           blurSigma: 0,
                           borderRadius: BorderRadius.circular(24),
                           padding: const EdgeInsets.all(16),
+                          fill: AppColors.glassFillStrong,
+                          boxShadow: AppColors.glassShadowLifted,
                           child: Column(
                             children: [
                               Row(
@@ -364,47 +383,57 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                                   label:
                                       '${selected.labelKey.tr}, ${form.labelKey.tr}',
                                   selected: stage == form,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
                                       horizontal: 3,
                                     ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 7,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: stage == form
-                                          ? AppColors.saffron.withValues(
-                                              alpha: .14,
-                                            )
-                                          : AppColors.creamCard,
+                                    child: GlassSurface(
+                                      key: ValueKey(
+                                        'avatar_stage_${form.name}',
+                                      ),
                                       borderRadius: BorderRadius.circular(18),
+                                      fill: stage == form
+                                          ? Color.alphaBlend(
+                                              AppColors.saffron.withValues(
+                                                alpha: AppColors.isDark
+                                                    ? .23
+                                                    : .14,
+                                              ),
+                                              AppColors.glassFillStrong,
+                                            )
+                                          : AppColors.glassFill,
                                       border: Border.all(
                                         color: stage == form
                                             ? AppColors.saffronDeep
-                                            : AppColors.goldDeep.withValues(
-                                                alpha: .18,
-                                              ),
+                                            : AppColors.glassBorder,
+                                        width: stage == form ? 1.5 : 1,
                                       ),
-                                    ),
-                                    child: ExcludeSemantics(
-                                      child: Column(
-                                        children: [
-                                          ProfileAvatar(
-                                            avatarId: selected.name,
-                                            photoPath: '',
-                                            radius: 30,
-                                            stage: form,
-                                          ),
-                                          const SizedBox(height: 4),
-                                          FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Text(
-                                              form.formLabelKey.tr,
-                                              maxLines: 1,
-                                              style: text.labelSmall,
+                                      boxShadow: stage == form
+                                          ? AppColors.glassShadow
+                                          : const [],
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 7,
+                                      ),
+                                      child: ExcludeSemantics(
+                                        child: Column(
+                                          children: [
+                                            ProfileAvatar(
+                                              avatarId: selected.name,
+                                              photoPath: '',
+                                              radius: 30,
+                                              stage: form,
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(height: 4),
+                                            FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                form.formLabelKey.tr,
+                                                maxLines: 1,
+                                                style: text.labelSmall,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -415,12 +444,34 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                         const SizedBox(height: 16),
                         SizedBox(
                           width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: () => _uploadPhoto(progress),
-                            icon: const Icon(Icons.add_photo_alternate_rounded),
-                            label: Text(
-                              'avatar_upload'.tr,
-                              textAlign: TextAlign.center,
+                          child: SpringPressFeedback.builder(
+                            builder: (context, states) => GlassSurface(
+                              key: const ValueKey('avatar_upload_glass'),
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: const [],
+                              child: OutlinedButton.icon(
+                                statesController: states,
+                                onPressed: () => _uploadPhoto(progress),
+                                icon: const Icon(
+                                  Icons.add_photo_alternate_rounded,
+                                ),
+                                label: Text(
+                                  'avatar_upload'.tr,
+                                  textAlign: TextAlign.center,
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor: Colors.transparent,
+                                  foregroundColor: AppColors.saffronText,
+                                  side: BorderSide.none,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 15,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -434,6 +485,25 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                             ChoiceChip(
                               label: Text('avatar_category_all'.tr),
                               selected: _category == null,
+                              backgroundColor: AppColors.glassFill,
+                              selectedColor: Color.alphaBlend(
+                                AppColors.saffron.withValues(alpha: .16),
+                                AppColors.glassFillStrong,
+                              ),
+                              side: BorderSide(
+                                color: _category == null
+                                    ? AppColors.saffronDeep
+                                    : AppColors.glassBorder,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              labelStyle: text.labelMedium?.copyWith(
+                                color: AppColors.ink,
+                                fontWeight: _category == null
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                              ),
                               onSelected: (_) =>
                                   setState(() => _category = null),
                             ),
@@ -441,6 +511,25 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                               ChoiceChip(
                                 label: Text(category.labelKey.tr),
                                 selected: _category == category,
+                                backgroundColor: AppColors.glassFill,
+                                selectedColor: Color.alphaBlend(
+                                  AppColors.saffron.withValues(alpha: .16),
+                                  AppColors.glassFillStrong,
+                                ),
+                                side: BorderSide(
+                                  color: _category == category
+                                      ? AppColors.saffronDeep
+                                      : AppColors.glassBorder,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                labelStyle: text.labelMedium?.copyWith(
+                                  color: AppColors.ink,
+                                  fontWeight: _category == category
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                ),
                                 onSelected: (_) =>
                                     setState(() => _category = category),
                               ),
@@ -527,57 +616,65 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
               : unlocked
               ? 'avatar_unlocked'.tr
               : 'avatar_locked'.tr}${unlocked ? '' : '. ${family.requirementKey.tr}'}',
-      child: Material(
-        color: active
-            ? AppColors.saffron.withValues(alpha: .14)
-            : AppColors.creamCard,
-        shape: RoundedRectangleBorder(
+      child: SpringPressFeedback.builder(
+        builder: (context, states) => GlassSurface(
           borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: active
-                ? AppColors.saffronDeep
-                : AppColors.goldDeep.withValues(alpha: .2),
-            width: active ? 2 : 1,
+          fill: active
+              ? Color.alphaBlend(
+                  AppColors.saffron.withValues(
+                    alpha: AppColors.isDark ? .23 : .14,
+                  ),
+                  AppColors.glassFillStrong,
+                )
+              : AppColors.glassFill,
+          border: Border.all(
+            color: active ? AppColors.saffronDeep : AppColors.glassBorder,
+            width: active ? 1.6 : 1,
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey('collection-${family.name}'),
-          onTap: () {
-            if (!unlocked) return _showLocked(family);
-            progress.setAvatar(family.name);
-          },
-          child: ExcludeSemantics(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Opacity(
-                  opacity: unlocked ? 1 : .47,
-                  child: ProfileAvatar(
-                    avatarId: family.name,
-                    photoPath: '',
-                    radius: 33,
-                    stage: stage,
-                  ),
+          boxShadow: active ? AppColors.glassShadow : const [],
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: ValueKey('collection-${family.name}'),
+              statesController: states,
+              borderRadius: BorderRadius.circular(18),
+              onTap: () {
+                if (!unlocked) return _showLocked(family);
+                progress.setAvatar(family.name);
+              },
+              child: ExcludeSemantics(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Opacity(
+                      opacity: unlocked ? 1 : .47,
+                      child: ProfileAvatar(
+                        avatarId: family.name,
+                        photoPath: '',
+                        radius: 33,
+                        stage: stage,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        family.labelKey.tr,
+                        maxLines: largeText ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: text.labelMedium,
+                      ),
+                    ),
+                    if (!unlocked)
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        size: 15,
+                        color: AppColors.inkSoft,
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 7),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(
-                    family.labelKey.tr,
-                    maxLines: largeText ? 2 : 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: text.labelMedium,
-                  ),
-                ),
-                if (!unlocked)
-                  Icon(
-                    Icons.lock_outline_rounded,
-                    size: 15,
-                    color: AppColors.inkSoft,
-                  ),
-              ],
+              ),
             ),
           ),
         ),

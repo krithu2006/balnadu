@@ -22,6 +22,8 @@ import '../widgets/star_rating.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/glass.dart';
+import '../widgets/settings_liquid_glass_controls.dart';
+import '../widgets/spring_press_feedback.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/story_image.dart';
 import '../widgets/profile_switcher_sheet.dart';
@@ -87,36 +89,39 @@ class FamilyDashboardScreen extends StatelessWidget {
                       32,
                     ),
                     children: [
-                      _Panel(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: () => showProfileSwitcherSheet(context),
-                          child: Row(
-                            children: [
-                              ProfileAvatar(
-                                stage: progress.avatarStage,
-                                avatarId: activeProfile.avatarId,
-                                photoPath: activeProfile.avatarPhotoPath,
-                                radius: 20,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  activeProfile.name.trim().isEmpty
-                                      ? 'default_child_name'.tr
-                                      : activeProfile.name,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: AppColors.ink,
-                                    fontWeight: FontWeight.w700,
+                      SpringPressFeedback.builder(
+                        builder: (context, states) => _Panel(
+                          child: InkWell(
+                            statesController: states,
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => showProfileSwitcherSheet(context),
+                            child: Row(
+                              children: [
+                                ProfileAvatar(
+                                  stage: progress.avatarStage,
+                                  avatarId: activeProfile.avatarId,
+                                  photoPath: activeProfile.avatarPhotoPath,
+                                  radius: 20,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    activeProfile.name.trim().isEmpty
+                                        ? 'default_child_name'.tr
+                                        : activeProfile.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: AppColors.ink,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                color: AppColors.maroon,
-                              ),
-                            ],
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: AppColors.maroon,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -166,6 +171,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                               icon: Icons.lock_outline_rounded,
                               title: 'parent_pin_lock_title'.tr,
                               subtitle: 'parent_pin_lock_subtitle'.tr,
+                              switchKeyPrefix: 'family_pin_lock_switch',
                               value: pinLockEnabled,
                               onChanged: (enabled) async {
                                 if (!enabled) {
@@ -196,12 +202,44 @@ class FamilyDashboardScreen extends StatelessWidget {
                             _setDailyReminder(context, settings, enabled),
                       ),
                       const SizedBox(height: 18),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () => _shareProgressReport(progress),
-                          icon: const Icon(Icons.ios_share_rounded, size: 19),
-                          label: Text('dash_share_report_button'.tr),
+                      SpringPressFeedback.builder(
+                        builder: (context, states) => GlassSurface(
+                          borderRadius: BorderRadius.circular(18),
+                          fill: AppColors.glassFillStrong,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(
+                              statesController: states,
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () => _shareProgressReport(progress),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 50,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.ios_share_rounded,
+                                      size: 19,
+                                      color: AppColors.primaryFill,
+                                    ),
+                                    const SizedBox(width: 9),
+                                    Flexible(
+                                      child: Text(
+                                        'dash_share_report_button'.tr,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: AppColors.ink,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -315,24 +353,59 @@ class FamilyDashboardScreen extends StatelessWidget {
     }
     if (!context.mounted) return;
     final confirmed = await Get.dialog<bool>(
-      AlertDialog(
-        backgroundColor: AppColors.creamCard,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('dash_reset_confirm_title'.tr),
-        content: Text(
-          'dash_reset_confirm_message'.trParams({'name': progress.displayName}),
+      Dialog(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        child: GlassSurface(
+          borderRadius: BorderRadius.circular(24),
+          fill: AppColors.glassFillStrong,
+          boxShadow: AppColors.glassShadowLifted,
+          padding: const EdgeInsets.all(22),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'dash_reset_confirm_title'.tr,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'dash_reset_confirm_message'.trParams({
+                    'name': progress.displayName,
+                  }),
+                  style: TextStyle(color: AppColors.inkSoft),
+                ),
+                const SizedBox(height: 20),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      TextButton(
+                        onPressed: () => Get.back(result: false),
+                        child: Text('cancel'.tr),
+                      ),
+                      ElevatedButton(
+                        onPressed: () => Get.back(result: true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.clay,
+                        ),
+                        child: Text('dash_reset_confirm_action'.tr),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(result: false),
-            child: Text('cancel'.tr),
-          ),
-          ElevatedButton(
-            onPressed: () => Get.back(result: true),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.clay),
-            child: Text('dash_reset_confirm_action'.tr),
-          ),
-        ],
       ),
     );
     if (confirmed == true) await progress.resetProgress();
@@ -556,7 +629,7 @@ class _DashboardBloom extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(
-          colors: [color.withValues(alpha: .16), Colors.transparent],
+          colors: [color.withValues(alpha: .10), Colors.transparent],
         ),
       ),
     ),
@@ -701,26 +774,23 @@ class _WeekDayDot extends StatelessWidget {
     final labels = MaterialLocalizations.of(context).narrowWeekdays;
     return Column(
       children: [
-        Container(
-          width: 25,
-          height: 34,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(7),
+        GlassSurface(
+          borderRadius: BorderRadius.circular(7),
+          fill: active
+              ? Color.alphaBlend(
+                  AppColors.gold.withValues(
+                    alpha: AppColors.isDark ? .46 : .36,
+                  ),
+                  AppColors.glassFillStrong,
+                )
+              : AppColors.glassFillStrong,
+          border: Border.all(
             color: active
                 ? AppColors.gold.withValues(alpha: .72)
-                : AppColors.glassFillStrong,
-            border: Border.all(color: AppColors.glassBorder),
-            boxShadow: active
-                ? [
-                    BoxShadow(
-                      color: AppColors.gold.withValues(
-                        alpha: AppColors.isDark ? .04 : .06,
-                      ),
-                      blurRadius: AppColors.isDark ? 6 : 9,
-                    ),
-                  ]
-                : null,
+                : AppColors.glassBorder,
           ),
+          boxShadow: active ? AppColors.glassShadow : const [],
+          child: const SizedBox(width: 25, height: 34),
         ),
         const SizedBox(height: 4),
         Text(
@@ -1160,10 +1230,13 @@ class _StayInformedCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch.adaptive(
+              SettingsLiquidGlassSwitch(
                 value: enabled,
-                activeTrackColor: AppColors.gold,
                 onChanged: onChanged,
+                keyPrefix: 'family_daily_reminder_switch',
+                semanticLabel: 'dash_daily_reminder_for'.trParams({
+                  'name': childName,
+                }),
               ),
             ],
           ),
@@ -1339,30 +1412,35 @@ class _QuietHoursControl extends StatelessWidget {
       icon: Icons.nightlight_round,
       title: 'quiet_hours_title'.tr,
       subtitle: 'quiet_hours_subtitle'.tr,
+      switchKeyPrefix: 'family_quiet_hours_switch',
       value: enabled,
       onChanged: onEnabledChanged,
-      trailingBeforeSwitch: Material(
-        color: Colors.transparent,
-        child: InkWell(
+      trailingBeforeSwitch: SpringPressFeedback.builder(
+        builder: (context, states) => GlassSurface(
           borderRadius: BorderRadius.circular(18),
-          onTap: onEditRange,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(
-              color: AppColors.primaryFill.withValues(
-                alpha: AppColors.isDark ? .20 : .10,
-              ),
+          fill: AppColors.glassFillStrong,
+          border: Border.all(
+            color: AppColors.primaryFill.withValues(alpha: .45),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              statesController: states,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: AppColors.primaryFill.withValues(alpha: .45),
-              ),
-            ),
-            child: Text(
-              '$start – $end',
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+              onTap: onEditRange,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                child: Text(
+                  '$start – $end',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
           ),
@@ -1376,6 +1454,7 @@ class _ParentControlRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final String switchKeyPrefix;
   final bool value;
   final ValueChanged<bool> onChanged;
   final Widget? trailingBeforeSwitch;
@@ -1384,6 +1463,7 @@ class _ParentControlRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.switchKeyPrefix,
     required this.value,
     required this.onChanged,
     this.trailingBeforeSwitch,
@@ -1406,11 +1486,11 @@ class _ParentControlRow extends StatelessWidget {
           ),
           child: Icon(icon, color: AppColors.primaryFill, size: 21),
         );
-        final toggle = Switch.adaptive(
+        final toggle = SettingsLiquidGlassSwitch(
           value: value,
-          activeTrackColor: AppColors.primaryFill,
-          activeThumbColor: Colors.white,
           onChanged: onChanged,
+          keyPrefix: switchKeyPrefix,
+          semanticLabel: title,
         );
         final titleWidget = Text(
           title,
@@ -1491,28 +1571,50 @@ class _LimitChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primaryFill : AppColors.cream,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: selected
-                  ? AppColors.primaryFill
-                  : AppColors.primaryFill.withValues(alpha: 0.32),
-            ),
+    return Semantics(
+      selected: selected,
+      child: SpringPressFeedback.builder(
+        builder: (context, states) => GlassSurface(
+          borderRadius: BorderRadius.circular(22),
+          fill: selected
+              ? Color.alphaBlend(
+                  AppColors.primaryFill.withValues(
+                    alpha: AppColors.isDark ? .22 : .11,
+                  ),
+                  AppColors.glassFillStrong,
+                )
+              : AppColors.glassFillStrong,
+          border: Border.all(
+            color: selected
+                ? AppColors.primaryFill.withValues(alpha: .65)
+                : AppColors.glassBorder,
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? Colors.white : AppColors.ink,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
+          boxShadow: selected ? AppColors.glassShadow : const [],
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              statesController: states,
+              borderRadius: BorderRadius.circular(22),
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontWeight: selected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -1680,44 +1782,47 @@ class _StoryProgressCard extends StatelessWidget {
     final score = result?.score ?? 0;
     final total = result?.total ?? 100;
 
-    return _Panel(
-      padding: const EdgeInsets.all(12),
-      child: InkWell(
-        key: ValueKey('family_story_progress_$storyId'),
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => Get.to(() => BahubaliDetailScreen(storyOverride: story)),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 560;
-            final thumbnailSize = compact ? 68.0 : 88.0;
-            final summary = _StoryQuizSummary(
-              score: score,
-              total: total,
-              storyMinutes: storyMinutes,
-              comicMinutes: comicMinutes,
-              compact: compact,
-            );
+    return SpringPressFeedback.builder(
+      builder: (context, states) => _Panel(
+        padding: const EdgeInsets.all(12),
+        child: InkWell(
+          key: ValueKey('family_story_progress_$storyId'),
+          statesController: states,
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => Get.to(() => BahubaliDetailScreen(storyOverride: story)),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 560;
+              final thumbnailSize = compact ? 68.0 : 88.0;
+              final summary = _StoryQuizSummary(
+                score: score,
+                total: total,
+                storyMinutes: storyMinutes,
+                comicMinutes: comicMinutes,
+                compact: compact,
+              );
 
-            return compact
-                ? _CompactStoryProgressLayout(
-                    story: story,
-                    thumbnailSize: thumbnailSize,
-                    percent: percent,
-                    fraction: fraction,
-                    comicPercent: comicPercent,
-                    comicFraction: comicFraction,
-                    summary: summary,
-                  )
-                : _WideStoryProgressLayout(
-                    story: story,
-                    thumbnailSize: thumbnailSize,
-                    percent: percent,
-                    fraction: fraction,
-                    comicPercent: comicPercent,
-                    comicFraction: comicFraction,
-                    summary: summary,
-                  );
-          },
+              return compact
+                  ? _CompactStoryProgressLayout(
+                      story: story,
+                      thumbnailSize: thumbnailSize,
+                      percent: percent,
+                      fraction: fraction,
+                      comicPercent: comicPercent,
+                      comicFraction: comicFraction,
+                      summary: summary,
+                    )
+                  : _WideStoryProgressLayout(
+                      story: story,
+                      thumbnailSize: thumbnailSize,
+                      percent: percent,
+                      fraction: fraction,
+                      comicPercent: comicPercent,
+                      comicFraction: comicFraction,
+                      summary: summary,
+                    );
+            },
+          ),
         ),
       ),
     );

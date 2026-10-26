@@ -25,6 +25,7 @@ import '../widgets/profile_sections.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/star_rating.dart';
+import '../widgets/spring_press_feedback.dart';
 import 'parent_gate_screen.dart';
 import 'settings_screen.dart';
 
@@ -288,32 +289,34 @@ class _HeaderIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassSurface(
-      blurSigma: AppColors.glassBlur,
-      borderRadius: BorderRadius.circular(28),
-      fill: AppColors.glassFillStrong,
-      boxShadow: AppColors.glassShadowLifted,
-      child: SizedBox.square(
-        dimension: 48,
-        child: IconButton(
-          tooltip: tooltip,
-          icon: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: AppColors.goldText, size: 22),
-              if (showChevron) ...[
-                const SizedBox(width: 1),
-                Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  color: AppColors.goldText,
-                  size: 15,
-                ),
+    return SpringPressFeedback(
+      child: GlassSurface(
+        blurSigma: AppColors.glassBlur,
+        borderRadius: BorderRadius.circular(28),
+        fill: AppColors.glassFillStrong,
+        boxShadow: AppColors.glassShadowLifted,
+        child: SizedBox.square(
+          dimension: 48,
+          child: IconButton(
+            tooltip: tooltip,
+            icon: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: AppColors.goldText, size: 22),
+                if (showChevron) ...[
+                  const SizedBox(width: 1),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.goldText,
+                    size: 15,
+                  ),
+                ],
               ],
-            ],
+            ),
+            onPressed: onTap,
+            padding: EdgeInsets.zero,
           ),
-          onPressed: onTap,
-          padding: EdgeInsets.zero,
         ),
       ),
     );
@@ -377,28 +380,93 @@ void _showEditNameDialog(BuildContext context, ProgressService progress) {
   final controller = TextEditingController(text: progress.childName.value);
   showDialog(
     context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: AppColors.creamCard,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Text('profile_edit_name'.tr),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        decoration: InputDecoration(hintText: 'profile_name_hint'.tr),
+    builder: (context) => Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: GlassSurface(
+          key: const ValueKey('profile-edit-name-glass'),
+          blurSigma: AppColors.isDark ? AppColors.glassBlurOverlay : 0,
+          fill: AppColors.isDark
+              ? AppColors.glassFillStrong
+              : AppColors.creamCard.withValues(alpha: .97),
+          padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
+          boxShadow: AppColors.glassShadowLifted,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'profile_edit_name'.tr,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.maroonDeep,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 18),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'profile_name_hint'.tr,
+                  filled: true,
+                  fillColor: AppColors.glassFill,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: AppColors.glassBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: AppColors.glassBorder),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text('cancel'.tr),
+                    ),
+                    FilledButton(
+                      onPressed: () {
+                        progress.setChildName(controller.text);
+                        Navigator.of(context).pop();
+                      },
+                      child: Text('save'.tr),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text('cancel'.tr),
-        ),
-        ElevatedButton(
-          onPressed: () {
-            progress.setChildName(controller.text);
-            Navigator.of(context).pop();
-          },
-          child: Text('save'.tr),
-        ),
-      ],
+    ),
+  );
+}
+
+/// Dense glass for tall, scrollable Profile overlays. Avoids a full-height
+/// backdrop blur while retaining the same rim, sheen and palette as cards.
+class _ProfileGlassSheet extends StatelessWidget {
+  final Widget child;
+
+  const _ProfileGlassSheet({required this.child});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: GlassSurface(
+      key: const ValueKey('profile-glass-sheet'),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+      fill: AppColors.creamCard.withValues(alpha: AppColors.isDark ? .94 : .97),
+      boxShadow: AppColors.glassShadowLifted,
+      child: SafeArea(top: false, child: child),
     ),
   );
 }
@@ -409,7 +477,7 @@ void _showEditNameDialog(BuildContext context, ProgressService progress) {
 void _showAllBadgesSheet(BuildContext context, ProgressService progress) {
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.cream,
+    backgroundColor: Colors.transparent,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -422,118 +490,127 @@ void _showAllBadgesSheet(BuildContext context, ProgressService progress) {
         initialChildSize: 0.76,
         minChildSize: 0.4,
         maxChildSize: 0.92,
-        builder: (context, scrollController) => Column(
-          children: [
-            Container(
-              width: 44,
-              height: 4,
-              margin: const EdgeInsets.only(top: 12, bottom: 14),
-              decoration: BoxDecoration(
-                color: AppColors.ink.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'all_badges_title'.tr,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'profile_badge_pinned_count'.trParams({
-                          'count': '${pinned.length}',
-                          'total': '${ProgressService.maxPinnedBadges}',
-                        }),
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(
-                              color: AppColors.goldText,
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                      Text(
-                        'badges_earned_count'.trParams({
-                          'count': '${earned.length}',
-                          'total': '${allBadges.length}',
-                        }),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppColors.inkFaint,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 7, 20, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'profile_badge_sheet_hint'.tr,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
+        builder: (context, scrollController) => _ProfileGlassSheet(
+          child: Column(
+            children: [
+              Container(
+                width: 44,
+                height: 4,
+                margin: const EdgeInsets.only(top: 12, bottom: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.ink.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns = constraints.maxWidth < 360
-                      ? 2
-                      : constraints.maxWidth < 600
-                      ? 3
-                      : 4;
-                  return GridView.builder(
-                    controller: scrollController,
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      mainAxisSpacing: 14,
-                      crossAxisSpacing: 12,
-                      mainAxisExtent: constraints.maxWidth < 600 ? 166 : 170,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'all_badges_title'.tr,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                     ),
-                    itemCount: allBadges.length,
-                    itemBuilder: (context, index) {
-                      final def = allBadges[index];
-                      final isEarned = earned.contains(def.id);
-                      final isPinned = pinned.contains(def.id);
-                      return _BadgeTile(
-                        def: def,
-                        earned: isEarned,
-                        pinned: isPinned,
-                        onTap: () {
-                          if (!isEarned) {
-                            _showBadgeDetail(context, progress, def, false);
-                            return;
-                          }
-                          final changed = progress.togglePinnedBadge(def.id);
-                          if (!changed && !isPinned) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('profile_badge_pin_limit'.tr),
-                                behavior: SnackBarBehavior.floating,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'profile_badge_pinned_count'.trParams({
+                            'count': '${pinned.length}',
+                            'total': '${ProgressService.maxPinnedBadges}',
+                          }),
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: AppColors.goldText,
+                                fontWeight: FontWeight.w800,
                               ),
-                            );
-                          }
-                        },
-                        onLongPress: () =>
-                            _showBadgeDetail(context, progress, def, isEarned),
-                      );
-                    },
-                  );
-                },
+                        ),
+                        Text(
+                          'badges_earned_count'.trParams({
+                            'count': '${earned.length}',
+                            'total': '${allBadges.length}',
+                          }),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(color: AppColors.inkFaint),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 7, 20, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'profile_badge_sheet_hint'.tr,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth < 360
+                        ? 2
+                        : constraints.maxWidth < 600
+                        ? 3
+                        : 4;
+                    final textGrowth =
+                        MediaQuery.textScalerOf(context).scale(16) - 16;
+                    return GridView.builder(
+                      controller: scrollController,
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisSpacing: 14,
+                        crossAxisSpacing: 12,
+                        mainAxisExtent:
+                            (constraints.maxWidth < 600 ? 166.0 : 170.0) +
+                            (textGrowth > 0 ? textGrowth * 3 : 0.0),
+                      ),
+                      itemCount: allBadges.length,
+                      itemBuilder: (context, index) {
+                        final def = allBadges[index];
+                        final isEarned = earned.contains(def.id);
+                        final isPinned = pinned.contains(def.id);
+                        return _BadgeTile(
+                          def: def,
+                          earned: isEarned,
+                          pinned: isPinned,
+                          onTap: () {
+                            if (!isEarned) {
+                              _showBadgeDetail(context, progress, def, false);
+                              return;
+                            }
+                            final changed = progress.togglePinnedBadge(def.id);
+                            if (!changed && !isPinned) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('profile_badge_pin_limit'.tr),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          },
+                          onLongPress: () => _showBadgeDetail(
+                            context,
+                            progress,
+                            def,
+                            isEarned,
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }),
@@ -560,45 +637,62 @@ class _BadgeTile extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final iconSize = constraints.maxWidth < 120 ? 58.0 : 66.0;
-        return GestureDetector(
-          key: ValueKey('all_badges_tile_${def.id}'),
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Column(
-            children: [
-              MedalBadge(
-                badge: def,
-                earned: earned,
-                pinned: pinned,
-                size: iconSize,
+        return SpringPressFeedback(
+          child: GestureDetector(
+            key: ValueKey('all_badges_tile_${def.id}'),
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: GlassSurface(
+              blurSigma: 0,
+              borderRadius: BorderRadius.circular(20),
+              fill: earned
+                  ? AppColors.glassFillStrong
+                  : AppColors.glassFill.withValues(alpha: .65),
+              border: Border.all(
+                color: pinned
+                    ? AppColors.goldDeep.withValues(alpha: .46)
+                    : AppColors.glassBorder,
               ),
-              const SizedBox(height: 6),
-              Text(
-                def.titleKey.tr,
-                textAlign: TextAlign.center,
-                softWrap: true,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: earned ? AppColors.ink : AppColors.inkFaint,
-                  fontWeight: FontWeight.w700,
-                ),
+              boxShadow: pinned ? AppColors.glassShadow : const [],
+              padding: const EdgeInsets.fromLTRB(6, 8, 6, 7),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  MedalBadge(
+                    badge: def,
+                    earned: earned,
+                    pinned: pinned,
+                    size: iconSize,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    def.titleKey.tr,
+                    textAlign: TextAlign.center,
+                    softWrap: true,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: earned ? AppColors.ink : AppColors.inkFaint,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    earned
+                        ? (pinned
+                              ? 'profile_badge_pinned'.tr
+                              : 'profile_badge_tap_to_pin'.tr)
+                        : 'profile_badge_locked'.tr,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: pinned ? AppColors.goldText : AppColors.inkFaint,
+                      fontWeight: pinned ? FontWeight.w800 : FontWeight.w500,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 3),
-              Text(
-                earned
-                    ? (pinned
-                          ? 'profile_badge_pinned'.tr
-                          : 'profile_badge_tap_to_pin'.tr)
-                    : 'profile_badge_locked'.tr,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: pinned ? AppColors.goldText : AppColors.inkFaint,
-                  fontWeight: pinned ? FontWeight.w800 : FontWeight.w500,
-                  fontSize: 10,
-                ),
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -626,10 +720,13 @@ void _showBadgeDetail(
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
-          child: GlassSurface.overlay(
+          child: GlassSurface(
             key: const ValueKey('badge_detail_glass'),
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
-            fill: AppColors.glassFillStrong,
+            blurSigma: AppColors.isDark ? AppColors.glassBlurOverlay : 0,
+            fill: AppColors.isDark
+                ? AppColors.glassFillStrong
+                : AppColors.creamCard.withValues(alpha: .97),
             boxShadow: AppColors.glassShadowLifted,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -670,26 +767,47 @@ void _showBadgeDetail(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: Text('close'.tr),
+                      SpringPressFeedback.builder(
+                        builder: (context, states) => TextButton(
+                          statesController: states,
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: Text('close'.tr),
+                        ),
                       ),
                       if (showPinAction)
-                        FilledButton.tonalIcon(
-                          key: ValueKey(
-                            pinned ? 'badge_detail_unpin' : 'badge_detail_pin',
-                          ),
-                          onPressed: () => progress.togglePinnedBadge(def.id),
-                          icon: Icon(
-                            pinned
-                                ? Icons.push_pin_outlined
-                                : Icons.push_pin_rounded,
-                            size: 18,
-                          ),
-                          label: Text(
-                            pinned
-                                ? 'profile_badge_unpin'.tr
-                                : 'profile_badge_pin'.tr,
+                        SpringPressFeedback.builder(
+                          builder: (context, states) => FilledButton.tonalIcon(
+                            key: ValueKey(
+                              pinned
+                                  ? 'badge_detail_unpin'
+                                  : 'badge_detail_pin',
+                            ),
+                            statesController: states,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Color.alphaBlend(
+                                AppColors.gold.withValues(alpha: .12),
+                                AppColors.glassFillStrong,
+                              ),
+                              foregroundColor: AppColors.goldText,
+                              side: BorderSide(
+                                color: AppColors.goldDeep.withValues(alpha: .3),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            onPressed: () => progress.togglePinnedBadge(def.id),
+                            icon: Icon(
+                              pinned
+                                  ? Icons.push_pin_outlined
+                                  : Icons.push_pin_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              pinned
+                                  ? 'profile_badge_unpin'.tr
+                                  : 'profile_badge_pin'.tr,
+                            ),
                           ),
                         ),
                     ],
@@ -712,7 +830,7 @@ void _showWordsSheet(BuildContext context, List<String> termIds) {
 
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.cream,
+    backgroundColor: Colors.transparent,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -722,80 +840,81 @@ void _showWordsSheet(BuildContext context, List<String> termIds) {
       initialChildSize: 0.6,
       minChildSize: 0.35,
       maxChildSize: 0.9,
-      builder: (context, scrollController) => Column(
-        children: [
-          Container(
-            width: 44,
-            height: 4,
-            margin: const EdgeInsets.only(top: 12, bottom: 14),
-            decoration: BoxDecoration(
-              color: AppColors.ink.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(2),
+      builder: (context, scrollController) => _ProfileGlassSheet(
+        child: Column(
+          children: [
+            Container(
+              width: 44,
+              height: 4,
+              margin: const EdgeInsets.only(top: 12, bottom: 14),
+              decoration: BoxDecoration(
+                color: AppColors.ink.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     'words_learned_title'.tr,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                ),
-                Text(
-                  'words_learned_count'.trParams({
-                    'count': '${termIds.length}',
-                    'total': '${glossary.allTerms.length}',
-                  }),
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.inkSoft,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Expanded(
-            child: termIds.isEmpty
-                ? ListView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    children: [
-                      const SizedBox(height: 30),
-                      Icon(
-                        Icons.menu_book_rounded,
-                        size: 40,
-                        color: AppColors.saffron.withValues(alpha: 0.6),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'words_learned_empty'.tr,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.inkSoft,
-                        ),
-                      ),
-                    ],
-                  )
-                : SingleChildScrollView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final id in termIds)
-                          _WordChip(
-                            label: glossary.byId(id)?.term ?? id,
-                            onTap: () => showGlossaryPopup(id),
-                          ),
-                      ],
+                  const SizedBox(height: 4),
+                  Text(
+                    'words_learned_count'.trParams({
+                      'count': '${termIds.length}',
+                      'total': '${glossary.allTerms.length}',
+                    }),
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: AppColors.inkSoft,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-          ),
-        ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Expanded(
+              child: termIds.isEmpty
+                  ? ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      children: [
+                        const SizedBox(height: 30),
+                        Icon(
+                          Icons.menu_book_rounded,
+                          size: 40,
+                          color: AppColors.saffron.withValues(alpha: 0.6),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'words_learned_empty'.tr,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: AppColors.inkSoft),
+                        ),
+                      ],
+                    )
+                  : SingleChildScrollView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final id in termIds)
+                            _WordChip(
+                              label: glossary.byId(id)?.term ?? id,
+                              onTap: () => showGlossaryPopup(id),
+                            ),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -811,43 +930,55 @@ class _WordChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final maxChipWidth = MediaQuery.sizeOf(context).width - 40;
     final maxTextWidth = (maxChipWidth - 48).clamp(80.0, double.infinity);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
+    return SpringPressFeedback.builder(
+      builder: (context, states) => GlassSurface(
+        blurSigma: 0,
         borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxChipWidth),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.softGreen.withValues(alpha: 0.13),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: AppColors.softGreen.withValues(alpha: 0.4),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.check_circle_rounded,
-                  size: 14,
-                  color: AppColors.softGreenDeep,
+        fill: Color.alphaBlend(
+          AppColors.softGreen.withValues(alpha: .10),
+          AppColors.glassFill,
+        ),
+        border: Border.all(
+          color: AppColors.softGreenDeep.withValues(alpha: .32),
+        ),
+        boxShadow: const [],
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            statesController: states,
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxChipWidth),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
                 ),
-                const SizedBox(width: 6),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: maxTextWidth),
-                  child: Text(
-                    label,
-                    softWrap: true,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: 14,
                       color: AppColors.softGreenDeep,
-                      fontWeight: FontWeight.w700,
                     ),
-                  ),
+                    const SizedBox(width: 6),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxTextWidth),
+                      child: Text(
+                        label,
+                        softWrap: true,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: AppColors.softGreenDeep,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -862,7 +993,7 @@ class _WordChip extends StatelessWidget {
 void _showHistorySheet(BuildContext context, List<StoryProgress> history) {
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.cream,
+    backgroundColor: Colors.transparent,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -872,59 +1003,60 @@ void _showHistorySheet(BuildContext context, List<StoryProgress> history) {
       initialChildSize: 0.6,
       minChildSize: 0.35,
       maxChildSize: 0.9,
-      builder: (context, scrollController) => Column(
-        children: [
-          Container(
-            width: 44,
-            height: 4,
-            margin: const EdgeInsets.only(top: 12, bottom: 14),
-            decoration: BoxDecoration(
-              color: AppColors.ink.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'profile_history_title'.tr,
-                style: Theme.of(context).textTheme.titleLarge,
+      builder: (context, scrollController) => _ProfileGlassSheet(
+        child: Column(
+          children: [
+            Container(
+              width: 44,
+              height: 4,
+              margin: const EdgeInsets.only(top: 12, bottom: 14),
+              decoration: BoxDecoration(
+                color: AppColors.ink.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: history.isEmpty
-                ? ListView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    children: [
-                      const SizedBox(height: 30),
-                      Icon(
-                        Icons.menu_book_rounded,
-                        size: 44,
-                        color: AppColors.saffron.withValues(alpha: 0.6),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'profile_no_progress'.tr,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppColors.inkSoft,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'profile_history_title'.tr,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: history.isEmpty
+                  ? ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      children: [
+                        const SizedBox(height: 30),
+                        Icon(
+                          Icons.menu_book_rounded,
+                          size: 44,
+                          color: AppColors.saffron.withValues(alpha: 0.6),
                         ),
-                      ),
-                    ],
-                  )
-                : ListView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                    children: [
-                      for (final r in history) _ProgressCard(progress: r),
-                    ],
-                  ),
-          ),
-        ],
+                        const SizedBox(height: 10),
+                        Text(
+                          'profile_no_progress'.tr,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(color: AppColors.inkSoft),
+                        ),
+                      ],
+                    )
+                  : ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                      children: [
+                        for (final r in history) _ProgressCard(progress: r),
+                      ],
+                    ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -937,9 +1069,12 @@ class _ProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 14),
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: GlassSurface(
+        blurSigma: 0,
+        borderRadius: BorderRadius.circular(22),
+        fill: AppColors.glassFillStrong,
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

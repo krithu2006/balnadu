@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import 'glass.dart';
 import 'medal_badge.dart';
 import 'profile_avatar.dart';
+import 'spring_press_feedback.dart';
 
 /// Building blocks for the Profile tab's "my Jain learning journey" layout.
 ///
@@ -149,6 +150,7 @@ class ProfileOverview extends StatelessWidget {
           borderRadius: BorderRadius.circular(28),
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
           fill: AppColors.glassFillStrong,
+          boxShadow: AppColors.glassShadowLifted,
           child: Stack(
             children: [
               Positioned.fill(
@@ -200,28 +202,32 @@ class ProfileOverview extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        InkWell(
-                          onTap: onEditName,
-                          borderRadius: BorderRadius.circular(10),
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  name,
-                                  softWrap: true,
-                                  style: text.titleLarge?.copyWith(
-                                    color: AppColors.maroonDeep,
-                                    fontWeight: FontWeight.w900,
+                        SpringPressFeedback.builder(
+                          builder: (context, states) => InkWell(
+                            key: const ValueKey('profile-edit-name-action'),
+                            statesController: states,
+                            onTap: onEditName,
+                            borderRadius: BorderRadius.circular(10),
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    name,
+                                    softWrap: true,
+                                    style: text.titleLarge?.copyWith(
+                                      color: AppColors.maroonDeep,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 5),
-                              Icon(
-                                Icons.edit_rounded,
-                                size: 14,
-                                color: AppColors.inkFaint,
-                              ),
-                            ],
+                                const SizedBox(width: 5),
+                                Icon(
+                                  Icons.edit_rounded,
+                                  size: 14,
+                                  color: AppColors.inkFaint,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -230,26 +236,16 @@ class ProfileOverview extends StatelessWidget {
                             horizontal: 12,
                             vertical: 6,
                           ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                AppColors.goldTint,
-                                AppColors.goldTintSoft,
-                              ],
+                          decoration: glassDecoration(
+                            radius: 18,
+                            fill: Color.alphaBlend(
+                              AppColors.gold.withValues(alpha: .14),
+                              AppColors.glassFill,
                             ),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: AppColors.goldDeep.withValues(alpha: .28),
+                            borderColor: AppColors.goldDeep.withValues(
+                              alpha: .28,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.gold.withValues(
-                                  alpha: AppColors.isDark ? .03 : .13,
-                                ),
-                                blurRadius: AppColors.isDark ? 6 : 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
+                            boxShadow: const [],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -758,9 +754,13 @@ Future<void> showStreakDetailsSheet(
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.goldTintSoft.withValues(alpha: .62),
-                borderRadius: BorderRadius.circular(18),
+              decoration: glassDecoration(
+                radius: 18,
+                fill: Color.alphaBlend(
+                  AppColors.gold.withValues(alpha: .12),
+                  AppColors.glassFill,
+                ),
+                boxShadow: const [],
               ),
               child: Text(
                 encouragement,
@@ -908,8 +908,9 @@ class _ProfileStatChip extends StatelessWidget {
       blurSigma: 0,
       borderRadius: BorderRadius.circular(20),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-      fill: Color.alphaBlend(color.withValues(alpha: .07), AppColors.creamCard),
-      boxShadow: const [],
+      fill: Color.alphaBlend(color.withValues(alpha: .07), AppColors.glassFill),
+      border: Border.all(color: color.withValues(alpha: .21)),
+      boxShadow: AppColors.glassShadow,
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Phone-width columns stack the icon over the copy, preserving the
@@ -1104,17 +1105,15 @@ class _DayCircle extends StatelessWidget {
       width: 30,
       height: 30,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: read ? activeColor : AppColors.creamWarm,
-        border: Border.all(
-          color: read
-              ? activeColor
-              : isToday
-              ? AppColors.goldDeep
-              : AppColors.ink.withValues(alpha: 0.10),
-          width: isToday ? 2 : 1.2,
-        ),
+      decoration: glassDecoration(
+        radius: 99,
+        fill: read ? activeColor : AppColors.glassFill,
+        borderColor: read
+            ? activeColor
+            : isToday
+            ? AppColors.goldDeep
+            : AppColors.glassBorder,
+        boxShadow: const [],
       ),
       child: Text(
         'day_letter_$weekday'.tr,
@@ -1170,8 +1169,12 @@ class BadgeShelf extends StatelessWidget {
 
     return GlassSurface(
       blurSigma: 0,
-      fill: AppColors.violetTint,
+      fill: Color.alphaBlend(
+        AppColors.violet.withValues(alpha: .045),
+        AppColors.glassFill,
+      ),
       borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.violet.withValues(alpha: .16)),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1237,17 +1240,20 @@ class _ViewAllButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Tooltip(
-          message: 'view_all'.tr,
-          child: Icon(
-            Icons.chevron_right_rounded,
-            size: 22,
-            color: AppColors.goldText,
+    return SpringPressFeedback.builder(
+      builder: (context, states) => InkWell(
+        statesController: states,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Tooltip(
+            message: 'view_all'.tr,
+            child: Icon(
+              Icons.chevron_right_rounded,
+              size: 22,
+              color: AppColors.goldText,
+            ),
           ),
         ),
       ),
@@ -1271,30 +1277,54 @@ class _ShelfSlot extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final iconSize = constraints.maxWidth < 84 ? 50.0 : 58.0;
-        return InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            children: [
-              MedalBadge(
-                key: ValueKey('shelf_badge_${def.id}'),
-                badge: def,
-                earned: true,
-                pinned: pinned,
-                size: iconSize,
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: SpringPressFeedback.builder(
+            builder: (context, states) => GlassSurface(
+              blurSigma: 0,
+              borderRadius: BorderRadius.circular(18),
+              fill: AppColors.glassFill,
+              border: Border.all(
+                color: pinned
+                    ? AppColors.goldDeep.withValues(alpha: .32)
+                    : AppColors.glassBorder,
               ),
-              const SizedBox(height: 5),
-              Text(
-                def.titleKey.tr,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  height: 1.05,
+              boxShadow: const [],
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  statesController: states,
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(18),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(3, 7, 3, 6),
+                    child: Column(
+                      children: [
+                        MedalBadge(
+                          key: ValueKey('shelf_badge_${def.id}'),
+                          badge: def,
+                          earned: true,
+                          pinned: pinned,
+                          size: iconSize,
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          def.titleKey.tr,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                height: 1.05,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ],
+            ),
           ),
         );
       },
@@ -1312,40 +1342,61 @@ class _EmptyBadgeSlot extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final iconSize = constraints.maxWidth < 84 ? 50.0 : 58.0;
-        return InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            children: [
-              Container(
-                width: iconSize,
-                height: iconSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.goldTintSoft.withValues(alpha: .28),
-                  border: Border.all(
-                    color: AppColors.goldDeep.withValues(alpha: 0.34),
-                    width: 1.3,
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: SpringPressFeedback.builder(
+            builder: (context, states) => GlassSurface(
+              blurSigma: 0,
+              borderRadius: BorderRadius.circular(18),
+              fill: AppColors.glassFill,
+              boxShadow: const [],
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  statesController: states,
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(18),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(3, 7, 3, 6),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: iconSize,
+                          height: iconSize,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.goldTintSoft.withValues(
+                              alpha: .28,
+                            ),
+                            border: Border.all(
+                              color: AppColors.goldDeep.withValues(alpha: .34),
+                              width: 1.3,
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.add_rounded,
+                            color: AppColors.goldText,
+                            size: iconSize * .42,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'profile_badge_empty_slot'.tr,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: AppColors.inkFaint,
+                                height: 1.05,
+                              ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                child: Icon(
-                  Icons.add_rounded,
-                  color: AppColors.goldText,
-                  size: iconSize * .42,
-                ),
               ),
-              const SizedBox(height: 5),
-              Text(
-                'profile_badge_empty_slot'.tr,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.inkFaint,
-                  height: 1.05,
-                ),
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -1419,59 +1470,62 @@ class _ProfileFeatureRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.goldTintSoft,
-                  border: Border.all(
-                    color: AppColors.goldDeep.withValues(alpha: .18),
+    return SpringPressFeedback.builder(
+      builder: (context, states) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          statesController: states,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.goldTintSoft,
+                    border: Border.all(
+                      color: AppColors.goldDeep.withValues(alpha: .18),
+                    ),
+                  ),
+                  child: Icon(icon, size: 22, color: AppColors.goldText),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        softWrap: true,
+                        style: text.titleSmall?.copyWith(
+                          color: AppColors.maroonDeep,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        value,
+                        softWrap: true,
+                        style: text.bodyMedium?.copyWith(
+                          color: AppColors.inkSoft,
+                          height: 1.15,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Icon(icon, size: 22, color: AppColors.goldText),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      softWrap: true,
-                      style: text.titleSmall?.copyWith(
-                        color: AppColors.maroonDeep,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      value,
-                      softWrap: true,
-                      style: text.bodyMedium?.copyWith(
-                        color: AppColors.inkSoft,
-                        height: 1.15,
-                      ),
-                    ),
-                  ],
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 24,
+                  color: AppColors.goldText,
                 ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 24,
-                color: AppColors.goldText,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

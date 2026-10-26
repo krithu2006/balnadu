@@ -7,6 +7,7 @@ import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
 import 'profile_avatar.dart';
+import 'spring_press_feedback.dart';
 
 Future<void> showProfileSwitcherSheet(BuildContext context) =>
     showModalBottomSheet<void>(
@@ -51,8 +52,27 @@ Future<void> quickSwitchProfile() async {
   );
 }
 
-class _ProfileSwitcherSheet extends StatelessWidget {
+class _ProfileSwitcherSheet extends StatefulWidget {
   const _ProfileSwitcherSheet();
+
+  @override
+  State<_ProfileSwitcherSheet> createState() => _ProfileSwitcherSheetState();
+}
+
+class _ProfileSwitcherSheetState extends State<_ProfileSwitcherSheet> {
+  bool _switching = false;
+
+  Future<void> _switchProfile(String id) async {
+    if (_switching) return;
+    _switching = true;
+    try {
+      await Get.find<ProfileService>().switchProfile(id);
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      _switching = false;
+      rethrow;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,10 +83,14 @@ class _ProfileSwitcherSheet extends StatelessWidget {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.78,
         ),
-        child: GlassSurface.overlay(
+        child: GlassSurface(
+          key: const ValueKey('profile_switcher_glass'),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          fill: AppColors.glassFillStrong,
+          blurSigma: AppColors.isDark ? AppColors.glassBlurOverlay : 0,
+          fill: AppColors.isDark
+              ? AppColors.glassFillStrong
+              : AppColors.creamCard.withValues(alpha: .97),
           boxShadow: AppColors.glassShadowLifted,
           border: Border.all(color: AppColors.glassBorder, width: 1),
           child: Obx(() {
@@ -89,9 +113,12 @@ class _ProfileSwitcherSheet extends StatelessWidget {
                     Icon(Icons.switch_account_rounded, color: AppColors.maroon),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        'profile_switch_title'.tr,
-                        style: Theme.of(context).textTheme.titleLarge,
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          'profile_switch_title'.tr,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
                       ),
                     ),
                     Text(
@@ -114,14 +141,20 @@ class _ProfileSwitcherSheet extends StatelessWidget {
                               for (final profile in list)
                                 SizedBox(
                                   width: 250,
-                                  child: _ProfileChoice(profileId: profile.id),
+                                  child: _ProfileChoice(
+                                    profileId: profile.id,
+                                    onSwitch: _switchProfile,
+                                  ),
                                 ),
                             ],
                           )
                         : Column(
                             children: [
                               for (final profile in list) ...[
-                                _ProfileChoice(profileId: profile.id),
+                                _ProfileChoice(
+                                  profileId: profile.id,
+                                  onSwitch: _switchProfile,
+                                ),
                                 if (profile != list.last)
                                   const SizedBox(height: 10),
                               ],
@@ -132,24 +165,38 @@ class _ProfileSwitcherSheet extends StatelessWidget {
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: profiles.canAddProfile
-                        ? () => _showCreateProfileDialog(context)
-                        : null,
-                    icon: const Icon(Icons.person_add_alt_1_rounded),
-                    label: Text(
-                      profiles.canAddProfile
-                          ? 'profile_add_new'.tr
-                          : 'profile_limit_reached'.tr,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.maroon,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      side: BorderSide(
-                        color: AppColors.saffron.withValues(alpha: 0.55),
+                  child: SpringPressFeedback.builder(
+                    enabled: profiles.canAddProfile,
+                    builder: (context, states) => GlassSurface(
+                      borderRadius: BorderRadius.circular(18),
+                      fill: Color.alphaBlend(
+                        AppColors.saffron.withValues(alpha: .08),
+                        AppColors.glassFillStrong,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: AppColors.saffronDeep.withValues(alpha: .58),
+                      ),
+                      boxShadow: const [],
+                      child: OutlinedButton.icon(
+                        statesController: states,
+                        onPressed: profiles.canAddProfile
+                            ? () => _showCreateProfileDialog(context)
+                            : null,
+                        icon: const Icon(Icons.person_add_alt_1_rounded),
+                        label: Text(
+                          profiles.canAddProfile
+                              ? 'profile_add_new'.tr
+                              : 'profile_limit_reached'.tr,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: AppColors.saffronText,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -157,9 +204,15 @@ class _ProfileSwitcherSheet extends StatelessWidget {
                 const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text('cancel'.tr),
+                  child: SpringPressFeedback.builder(
+                    builder: (context, states) => TextButton(
+                      statesController: states,
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      child: Text('cancel'.tr),
+                    ),
                   ),
                 ),
               ],
@@ -173,73 +226,85 @@ class _ProfileSwitcherSheet extends StatelessWidget {
 
 class _ProfileChoice extends StatelessWidget {
   final String profileId;
+  final Future<void> Function(String) onSwitch;
 
-  const _ProfileChoice({required this.profileId});
+  const _ProfileChoice({required this.profileId, required this.onSwitch});
 
   @override
   Widget build(BuildContext context) {
     final service = Get.find<ProfileService>();
     final profile = service.profiles.firstWhere((item) => item.id == profileId);
     final active = profile.id == service.activeProfileId.value;
-    return Material(
-      color: active
-          ? AppColors.saffron.withValues(alpha: AppColors.isDark ? 0.18 : 0.13)
-          : AppColors.cream,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () async {
-          await service.switchProfile(profile.id);
-          if (context.mounted) Navigator.of(context).pop();
-        },
-        child: Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: active
-                  ? AppColors.saffronDeep
-                  : AppColors.goldDeep.withValues(alpha: 0.22),
-              width: active ? 1.8 : 1,
-            ),
+    return Semantics(
+      selected: active,
+      child: SpringPressFeedback.builder(
+        builder: (context, states) => GlassSurface(
+          key: ValueKey('profile_choice_glass_${profile.id}'),
+          borderRadius: BorderRadius.circular(20),
+          fill: active
+              ? Color.alphaBlend(
+                  AppColors.saffron.withValues(
+                    alpha: AppColors.isDark ? .20 : .13,
+                  ),
+                  AppColors.glassFillStrong,
+                )
+              : AppColors.glassFill,
+          border: Border.all(
+            color: active ? AppColors.saffronDeep : AppColors.glassBorder,
+            width: active ? 1.6 : 1,
           ),
-          child: Row(
-            children: [
-              ProfileAvatar(
-                stage: service.avatarStageFor(profile.id),
-                avatarId: profile.avatarId,
-                photoPath: profile.avatarPhotoPath,
-                radius: 25,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          boxShadow: active ? AppColors.glassShadow : const [],
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              statesController: states,
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => onSwitch(profile.id),
+              child: Padding(
+                padding: const EdgeInsets.all(13),
+                child: Row(
                   children: [
-                    Text(
-                      profile.name.trim().isEmpty
-                          ? 'default_child_name'.tr
-                          : profile.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w800,
+                    ProfileAvatar(
+                      stage: service.avatarStageFor(profile.id),
+                      avatarId: profile.avatarId,
+                      photoPath: profile.avatarPhotoPath,
+                      radius: 25,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            profile.name.trim().isEmpty
+                                ? 'default_child_name'.tr
+                                : profile.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  color: AppColors.ink,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            '${service.storiesReadCountFor(profile.id)} ${'profile_stories_read'.tr}',
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(color: AppColors.inkSoft),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${service.storiesReadCountFor(profile.id)} ${'profile_stories_read'.tr}',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.inkSoft,
+                    if (active)
+                      Icon(
+                        Icons.check_circle_rounded,
+                        color: AppColors.saffronDeep,
                       ),
-                    ),
                   ],
                 ),
               ),
-              if (active)
-                Icon(Icons.check_circle_rounded, color: AppColors.saffronDeep),
-            ],
+            ),
           ),
         ),
       ),
@@ -251,66 +316,153 @@ Future<void> _showCreateProfileDialog(BuildContext context) async {
   final profiles = Get.find<ProfileService>();
   final controller = TextEditingController();
   final selectedAvatar = AvatarFamily.cat.obs;
+  var creating = false;
   await showDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: AppColors.creamCard,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: Text('profile_create_title'.tr),
-      content: SizedBox(
+    builder: (dialogContext) => Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: SizedBox(
         width: 430,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: controller,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: 'profile_create_name'.tr,
-                  hintText: 'profile_name_hint'.tr,
-                ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(dialogContext).height * .8,
+          ),
+          child: SingleChildScrollView(
+            child: GlassSurface(
+              key: const ValueKey('profile_create_glass'),
+              borderRadius: BorderRadius.circular(26),
+              blurSigma: AppColors.isDark ? AppColors.glassBlurOverlay : 0,
+              fill: AppColors.isDark
+                  ? AppColors.glassFillStrong
+                  : AppColors.creamCard.withValues(alpha: .97),
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'profile_create_title'.tr,
+                      style: Theme.of(dialogContext).textTheme.titleLarge,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: 'profile_create_name'.tr,
+                      hintText: 'profile_name_hint'.tr,
+                      filled: true,
+                      fillColor: AppColors.glassFill,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: AppColors.glassBorder),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(
+                          color: AppColors.saffronDeep,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'choose_avatar'.tr,
+                    style: Theme.of(dialogContext).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 10),
+                  Obx(
+                    () => AvatarFamilyChooser(
+                      selected: selectedAvatar.value,
+                      stage: AvatarStage.curious,
+                      families: AvatarFamily.values
+                          .where(
+                            (family) => family.unlock == AvatarUnlock.starter,
+                          )
+                          .toList(),
+                      onSelected: (family) => selectedAvatar.value = family,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        SpringPressFeedback.builder(
+                          builder: (context, states) => TextButton(
+                            statesController: states,
+                            onPressed: () => Navigator.of(dialogContext).pop(),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 48),
+                            ),
+                            child: Text('cancel'.tr),
+                          ),
+                        ),
+                        SpringPressFeedback.builder(
+                          builder: (context, states) => GlassSurface(
+                            borderRadius: BorderRadius.circular(16),
+                            fill: Color.alphaBlend(
+                              AppColors.saffron.withValues(alpha: .14),
+                              AppColors.glassFillStrong,
+                            ),
+                            border: Border.all(color: AppColors.saffronDeep),
+                            boxShadow: const [],
+                            child: TextButton(
+                              statesController: states,
+                              onPressed: () async {
+                                if (creating) return;
+                                creating = true;
+                                try {
+                                  final created = await profiles.createProfile(
+                                    name: controller.text,
+                                    avatarId: selectedAvatar.value.name,
+                                  );
+                                  if (created == null) {
+                                    creating = false;
+                                    return;
+                                  }
+                                  if (dialogContext.mounted) {
+                                    Navigator.of(dialogContext).pop();
+                                  }
+                                  if (context.mounted) {
+                                    Navigator.of(context).pop();
+                                  }
+                                } catch (_) {
+                                  creating = false;
+                                  rethrow;
+                                }
+                              },
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.saffronText,
+                                minimumSize: const Size(0, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                              ),
+                              child: Text('profile_create_action'.tr),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
-              Text(
-                'choose_avatar'.tr,
-                style: Theme.of(dialogContext).textTheme.labelLarge,
-              ),
-              const SizedBox(height: 10),
-              Obx(
-                () => AvatarFamilyChooser(
-                  selected: selectedAvatar.value,
-                  stage: AvatarStage.curious,
-                  families: AvatarFamily.values
-                      .where((family) => family.unlock == AvatarUnlock.starter)
-                      .toList(),
-                  onSelected: (family) => selectedAvatar.value = family,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: Text('cancel'.tr),
-        ),
-        ElevatedButton(
-          onPressed: () async {
-            final created = await profiles.createProfile(
-              name: controller.text,
-              avatarId: selectedAvatar.value.name,
-            );
-            if (created == null) return;
-            if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-            if (context.mounted) Navigator.of(context).pop();
-          },
-          child: Text('profile_create_action'.tr),
-        ),
-      ],
     ),
   );
   // The route's Future resolves before its reverse animation finishes. Give

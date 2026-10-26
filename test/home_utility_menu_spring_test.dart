@@ -1006,7 +1006,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ProfileTab), findsOneWidget);
       expect(_key('home_menu_scale'), findsNothing);
-      expect(find.byType(SpringPressFeedback), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ProfileTab),
+          matching: find.byType(SpringPressFeedback),
+        ),
+        findsWidgets,
+      );
       expect(tester.getRect(navigation), bounds);
       expect(tester.takeException(), isNull);
     },

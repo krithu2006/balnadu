@@ -436,7 +436,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('navigation and Profile contain no added spring wrappers', (
+  testWidgets('navigation stays untouched while Profile owns its feedback', (
     tester,
   ) async {
     await initialize();
@@ -458,7 +458,13 @@ void main() {
     await tester.tap(find.text('profile'.tr));
     await tester.pumpAndSettle();
     expect(find.byType(ProfileTab), findsOneWidget);
-    expect(find.byType(SpringPressFeedback), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(ProfileTab),
+        matching: find.byType(SpringPressFeedback),
+      ),
+      findsWidgets,
+    );
     expect(tester.getRect(navigation), bounds);
     expect(tester.widget<GlassNavCluster>(navigation).selectedIndex, 2);
     await tester.tap(find.text('home'.tr));
