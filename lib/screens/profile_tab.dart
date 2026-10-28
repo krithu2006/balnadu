@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -22,6 +23,7 @@ import '../widgets/glass.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/medal_badge.dart';
 import '../widgets/profile_sections.dart';
+import '../widgets/profile_glass_dialog.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/star_rating.dart';
@@ -378,96 +380,78 @@ class _SwitchProfileHint extends StatelessWidget {
 
 void _showEditNameDialog(BuildContext context, ProgressService progress) {
   final controller = TextEditingController(text: progress.childName.value);
-  showDialog(
+  final route = showProfileGlassDialog<void>(
     context: context,
-    builder: (context) => Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: GlassSurface(
-          key: const ValueKey('profile-edit-name-glass'),
-          blurSigma: AppColors.isDark ? AppColors.glassBlurOverlay : 0,
-          fill: AppColors.isDark
-              ? AppColors.glassFillStrong
-              : AppColors.creamCard.withValues(alpha: .97),
-          padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
-          boxShadow: AppColors.glassShadowLifted,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'profile_edit_name'.tr,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: AppColors.maroonDeep,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 18),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                decoration: InputDecoration(
-                  hintText: 'profile_name_hint'.tr,
-                  filled: true,
-                  fillColor: AppColors.glassFill,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(color: AppColors.glassBorder),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(color: AppColors.glassBorder),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Wrap(
-                  spacing: 8,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: Text('cancel'.tr),
-                    ),
-                    FilledButton(
-                      onPressed: () {
-                        progress.setChildName(controller.text);
-                        Navigator.of(context).pop();
-                      },
-                      child: Text('save'.tr),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    maxWidth: 420,
+    builder: (dialogContext) => Padding(
+      key: const ValueKey('profile-edit-name-glass'),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'profile_edit_name'.tr,
+            style: Theme.of(dialogContext).textTheme.titleLarge?.copyWith(
+              color: AppColors.maroonDeep,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
+          const SizedBox(height: 18),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: 'profile_name_hint'.tr,
+              filled: true,
+              fillColor: AppColors.glassFill.withValues(alpha: .5),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: AppColors.glassBorder),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: AppColors.glassBorder),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(dialogContext, rootNavigator: true).pop(),
+                  child: Text('cancel'.tr),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    progress.setChildName(controller.text);
+                    Navigator.of(dialogContext, rootNavigator: true).pop();
+                  },
+                  child: Text('save'.tr),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     ),
   );
+  unawaited(route.whenComplete(controller.dispose));
 }
 
-/// Dense glass for tall, scrollable Profile overlays. Avoids a full-height
-/// backdrop blur while retaining the same rim, sheen and palette as cards.
-class _ProfileGlassSheet extends StatelessWidget {
-  final Widget child;
-
-  const _ProfileGlassSheet({required this.child});
+class _ProfileDialogCloseButton extends StatelessWidget {
+  const _ProfileDialogCloseButton();
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: GlassSurface(
-      key: const ValueKey('profile-glass-sheet'),
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-      fill: AppColors.creamCard.withValues(alpha: AppColors.isDark ? .94 : .97),
-      boxShadow: AppColors.glassShadowLifted,
-      child: SafeArea(top: false, child: child),
-    ),
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'close'.tr,
+    icon: const Icon(Icons.close_rounded),
+    color: AppColors.inkSoft,
+    onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
   );
 }
 
@@ -475,142 +459,141 @@ class _ProfileGlassSheet extends StatelessWidget {
 /// featured slots. Earned medals toggle in place; locked ones explain how to
 /// earn them.
 void _showAllBadgesSheet(BuildContext context, ProgressService progress) {
-  showModalBottomSheet<void>(
+  showProfileGlassDialog<void>(
     context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (context) => Obx(() {
+    maxWidth: 680,
+    builder: (dialogContext) => Obx(() {
       final earned = progress.earnedBadgeIds.toSet();
       final pinned = progress.pinnedBadgeIds.toSet();
-      return DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.76,
-        minChildSize: 0.4,
-        maxChildSize: 0.92,
-        builder: (context, scrollController) => _ProfileGlassSheet(
-          child: Column(
-            children: [
-              Container(
-                width: 44,
-                height: 4,
-                margin: const EdgeInsets.only(top: 12, bottom: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.ink.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'all_badges_title'.tr,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+      final media = MediaQuery.of(dialogContext);
+      final usableHeight =
+          media.size.height - media.padding.vertical - media.viewInsets.bottom;
+      return SizedBox(
+        key: const ValueKey('profile-all-badges-content'),
+        height: math.min(620, usableHeight * .74),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'all_badges_title'.tr,
+                      maxLines: 2,
+                      style: Theme.of(dialogContext).textTheme.titleLarge,
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          'profile_badge_pinned_count'.trParams({
-                            'count': '${pinned.length}',
-                            'total': '${ProgressService.maxPinnedBadges}',
-                          }),
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(
-                                color: AppColors.goldText,
-                                fontWeight: FontWeight.w800,
-                              ),
-                        ),
-                        Text(
-                          'badges_earned_count'.trParams({
-                            'count': '${earned.length}',
-                            'total': '${allBadges.length}',
-                          }),
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(color: AppColors.inkFaint),
-                        ),
-                      ],
+                  ),
+                  const _ProfileDialogCloseButton(),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 2,
+                  children: [
+                    Text(
+                      'profile_badge_pinned_count'.trParams({
+                        'count': '${pinned.length}',
+                        'total': '${ProgressService.maxPinnedBadges}',
+                      }),
+                      style: Theme.of(dialogContext).textTheme.labelMedium
+                          ?.copyWith(
+                            color: AppColors.goldText,
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
+                    Text(
+                      'badges_earned_count'.trParams({
+                        'count': '${earned.length}',
+                        'total': '${allBadges.length}',
+                      }),
+                      style: Theme.of(dialogContext).textTheme.labelSmall
+                          ?.copyWith(color: AppColors.inkFaint),
                     ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 7, 20, 0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'profile_badge_sheet_hint'.tr,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
-                  ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 7, 20, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'profile_badge_sheet_hint'.tr,
+                  style: Theme.of(
+                    dialogContext,
+                  ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
                 ),
               ),
-              const SizedBox(height: 4),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns = constraints.maxWidth < 360
-                        ? 2
-                        : constraints.maxWidth < 600
-                        ? 3
-                        : 4;
-                    final textGrowth =
-                        MediaQuery.textScalerOf(context).scale(16) - 16;
-                    return GridView.builder(
-                      controller: scrollController,
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        mainAxisSpacing: 14,
-                        crossAxisSpacing: 12,
-                        mainAxisExtent:
-                            (constraints.maxWidth < 600 ? 166.0 : 170.0) +
-                            (textGrowth > 0 ? textGrowth * 3 : 0.0),
-                      ),
-                      itemCount: allBadges.length,
-                      itemBuilder: (context, index) {
-                        final def = allBadges[index];
-                        final isEarned = earned.contains(def.id);
-                        final isPinned = pinned.contains(def.id);
-                        return _BadgeTile(
-                          def: def,
-                          earned: isEarned,
-                          pinned: isPinned,
-                          onTap: () {
-                            if (!isEarned) {
-                              _showBadgeDetail(context, progress, def, false);
-                              return;
-                            }
-                            final changed = progress.togglePinnedBadge(def.id);
-                            if (!changed && !isPinned) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('profile_badge_pin_limit'.tr),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                            }
-                          },
-                          onLongPress: () => _showBadgeDetail(
-                            context,
-                            progress,
-                            def,
-                            isEarned,
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
+            ),
+            const SizedBox(height: 4),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = constraints.maxWidth < 360
+                      ? 2
+                      : constraints.maxWidth < 600
+                      ? 3
+                      : 4;
+                  final textGrowth =
+                      MediaQuery.textScalerOf(dialogContext).scale(16) - 16;
+                  return GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisSpacing: 14,
+                      crossAxisSpacing: 12,
+                      mainAxisExtent:
+                          (constraints.maxWidth < 600 ? 166.0 : 170.0) +
+                          (textGrowth > 0 ? textGrowth * 3 : 0.0),
+                    ),
+                    itemCount: allBadges.length,
+                    itemBuilder: (context, index) {
+                      final def = allBadges[index];
+                      final isEarned = earned.contains(def.id);
+                      final isPinned = pinned.contains(def.id);
+                      return _BadgeTile(
+                        def: def,
+                        earned: isEarned,
+                        pinned: isPinned,
+                        onTap: () {
+                          if (!isEarned) {
+                            _showBadgeDetail(
+                              dialogContext,
+                              progress,
+                              def,
+                              false,
+                            );
+                            return;
+                          }
+                          final changed = progress.togglePinnedBadge(def.id);
+                          if (!changed && !isPinned) {
+                            ScaffoldMessenger.of(dialogContext).showSnackBar(
+                              SnackBar(
+                                content: Text('profile_badge_pin_limit'.tr),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        },
+                        onLongPress: () => _showBadgeDetail(
+                          dialogContext,
+                          progress,
+                          def,
+                          isEarned,
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }),
@@ -644,10 +627,13 @@ class _BadgeTile extends StatelessWidget {
             onLongPress: onLongPress,
             child: GlassSurface(
               blurSigma: 0,
+              sheen: false,
               borderRadius: BorderRadius.circular(20),
-              fill: earned
-                  ? AppColors.glassFillStrong
-                  : AppColors.glassFill.withValues(alpha: .65),
+              fill: AppColors.creamCard.withValues(
+                alpha: Theme.of(context).brightness == Brightness.dark
+                    ? (earned ? .42 : .28)
+                    : (earned ? .26 : .15),
+              ),
               border: Border.all(
                 color: pinned
                     ? AppColors.goldDeep.withValues(alpha: .46)
@@ -670,7 +656,7 @@ class _BadgeTile extends StatelessWidget {
                     textAlign: TextAlign.center,
                     softWrap: true,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: earned ? AppColors.ink : AppColors.inkFaint,
+                      color: AppColors.ink,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -685,7 +671,7 @@ class _BadgeTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: pinned ? AppColors.goldText : AppColors.inkFaint,
+                      color: AppColors.ink,
                       fontWeight: pinned ? FontWeight.w800 : FontWeight.w500,
                       fontSize: 10,
                     ),
@@ -706,116 +692,105 @@ void _showBadgeDetail(
   BadgeDef def,
   bool earned,
 ) {
-  showDialog<void>(
+  showProfileGlassDialog<void>(
     context: context,
-    builder: (context) => Obx(() {
+    maxWidth: 420,
+    builder: (dialogContext) => Obx(() {
       final pinned = progress.pinnedBadgeIds.contains(def.id);
       final hasOpenSlot =
           progress.pinnedBadgeIds.length < ProgressService.maxPinnedBadges;
       final showPinAction = earned && (pinned || hasOpenSlot);
 
-      return Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: GlassSurface(
-            key: const ValueKey('badge_detail_glass'),
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
-            blurSigma: AppColors.isDark ? AppColors.glassBlurOverlay : 0,
-            fill: AppColors.isDark
-                ? AppColors.glassFillStrong
-                : AppColors.creamCard.withValues(alpha: .97),
-            boxShadow: AppColors.glassShadowLifted,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+      return Padding(
+        key: const ValueKey('badge_detail_glass'),
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    MedalBadge(
-                      badge: def,
-                      earned: earned,
-                      pinned: pinned,
-                      size: 58,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        def.titleKey.tr,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
+                MedalBadge(
+                  badge: def,
+                  earned: earned,
+                  pinned: pinned,
+                  size: 58,
                 ),
-                const SizedBox(height: 18),
-                Text(
-                  def.descriptionKey.tr,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.inkSoft,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Wrap(
-                    alignment: WrapAlignment.end,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      SpringPressFeedback.builder(
-                        builder: (context, states) => TextButton(
-                          statesController: states,
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: Text('close'.tr),
-                        ),
-                      ),
-                      if (showPinAction)
-                        SpringPressFeedback.builder(
-                          builder: (context, states) => FilledButton.tonalIcon(
-                            key: ValueKey(
-                              pinned
-                                  ? 'badge_detail_unpin'
-                                  : 'badge_detail_pin',
-                            ),
-                            statesController: states,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: Color.alphaBlend(
-                                AppColors.gold.withValues(alpha: .12),
-                                AppColors.glassFillStrong,
-                              ),
-                              foregroundColor: AppColors.goldText,
-                              side: BorderSide(
-                                color: AppColors.goldDeep.withValues(alpha: .3),
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            onPressed: () => progress.togglePinnedBadge(def.id),
-                            icon: Icon(
-                              pinned
-                                  ? Icons.push_pin_outlined
-                                  : Icons.push_pin_rounded,
-                              size: 18,
-                            ),
-                            label: Text(
-                              pinned
-                                  ? 'profile_badge_unpin'.tr
-                                  : 'profile_badge_pin'.tr,
-                            ),
-                          ),
-                        ),
-                    ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    def.titleKey.tr,
+                    style: Theme.of(dialogContext).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 18),
+            Text(
+              def.descriptionKey.tr,
+              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                color: AppColors.inkSoft,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 22),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  SpringPressFeedback.builder(
+                    builder: (context, states) => TextButton(
+                      statesController: states,
+                      onPressed: () => Navigator.of(
+                        dialogContext,
+                        rootNavigator: true,
+                      ).pop(),
+                      child: Text('close'.tr),
+                    ),
+                  ),
+                  if (showPinAction)
+                    SpringPressFeedback.builder(
+                      builder: (context, states) => FilledButton.tonalIcon(
+                        key: ValueKey(
+                          pinned ? 'badge_detail_unpin' : 'badge_detail_pin',
+                        ),
+                        statesController: states,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Color.alphaBlend(
+                            AppColors.gold.withValues(alpha: .12),
+                            AppColors.glassFillStrong,
+                          ),
+                          foregroundColor: AppColors.goldText,
+                          side: BorderSide(
+                            color: AppColors.goldDeep.withValues(alpha: .3),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed: () => progress.togglePinnedBadge(def.id),
+                        icon: Icon(
+                          pinned
+                              ? Icons.push_pin_outlined
+                              : Icons.push_pin_rounded,
+                          size: 18,
+                        ),
+                        label: Text(
+                          pinned
+                              ? 'profile_badge_unpin'.tr
+                              : 'profile_badge_pin'.tr,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       );
     }),
@@ -827,96 +802,95 @@ void _showBadgeDetail(
 /// inline chip list did — only the entry point moved.
 void _showWordsSheet(BuildContext context, List<String> termIds) {
   final glossary = Get.find<GlossaryService>();
-
-  showModalBottomSheet<void>(
+  showProfileGlassDialog<void>(
     context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (context) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.6,
-      minChildSize: 0.35,
-      maxChildSize: 0.9,
-      builder: (context, scrollController) => _ProfileGlassSheet(
+    builder: (dialogContext) {
+      final media = MediaQuery.of(dialogContext);
+      final usableHeight =
+          media.size.height - media.padding.vertical - media.viewInsets.bottom;
+      final listLimit = math.min(450.0, math.max(120.0, usableHeight * .55));
+      return Padding(
+        key: const ValueKey('profile-words-content'),
+        padding: const EdgeInsets.fromLTRB(20, 14, 12, 18),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 44,
-              height: 4,
-              margin: const EdgeInsets.only(top: 12, bottom: 14),
-              decoration: BoxDecoration(
-                color: AppColors.ink.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'words_learned_title'.tr,
-                    style: Theme.of(context).textTheme.titleLarge,
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'words_learned_title'.tr,
+                        style: Theme.of(dialogContext).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'words_learned_count'.trParams({
+                          'count': '${termIds.length}',
+                          'total': '${glossary.allTerms.length}',
+                        }),
+                        style: Theme.of(dialogContext).textTheme.labelMedium
+                            ?.copyWith(
+                              color: AppColors.inkSoft,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'words_learned_count'.trParams({
-                      'count': '${termIds.length}',
-                      'total': '${glossary.allTerms.length}',
-                    }),
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: AppColors.inkSoft,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                const _ProfileDialogCloseButton(),
+              ],
             ),
             const SizedBox(height: 14),
-            Expanded(
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: listLimit),
               child: termIds.isEmpty
-                  ? ListView(
-                      controller: scrollController,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      children: [
-                        const SizedBox(height: 30),
-                        Icon(
-                          Icons.menu_book_rounded,
-                          size: 40,
-                          color: AppColors.saffron.withValues(alpha: 0.6),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'words_learned_empty'.tr,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: AppColors.inkSoft),
-                        ),
-                      ],
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 16, 10),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.menu_book_rounded,
+                            size: 40,
+                            color: AppColors.saffron.withValues(alpha: .6),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'words_learned_empty'.tr,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(dialogContext).textTheme.bodyMedium
+                                ?.copyWith(color: AppColors.inkSoft),
+                          ),
+                        ],
+                      ),
                     )
                   : SingleChildScrollView(
-                      controller: scrollController,
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final id in termIds)
-                            _WordChip(
-                              label: glossary.byId(id)?.term ?? id,
-                              onTap: () => showGlossaryPopup(id),
-                            ),
-                        ],
+                      key: const ValueKey('profile-words-scroll'),
+                      primary: false,
+                      physics: const ClampingScrollPhysics(),
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 8, bottom: 4),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final id in termIds)
+                              _WordChip(
+                                label: glossary.byId(id)?.term ?? id,
+                                onTap: () => showGlossaryPopup(id),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
             ),
           ],
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -928,7 +902,11 @@ class _WordChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxChipWidth = MediaQuery.sizeOf(context).width - 40;
+    // Account for the centered dialog's screen inset and content padding.
+    final maxChipWidth = (MediaQuery.sizeOf(context).width - 88).clamp(
+      160.0,
+      464.0,
+    );
     final maxTextWidth = (maxChipWidth - 48).clamp(80.0, double.infinity);
     return SpringPressFeedback.builder(
       builder: (context, states) => GlassSurface(
@@ -936,7 +914,9 @@ class _WordChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         fill: Color.alphaBlend(
           AppColors.softGreen.withValues(alpha: .10),
-          AppColors.glassFill,
+          AppColors.creamCard.withValues(
+            alpha: Theme.of(context).brightness == Brightness.dark ? .50 : .38,
+          ),
         ),
         border: Border.all(
           color: AppColors.softGreenDeep.withValues(alpha: .32),
@@ -991,74 +971,71 @@ class _WordChip extends StatelessWidget {
 /// Reuses the same [StoryProgress] data and star rating the old inline list
 /// showed — only the entry point moved.
 void _showHistorySheet(BuildContext context, List<StoryProgress> history) {
-  showModalBottomSheet<void>(
+  showProfileGlassDialog<void>(
     context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (context) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.6,
-      minChildSize: 0.35,
-      maxChildSize: 0.9,
-      builder: (context, scrollController) => _ProfileGlassSheet(
+    builder: (dialogContext) {
+      final media = MediaQuery.of(dialogContext);
+      final usableHeight =
+          media.size.height - media.padding.vertical - media.viewInsets.bottom;
+      final listLimit = math.min(500.0, math.max(150.0, usableHeight * .6));
+      return Padding(
+        key: const ValueKey('profile-history-content'),
+        padding: const EdgeInsets.fromLTRB(20, 14, 12, 18),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 44,
-              height: 4,
-              margin: const EdgeInsets.only(top: 12, bottom: 14),
-              decoration: BoxDecoration(
-                color: AppColors.ink.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'profile_history_title'.tr,
-                  style: Theme.of(context).textTheme.titleLarge,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'profile_history_title'.tr,
+                    style: Theme.of(dialogContext).textTheme.titleLarge,
+                  ),
                 ),
-              ),
+                const _ProfileDialogCloseButton(),
+              ],
             ),
             const SizedBox(height: 10),
-            Expanded(
-              child: history.isEmpty
-                  ? ListView(
-                      controller: scrollController,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      children: [
-                        const SizedBox(height: 30),
-                        Icon(
-                          Icons.menu_book_rounded,
-                          size: 44,
-                          color: AppColors.saffron.withValues(alpha: 0.6),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'profile_no_progress'.tr,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyLarge
-                              ?.copyWith(color: AppColors.inkSoft),
-                        ),
-                      ],
-                    )
-                  : ListView(
-                      controller: scrollController,
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                      children: [
-                        for (final r in history) _ProgressCard(progress: r),
-                      ],
+            if (history.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 16, 10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.menu_book_rounded,
+                      size: 44,
+                      color: AppColors.saffron.withValues(alpha: .6),
                     ),
-            ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'profile_no_progress'.tr,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(
+                        dialogContext,
+                      ).textTheme.bodyLarge?.copyWith(color: AppColors.inkSoft),
+                    ),
+                  ],
+                ),
+              )
+            else if (history.length <= 2)
+              for (final entry in history) _ProgressCard(progress: entry)
+            else
+              SizedBox(
+                height: listLimit,
+                child: ListView.builder(
+                  key: const ValueKey('profile-history-scroll'),
+                  primary: false,
+                  padding: const EdgeInsets.only(right: 8, bottom: 4),
+                  itemCount: history.length,
+                  itemBuilder: (context, index) =>
+                      _ProgressCard(progress: history[index]),
+                ),
+              ),
           ],
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -1074,7 +1051,9 @@ class _ProgressCard extends StatelessWidget {
       child: GlassSurface(
         blurSigma: 0,
         borderRadius: BorderRadius.circular(22),
-        fill: AppColors.glassFillStrong,
+        fill: AppColors.creamCard.withValues(
+          alpha: Theme.of(context).brightness == Brightness.dark ? .52 : .40,
+        ),
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

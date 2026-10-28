@@ -27,6 +27,7 @@ import '../widgets/spring_press_feedback.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/story_image.dart';
 import '../widgets/profile_switcher_sheet.dart';
+import '../widgets/profile_glass_dialog.dart';
 import 'parent_gate_screen.dart';
 
 /// The readable stories, in Home/Search order. Kept local to this screen
@@ -352,59 +353,51 @@ class FamilyDashboardScreen extends StatelessWidget {
       if (verified != true) return;
     }
     if (!context.mounted) return;
-    final confirmed = await Get.dialog<bool>(
-      Dialog(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        child: GlassSurface(
-          borderRadius: BorderRadius.circular(24),
-          fill: AppColors.glassFillStrong,
-          boxShadow: AppColors.glassShadowLifted,
-          padding: const EdgeInsets.all(22),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'dash_reset_confirm_title'.tr,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'dash_reset_confirm_message'.trParams({
-                    'name': progress.displayName,
-                  }),
-                  style: TextStyle(color: AppColors.inkSoft),
-                ),
-                const SizedBox(height: 20),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      TextButton(
-                        onPressed: () => Get.back(result: false),
-                        child: Text('cancel'.tr),
-                      ),
-                      ElevatedButton(
-                        onPressed: () => Get.back(result: true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.clay,
-                        ),
-                        child: Text('dash_reset_confirm_action'.tr),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+    final confirmed = await showProfileGlassDialog<bool>(
+      context: context,
+      maxWidth: 460,
+      builder: (dialogContext) => Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'dash_reset_confirm_title'.tr,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
+            const SizedBox(height: 12),
+            Text(
+              'dash_reset_confirm_message'.trParams({
+                'name': progress.displayName,
+              }),
+              style: TextStyle(color: AppColors.inkSoft),
+            ),
+            const SizedBox(height: 20),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    child: Text('cancel'.tr),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.clay,
+                    ),
+                    child: Text('dash_reset_confirm_action'.tr),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1297,7 +1290,7 @@ class _Panel extends StatelessWidget {
     return GlassSurface(
       borderRadius: BorderRadius.circular(28),
       padding: padding,
-      fill: AppColors.glassFillStrong,
+      fill: ProfileGlassTones.cardFill(context, prominent: true),
       border: Border.all(color: AppColors.glassBorder, width: 1.1),
       boxShadow: AppColors.glassShadow,
       child: SizedBox(width: double.infinity, child: child),

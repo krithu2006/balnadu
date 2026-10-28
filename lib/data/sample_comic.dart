@@ -43,12 +43,14 @@ List<ComicPage> bahubaliComicPages() {
     PanelAnchor caption = PanelAnchor.topLeft,
     double captionWidth = .43,
     double captionScale = .84,
+    ComicOverlayZone? captionSafeZone,
     List<SpeechBubble> bubbles = const [],
   }) => ComicPanel(
     captions: [text('${key}_c1')],
     captionAnchor: caption,
     captionWidthFactor: captionWidth,
     captionTextScale: captionScale,
+    captionSafeZone: captionSafeZone,
     speechBubbles: bubbles,
   );
 
@@ -528,12 +530,16 @@ List<ComicPage> bahubaliComicPages() {
         // Moved from topRight into the open sky above the monks' heads.
         caption: PanelAnchor.topCenter,
         captionWidth: .40,
+        // The painting's first divider is lower than the equal-third model.
+        // Place narration below it without moving dialogue or reader panels.
+        captionSafeZone: const ComicOverlayZone(.30, .19, .40, .25),
       ),
       panel(
         'comic_p16_b',
         // Moved from topRight into the open sky above the tent.
         caption: PanelAnchor.topCenter,
         captionWidth: .40,
+        captionSafeZone: const ComicOverlayZone(.30, .10, .40, .25),
         bubbles: [
           // Tail was topRight, pointing at Kalaladevi (seated right of
           // Chavundaraya) even though he's the one speaking. topLeft

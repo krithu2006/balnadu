@@ -561,10 +561,7 @@ class _StoryRail extends StatelessWidget {
           return height;
         }
 
-        final cardHeight = stories.fold<double>(wide ? 330 : 300, (
-          height,
-          story,
-        ) {
+        final cardHeight = stories.fold<double>(208, (height, story) {
           final title = textHeight(
             story.title,
             DefaultTextStyle.of(context).style.merge(
@@ -734,7 +731,7 @@ class _DiscoverStoryCard extends StatelessWidget {
                   Positioned(
                     left: 13,
                     right: 13,
-                    bottom: 13,
+                    top: 134,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,

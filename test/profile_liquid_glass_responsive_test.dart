@@ -20,12 +20,13 @@ void main() {
     (320.0, 568.0),
     (360.0, 740.0),
     (390.0, 844.0),
+    (412.0, 915.0),
     (600.0, 960.0),
     (800.0, 600.0),
     (1024.0, 768.0),
   ];
   for (final (width, height) in profileSizes) {
-    testWidgets('Profile sheets fit ${width.toInt()}x${height.toInt()}', (
+    testWidgets('Profile dialogs fit ${width.toInt()}x${height.toInt()}', (
       tester,
     ) async {
       await mount(
@@ -45,7 +46,10 @@ void main() {
       );
       await tester.tap(find.byTooltip('View All'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('profile-glass-sheet')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('profile-glass-dialog')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       Navigator.of(tester.element(find.byType(ProfileTab))).pop();
       await tester.pumpAndSettle();
@@ -210,7 +214,7 @@ void main() {
     );
     await tester.tap(find.byTooltip('View All'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('profile-glass-sheet')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-glass-dialog')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

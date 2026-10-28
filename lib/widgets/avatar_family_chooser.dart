@@ -47,9 +47,13 @@ class AvatarFamilyChooser extends StatelessWidget {
                             AppColors.saffron.withValues(
                               alpha: AppColors.isDark ? .22 : .14,
                             ),
-                            AppColors.glassFillStrong,
+                            AppColors.creamCard.withValues(
+                              alpha: AppColors.isDark ? .42 : .28,
+                            ),
                           )
-                        : AppColors.glassFill,
+                        : AppColors.creamCard.withValues(
+                            alpha: AppColors.isDark ? .36 : .22,
+                          ),
                     border: Border.all(
                       color: selected == family
                           ? AppColors.saffronDeep

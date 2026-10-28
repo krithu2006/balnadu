@@ -64,7 +64,7 @@ void main() {
     return progress;
   }
 
-  testWidgets('badge glass sheet keeps one pin action and native dismissal', (
+  testWidgets('badge glass dialog keeps one pin action and native dismissal', (
     tester,
   ) async {
     final progress = await showProfile(tester);
@@ -73,10 +73,10 @@ void main() {
     await tester.tap(find.byTooltip('View All'));
     await tester.pumpAndSettle();
 
-    final sheetFinder = find.byKey(const ValueKey('profile-glass-sheet'));
+    final sheetFinder = find.byKey(const ValueKey('profile-glass-dialog'));
     expect(sheetFinder, findsOneWidget);
     expect(tester.widget<GlassSurface>(sheetFinder).fill!.a, lessThan(1));
-    expect(find.byType(DraggableScrollableSheet), findsOneWidget);
+    expect(find.byType(DraggableScrollableSheet), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('all_badges_tile_first_story')));
     await tester.pumpAndSettle();
@@ -98,7 +98,7 @@ void main() {
     expect(progress.pinnedBadgeIds, ['first_story']);
   });
 
-  testWidgets('words and reading history retain their data in glass sheets', (
+  testWidgets('words and reading history retain their data in glass dialogs', (
     tester,
   ) async {
     final progress = await showProfile(tester);
@@ -113,14 +113,14 @@ void main() {
 
     await tester.tap(find.text('words_learned_title'.tr).first);
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('profile-glass-sheet')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-glass-dialog')), findsOneWidget);
     expect(find.text('Ahimsa'), findsWidgets);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('profile_history_title'.tr).first);
     await tester.pumpAndSettle();
-    final sheet = find.byKey(const ValueKey('profile-glass-sheet'));
+    final sheet = find.byKey(const ValueKey('profile-glass-dialog'));
     expect(sheet, findsOneWidget);
     expect(
       find.descendant(

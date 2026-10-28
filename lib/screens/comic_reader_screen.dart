@@ -298,6 +298,8 @@ class ComicReaderScreen extends StatelessWidget {
               header: FloatingPageHeader(
                 key: const ValueKey('comic_floating_header'),
                 title: story.title,
+                balanceStoryTitle: true,
+                storyTitleMaxHeight: 70,
                 titleKey: const ValueKey('comic_header_title'),
                 backKey: const ValueKey('comic_header_back'),
                 onBack: () {
@@ -1499,6 +1501,7 @@ class _PanelZone extends StatelessWidget {
             if (panel.captions.isNotEmpty)
               _anchored(
                 panel.captionAnchor,
+                contentDrivenWidth: true,
                 safeZone: panel.captionSafeZone,
                 panelSize: Size(width, height),
                 maxWidth: width * panel.captionWidthFactor,
@@ -1552,6 +1555,7 @@ class _PanelZone extends StatelessWidget {
     required double maxWidth,
     required double maxHeight,
     required Widget child,
+    bool contentDrivenWidth = false,
     ComicOverlayZone? safeZone,
     Size? panelSize,
   }) {
@@ -1567,7 +1571,14 @@ class _PanelZone extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.topLeft,
-            child: SizedBox(width: pocketWidth, child: child),
+            child: contentDrivenWidth
+                ? ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: maxWidth < pocketWidth ? maxWidth : pocketWidth,
+                    ),
+                    child: child,
+                  )
+                : SizedBox(width: pocketWidth, child: child),
           ),
         ),
       );
@@ -1598,7 +1609,7 @@ class _PanelZone extends StatelessWidget {
   }
 }
 
-/// A compact, solid narration box in a classic printed-comic style.
+/// A compact narration box that keeps the artwork visible through its paper.
 /// The same styling is used for every narration overlay.
 class _CaptionBox extends StatelessWidget {
   final String text;
@@ -1616,25 +1627,29 @@ class _CaptionBox extends StatelessWidget {
     return Container(
       margin: EdgeInsets.only(bottom: 3 * scale),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(5 * scale),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: chanakyaStyle ? .20 : .24),
-            blurRadius: (chanakyaStyle ? 3 : 5) * scale,
-            offset: Offset(1 * scale, 2 * scale),
+            color: Colors.black.withValues(alpha: chanakyaStyle ? .16 : .18),
+            blurRadius: (chanakyaStyle ? 3 : 4) * scale,
+            offset: Offset(0, 1.5 * scale),
           ),
         ],
       ),
       child: Container(
         padding: EdgeInsets.symmetric(
-          horizontal: (chanakyaStyle ? 8 : 7) * scale,
-          vertical: (chanakyaStyle ? 5 : 4) * scale,
+          horizontal: (chanakyaStyle ? 7 : 6) * scale,
+          vertical: (chanakyaStyle ? 4.5 : 3.5) * scale,
         ),
         decoration: BoxDecoration(
-          color: chanakyaStyle ? const Color(0xFFFFF8E9) : Colors.white,
-          borderRadius: chanakyaStyle ? BorderRadius.circular(3 * scale) : null,
+          color: chanakyaStyle
+              ? const Color(0xFFFFF8E9).withValues(alpha: .95)
+              : Colors.white.withValues(alpha: .94),
+          borderRadius: BorderRadius.circular(5 * scale),
           border: Border.all(
-            color: chanakyaStyle ? const Color(0xFF33251C) : Colors.black,
+            color: chanakyaStyle
+                ? const Color(0xFF33251C).withValues(alpha: .78)
+                : Colors.black.withValues(alpha: .78),
             width: chanakyaStyle ? 1.25 * scale : 1,
           ),
         ),
@@ -1644,7 +1659,7 @@ class _CaptionBox extends StatelessWidget {
               ? (Get.locale?.languageCode == 'hi'
                     ? GoogleFonts.notoSansDevanagari(
                         fontSize: 12 * scale,
-                        height: 1.12,
+                        height: 1.16,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF241A14),
                       )
@@ -1652,7 +1667,7 @@ class _CaptionBox extends StatelessWidget {
                         Get.locale,
                         base: TextStyle(
                           fontSize: 12 * scale,
-                          height: 1.12,
+                          height: 1.16,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF241A14),
                         ),
@@ -1661,7 +1676,7 @@ class _CaptionBox extends StatelessWidget {
                   Get.locale,
                   base: TextStyle(
                     fontSize: 10 * scale,
-                    height: 1.16,
+                    height: 1.18,
                     fontWeight: FontWeight.w600,
                     color: Colors.black,
                   ),

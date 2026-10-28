@@ -959,6 +959,7 @@ class StoryReaderScreen extends StatelessWidget {
                   right: 14,
                   child: FloatingPageHeader(
                     title: storyReaderDisplayTitle(story),
+                    balanceStoryTitle: true,
                     titleKey: const ValueKey('story_reader_header_title'),
                     trailing: const LanguageToggleButton(circular: true),
                   ),

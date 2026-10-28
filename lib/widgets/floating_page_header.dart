@@ -15,9 +15,16 @@ class FloatingPageHeader extends StatelessWidget {
     this.backKey,
     this.titleKey,
     this.fitTitle = false,
+    this.balanceStoryTitle = false,
+    this.storyTitleMaxHeight = 64,
   });
   final String title;
   final bool fitTitle;
+
+  /// Opt-in line balancing for localized story titles in narrow reader chrome.
+  /// Other floating page headers retain their existing layout.
+  final bool balanceStoryTitle;
+  final double storyTitleMaxHeight;
   final TextStyle? titleStyle;
   final bool showBack;
   final VoidCallback? onBack;
@@ -40,7 +47,14 @@ class FloatingPageHeader extends StatelessWidget {
         child: IgnorePointer(
           child: Semantics(
             header: true,
-            child: fitTitle
+            child: balanceStoryTitle
+                ? _BalancedStoryHeaderTitle(
+                    title: title,
+                    titleKey: titleKey,
+                    style: _titleStyle(context),
+                    maxHeight: storyTitleMaxHeight,
+                  )
+                : fitTitle
                 ? FittedBox(fit: BoxFit.scaleDown, child: _title(context))
                 : _title(context),
           ),
@@ -56,25 +70,182 @@ class FloatingPageHeader extends StatelessWidget {
     textAlign: TextAlign.center,
     maxLines: fitTitle ? 1 : 2,
     overflow: TextOverflow.ellipsis,
-    style:
-        titleStyle ??
-        AppFonts.display(
-          Get.locale,
-          base: TextStyle(
-            fontSize: 28,
-            height: 1.1,
-            fontWeight: FontWeight.w700,
-            color:
-                Theme.of(context).textTheme.titleLarge?.color ?? AppColors.ink,
-            shadows: [
-              Shadow(
-                color: AppColors.cream.withValues(alpha: .7),
-                blurRadius: 5,
+    style: _titleStyle(context),
+  );
+
+  TextStyle _titleStyle(BuildContext context) =>
+      titleStyle ??
+      AppFonts.display(
+        Get.locale,
+        base: TextStyle(
+          fontSize: 28,
+          height: 1.1,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).textTheme.titleLarge?.color ?? AppColors.ink,
+          shadows: [
+            Shadow(color: AppColors.cream.withValues(alpha: .7), blurRadius: 5),
+          ],
+        ),
+      );
+}
+
+/// Measures the actual localized glyphs and constrains the middle title lane
+/// until a long name occupies two balanced lines. It leaves the source string
+/// untouched and never changes the flanking navigation/action geometry.
+class _BalancedStoryHeaderTitle extends StatelessWidget {
+  const _BalancedStoryHeaderTitle({
+    required this.title,
+    required this.titleKey,
+    required this.style,
+    required this.maxHeight,
+  });
+
+  final String title;
+  final Key? titleKey;
+  final TextStyle style;
+  final double maxHeight;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final laneWidth = constraints.maxWidth;
+      final scaler = MediaQuery.textScalerOf(context);
+      final direction = Directionality.of(context);
+      final baseSize = style.fontSize ?? 28;
+      var chosenWidth = laneWidth;
+      var chosenSize = baseSize;
+
+      // Keep short names at their approved size and in the original lane.
+      final natural = _measure(
+        title,
+        style,
+        scaler,
+        direction,
+        10000,
+        maxLines: 1,
+      );
+      final fitsNaturally =
+          natural.width <= laneWidth && natural.height <= maxHeight;
+
+      // Only the long-title path performs the bounded width search. At a
+      // narrow accessibility viewport, reduce font size just enough to keep
+      // two complete lines inside the existing fixed reader header clearance.
+      if (!fitsNaturally) {
+        for (var size = baseSize; size >= 16; size -= .5) {
+          final candidateStyle = style.copyWith(fontSize: size);
+          final widest = _measure(
+            title,
+            candidateStyle,
+            scaler,
+            direction,
+            laneWidth,
+            maxLines: 2,
+          );
+          if (widest.height > maxHeight + .1) continue;
+          if (widest.lines.length == 1 && !widest.exceeded) {
+            chosenSize = size;
+            break;
+          }
+          double? bestScore;
+          for (var width = laneWidth; width >= laneWidth * .53; width -= 2) {
+            final result = _measure(
+              title,
+              candidateStyle,
+              scaler,
+              direction,
+              width,
+              maxLines: 2,
+            );
+            if (result.exceeded || result.lines.length != 2) continue;
+            final a = result.lines[0].width;
+            final b = result.lines[1].width;
+            final longer = a > b ? a : b;
+            final shorter = a < b ? a : b;
+            // A complete word such as "Muni" is a sound second line even
+            // when it is shorter. The ratio guard targets split words.
+            if (shorter < longer * .42 && !title.contains(' ')) continue;
+            final score = (a - b).abs() + (laneWidth - width) * .025;
+            if (bestScore == null || score < bestScore) {
+              bestScore = score;
+              chosenWidth = width;
+              chosenSize = size;
+            }
+          }
+          if (bestScore != null) {
+            break;
+          }
+        }
+      }
+
+      // Extremely large custom scaling can outrun the fixed chrome. The
+      // existing ellipsis remains the final safety net, with no layout jump.
+      return Align(
+        alignment: Alignment.center,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          // Font assets can resolve after the first layout. ScaleDown uses
+          // the live laid-out glyphs as a final guard against taller text
+          // under accessibility scaling without changing either control.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: chosenWidth,
+              child: Text(
+                title,
+                key: titleKey,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: style.copyWith(fontSize: chosenSize),
               ),
-            ],
+            ),
           ),
         ),
+      );
+    },
   );
+
+  static _TitleMeasurement _measure(
+    String title,
+    TextStyle style,
+    TextScaler scaler,
+    TextDirection direction,
+    double width, {
+    required int maxLines,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(text: title, style: style),
+      textDirection: direction,
+      textScaler: scaler,
+      maxLines: maxLines,
+      ellipsis: '…',
+    )..layout(maxWidth: width);
+    final lines = painter.computeLineMetrics();
+    final result = _TitleMeasurement(
+      width: lines.isEmpty
+          ? 0
+          : lines.map((line) => line.width).reduce((a, b) => a > b ? a : b),
+      height: painter.height,
+      exceeded: painter.didExceedMaxLines,
+      lines: lines,
+    );
+    painter.dispose();
+    return result;
+  }
+}
+
+class _TitleMeasurement {
+  const _TitleMeasurement({
+    required this.width,
+    required this.height,
+    required this.exceeded,
+    required this.lines,
+  });
+
+  final double width;
+  final double height;
+  final bool exceeded;
+  final List<LineMetrics> lines;
 }
 
 /// Content fills the viewport; only individual header controls own glass.
@@ -84,8 +255,12 @@ class FloatingPageOverlay extends StatelessWidget {
     super.key,
     required this.header,
     required this.child,
+    this.scrollUnderProtection,
   });
   final Widget header, child;
+
+  /// Optional page-local paint between the existing readability fade and chrome.
+  final Widget? scrollUnderProtection;
   static double contentInset(BuildContext context) =>
       28 + (MediaQuery.textScalerOf(context).scale(28) * 2.2).clamp(50, 124);
   @override
@@ -98,6 +273,8 @@ class FloatingPageOverlay extends StatelessWidget {
         right: 0,
         child: FloatingHeaderReadabilityFade(),
       ),
+      if (scrollUnderProtection != null)
+        Positioned(top: 0, left: 0, right: 0, child: scrollUnderProtection!),
       Positioned(top: 8, left: 18, right: 18, child: header),
     ],
   );

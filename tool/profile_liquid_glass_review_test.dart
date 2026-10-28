@@ -114,6 +114,11 @@ void main() {
         await t.pumpAndSettle();
         await still(t, boundary, '${mode}_create_profile');
         expect(t.takeException(), isNull);
+        // Keep this opt-in capture isolated across the light/dark cases.
+        Navigator.of(t.element(find.byType(ProfileTab))).pop();
+        await t.pumpAndSettle();
+        Navigator.of(t.element(find.byType(ProfileTab))).pop();
+        await t.pumpAndSettle();
       });
     }
   }

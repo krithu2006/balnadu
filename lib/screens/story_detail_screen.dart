@@ -292,6 +292,7 @@ class _StoryDetailHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FloatingPageHeader(
     title: title,
+    balanceStoryTitle: true,
     onBack: onBack,
     titleKey: const ValueKey('story_detail_appbar_title'),
     trailing: const LanguageToggleButton(

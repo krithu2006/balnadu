@@ -15,7 +15,9 @@ List<ComicPage> vidyucchoraComicPages() {
     ComicPanel panel(String side) => ComicPanel(
       heightWeight: number == 17 ? (side == 't' ? 54 : 46) : 1,
       captions: [strings['c${number}_$side']!],
-      captionWidthFactor: .94,
+      // Safe zones are broad placement pockets, not a mandate to span the
+      // artwork. Narrower narration leaves more of the illustrated sky open.
+      captionWidthFactor: .82,
       captionSafeZone: number == 8 && side == 'b'
           ? const ComicOverlayZone(.02, .02, .96, .20)
           : number == 11 && side == 'b'

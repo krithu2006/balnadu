@@ -71,6 +71,21 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('collection-deer')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('avatar_locked_glass')), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    final lockedRect = tester.getRect(
+      find.byKey(const ValueKey('profile-glass-dialog')),
+    );
+    expect(lockedRect.top, greaterThan(20));
+    expect(lockedRect.bottom, lessThan(680));
+    expect((lockedRect.center.dy - 350).abs(), lessThan(2));
+    expect(
+      tester
+          .widget<GlassSurface>(
+            find.byKey(const ValueKey('profile-glass-dialog')),
+          )
+          .blurSigma,
+      greaterThan(0),
+    );
     expect(progress.avatarFamily, AvatarFamily.cat);
     await tester.tap(find.text('avatar_got_it'.tr));
     await tester.pumpAndSettle();
@@ -166,6 +181,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.activeProfileId.value, firstId);
     expect(find.byKey(const ValueKey('profile_switcher_glass')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rapid Switch Profile activations show one dialog and reopen', (
+    tester,
+  ) async {
+    await profiles();
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () {
+                showProfileSwitcherSheet(context);
+                showProfileSwitcherSheet(context);
+              },
+              child: const Text('Open twice'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open twice'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('profile-glass-dialog')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('profile_switcher_glass')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('cancel'.tr));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('profile-glass-dialog')), findsNothing);
+
+    await tester.tap(find.text('Open twice'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('profile-glass-dialog')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -169,10 +169,10 @@ void main() {
             find.descendant(of: card, matching: find.text(story.title)),
           );
           expect(
-            titleRect.top,
-            greaterThan(tester.getRect(coverFinder).bottom),
+            titleRect.top - tester.getRect(coverFinder).bottom,
+            inInclusiveRange(12, 24),
             reason:
-                '${story.id} ${locale.languageCode}: localized title must clear the cover artwork',
+                '${story.id} ${locale.languageCode}: localized title should follow the cover artwork without a blank band',
           );
           final captionRect = tester.getRect(
             find.descendant(
@@ -186,8 +186,8 @@ void main() {
           find.byKey(const ValueKey('discover_story_bahubali')),
         );
         expect(compactCard.width, lessThanOrEqualTo(190));
-        // The shared rail grows
-        // to its tallest translated caption without clipping or extra space.
+        // The shared rail grows to its tallest translated caption, with only
+        // the card's normal bottom padding after the longest text.
         final contentBottom = stories
             .map((story) {
               final card = find.byKey(ValueKey('discover_story_${story.id}'));
@@ -198,13 +198,7 @@ void main() {
               return tester.getRect(caption).bottom - tester.getRect(card).top;
             })
             .reduce((a, b) => a > b ? a : b);
-        expect(compactCard.height, greaterThanOrEqualTo(300));
-        expect(
-          compactCard.height,
-          lessThanOrEqualTo(
-            contentBottom + 24 < 300 ? 300 : contentBottom + 24,
-          ),
-        );
+        expect(compactCard.height - contentBottom, inInclusiveRange(10, 17));
 
         final firstChipText = tester.widget<Text>(
           find.text('virtue_ahimsa'.tr),
@@ -216,6 +210,51 @@ void main() {
           isNull,
           reason:
               '${locale.languageCode} ${palette.brightness} overflowed at 320px',
+        );
+      }
+    }
+  });
+
+  testWidgets('Search cards keep localized text clear of art at large text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    for (final width in [320.0, 600.0]) {
+      tester.view.physicalSize = Size(width, 1000);
+      for (final locale in LanguageService.supported) {
+        Get.find<LanguageService>().currentLocale.value = locale;
+        await tester.pumpWidget(
+          _app(locale, AppPalette.light, textScaler: TextScaler.linear(1.4)),
+        );
+        await tester.pumpAndSettle();
+        for (final story in allStories()) {
+          final card = find.byKey(ValueKey('discover_story_${story.id}'));
+          final cover = find.byKey(ValueKey('discover_cover_${story.id}'));
+          final title = find.descendant(
+            of: card,
+            matching: find.text(story.title),
+          );
+          final description = find.descendant(
+            of: card,
+            matching: find.text(story.storyCardDescription),
+          );
+          final cardRect = tester.getRect(card);
+          final titleRect = tester.getRect(title);
+          final descriptionRect = tester.getRect(description);
+          expect(
+            titleRect.top - tester.getRect(cover).bottom,
+            inInclusiveRange(12, 24),
+            reason: '${story.id} ${locale.languageCode} at $width dp',
+          );
+          expect(descriptionRect.bottom, lessThan(cardRect.bottom));
+        }
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${locale.languageCode} at $width dp overflowed',
         );
       }
     }

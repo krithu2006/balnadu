@@ -693,7 +693,9 @@ void main() {
             expect(find.byType(ParentGateScreen), findsOneWidget);
           case 'switchChild':
             expect(
-              observer.pushes.whereType<ModalBottomSheetRoute<dynamic>>(),
+              observer.pushes
+                  .skip(before)
+                  .whereType<RawDialogRoute<dynamic>>(),
               hasLength(1),
             );
             expect(find.text('profile_switch_title'.tr), findsOneWidget);

@@ -9,6 +9,7 @@ import '../data/badges.dart';
 import '../models/badge_def.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
+import 'profile_glass_dialog.dart';
 import 'medal_badge.dart';
 import 'profile_avatar.dart';
 import 'spring_press_feedback.dart';
@@ -149,7 +150,7 @@ class ProfileOverview extends StatelessWidget {
           blurSigma: 0,
           borderRadius: BorderRadius.circular(28),
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-          fill: AppColors.glassFillStrong,
+          fill: ProfileGlassTones.cardFill(context, prominent: true),
           boxShadow: AppColors.glassShadowLifted,
           child: Stack(
             children: [
@@ -698,81 +699,64 @@ Future<void> showStreakDetailsSheet(
       : progress.isMilestone
       ? 'profile_streak_encouragement_reward'.tr
       : 'profile_streak_encouragement_keep'.tr;
-  return showModalBottomSheet<void>(
+  return showProfileGlassDialog<void>(
     context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
-    builder: (context) => SafeArea(
-      top: false,
-      child: GlassSurface.overlay(
-        key: const ValueKey('streak-details-sheet'),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        fill: AppColors.glassFillStrong,
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.ink.withValues(alpha: .18),
-                  borderRadius: BorderRadius.circular(99),
-                ),
+    maxWidth: 480,
+    builder: (context) => Padding(
+      key: const ValueKey('streak-details-sheet'),
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'profile_streak_detail_title'.tr,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: AppColors.maroonDeep,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 16),
+          _StreakDetailLine(
+            icon: Icons.local_fire_department_rounded,
+            label: 'profile_streak_current'.tr,
+            value: '$currentStreak',
+          ),
+          const SizedBox(height: 10),
+          _StreakDetailLine(
+            icon: Icons.emoji_events_rounded,
+            label: 'profile_streak_best'.tr,
+            value: '$bestStreak',
+          ),
+          const SizedBox(height: 10),
+          _StreakDetailLine(
+            icon: Icons.flag_rounded,
+            label: 'profile_streak_next'.tr,
+            value: next,
+            wraps: true,
+          ),
+          const SizedBox(height: 18),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: glassDecoration(
+              radius: 18,
+              fill: Color.alphaBlend(
+                AppColors.gold.withValues(alpha: .12),
+                AppColors.glassFill,
+              ),
+              boxShadow: const [],
+            ),
+            child: Text(
+              encouragement,
+              softWrap: true,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: AppColors.maroon,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 18),
-            Text(
-              'profile_streak_detail_title'.tr,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppColors.maroonDeep,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 16),
-            _StreakDetailLine(
-              icon: Icons.local_fire_department_rounded,
-              label: 'profile_streak_current'.tr,
-              value: '$currentStreak',
-            ),
-            const SizedBox(height: 10),
-            _StreakDetailLine(
-              icon: Icons.emoji_events_rounded,
-              label: 'profile_streak_best'.tr,
-              value: '$bestStreak',
-            ),
-            const SizedBox(height: 10),
-            _StreakDetailLine(
-              icon: Icons.flag_rounded,
-              label: 'profile_streak_next'.tr,
-              value: next,
-              wraps: true,
-            ),
-            const SizedBox(height: 18),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: glassDecoration(
-                radius: 18,
-                fill: Color.alphaBlend(
-                  AppColors.gold.withValues(alpha: .12),
-                  AppColors.glassFill,
-                ),
-                boxShadow: const [],
-              ),
-              child: Text(
-                encouragement,
-                softWrap: true,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppColors.maroon,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
@@ -908,7 +892,10 @@ class _ProfileStatChip extends StatelessWidget {
       blurSigma: 0,
       borderRadius: BorderRadius.circular(20),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-      fill: Color.alphaBlend(color.withValues(alpha: .07), AppColors.glassFill),
+      fill: Color.alphaBlend(
+        color.withValues(alpha: .07),
+        ProfileGlassTones.cardFill(context),
+      ),
       border: Border.all(color: color.withValues(alpha: .21)),
       boxShadow: AppColors.glassShadow,
       child: LayoutBuilder(
@@ -1021,6 +1008,7 @@ class WeeklyActivityCard extends StatelessWidget {
     return GlassSurface(
       blurSigma: 0,
       borderRadius: BorderRadius.circular(24),
+      fill: ProfileGlassTones.cardFill(context, prominent: true),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1171,7 +1159,7 @@ class BadgeShelf extends StatelessWidget {
       blurSigma: 0,
       fill: Color.alphaBlend(
         AppColors.violet.withValues(alpha: .045),
-        AppColors.glassFill,
+        ProfileGlassTones.cardFill(context, prominent: true),
       ),
       borderRadius: BorderRadius.circular(24),
       border: Border.all(color: AppColors.violet.withValues(alpha: .16)),
@@ -1283,7 +1271,7 @@ class _ShelfSlot extends StatelessWidget {
             builder: (context, states) => GlassSurface(
               blurSigma: 0,
               borderRadius: BorderRadius.circular(18),
-              fill: AppColors.glassFill,
+              fill: ProfileGlassTones.cardFill(context),
               border: Border.all(
                 color: pinned
                     ? AppColors.goldDeep.withValues(alpha: .32)
@@ -1348,7 +1336,7 @@ class _EmptyBadgeSlot extends StatelessWidget {
             builder: (context, states) => GlassSurface(
               blurSigma: 0,
               borderRadius: BorderRadius.circular(18),
-              fill: AppColors.glassFill,
+              fill: ProfileGlassTones.cardFill(context),
               boxShadow: const [],
               child: Material(
                 color: Colors.transparent,
@@ -1426,6 +1414,7 @@ class ProfileFeatureList extends StatelessWidget {
     return GlassSurface(
       blurSigma: 0,
       borderRadius: BorderRadius.circular(24),
+      fill: ProfileGlassTones.cardFill(context, prominent: true),
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
         children: [

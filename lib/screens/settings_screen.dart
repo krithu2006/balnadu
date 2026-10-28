@@ -33,6 +33,7 @@ import '../widgets/theme_picker.dart';
 import '../widgets/reading_style_selector.dart';
 import '../widgets/spring_press_feedback.dart';
 import '../widgets/settings_liquid_glass_controls.dart';
+import '../widgets/settings_scroll_under_header.dart';
 import 'about_page.dart';
 import 'parent_gate_screen.dart';
 import 'story_reader_screen.dart';
@@ -46,6 +47,13 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _narrationExpanded = false;
+  final ScrollController _mainScrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _mainScrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,8 +96,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 maxWidth: 760,
                 child: FloatingPageOverlay(
                   header: const _SettingsHeader(),
+                  scrollUnderProtection: SettingsScrollUnderProtection(
+                    scrollController: _mainScrollController,
+                  ),
                   child: ListView(
                     key: const ValueKey('settings_main_scroll'),
+                    controller: _mainScrollController,
                     padding: EdgeInsets.fromLTRB(
                       20,
                       FloatingPageOverlay.contentInset(context),
