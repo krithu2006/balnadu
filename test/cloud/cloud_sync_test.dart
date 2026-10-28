@@ -13,6 +13,7 @@ import 'package:jain_stories_app/services/cloud_progress_repository.dart';
 import 'package:jain_stories_app/services/cloud_sync_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
+import 'package:jain_stories_app/services/parent_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
@@ -733,6 +734,7 @@ void main() {
     'signed-in validated backup import marks dirty and syncs whitelist',
     () async {
       final h = await setup();
+      await Get.putAsync(() => ParentService().init());
       await h.login();
       final backup = named('Imported Child').children.first['backup'];
       await BackupService().restore(

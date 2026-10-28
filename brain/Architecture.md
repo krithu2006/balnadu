@@ -1,5 +1,12 @@
 # Balnadu technical architecture
 
+## Phase 1 parent-security remediation — 28 October 2026
+
+ParentService now owns explicit credential availability, live parent authority, durable PIN attempt state and target/session epochs. main.dart binds account changes to revocation. LocalMutationLock serializes BackupService restore and ProgressService reset with profile/workspace transitions; validation/rollback and the existing portable schema remain intact.
+
+See [the current SEC-001–004 status](security/threat-model.md#phase-1-parent-security-remediation--28-october-2026) and `.codex-review/parent_security/package/VALIDATION_SUMMARY.json` for final evidence and residual limits. Original documentation-only evidence below is retained as history, superseded for these four IDs. No installation, data clear, signing/Firebase-rule change or release was performed.
+
+
 Last verified: **28 October 2026**. Source baseline: `8bd154bfdc562b03e81d764cbe694fc02f39bd5f` plus the **35 pre-existing modified/untracked paths** at task entry. The working tree, rather than clean HEAD alone, is the implementation described here. This documentation task did not build, test, contact production services, or modify application behavior.
 
 Evidence labels used below: **SOURCE** means verified from current implementation; **TEST** means a current test was inspected, not rerun; **BUILD CONFIGURATION** means repository configuration; **PRIOR VALIDATION** means an existing dated result; **INFERENCE** and **REQUIRES VERIFICATION** identify limits. See [Memory.md](Memory.md) for continuity and the [security threat model](security/threat-model.md) for the shared `SEC-*` findings.

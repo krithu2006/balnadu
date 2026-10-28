@@ -1,5 +1,12 @@
 # Balnadu security checklist and remediation plan
 
+## Phase 1 parent-security remediation — 28 October 2026
+
+SEC-001–004 now have implemented mitigations verified by 42 focused tests; a separate controlled test reproduced SEC-004 against unchanged HEAD. Final analyzer/full-suite/build results are in the review summary. Physical Android acceptance remains pending (no attached device). Original checklist/evidence below is historical for these four IDs; other findings retain their prior status.
+
+See [the current SEC-001–004 status](threat-model.md#phase-1-parent-security-remediation--28-october-2026) and `.codex-review/parent_security/package/VALIDATION_SUMMARY.json` for final evidence and residual limits. Original documentation-only evidence below is retained as history, superseded for these four IDs. No installation, data clear, signing/Firebase-rule change or release was performed.
+
+
 Source verification date **2026-10-28**; HEAD `8bd154b` plus existing working-tree changes. This is documentation, not completed remediation. The canonical registry is [threat-model](threat-model.md); credential-specific findings are in [secrets](secrets.md). **13 records: 1 confirmed vulnerability, 5 weaknesses, 2 missing controls, 3 potential risks and 2 recommendations; highest supported severity MEDIUM.** No High/Critical exploit or live cloud exposure was established.
 
 Status labels matter: `[x] VERIFIED IMPLEMENTED` means the named source control was verified, not that every platform/runtime outcome passed. `[ ] CONFIRMED GAP` is an established missing/ineffective control or test integration; `[ ] NEEDS VERIFICATION` preserves an external/runtime uncertainty. `N/A — NOT APPLICABLE` is backed by the actual inspected architecture. Existing test definitions and prior execution logs are not fresh tests in this task.
@@ -98,3 +105,7 @@ Status labels matter: `[x] VERIFIED IMPLEMENTED` means the named source control 
 The **27 October 2026** release audit records analyzer success, 1,498 passing Flutter tests/333 existing opt-in visual skips/zero failures, Web and universal APK release success, ARM64-targeted size investigation, `git diff --check` success, and four isolated JVM helper passes. Its native Gradle task attempt failed before executing tests. Those are historical results at the recorded artifact/source state, not new checks or physical acceptance in this task. The current source/artifact preservation comparison and read-only signature/config checks are documented in [Memory](../Memory.md).
 
 Before claiming remediation, update the affected source/tests in a separately authorized task, keep existing work, record precise before/after evidence, revalidate these findings and synchronize all four security files. A checkbox must not move to VERIFIED IMPLEMENTED merely because a dependency offers the feature, a UI is hidden, a recommendation was written, or an unrelated build passes.
+
+## Phase 1 final validation results
+
+Analyzer: 0 issues. Full suite: **1528 passed, 333 existing visual skips, 0 failures**. Focused security suite: **42 passed**, included in the full total; separate unchanged-HEAD SEC-004 reproduction: **1 passed**. Web and Android APK release builds passed; git diff --check passed. Physical Android remains **pending** (no attached device). Exact logs/source hashes are in `.codex-review/parent_security/package/VALIDATION_SUMMARY.json`. No commit, push, deployment, installation, user-data clear or signing/Firebase-rule change occurred.

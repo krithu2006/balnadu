@@ -213,7 +213,7 @@ void main() {
       expect(services.settings.lineSpacing.value, LineSpacing.relaxed);
       expect(services.theme.mode.value, AppThemeMode.dark);
       expect(services.theme.colorTheme.value, AppColorTheme.ocean);
-      expect(services.parent.verifyPin('4826'), isTrue);
+      expect(await services.parent.verifyPin('4826'), isTrue);
       expect(services.parent.hasRecoveryQuestion, isTrue);
       services.progress.saveReaderPosition('bahubali', 2);
       services.settings.setTextSize(ReaderTextSize.small);
@@ -258,7 +258,7 @@ void main() {
       expect(services.theme.mode.value, AppThemeMode.dark);
       expect(services.theme.colorTheme.value, AppColorTheme.ocean);
       expect(services.language.currentLocale.value, LanguageService.kannada);
-      expect(services.parent.verifyPin('4826'), isTrue);
+      expect(await services.parent.verifyPin('4826'), isTrue);
       expect(services.parent.hasRecoveryQuestion, isTrue);
       expect(services.secrets.values.values, contains('secret banyan answer'));
     },

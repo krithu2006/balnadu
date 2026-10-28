@@ -1,3 +1,5 @@
+import 'parent_service.dart';
+import 'local_mutation_lock.dart';
 import '../data/chanakya_sequence.dart';
 import 'dart:async';
 import 'tracked_preferences.dart';
@@ -922,7 +924,19 @@ class ProgressService extends GetxService {
     }
   }
 
-  Future<void> resetProgress() => TrackedPreferences.batch(_resetProgress);
+  Future<void> resetProgress() {
+    final parent = Get.isRegistered<ParentService>()
+        ? Get.find<ParentService>()
+        : null;
+    final current = parent?.captureTarget();
+    return LocalMutationLock.run(() async {
+      parent?.requireAuthorization(destructive: true);
+      if (current != null && !current()) {
+        throw StateError('Reset target changed');
+      }
+      await TrackedPreferences.batch(_resetProgress);
+    });
+  }
 
   Future<void> _resetProgress() async {
     _results.clear();

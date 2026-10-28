@@ -1,5 +1,12 @@
 # Balnadu attack-surface inventory
 
+## Phase 1 parent-security remediation — 28 October 2026
+
+The parent surface now has live authorization at dashboard/setters; PIN checks use persisted backoff. Import/reset enforce configured-PIN authority independently of the optional dashboard lock and revalidate child/workspace/account identity before apply. Profile/workspace transitions serialize with destructive writes. Unknown secure storage only offers retry, never implicit credential replacement.
+
+See [the current SEC-001–004 status](threat-model.md#phase-1-parent-security-remediation--28-october-2026) and `.codex-review/parent_security/package/VALIDATION_SUMMARY.json` for final evidence and residual limits. Original documentation-only evidence below is retained as history, superseded for these four IDs. No installation, data clear, signing/Firebase-rule change or release was performed.
+
+
 Verified **2026-10-28** from the current working tree, not an idealized mobile architecture. See [Architecture](../Architecture.md) for wiring and seven data-flow diagrams; [threat-model](threat-model.md) defines evidence levels, trust boundaries, severities and the shared SEC-001–013 registry. No application change, live API request, database read, penetration test or exploit execution was performed.
 
 ## Entry points and owners

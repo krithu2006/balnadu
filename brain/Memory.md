@@ -1,5 +1,12 @@
 # Balnadu project memory and continuity
 
+## Phase 1 parent-security remediation — 28 October 2026
+
+The separately authorized Phase 1 task revalidated and corrected SEC-001–004 without commit/push/deployment. Entry state was clean main at a5e1f57. Focused tests: 42 passed; unchanged-HEAD SEC-004 fault reproduction: 1 passed separately. Final full-suite/build results and source patch are in the review package; hardware verification remains pending.
+
+See [the current SEC-001–004 status](security/threat-model.md#phase-1-parent-security-remediation--28-october-2026) and `.codex-review/parent_security/package/VALIDATION_SUMMARY.json` for final evidence and residual limits. Original documentation-only evidence below is retained as history, superseded for these four IDs. No installation, data clear, signing/Firebase-rule change or release was performed.
+
+
 Last source verification: **28 October 2026** (Asia/Calcutta). Baseline: branch `main`, HEAD **`8bd154bfdc562b03e81d764cbe694fc02f39bd5f`**, plus **35 pre-existing modified/untracked paths**. This is an application knowledge handoff, not a personal memory store. No credentials, actual child records, secure-storage contents or private account data belong here.
 
 ## Project overview
@@ -144,3 +151,7 @@ The final read-only integrity comparison matched the task-entry aggregate conten
 8. Update only authorized documentation with the new evidence, date and revision. Do not imply a local build, commit or deployment happened merely because it is listed as a recommended next step.
 
 Revalidation triggers include edits to auth/cloud/rules, storage/PIN/backup, native channels/signing/manifest, theme/motion/haptic defaults, content/page ordering/quiz logic, dependencies, deployment or protected reader mechanics. The ten `brain/` documents are the current handoff; earlier reports remain useful evidence with their own dates and scopes, not evergreen truth.
+
+## Phase 1 final validation results
+
+Analyzer: 0 issues. Full suite: **1528 passed, 333 existing visual skips, 0 failures**. Focused security suite: **42 passed**, included in the full total; separate unchanged-HEAD SEC-004 reproduction: **1 passed**. Web and Android APK release builds passed; git diff --check passed. Physical Android remains **pending** (no attached device). Exact logs/source hashes are in `.codex-review/parent_security/package/VALIDATION_SUMMARY.json`. No commit, push, deployment, installation, user-data clear or signing/Firebase-rule change occurred.

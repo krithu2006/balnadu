@@ -19,6 +19,8 @@ import 'progress_service.dart';
 import 'settings_service.dart';
 import 'theme_service.dart';
 import 'tracked_preferences.dart';
+import 'parent_service.dart';
+import 'local_mutation_lock.dart';
 
 class ValidatedBalnaduBackup {
   final String appVersion;
@@ -122,8 +124,39 @@ class BackupService {
     );
   }
 
-  Future<void> restore(ValidatedBalnaduBackup backup) =>
-      TrackedPreferences.batch(() => _restore(backup));
+  Future<void> restore(
+    ValidatedBalnaduBackup backup, {
+    bool Function()? targetIsCurrent,
+  }) {
+    final parent = Get.find<ParentService>();
+    final current = parent.captureTarget();
+    return LocalMutationLock.run(() async {
+      parent.requireAuthorization(destructive: true);
+      if (!current() || (targetIsCurrent != null && !targetIsCurrent())) {
+        throw StateError('Restore target changed');
+      }
+      // Revalidate even a programmatically constructed object before writes.
+      final portableProgress = Map<String, dynamic>.from(backup.progress);
+      if (portableProgress['lastCelebratedAvatarStage'] == null) {
+        portableProgress.remove('lastCelebratedAvatarStage');
+      }
+      final validated = decodeAndValidate(
+        jsonEncode({
+          'app': 'Balnadu',
+          'backupVersion': backupVersion,
+          'appVersion': backup.appVersion,
+          'exportedAt': backup.exportedAt.toIso8601String(),
+          'data': {
+            'progress': portableProgress,
+            'preferences': backup.preferences,
+            'theme': backup.theme,
+            'language': backup.language,
+          },
+        }),
+      );
+      await TrackedPreferences.batch(() => _restore(validated));
+    });
+  }
 
   Future<void> _restore(ValidatedBalnaduBackup backup) async {
     final previous = createBackup()['data'] as Map<String, dynamic>;

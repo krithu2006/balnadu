@@ -35,7 +35,7 @@ void main() {
     expect(parent.isInsideQuietHours(DateTime(2026, 1, 2, 7)), isFalse);
     expect(parent.isInsideQuietHours(DateTime(2026, 1, 1, 12)), isFalse);
 
-    await Get.delete<ParentService>();
+    await Get.delete<ParentService>(force: true);
     final restored = await Get.putAsync(() => ParentService().init());
     expect(restored.quietHoursEnabled.value, isTrue);
     expect(restored.quietHoursStart.value, 20 * 60);
@@ -66,7 +66,7 @@ void main() {
     await parent.setPin('1234');
     await parent.setPinLockEnabled(true);
     expect(parent.pinLockEnabled.value, isTrue);
-    expect(parent.verifyPin('1234'), isTrue);
+    expect(await parent.verifyPin('1234'), isTrue);
 
     await parent.resetPinLock();
     expect(parent.pinLockEnabled.value, isFalse);
@@ -89,7 +89,7 @@ void main() {
     );
     await parent.setWeeklyScreenTimeHours(4);
 
-    expect(parent.verifyPin('2468'), isTrue);
+    expect(await parent.verifyPin('2468'), isTrue);
     expect(parent.verifyRecoveryAnswer('blue lotus'), isTrue);
     expect(parent.verifyRecoveryAnswer('wrong'), isFalse);
     expect(parent.weeklyScreenTimeHours.value, 4);
@@ -97,11 +97,11 @@ void main() {
     expect(prefs.getString('parent_pin'), isNull);
     expect(secrets.values.values, containsAll(['2468', 'blue lotus']));
 
-    await Get.delete<ParentService>();
+    await Get.delete<ParentService>(force: true);
     final restored = await Get.putAsync(
       () => ParentService(secretStore: secrets).init(),
     );
-    expect(restored.verifyPin('2468'), isTrue);
+    expect(await restored.verifyPin('2468'), isTrue);
     expect(restored.verifyRecoveryAnswer('BLUE LOTUS'), isTrue);
   });
 

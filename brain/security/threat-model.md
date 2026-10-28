@@ -1,5 +1,14 @@
 # Balnadu threat model
 
+## Phase 1 parent-security remediation — 28 October 2026
+
+This addendum supersedes the original documentation-only SEC-001–004 status below; historical findings/evidence are retained. Current source is uncommitted on main at a5e1f57. ParentService enforces live setter authority, asynchronous persisted PIN delays (third failure 30s, then 60/120/300s), explicit unavailable/migration credential states and target/session epochs. Family Dashboard relocks in its existing reactive body. Settings restore and ProgressService reset require configured-PIN authority and current target. LocalMutationLock serializes destructive writes with profile/workspace switches; main.dart binds account changes to parent-session revocation.
+
+Focused automated evidence: **42 passed** in `.codex-review/parent_security/logs/security_tests_verified.log`; committed-baseline SEC-004 fault reproduction: **1 passed** separately. Full analyzer/suite/build results are recorded in `.codex-review/parent_security/package/VALIDATION_SUMMARY.json` after completion. Physical Android verification is **pending**: adb reports no attached device. No app installation, data clear, commit, push, deployment, signing or Firebase-rule change.
+
+Residual limits: local wall-clock deadlines can expire on a forward clock jump; backward changes impose a bounded delay. No root/storage-reset tamper resistance; recovery cooldown remains in memory. SharedPreferences rollback is best effort, not process-death atomicity. Permanently lost secure-store keys need owner-approved non-destructive recovery/device testing (SEC-005). Existing credential configuration remains a multi-key storage workflow. No hardware exploit or physical validation is claimed. See the four SEC reports and physical checklist in the review package for exact changes/tests.
+
+
 Last verified: **2026-10-28**, against working-tree HEAD `8bd154bfdc562b03e81d764cbe694fc02f39bd5f` **plus the pre-existing uncommitted changes**. This was a source-led, read-only investigation; no live attack, Firebase request, device exploit, build or test run was performed. Only the ten requested brain documents were authorized for writing. See [Architecture](../Architecture.md) for component/data-flow detail and [Memory](../Memory.md) for evidence freshness.
 
 ## Evidence and severity
@@ -102,6 +111,8 @@ The child-to-parent boundary, file-to-model boundary, local UID-workspace bounda
 
 ## SEC-001 — Expired dashboard session is not enforced
 
+**Current status:** mitigated in source with focused automated regression evidence; physical Android acceptance pending. Original finding/evidence follows for history; see Phase 1 addendum above.
+
 **Finding ID:** SEC-001. **Classification:** CONFIRMED VULNERABILITY. **Severity:** MEDIUM. **Confidence:** High for the source control-flow flaw; device reproduction pending.
 
 **Evidence:** SOURCE: `lib/services/parent_service.dart:291–300` clears `dashboardSessionAuthenticated` on inactive/paused/detached. `lib/screens/parent_gate_screen.dart:22–44` checks it only when entering and replaces the gate with the dashboard. `lib/screens/family_dashboard_screen.dart:44–69` does not subscribe to/authenticate that flag; control callbacks at `:150–185` remain wired. `_DashboardSessionBoundary` at `:558–578` clears on disposal but never gates its child.
@@ -111,6 +122,8 @@ The child-to-parent boundary, file-to-model boundary, local UID-workspace bounda
 **Recommended fix:** In a separately authorized change, bind protected content/actions to live authorization, relock/redirect on expiry, and reject stale actions at a service/capability boundary. **Verification needed:** Widget lifecycle tests and an authorized phone test: expire an already-open dashboard and confirm no protected mutation precedes fresh authentication. **Remediation priority:** Pre-production parent-authorization correction.
 
 ## SEC-002 — No PIN attempt throttling
+
+**Current status:** mitigated in source with focused automated regression evidence; physical Android acceptance pending. Original finding/evidence follows for history; see Phase 1 addendum above.
 
 **Finding ID:** SEC-002. **Classification:** MISSING CONTROL. **Severity:** MEDIUM. **Confidence:** High, SOURCE.
 
@@ -122,6 +135,8 @@ The child-to-parent boundary, file-to-model boundary, local UID-workspace bounda
 
 ## SEC-003 — Restore lacks parent-auth parity
 
+**Current status:** mitigated in source with focused automated regression evidence; physical Android acceptance pending. Original finding/evidence follows for history; see Phase 1 addendum above.
+
 **Finding ID:** SEC-003. **Classification:** MISSING CONTROL. **Severity:** MEDIUM. **Confidence:** High for reachability; guardian-policy scope should be confirmed with the product owner.
 
 **Evidence:** SOURCE: Settings `_importData` at `lib/screens/settings_screen.dart:463–580` reaches `BackupService.restore` after file validation and an overwrite dialog without `ParentService`/PIN verification. The equivalent destructive `_confirmReset` path at `:627–658` explicitly asks for the PIN when configured before calling `ProgressService.resetProgress`. `ProgressService.restoreBackupData` at `lib/services/progress_service.dart:709–836` replaces current-child progression and identity/preferences covered by the backup.
@@ -131,6 +146,8 @@ The child-to-parent boundary, file-to-model boundary, local UID-workspace bounda
 **Recommended fix:** Confirm the intended guardian scope; if protected, require fresh parent authorization before destructive apply, capture/recheck the owning profile/workspace across async picker/dialog operations, and keep validation/rollback. Export privacy is separately addressed by SEC-012, not assumed forbidden by the existing policy. **Verification needed:** PIN-enabled import deny/cancel/success, stale profile/account/route, valid and invalid backups, unchanged controls/other profiles. **Remediation priority:** Pre-production authorization-policy parity.
 
 ## SEC-004 — Unreadable secure store looks unconfigured
+
+**Current status:** mitigated in source with focused automated regression evidence; physical Android acceptance pending. Original finding/evidence follows for history; see Phase 1 addendum above.
 
 **Finding ID:** SEC-004. **Classification:** POTENTIAL RISK — REQUIRES VERIFICATION. **Severity:** MEDIUM. **Confidence:** High for the conditional source path; medium for real-device reachability/impact.
 
@@ -192,3 +209,7 @@ Likelihood below is a **qualitative source-based assessment conditional on the s
 Repudiation/monitoring is **UNKNOWN** at external services; no inspected server audit configuration proves either a vulnerability or an implemented control. SEC-013 is a regression-testing recommendation, not an additional attacker scenario. Recommendations above do not authorize implementation or production testing.
 
 Neither lack of child RBAC, deliberately editable user-owned educational scores, missing backup MAC, dormant asset-audio support, large illustrations, nor a missing native Gradle task is by itself a confirmed security vulnerability. They are design facts, recommendations or QA/release issues with separate evidence. Privacy/regulatory conformance, full Web headers/TLS/CORS, provider internal protections, Android/iOS key-store behavior, root resistance and device accessibility/performance were not certified.
+
+## Phase 1 final validation results
+
+Analyzer: 0 issues. Full suite: **1528 passed, 333 existing visual skips, 0 failures**. Focused security suite: **42 passed**, included in the full total; separate unchanged-HEAD SEC-004 reproduction: **1 passed**. Web and Android APK release builds passed; git diff --check passed. Physical Android remains **pending** (no attached device). Exact logs/source hashes are in `.codex-review/parent_security/package/VALIDATION_SUMMARY.json`. No commit, push, deployment, installation, user-data clear or signing/Firebase-rule change occurred.

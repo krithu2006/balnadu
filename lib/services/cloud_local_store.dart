@@ -14,6 +14,7 @@ import 'progress_service.dart';
 import 'settings_service.dart';
 import 'theme_service.dart';
 import 'tracked_preferences.dart';
+import 'local_mutation_lock.dart';
 
 abstract class LocalAccountStore {
   String? get owner;
@@ -78,7 +79,13 @@ class PreferencesAccountStore implements LocalAccountStore {
   /// snapshots preserve every child key (including photos/parent controls),
   /// separately for guest and each Firebase UID; none enters the cloud schema.
   @override
-  Future<void> switchSpace(String? uid) async {
+  Future<void> switchSpace(String? uid) =>
+      LocalMutationLock.run(() => _switchSpace(uid));
+
+  Future<void> _switchSpace(String? uid) async {
+    if (Get.isRegistered<ParentService>()) {
+      Get.find<ParentService>().invalidateTarget();
+    }
     final pending = prefs.getString(transitionKey);
     if (pending != null) {
       final journal = jsonDecode(pending) as Map;

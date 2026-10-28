@@ -1,5 +1,12 @@
 # Balnadu engineering guardrails
 
+## Phase 1 parent-security remediation — 28 October 2026
+
+**EXISTING — Phase 1 enforced rule:** protected setters and destructive services reject expired authority/unavailable credentials. Picker/dialog workflows retain and recheck child/workspace/account targets. PIN verification uses the centralized asynchronous persisted retry policy. UI entry checks alone are insufficient.
+
+See [the current SEC-001–004 status](security/threat-model.md#phase-1-parent-security-remediation--28-october-2026) and `.codex-review/parent_security/package/VALIDATION_SUMMARY.json` for final evidence and residual limits. Original documentation-only evidence below is retained as history, superseded for these four IDs. No installation, data clear, signing/Firebase-rule change or release was performed.
+
+
 Last source verification: **2026-10-28**, Git `8bd154b` plus existing uncommitted work. Each rule is explicitly labeled: **EXISTING** = established by inspected implementation/test; **DOCUMENTED** = stated by an existing project document/brief; **RECOMMENDED** = future engineering practice, not a protection claimed to exist. A test reference describes a contract inspected for this task; it does not mean tests were rerun.
 
 ## Evidence and scope

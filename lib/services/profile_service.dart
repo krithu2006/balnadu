@@ -1,4 +1,5 @@
 import 'tracked_preferences.dart';
+import 'local_mutation_lock.dart';
 import 'dart:convert';
 
 import 'package:get/get.dart';
@@ -238,7 +239,10 @@ class ProfileService extends GetxService {
     }
   }
 
-  Future<void> switchProfile(String id) async {
+  Future<void> switchProfile(String id) =>
+      LocalMutationLock.run(() => _switchProfile(id));
+
+  Future<void> _switchProfile(String id) async {
     final previousId = activeProfileId.value;
     if (id == previousId || !profiles.any((profile) => profile.id == id)) {
       return;

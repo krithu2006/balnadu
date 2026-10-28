@@ -752,6 +752,10 @@ class AppTranslations extends Translations {
       'pin_unlock_button': 'Unlock',
       'pin_error_length': 'Please enter 4 digits.',
       'pin_error_mismatch': 'Those PINs do not match.',
+      'pin_cooldown': 'Try again in @seconds seconds.',
+      'pin_storage_unavailable':
+          'Parent credentials are unavailable. Retry secure storage to continue.',
+      'pin_storage_retry': 'Retry',
       'pin_error_wrong': 'Incorrect PIN. Please try again.',
       'pin_confirm_title': 'Confirm your PIN',
       'pin_confirm_subtitle': 'Enter the same four digits once more.',
@@ -1598,6 +1602,10 @@ class AppTranslations extends Translations {
       'pin_unlock_button': 'खोलें',
       'pin_error_length': 'कृपया 4 अंक डालें।',
       'pin_error_mismatch': 'दोनों पिन मेल नहीं खाते।',
+      'pin_cooldown': '@seconds सेकंड बाद फिर प्रयास करें।',
+      'pin_storage_unavailable':
+          'अभिभावक की सुरक्षा जानकारी उपलब्ध नहीं है। फिर प्रयास करें।',
+      'pin_storage_retry': 'फिर प्रयास करें',
       'pin_error_wrong': 'गलत पिन। कृपया फिर कोशिश करें।',
       'pin_confirm_title': 'अपने पिन की पुष्टि करें',
       'pin_confirm_subtitle': 'वही चार अंक एक बार फिर डालें।',
@@ -2455,6 +2463,10 @@ class AppTranslations extends Translations {
       'pin_unlock_button': 'ಅನ್‌ಲಾಕ್ ಮಾಡಿ',
       'pin_error_length': 'ದಯವಿಟ್ಟು 4 ಅಂಕಿ ನಮೂದಿಸಿ.',
       'pin_error_mismatch': 'ಆ ಪಿನ್‌ಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.',
+      'pin_cooldown': '@seconds ಸೆಕೆಂಡುಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+      'pin_storage_unavailable':
+          'ಪೋಷಕರ ಸುರಕ್ಷತಾ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+      'pin_storage_retry': 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
       'pin_error_wrong': 'ತಪ್ಪಾದ ಪಿನ್. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
       'pin_confirm_title': 'ನಿಮ್ಮ ಪಿನ್ ದೃಢೀಕರಿಸಿ',
       'pin_confirm_subtitle': 'ಅದೇ ನಾಲ್ಕು ಅಂಕಿಗಳನ್ನು ಮತ್ತೊಮ್ಮೆ ನಮೂದಿಸಿ.',

@@ -461,6 +461,9 @@ Future<void> _exportData(BuildContext context) async {
 }
 
 Future<void> _importData(BuildContext context) async {
+  final parent = Get.find<ParentService>();
+  final target = parent.captureTarget(includeSession: false);
+  bool Function()? authorization;
   final ownerRoute = ModalRoute.of(context);
   final feedbackToken = Object();
   bool isFeedbackOwnerCurrent() =>
@@ -517,7 +520,14 @@ Future<void> _importData(BuildContext context) async {
       finishFeedback(success: false);
       return;
     }
-    if (!context.mounted) return;
+    if (!context.mounted || !target()) return;
+    if (parent.requiresDestructiveAuthorization) {
+      final verified = await Get.to<bool>(
+        () => PinUnlockScreen(onUnlocked: () => Get.back(result: true)),
+      );
+      if (verified != true || !context.mounted || !target()) return;
+    }
+    authorization = parent.captureTarget();
     final restore = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -557,7 +567,10 @@ Future<void> _importData(BuildContext context) async {
     );
     if (restore != true || !context.mounted) return;
     await _showDataProgress(context, 'settings_restore_loading'.tr, () async {
-      await BackupService().restore(backup);
+      await BackupService().restore(
+        backup,
+        targetIsCurrent: () => target() && authorization!(),
+      );
     });
     if (context.mounted) {
       _showDataMessage(context, 'settings_restore_success'.tr);
@@ -629,12 +642,15 @@ Future<void> _confirmReset(
   ProgressService progress,
 ) async {
   final parent = Get.find<ParentService>();
-  if (parent.isPinSet) {
+  final target = parent.captureTarget(includeSession: false);
+  if (parent.requiresDestructiveAuthorization) {
     final verified = await Get.to<bool>(
       () => PinUnlockScreen(onUnlocked: () => Get.back(result: true)),
     );
     if (verified != true || !context.mounted) return;
   }
+  if (!target()) return;
+  final authorization = parent.captureTarget();
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -655,7 +671,9 @@ Future<void> _confirmReset(
       ],
     ),
   );
-  if (confirmed == true) await progress.resetProgress();
+  if (confirmed == true && target() && authorization()) {
+    await progress.resetProgress();
+  }
 }
 
 class _NotificationSettingsControls extends StatelessWidget {

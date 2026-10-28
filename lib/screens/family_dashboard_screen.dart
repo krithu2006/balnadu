@@ -55,6 +55,10 @@ class FamilyDashboardScreen extends StatelessWidget {
 
     return _DashboardSessionBoundary(
       child: Obx(() {
+        if (!parent.credentialsAvailable) {
+          return const ParentStorageErrorScreen();
+        }
+        if (!parent.canManage) return PinUnlockScreen(onUnlocked: () {});
         theme.isDark.value; // repaint this screen when the palette flips
         final limit = parent.dailyLimitMinutes.value;
         final quietHoursEnabled = parent.quietHoursEnabled.value;
@@ -179,9 +183,25 @@ class FamilyDashboardScreen extends StatelessWidget {
                                   await parent.setPinLockEnabled(false);
                                   return;
                                 }
-                                await Get.to<bool>(
-                                  () => const PinSetupScreen(enableLock: true),
-                                );
+                                if (!parent.canManage) return;
+                                if (parent.isPinSet) {
+                                  final target = parent.captureTarget(
+                                    includeSession: false,
+                                  );
+                                  final verified = await Get.to<bool>(
+                                    () => PinUnlockScreen(
+                                      onUnlocked: () => Get.back(result: true),
+                                    ),
+                                  );
+                                  if (verified == true && target()) {
+                                    await parent.setPinLockEnabled(true);
+                                  }
+                                } else {
+                                  await Get.to<bool>(
+                                    () =>
+                                        const PinSetupScreen(enableLock: true),
+                                  );
+                                }
                               },
                             ),
                           ],
@@ -286,6 +306,8 @@ class FamilyDashboardScreen extends StatelessWidget {
     BuildContext context,
     ParentService parent,
   ) async {
+    final current = parent.captureTarget();
+    if (!parent.canManage) return;
     final start = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
@@ -303,7 +325,7 @@ class FamilyDashboardScreen extends StatelessWidget {
       ),
       helpText: 'quiet_hours_end_picker'.tr,
     );
-    if (end == null) return;
+    if (end == null || !current() || !parent.canManage) return;
     await parent.setQuietHoursRange(
       start: start.hour * 60 + start.minute,
       end: end.hour * 60 + end.minute,
@@ -315,6 +337,9 @@ class FamilyDashboardScreen extends StatelessWidget {
     SettingsService settings,
     bool enabled,
   ) async {
+    final parent = Get.find<ParentService>();
+    final current = parent.captureTarget();
+    if (!parent.canManage) return;
     final notifications = Get.isRegistered<LocalNotificationService>()
         ? Get.find<LocalNotificationService>()
         : null;
@@ -334,7 +359,11 @@ class FamilyDashboardScreen extends StatelessWidget {
     final permission = await notifications?.requestPermission(
       needsScheduling: true,
     );
-    if (permission != NotificationPermissionResult.granted) return;
+    if (permission != NotificationPermissionResult.granted ||
+        !current() ||
+        !parent.canManage) {
+      return;
+    }
     settings.setDailyReminderTime(hour: selected.hour, minute: selected.minute);
     settings.setDailyReminderEnabled(true);
     final scheduled = await notifications?.scheduleDailyReminder() ?? false;
@@ -346,7 +375,8 @@ class FamilyDashboardScreen extends StatelessWidget {
     ProgressService progress,
     ParentService parent,
   ) async {
-    if (parent.isPinSet) {
+    final target = parent.captureTarget();
+    if (parent.requiresDestructiveAuthorization) {
       final verified = await Get.to<bool>(
         () => PinUnlockScreen(onUnlocked: () => Get.back(result: true)),
       );
@@ -401,7 +431,7 @@ class FamilyDashboardScreen extends StatelessWidget {
         ),
       ),
     );
-    if (confirmed == true) await progress.resetProgress();
+    if (confirmed == true && target()) await progress.resetProgress();
   }
 
   static Color get _divider =>
@@ -423,6 +453,7 @@ class FamilyDashboardScreen extends StatelessWidget {
   /// it is a different artifact from the kid-facing achievement share card
   /// (which stays image-only, celebratory, and story-specific).
   static Future<void> _shareProgressReport(ProgressService progress) async {
+    if (!Get.find<ParentService>().canManage) return;
     try {
       final text = _buildReportText(progress);
       await SharePlus.instance.share(

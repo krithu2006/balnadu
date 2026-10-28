@@ -1,5 +1,12 @@
 # Balnadu implementation phases and release roadmap
 
+## Phase 1 parent-security remediation — 28 October 2026
+
+NEXT-01 now has implemented SEC-001–004 corrections and 42 passing focused security tests, plus one separate committed-baseline SEC-004 reproduction. Full regression/build evidence is recorded in the review package. NEXT-05 physical acceptance remains pending: no Android device was attached. Other proposed phases remain unapproved.
+
+See [the current SEC-001–004 status](security/threat-model.md#phase-1-parent-security-remediation--28-october-2026) and `.codex-review/parent_security/package/VALIDATION_SUMMARY.json` for final evidence and residual limits. Original documentation-only evidence below is retained as history, superseded for these four IDs. No installation, data clear, signing/Firebase-rule change or release was performed.
+
+
 Last verified: **2026-10-28** (Asia/Calcutta). Source baseline: Git `8bd154b` plus pre-existing working-tree changes. Historical commit dates below are repository metadata, not deployment dates. Current code/tests are the implementation authority; reports supply explicitly labeled historical validation. No production milestone, owner decision or physical acceptance is invented here.
 
 See [Prd.md](Prd.md) for capability scope, [Architecture.md](Architecture.md) for owners/data flows, [Memory.md](Memory.md) for handoff, and [security/security-checklist.md](security/security-checklist.md) for the shared SEC-001–013 remediation ledger. Future phases below are **recommendations**, not authorized changes or completed work.
@@ -192,3 +199,7 @@ Primary historical evidence: `.codex-review/android_release_readiness/VALIDATION
 ## Phase tracking rules
 
 Keep phase status, source existence and validation status separate. A code path may be implemented while device/deployment acceptance is pending. A historical report may support a baseline but does not replace new checks after source changes. Record only evidence-backed completion; do not invent dates, production users, issue resolutions or deployments. Preserve existing uncommitted work and update these roadmap entries when authorized implementation and verification actually occur.
+
+## Phase 1 final validation results
+
+Analyzer: 0 issues. Full suite: **1528 passed, 333 existing visual skips, 0 failures**. Focused security suite: **42 passed**, included in the full total; separate unchanged-HEAD SEC-004 reproduction: **1 passed**. Web and Android APK release builds passed; git diff --check passed. Physical Android remains **pending** (no attached device). Exact logs/source hashes are in `.codex-review/parent_security/package/VALIDATION_SUMMARY.json`. No commit, push, deployment, installation, user-data clear or signing/Firebase-rule change occurred.

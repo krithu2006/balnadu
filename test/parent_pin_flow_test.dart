@@ -80,7 +80,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('save_recovery_button')));
     await tester.pumpAndSettle();
 
-    expect(parent.verifyPin('1234'), isTrue);
+    expect(await parent.verifyPin('1234'), isTrue);
     expect(parent.verifyRecoveryAnswer(' blue   lotus '), isTrue);
     expect(parent.pinLockEnabled.value, isTrue);
   });

@@ -18,31 +18,28 @@ class ParentGateScreen extends StatefulWidget {
 class _ParentGateScreenState extends State<ParentGateScreen> {
   late final ParentService _parent = Get.find<ParentService>();
 
-  @override
-  void initState() {
-    super.initState();
-    if (!_parent.pinLockEnabled.value ||
-        _parent.dashboardSessionAuthenticated.value) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _openDashboard());
-    }
-  }
+  bool _openingDashboard = false;
 
   void _openDashboard() {
+    if (_openingDashboard || !mounted || !_parent.credentialsAvailable) return;
+    _openingDashboard = true;
     _parent.beginDashboardSession();
     if (mounted) Get.off(() => const FamilyDashboardScreen());
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(() {
+    if (!_parent.credentialsAvailable) return const ParentStorageErrorScreen();
     if (!_parent.pinLockEnabled.value ||
         _parent.dashboardSessionAuthenticated.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openDashboard());
       return const Scaffold(body: SizedBox.shrink());
     }
     if (!_parent.isPinSet) {
       return PinSetupScreen(enableLock: true, onFinished: _openDashboard);
     }
     return PinUnlockScreen(onUnlocked: _openDashboard);
-  }
+  });
 }
 
 class PinSetupScreen extends StatefulWidget {
@@ -139,9 +136,33 @@ class _PinUnlockScreenState extends State<PinUnlockScreen>
   );
   String _digits = '';
   String? _message;
+  Timer? _cooldownTimer;
+  bool _verifying = false;
+  bool _wasLocked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _wasLocked = _parent.pinIsLocked;
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      final locked = _parent.pinIsLocked;
+      if (locked || _wasLocked) {
+        setState(() {
+          _wasLocked = locked;
+          if (!locked) _message = null;
+        });
+      }
+    });
+  }
 
   void _press(int digit) {
-    if (_digits.length >= 4) return;
+    if (_verifying ||
+        _parent.pinIsLocked ||
+        !_parent.credentialsAvailable ||
+        _digits.length >= 4) {
+      return;
+    }
     setState(() {
       _digits += '$digit';
       _message = null;
@@ -156,32 +177,41 @@ class _PinUnlockScreenState extends State<PinUnlockScreen>
     setState(() => _digits = _digits.substring(0, _digits.length - 1));
   }
 
-  void _verify() {
-    if (!mounted) return;
-    if (_parent.verifyPin(_digits)) {
+  Future<void> _verify() async {
+    if (!mounted || _verifying) return;
+    _verifying = true;
+    if (await _parent.verifyPin(_digits)) {
+      _verifying = false;
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       widget.onUnlocked();
       return;
     }
+    _verifying = false;
+    if (!mounted) return;
     setState(() {
       _digits = '';
       _message = 'pin_error_wrong'.tr;
+      _wasLocked = _parent.pinIsLocked;
     });
     _shake.forward(from: 0);
   }
 
   Future<void> _forgotPin() async {
+    if (_verifying) return;
     final reset = await Get.to<bool>(() => const ForgotPinScreen());
     if (reset == true && mounted) widget.onUnlocked();
   }
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _shake.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Obx(() {
+    if (!_parent.credentialsAvailable) return const ParentStorageErrorScreen();
     final offset = TweenSequence<double>([
       TweenSequenceItem(tween: Tween(begin: 0, end: -9), weight: 15),
       TweenSequenceItem(tween: Tween(begin: -9, end: 8), weight: 20),
@@ -199,9 +229,14 @@ class _PinUnlockScreenState extends State<PinUnlockScreen>
         title: 'pin_enter_title'.tr,
         subtitle: 'pin_enter_subtitle'.tr,
         digits: _digits.length,
-        message: _message,
+        message: _parent.pinIsLocked
+            ? 'pin_cooldown'.trParams({
+                'seconds': '${_parent.pinLockoutRemaining.inSeconds}',
+              })
+            : _message,
         onDigit: _press,
         onBackspace: _backspace,
+        enabled: !_verifying && !_parent.pinIsLocked,
         footer: TextButton(
           key: const ValueKey('forgot_pin_button'),
           onPressed: _parent.hasRecoveryQuestion ? _forgotPin : null,
@@ -209,7 +244,7 @@ class _PinUnlockScreenState extends State<PinUnlockScreen>
         ),
       ),
     );
-  }
+  });
 }
 
 class SecurityQuestionSetupScreen extends StatefulWidget {
@@ -244,6 +279,7 @@ class _SecurityQuestionSetupScreenState
   bool get _isCustom => _selected == 'pin_question_custom';
 
   Future<void> _save() async {
+    if (_saving) return;
     final question = _isCustom ? _custom.text.trim() : _selected.tr;
     if (question.isEmpty || _answer.text.trim().isEmpty) {
       setState(() => _error = 'pin_recovery_required'.tr);
@@ -517,6 +553,7 @@ class _PinKeypadScaffold extends StatelessWidget {
   final ValueChanged<int> onDigit;
   final VoidCallback onBackspace;
   final Widget? footer;
+  final bool enabled;
 
   const _PinKeypadScaffold({
     required this.closeInsteadOfBack,
@@ -528,6 +565,7 @@ class _PinKeypadScaffold extends StatelessWidget {
     required this.onDigit,
     required this.onBackspace,
     this.footer,
+    this.enabled = true,
   });
 
   @override
@@ -566,17 +604,33 @@ class _PinKeypadScaffold extends StatelessWidget {
               SizedBox(
                 height: 34,
                 child: Center(
-                  child: Text(
-                    message ?? '',
-                    style: TextStyle(
-                      color: AppColors.goldText,
-                      fontWeight: FontWeight.w700,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      message ?? '',
+                      semanticsLabel: message,
+                      style: TextStyle(
+                        color: AppColors.goldText,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
               ),
               const Spacer(),
-              _NumericKeypad(onDigit: onDigit, onBackspace: onBackspace),
+              IgnorePointer(
+                ignoring: !enabled,
+                child: ExcludeSemantics(
+                  excluding: !enabled,
+                  child: ExcludeFocus(
+                    excluding: !enabled,
+                    child: _NumericKeypad(
+                      onDigit: onDigit,
+                      onBackspace: onBackspace,
+                    ),
+                  ),
+                ),
+              ),
               if (footer != null) ...[const SizedBox(height: 8), footer!],
             ],
           ),
@@ -830,3 +884,36 @@ InputDecoration _glassInput(String hint) => InputDecoration(
     borderSide: BorderSide(color: AppColors.goldText, width: 1.4),
   ),
 );
+
+/// Unknown credentials never offer first-time setup.
+class ParentStorageErrorScreen extends StatelessWidget {
+  const ParentStorageErrorScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.cream,
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const RoundGlassBackButton(),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  'pin_storage_unavailable'.tr,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              TextButton(
+                onPressed: () => Get.find<ParentService>().retryCredentials(),
+                child: Text('pin_storage_retry'.tr),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

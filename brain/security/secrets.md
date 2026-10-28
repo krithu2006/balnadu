@@ -1,5 +1,12 @@
 # Secrets, credentials and sensitive-data handling
 
+## Phase 1 parent-security remediation — 28 October 2026
+
+Credential reads now publish only after successful secure read/migration. Fresh, available, unavailable and migrationRequired states prevent read/plugin failures becoming first-time setup. A local secure attempt record and nonsecret configured marker are excluded from portable/cloud schemas. Existing PIN/recovery keys remain; no real store was accessed or cleared. Permanent lost-key recovery is still SEC-005 owner/device work.
+
+See [the current SEC-001–004 status](threat-model.md#phase-1-parent-security-remediation--28-october-2026) and `.codex-review/parent_security/package/VALIDATION_SUMMARY.json` for final evidence and residual limits. Original documentation-only evidence below is retained as history, superseded for these four IDs. No installation, data clear, signing/Firebase-rule change or release was performed.
+
+
 Last verified **2026-10-28**, current dirty working tree at HEAD `8bd154b`. No credential value, token fragment, private key, PIN/recovery value, child record or environment value is reproduced here. Canonical finding IDs/classification counts are in [threat-model](threat-model.md). Scope is current source/configuration, safe filename/history metadata, dependency documentation and a read-only APK signature check; not live provider/secure-store contents.
 
 ## What is a secret here

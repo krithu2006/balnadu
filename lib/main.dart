@@ -57,6 +57,7 @@ void main() async {
   // toggles (both of which can reconstruct HomeScreen's tab widgets).
   Get.put(SearchTabController());
   final auth = Get.put(AuthService(backend: FirebaseAuthBackend()));
+  Get.find<ParentService>().bindAccountSession(auth);
   Get.put(
     CloudSyncService(
       auth: auth,
