@@ -5,6 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jain_stories_app/firebase_options.dart';
 
 void main() {
+  test('release shrinker keeps the dynamically loaded Google Web client ID', () {
+    // The app raw/keep.xml overrides dependency files with the same name.
+    // GoogleSignInPlugin resolves this string using Resources.getIdentifier.
+    final keep = File('android/app/src/main/res/raw/keep.xml').readAsStringSync();
+    expect(keep, contains('@string/default_web_client_id'));
+    expect(keep, contains('@mipmap/ic_launcher'));
+    expect(keep, contains('@drawable/ic_stat_balnadu'));
+  });
   late Map<String, dynamic> configuration;
   late Map<String, dynamic> client;
 

@@ -137,7 +137,7 @@ void main() {
         );
         expect(
           tester.getSize(find.bySemanticsLabel('Balnadu logo')),
-          const Size(112, 112),
+          const Size(64, 64),
         );
         expect(find.text('Continue with Google'), findsNothing);
         final begin = find.text('Begin the journey');
@@ -148,7 +148,7 @@ void main() {
                 find.ancestor(of: begin, matching: find.byType(OutlinedButton)),
               )
               .height,
-          greaterThanOrEqualTo(58),
+          greaterThanOrEqualTo(48),
         );
         await capture(
           tester,

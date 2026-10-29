@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import '../../services/auth_validation.dart';
 import 'auth_components.dart';
 import 'password_dialog_components.dart';
+import 'auth_gateway.dart';
 
 Future<void> showPasswordResetDialog(
   BuildContext context,
@@ -12,10 +13,35 @@ Future<void> showPasswordResetDialog(
   String email,
 ) async {
   auth.error.value = null;
-  await showDialog<void>(
+  final reduceMotion =
+      MediaQuery.disableAnimationsOf(context) ||
+      MediaQuery.accessibleNavigationOf(context);
+  await showGeneralDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => PasswordResetDialog(auth: auth, initialEmail: email),
+    barrierLabel: authText('auth_cancel'),
+    barrierColor: Colors.black.withValues(alpha: .32),
+    transitionDuration: reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 240),
+    pageBuilder: (_, _, _) => InheritedTheme.captureAll(
+      context,
+      AuthGatewayScope(
+        child: PasswordResetDialog(auth: auth, initialEmail: email),
+      ),
+    ),
+    transitionBuilder: (_, animation, _, child) {
+      final progress = animation.drive(CurveTween(curve: authGatewayCurve));
+      return FadeTransition(
+        opacity: progress,
+        child: reduceMotion
+            ? child
+            : ScaleTransition(
+                scale: Tween<double>(begin: .96, end: 1).animate(progress),
+                child: child,
+              ),
+      );
+    },
   );
   auth.error.value = null;
 }

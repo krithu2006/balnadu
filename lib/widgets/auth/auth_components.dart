@@ -2,8 +2,11 @@ import '../../services/auth_copy.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../theme/app_theme.dart';
 import 'auth_feedback_banner.dart';
+import 'auth_gateway.dart';
+import '../spring_press_feedback.dart';
 
 class AuthHeading extends StatelessWidget {
   const AuthHeading(this.text, {super.key, this.centered = false});
@@ -12,6 +15,24 @@ class AuthHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
+      if (AuthGatewayScope.of(context)) {
+        final base = TextStyle(
+          fontSize: centered ? 34 : 32,
+          height: 1.18,
+          fontWeight: FontWeight.w400,
+          color: Theme.of(context).colorScheme.onSurface,
+        );
+        return Semantics(
+          header: true,
+          child: Text(
+            text,
+            textAlign: centered ? TextAlign.center : TextAlign.start,
+            style: Get.locale == null || Get.locale?.languageCode == 'en'
+                ? GoogleFonts.lora(textStyle: base)
+                : AppFonts.body(Get.locale, base: base),
+          ),
+        );
+      }
       var size = bounds.maxWidth < 330 ? 42.0 : 48.0;
       if (centered) {
         size =
@@ -64,6 +85,15 @@ class AuthPrimaryButton extends StatelessWidget {
   final bool loading, filled, google;
   @override
   Widget build(BuildContext context) {
+    if (AuthGatewayScope.of(context)) {
+      return _GatewayButton(
+        label: label,
+        onPressed: onPressed,
+        loading: loading,
+        filled: filled,
+        google: google,
+      );
+    }
     final colors = Theme.of(context).colorScheme;
     final light = Theme.of(context).brightness == Brightness.light;
     final ink = filled ? colors.onPrimary : colors.onSurface;
@@ -185,6 +215,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final light = Theme.of(context).brightness == Brightness.light;
+    final gateway = AuthGatewayScope.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -199,17 +230,17 @@ class _AuthTextFieldState extends State<AuthTextField> {
             ],
           ),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontSize: 14,
+            fontSize: gateway ? 13 : 14,
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: gateway ? 6 : 8),
         AnimatedContainer(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(gateway ? 15 : 19),
             border: Border.all(
               color: focus.hasFocus
                   ? colors.secondary
@@ -219,11 +250,15 @@ class _AuthTextFieldState extends State<AuthTextField> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                colors.surface.withValues(alpha: light ? .16 : .9),
-                colors.surface.withValues(alpha: light ? .08 : .62),
+                colors.surface.withValues(
+                  alpha: gateway ? (light ? .28 : .24) : (light ? .16 : .9),
+                ),
+                colors.surface.withValues(
+                  alpha: gateway ? (light ? .12 : .10) : (light ? .08 : .62),
+                ),
               ],
             ),
-            boxShadow: light
+            boxShadow: light || gateway
                 ? const []
                 : const [
                     BoxShadow(
@@ -235,11 +270,9 @@ class _AuthTextFieldState extends State<AuthTextField> {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: light ? 18 : 6,
-                sigmaY: light ? 18 : 6,
-              ),
+            child: _FieldBackdrop(
+              gateway: gateway,
+              light: light,
               child: TextFormField(
                 controller: widget.controller,
                 focusNode: focus,
@@ -282,9 +315,9 @@ class _AuthTextFieldState extends State<AuthTextField> {
                   errorBorder: InputBorder.none,
                   focusedErrorBorder: InputBorder.none,
                   disabledBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 19,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: gateway ? 13 : 19,
                   ),
                   errorMaxLines: 3,
                   prefixIcon: Icon(
@@ -341,7 +374,9 @@ class AuthDivider extends StatelessWidget {
   const AuthDivider({super.key});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 24),
+    padding: EdgeInsets.symmetric(
+      vertical: AuthGatewayScope.of(context) ? 14 : 24,
+    ),
     child: Row(
       children: [
         const Expanded(child: Divider()),
@@ -360,4 +395,98 @@ class AuthDivider extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _FieldBackdrop extends StatelessWidget {
+  const _FieldBackdrop({
+    required this.gateway,
+    required this.light,
+    required this.child,
+  });
+  final bool gateway, light;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => gateway
+      ? child
+      : BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: light ? 18 : 6,
+            sigmaY: light ? 18 : 6,
+          ),
+          child: child,
+        );
+}
+
+class _GatewayButton extends StatelessWidget {
+  const _GatewayButton({
+    required this.label,
+    required this.onPressed,
+    required this.loading,
+    required this.filled,
+    required this.google,
+  });
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading, filled, google;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final ink = filled ? colors.onPrimary : colors.onSurface;
+    return SpringPressFeedback.builder(
+      enabled: onPressed != null,
+      loading: loading,
+      builder: (context, states) => OutlinedButton(
+        statesController: states,
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: filled
+              ? colors.primary
+              : colors.onSurface.withValues(alpha: .035),
+          foregroundColor: ink,
+          disabledForegroundColor: ink.withValues(alpha: .65),
+          minimumSize: const Size(double.infinity, 54),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          side: BorderSide(
+            color: filled
+                ? Colors.transparent
+                : colors.onSurface.withValues(alpha: .22),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (loading || google) ...[
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: loading
+                    ? CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: ink,
+                        semanticsLabel: authText('auth_wait'),
+                      )
+                    : Image.asset(
+                        'assets/logo/google_g.png',
+                        excludeFromSemantics: true,
+                      ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Flexible(child: Text(label, textAlign: TextAlign.center)),
+            if (filled && !loading) ...[
+              const SizedBox(width: 12),
+              const Icon(Icons.arrow_forward_rounded, size: 18),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

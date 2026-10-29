@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'auth_components.dart';
 import 'auth_feedback_banner.dart';
 import '../glass.dart';
+import 'auth_gateway.dart';
+import '../../theme/app_theme.dart';
 
 /// Uses the same frosted overlay in account settings and all auth appearances.
 class PasswordDialogFrame extends StatelessWidget {
@@ -31,8 +33,15 @@ class PasswordDialogFrame extends StatelessWidget {
         borderRadius: BorderRadius.circular(26),
         side: BorderSide(color: colors.onSurface.withValues(alpha: .14)),
       ),
-      child: GlassSurface.overlay(
-        fill: colors.surface.withValues(alpha: .96),
+      child: GlassSurface(
+        blurSigma: AuthGatewayScope.of(context)
+            ? (MediaQuery.highContrastOf(context) ? 0 : 16)
+            : AppColors.glassBlurOverlay,
+        fill: colors.surface.withValues(
+          alpha: AuthGatewayScope.of(context)
+              ? (MediaQuery.highContrastOf(context) ? 1 : .16)
+              : .96,
+        ),
         borderRadius: BorderRadius.circular(28),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),

@@ -11,13 +11,17 @@ import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/auth/account_section.dart';
 import 'package:jain_stories_app/widgets/auth/cloud_sync_conflict.dart';
 import 'cloud_sync_test.dart' show setup;
+import '../auth/font_fixture.dart';
 
 void main() {
   const fontDirectory = String.fromEnvironment('AUTH_UI_FONT_DIR');
   const reviewDirectory = String.fromEnvironment('ACCOUNT_UI_REVIEW_DIR');
   final boundary = GlobalKey();
   setUpAll(() async {
-    if (fontDirectory.isEmpty) return;
+    if (fontDirectory.isEmpty) {
+      await installAccountFontFixture();
+      return;
+    }
     const codec = StandardMessageCodec();
     final manifest = Map<Object?, Object?>.from(
       codec.decodeMessage(await rootBundle.load('AssetManifest.bin')) as Map,

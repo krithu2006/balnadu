@@ -46,7 +46,7 @@ void main() {
 
   testWidgets('first launch shows Welcome and no auth forms', (tester) async {
     await tester.pumpWidget(app());
-    expect(find.text('Stories that grow with them'), findsOneWidget);
+    expect(find.text('A world of Jain stories, made for young minds.'), findsOneWidget);
     expect(find.text('Begin the journey'), findsOneWidget);
     expect(find.text('I already have an account'), findsOneWidget);
     expect(find.text('Continue with Google'), findsNothing);

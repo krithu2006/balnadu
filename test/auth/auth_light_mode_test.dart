@@ -94,14 +94,17 @@ void main() {
         contrast(colors.onPrimary, colors.primary),
         greaterThanOrEqualTo(4.5),
       );
-      expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w is BackdropFilter &&
-              w.filter == ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        ),
-        findsWidgets,
-      );
+      // Welcome shows the unfiltered artwork; forms share one bounded pane.
+      if (find.byType(AuthTextField).evaluate().isNotEmpty) {
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is BackdropFilter &&
+                w.filter == ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          ),
+          findsOneWidget,
+        );
+      }
     }
     expect(tester.takeException(), isNull);
   }

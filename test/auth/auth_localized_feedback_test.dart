@@ -104,6 +104,7 @@ void main() {
           Future<void> tap(String key) async {
             final button = find.text(authText(key)).last;
             await tester.ensureVisible(button);
+            await tester.pumpAndSettle();
             await tester.tap(button);
             await tester.pumpAndSettle();
           }
