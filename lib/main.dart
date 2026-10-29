@@ -14,6 +14,7 @@ import 'services/cloud_sync_service.dart';
 import 'services/cloud_local_store.dart';
 import 'services/cloud_progress_repository.dart';
 import 'widgets/auth/cloud_sync_conflict.dart';
+import 'widgets/auth/account_setup.dart';
 import 'screens/search_tab.dart';
 import 'services/audio_player_service.dart';
 import 'services/glossary_service.dart';
@@ -118,6 +119,7 @@ class MyApp extends StatelessWidget {
               if (quietHoursActive) const QuietHoursBlocker(),
               if (Get.isRegistered<CloudSyncService>())
                 const CloudSyncConflictPresenter(),
+              const AccountSetupPresenter(),
             ],
           ),
         ),

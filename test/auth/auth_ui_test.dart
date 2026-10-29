@@ -137,7 +137,7 @@ void main() {
         );
         expect(
           tester.getSize(find.bySemanticsLabel('Balnadu logo')),
-          const Size(64, 64),
+          const Size(48, 48),
         );
         expect(find.text('Continue with Google'), findsNothing);
         final begin = find.text('Begin the journey');
@@ -249,7 +249,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(OutlinedButton)).width, lessThan(400));
+    expect(
+      tester
+          .getSize(
+            find.ancestor(
+              of: find.text('Sign in with Google'),
+              matching: find.byType(OutlinedButton),
+            ),
+          )
+          .width,
+      lessThan(400),
+    );
     await capture(tester, 'account-guest-dark');
     backend.initialAccount = const ParentAccount(
       name: 'Kritharth Jain',

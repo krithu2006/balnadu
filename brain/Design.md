@@ -204,3 +204,18 @@ Implementation: `lib/widgets/auth/auth_gateway.dart`, `lib/screens/auth/auth_scr
 Welcome has one 280 ms introduction controlled by its route owner; returning from a form does not replay it. Opacity and small translations use the installed skill's strong ease-out curve; content transitions are 240 ms. Reduced motion/accessible navigation remove spatial transitions; controls remain immediately usable. Reset scales only from 0.96 with its fade. No looping scene animation, animated blur or per-frame layout is added.
 
 Actual production Flutter screenshots and captured animation frames are in `.codex-review/premium_auth/package/`, including matched baseline captures from isolated HEAD `15bc94d`. Local review fonts are injected only by the capture harness. Keyboard screenshots exercise Flutter with simulated native insets; they do not show an Android OS keyboard. Physical Android visual/TalkBack/performance acceptance remains pending. Full validation and artifact details are recorded in the review package, not inferred from screenshots.
+
+
+## Account flow and optional setup polish — 29 October 2026
+
+Authentication grounds now use warm espresso and paper, while retaining the active palette and approved Bahubali artwork. Create/Login have a fixed SafeArea header: Back at left, optically centered Balnadu name and the original logo at right. Only the form scrolls. The account-switch action is a full-width secondary button; the guest action has a story icon and remains explicit. Settings changes are limited to its account card: full-width Google and email alternatives with clearer localized copy. The rest of Settings and global theme definitions are untouched.
+
+After explicit successful Google/email sign-in or creation, an optional centered glass setup dialog offers language, notification permission, existing Family Dashboard and About routes. It uses the existing bounded auth glass, natural-height scrolling, 48 dp targets, script-specific language labels and the existing button spring. No wizard or automatic OS permission request is introduced. Notification permission alone leaves reminder settings/schedules unchanged. Parent language locks are honored; Family Dashboard still uses ParentGateScreen. About/dashboard Back returns to setup; Back/barrier/Start exploring dismiss setup without signing out. Restored sessions and password resets do not request setup.
+
+Review captures render production Flutter widgets with synthetic data. The Settings comparison isolates the production account widget in a review host; it does not claim to render the entire Settings page. The before baseline is HEAD 74ec6b4. Physical Android system prompts, actual keyboard, TalkBack and frame-rate acceptance remain device checks.
+
+## Auth and setup refinement — 29 October 2026
+
+The gateway now shares a fixed centered Balnadu header, unchanged logo artwork and a soft outlined glass Back control across welcome, login and creation. Login compacts spacing and groups secondary actions; its authenticated failure state is a centered glass modal instead of an inline panel. Small screens, keyboards and larger text retain scrolling.
+
+Auth-scoped modal material uses one clipped static 16-sigma blur, a denser translucent light gradient and semantic ink; high contrast removes blur. This deliberately differs from thin page chrome over a dark scrim. Profile/Settings glass and global palette definitions are unchanged. Optional setup uses the plain heading “Let’s get Balnadu ready”, language choices, Reading reminders switch, Family Dashboard/info, Start reading and About. English, Hindi and Kannada copy is maintained.

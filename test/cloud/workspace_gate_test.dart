@@ -90,8 +90,8 @@ void main() {
           ),
         ),
       );
-      await tester.ensureVisible(find.text('More sign-in options'));
-      await tester.tap(find.text('More sign-in options'));
+      await tester.ensureVisible(find.text('Use email instead'));
+      await tester.tap(find.text('Use email instead'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('I already have an account'));
       await tester.tap(find.text('I already have an account'));

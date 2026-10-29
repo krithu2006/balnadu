@@ -7,6 +7,8 @@ import '../../screens/auth/auth_screen.dart';
 import '../../theme/app_theme.dart';
 import '../glass.dart';
 import 'change_password_dialog.dart';
+import 'auth_components.dart';
+import 'auth_gateway.dart';
 
 class GoogleAuthButton extends StatelessWidget {
   const GoogleAuthButton({
@@ -173,24 +175,43 @@ class AccountSection extends StatelessWidget {
                     style: text.bodySmall?.copyWith(color: AppColors.inkSoft),
                   ),
                   const SizedBox(height: 12),
-                  GoogleAuthButton(
-                    auth: auth,
-                    label: authText('auth_google_signin'),
-                    compact: true,
-                  ),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      foregroundColor: AppColors.inkSoft,
+                  AuthGatewayScope(
+                    child: AuthPrimaryButton(
+                      label: authText('auth_google_signin'),
+                      google: true,
+                      filled: false,
+                      loading: auth.busy.value,
+                      onPressed: auth.busy.value ? null : auth.signInWithGoogle,
                     ),
-                    onPressed: auth.busy.value
-                        ? null
-                        : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => AuthScreen(auth: auth),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(48, 52),
+                        foregroundColor: AppColors.ink,
+                        side: BorderSide(color: AppColors.glassBorder),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      onPressed: auth.busy.value
+                          ? null
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => AuthScreen(
+                                  auth: auth,
+                                  returnToPrevious: true,
+                                ),
+                              ),
                             ),
-                          ),
-                    child: Text(authText('auth_more_options')),
+                      icon: const Icon(Icons.mail_outline_rounded, size: 20),
+                      label: Text(
+                        authText('auth_more_options'),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ),
                 ],
                 if (account != null) _AccountActions(auth: auth),

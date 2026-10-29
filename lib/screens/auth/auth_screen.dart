@@ -10,6 +10,8 @@ import '../../theme/app_theme.dart';
 import '../../widgets/auth/auth_gateway.dart';
 import '../../widgets/auth/auth_components.dart';
 import '../../widgets/auth/password_reset_dialog.dart';
+import '../../widgets/auth/password_dialog_components.dart';
+import '../../widgets/glass.dart';
 
 class BalnaduAuthLogo extends StatelessWidget {
   const BalnaduAuthLogo({super.key, this.size = 96});
@@ -29,7 +31,12 @@ enum _EntryPage { welcome, create, login }
 /// Three entry pages and the sign-in recovery prompt share the existing route.
 /// Firebase controls the gate and UID ownership; no progress state lives here.
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.auth});
+  const AuthScreen({
+    super.key,
+    required this.auth,
+    this.returnToPrevious = false,
+  });
+  final bool returnToPrevious;
   final AuthService auth;
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -42,6 +49,40 @@ class _AuthScreenState extends State<AuthScreen>
     duration: const Duration(milliseconds: 280),
   );
   bool entranceStarted = false;
+  Worker? entryWorker;
+  bool returning = false;
+  @override
+  void initState() {
+    super.initState();
+    entryWorker = everAll([widget.auth.account, widget.auth.busy], (_) {
+      if (!widget.returnToPrevious ||
+          widget.auth.busy.value ||
+          widget.auth.account.value == null ||
+          returning) {
+        return;
+      }
+      returning = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          final route = ModalRoute.of(context);
+          if (route != null) Navigator.of(context).removeRoute(route);
+        }
+      });
+    });
+  }
+
+  Future<void> continueGuest() async {
+    await widget.auth.continueAsGuest();
+    if (mounted &&
+        widget.returnToPrevious &&
+        widget.auth.guest.value &&
+        widget.auth.error.value == null &&
+        !returning) {
+      returning = true;
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -57,6 +98,7 @@ class _AuthScreenState extends State<AuthScreen>
 
   @override
   void dispose() {
+    entryWorker?.dispose();
     entrance.dispose();
     super.dispose();
   }
@@ -119,114 +161,139 @@ class _AuthScreenState extends State<AuthScreen>
                 backgroundColor: colors.background,
                 body: AuthGatewayBackground(
                   child: SafeArea(
-                    child: AnimatedSwitcher(
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 240),
-                      reverseDuration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 240),
-                      layoutBuilder: (current, previous) => Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          for (final child in previous)
-                            ExcludeSemantics(
-                              child: IgnorePointer(child: child),
+                    child: Column(
+                      children: [
+                        AuthTopBar(
+                          onBack: widget.auth.busy.value
+                              ? null
+                              : page != _EntryPage.welcome
+                              ? () => show(_EntryPage.welcome)
+                              : widget.returnToPrevious
+                              ? () => Navigator.of(context).pop()
+                              : null,
+                        ),
+                        Expanded(
+                          child: AnimatedSwitcher(
+                            duration: reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 240),
+                            reverseDuration: reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 240),
+                            layoutBuilder: (current, previous) => Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                for (final child in previous)
+                                  ExcludeSemantics(
+                                    child: IgnorePointer(child: child),
+                                  ),
+                                ?current,
+                              ],
                             ),
-                          ?current,
-                        ],
-                      ),
-                      transitionBuilder: (child, animation) {
-                        final fade = FadeTransition(
-                          opacity: animation,
-                          child: child,
-                        );
-                        if (reduceMotion) return fade;
-                        final incoming = child.key == ValueKey(page);
-                        final direction = goingBack ? -1.0 : 1.0;
-                        return SlideTransition(
-                          position:
-                              Tween<Offset>(
-                                begin: Offset(
-                                  (incoming ? direction : -direction) * .07,
-                                  0,
-                                ),
-                                end: Offset.zero,
-                              ).animate(
-                                CurvedAnimation(
-                                  parent: animation,
-                                  curve: authGatewayCurve,
-                                ),
-                              ),
-                          child: fade,
-                        );
-                      },
-                      child:
-                          widget.auth.signInAgainRequired.value &&
-                              !acknowledgedSignIn
-                          ? Center(
-                              child: SingleChildScrollView(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(24),
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 440,
+                            transitionBuilder: (child, animation) {
+                              final fade = FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              );
+                              if (reduceMotion) return fade;
+                              final incoming = child.key == ValueKey(page);
+                              final direction = goingBack ? -1.0 : 1.0;
+                              return SlideTransition(
+                                position:
+                                    Tween<Offset>(
+                                      begin: Offset(
+                                        (incoming ? direction : -direction) *
+                                            .07,
+                                        0,
+                                      ),
+                                      end: Offset.zero,
+                                    ).animate(
+                                      CurvedAnimation(
+                                        parent: animation,
+                                        curve: authGatewayCurve,
+                                      ),
                                     ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        const BalnaduAuthLogo(size: 72),
-                                        const SizedBox(height: 24),
-                                        AuthHeading(
-                                          authText('auth_signin_again_title'),
-                                        ),
-                                        const SizedBox(height: 16),
-                                        Text(
-                                          authText('auth_signin_again_message'),
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            height: 1.5,
+                                child: fade,
+                              );
+                            },
+                            child:
+                                widget.auth.signInAgainRequired.value &&
+                                    !acknowledgedSignIn
+                                ? Center(
+                                    child: SingleChildScrollView(
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(24),
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 440,
+                                          ),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              const BalnaduAuthLogo(size: 72),
+                                              const SizedBox(height: 24),
+                                              AuthHeading(
+                                                authText(
+                                                  'auth_signin_again_title',
+                                                ),
+                                              ),
+                                              const SizedBox(height: 16),
+                                              Text(
+                                                authText(
+                                                  'auth_signin_again_message',
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 16,
+                                                  height: 1.5,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 24),
+                                              AuthPrimaryButton(
+                                                label: authText('auth_signin'),
+                                                onPressed:
+                                                    widget.auth.busy.value
+                                                    ? null
+                                                    : () {
+                                                        setState(() {
+                                                          acknowledgedSignIn =
+                                                              true;
+                                                          page =
+                                                              _EntryPage.login;
+                                                        });
+                                                      },
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                        const SizedBox(height: 24),
-                                        AuthPrimaryButton(
-                                          label: authText('auth_signin'),
-                                          onPressed: widget.auth.busy.value
-                                              ? null
-                                              : () {
-                                                  setState(() {
-                                                    acknowledgedSignIn = true;
-                                                    page = _EntryPage.login;
-                                                  });
-                                                },
-                                        ),
-                                      ],
+                                      ),
+                                    ),
+                                  )
+                                : page == _EntryPage.welcome
+                                ? _WelcomePage(
+                                    key: ValueKey(page),
+                                    auth: widget.auth,
+                                    entrance: entrance,
+                                    guest: continueGuest,
+                                    create: () => show(_EntryPage.create),
+                                    login: () => show(_EntryPage.login),
+                                  )
+                                : _AccountPage(
+                                    key: ValueKey(page),
+                                    auth: widget.auth,
+                                    create: page == _EntryPage.create,
+                                    guest: continueGuest,
+                                    back: () => show(_EntryPage.welcome),
+                                    switchPage: () => show(
+                                      page == _EntryPage.create
+                                          ? _EntryPage.login
+                                          : _EntryPage.create,
                                     ),
                                   ),
-                                ),
-                              ),
-                            )
-                          : page == _EntryPage.welcome
-                          ? _WelcomePage(
-                              key: ValueKey(page),
-                              auth: widget.auth,
-                              entrance: entrance,
-                              create: () => show(_EntryPage.create),
-                              login: () => show(_EntryPage.login),
-                            )
-                          : _AccountPage(
-                              key: ValueKey(page),
-                              auth: widget.auth,
-                              create: page == _EntryPage.create,
-                              back: () => show(_EntryPage.welcome),
-                              switchPage: () => show(
-                                page == _EntryPage.create
-                                    ? _EntryPage.login
-                                    : _EntryPage.create,
-                              ),
-                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -244,49 +311,28 @@ class _WelcomePage extends StatelessWidget {
     super.key,
     required this.auth,
     required this.entrance,
+    required this.guest,
     required this.create,
     required this.login,
   });
   final AuthService auth;
   final Animation<double> entrance;
-  final VoidCallback create, login;
+  final VoidCallback create, login, guest;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final wide = bounds.maxWidth >= 700;
       final colors = Theme.of(context).colorScheme;
-      final brand = Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const BalnaduAuthLogo(size: 64),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Balnadu',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                Text(
-                  authText('auth_story_label'),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
       final story = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          brand,
-          const SizedBox(height: 22),
+          Text(
+            authText('auth_story_label'),
+            style: Theme.of(
+              context,
+            ).textTheme.labelLarge?.copyWith(color: colors.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
           AuthEntrance(animation: entrance, child: const AuthStoryWindow()),
         ],
       );
@@ -331,7 +377,7 @@ class _WelcomePage extends StatelessWidget {
                     onPressed: auth.busy.value ? null : login,
                   ),
                   const SizedBox(height: 2),
-                  _GuestAction(auth: auth),
+                  _GuestAction(auth: auth, onPressed: guest),
                 ],
               ),
             ),
@@ -393,15 +439,75 @@ class _AccountPage extends StatefulWidget {
     required this.create,
     required this.back,
     required this.switchPage,
+    required this.guest,
   });
   final AuthService auth;
   final bool create;
-  final VoidCallback back, switchPage;
+  final VoidCallback back, switchPage, guest;
   @override
   State<_AccountPage> createState() => _AccountPageState();
 }
 
 class _AccountPageState extends State<_AccountPage> {
+  Worker? errorWorker;
+  bool showingError = false;
+  @override
+  void initState() {
+    super.initState();
+    errorWorker = ever(widget.auth.error, (message) {
+      if (message != null) presentError(message);
+    });
+  }
+
+  Future<void> presentError(String message) async {
+    if (showingError || !mounted || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    showingError = true;
+    FocusScope.of(context).unfocus();
+    final reduce =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: authText('auth_try_again'),
+      barrierColor: Colors.black.withValues(alpha: .24),
+      transitionDuration: reduce
+          ? Duration.zero
+          : const Duration(milliseconds: 240),
+      pageBuilder: (dialogContext, _, _) => InheritedTheme.captureAll(
+        context,
+        AuthGatewayScope(
+          child: PasswordDialogFrame(
+            key: const ValueKey('auth_error_dialog'),
+            title: authText('auth_signin_error_title'),
+            description: authMessage(message),
+            icon: Icons.info_outline_rounded,
+            child: AuthPrimaryButton(
+              label: authText('auth_try_again'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+          ),
+        ),
+      ),
+      transitionBuilder: (_, animation, _, child) {
+        final progress = animation.drive(CurveTween(curve: authGatewayCurve));
+        return FadeTransition(
+          opacity: progress,
+          child: reduce
+              ? child
+              : ScaleTransition(
+                  scale: Tween<double>(begin: .96, end: 1).animate(progress),
+                  child: child,
+                ),
+        );
+      },
+    );
+    showingError = false;
+    if (widget.auth.error.value == message) widget.auth.error.value = null;
+  }
+
   final scroll = ScrollController(keepScrollOffset: false);
   final form = GlobalKey<FormState>();
   final name = TextEditingController(), email = TextEditingController();
@@ -411,6 +517,7 @@ class _AccountPageState extends State<_AccountPage> {
   final passwordFocus = FocusNode(), confirmationFocus = FocusNode();
   @override
   void dispose() {
+    errorWorker?.dispose();
     scroll.dispose();
     for (final controller in [name, email, password, confirmation]) {
       controller.dispose();
@@ -453,7 +560,7 @@ class _AccountPageState extends State<_AccountPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 500),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Obx(() {
               final busy = widget.auth.busy.value;
               return AutofillGroup(
@@ -462,30 +569,6 @@ class _AccountPageState extends State<_AccountPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          IconButton(
-                            style: IconButton.styleFrom(
-                              minimumSize: const Size(48, 48),
-                            ),
-                            key: const ValueKey('auth_back'),
-                            tooltip: authText('auth_back'),
-                            onPressed: busy ? null : widget.back,
-                            icon: const Icon(Icons.arrow_back_rounded),
-                          ),
-                          const Spacer(),
-                          Flexible(
-                            child: Text(
-                              'Balnadu',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(letterSpacing: 1),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const BalnaduAuthLogo(size: 44),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
                       AuthHeading(
                         widget.create
                             ? authText('auth_create_title')
@@ -501,8 +584,9 @@ class _AccountPageState extends State<_AccountPage> {
                           height: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 14),
                       AuthGlassPane(
+                        padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -610,16 +694,7 @@ class _AccountPageState extends State<_AccountPage> {
                                   child: Text(authText('auth_forgot')),
                                 ),
                               ),
-                            const SizedBox(height: 16),
-                            AuthError(
-                              widget.auth.error.value,
-                              onRetry: busy
-                                  ? null
-                                  : () {
-                                      widget.auth.error.value = null;
-                                      emailFocus.requestFocus();
-                                    },
-                            ),
+                            SizedBox(height: widget.create ? 12 : 2),
                             AuthPrimaryButton(
                               label: widget.create
                                   ? authText('auth_create')
@@ -636,15 +711,19 @@ class _AccountPageState extends State<_AccountPage> {
                       Wrap(
                         alignment: WrapAlignment.center,
                         crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
                         children: [
                           Text(
                             widget.create
                                 ? authText('auth_already_account')
                                 : authText('auth_new_here'),
+                            style: Theme.of(context).textTheme.bodyMedium,
                           ),
                           TextButton(
                             style: TextButton.styleFrom(
                               minimumSize: const Size(48, 48),
+                              textStyle: Theme.of(context).textTheme.labelLarge
+                                  ?.copyWith(fontWeight: FontWeight.w800),
                             ),
                             onPressed: busy ? null : widget.switchPage,
                             child: Text(
@@ -655,7 +734,7 @@ class _AccountPageState extends State<_AccountPage> {
                           ),
                         ],
                       ),
-                      _GuestAction(auth: widget.auth),
+                      _GuestAction(auth: widget.auth, onPressed: widget.guest),
                     ],
                   ),
                 ),
@@ -669,12 +748,58 @@ class _AccountPageState extends State<_AccountPage> {
 }
 
 class _GuestAction extends StatelessWidget {
-  const _GuestAction({required this.auth});
+  const _GuestAction({required this.auth, required this.onPressed});
+  final VoidCallback onPressed;
   final AuthService auth;
   @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: auth.busy.value ? null : auth.continueAsGuest,
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: auth.busy.value ? null : onPressed,
+    icon: const Icon(Icons.auto_stories_outlined, size: 18),
     style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-    child: Text(authText('auth_guest_continue')),
+    label: Text(authText('auth_guest_continue')),
+  );
+}
+
+/// Independent of the scroll viewport: branding stays centered even with Back.
+class AuthTopBar extends StatelessWidget {
+  const AuthTopBar({super.key, required this.onBack});
+  final VoidCallback? onBack;
+  @override
+  Widget build(BuildContext context) => Padding(
+    key: const ValueKey('auth_fixed_header'),
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+    child: Row(
+      children: [
+        GlassSurface(
+          borderRadius: BorderRadius.circular(16),
+          fill: Theme.of(context).colorScheme.surface.withValues(alpha: .32),
+          sheen: false,
+          boxShadow: const [],
+          border: Border.all(
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: .14),
+          ),
+          child: IconButton(
+            key: const ValueKey('auth_back'),
+            tooltip: authText('auth_back'),
+            onPressed: onBack,
+            style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 21),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            'Balnadu',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
+        const SizedBox(width: 48, height: 48, child: BalnaduAuthLogo(size: 42)),
+      ],
+    ),
   );
 }

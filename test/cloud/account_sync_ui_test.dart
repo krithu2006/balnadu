@@ -142,7 +142,7 @@ void main() {
             findsOneWidget,
           );
           expect(find.text('Sign in with Google'), findsOneWidget);
-          expect(find.text('More sign-in options'), findsOneWidget);
+          expect(find.text('Use email instead'), findsOneWidget);
           if (width == 390 && scale == 1) {
             await capture(tester, 'guest-${dark ? 'dark' : 'light'}');
           }

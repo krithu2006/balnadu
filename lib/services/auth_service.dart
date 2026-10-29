@@ -220,6 +220,10 @@ class AuthService extends GetxService {
   final error = RxnString();
   final emailOperation = Rxn<EmailAuthOperation>();
   final signInAgainRequired = false.obs;
+
+  /// Transient UI request only: restored sessions and reauthentication do not
+  /// trigger setup. No account, child or cloud record is written here.
+  final setupPending = false.obs;
   String? _endingUid;
   String? _lastAccountUid;
   int _explicitSessionChoice = 0;
@@ -275,6 +279,7 @@ class AuthService extends GetxService {
     }
     if (_endingUid == uid) return true;
     _endingUid = uid;
+    setupPending.value = false;
     signInAgainRequired.value = true;
     error.value = null;
     try {
@@ -341,6 +346,7 @@ class AuthService extends GetxService {
 
   Future<void> continueAsGuest() async {
     if (busy.value) return;
+    setupPending.value = false;
     _explicitSessionChoice++;
     busy.value = true;
     error.value = null;
@@ -368,6 +374,7 @@ class AuthService extends GetxService {
       await backend.signIn();
       await _setGuest(false);
       signInAgainRequired.value = false;
+      setupPending.value = true;
     } catch (exception) {
       error.value = friendlyError(exception);
     } finally {
@@ -377,6 +384,7 @@ class AuthService extends GetxService {
 
   Future<void> signOut() async {
     if (busy.value) return;
+    setupPending.value = false;
     _explicitSessionChoice++;
     busy.value = true;
     error.value = null;
@@ -410,6 +418,7 @@ class AuthService extends GetxService {
       if (entersAccount) {
         await _setGuest(false);
         signInAgainRequired.value = false;
+        setupPending.value = true;
       }
       return true;
     } catch (exception) {

@@ -1,4 +1,30 @@
 const authEnglish = <String, String>{
+  "setup_reminder_time": "Daily at @time. Change the time in Settings.",
+  "setup_title": "Let’s get Balnadu ready",
+  "setup_description":
+      "Choose your language and a few helpful options. Everything here is optional.",
+  "setup_about": "About Balnadu",
+  "setup_language": "Story language",
+  "setup_language_locked": "Language is managed in Family Dashboard.",
+  "setup_notifications": "Reading reminders",
+  "setup_notifications_description": "Turn this on to get a reminder to read.",
+  "setup_allow": "Allow notifications",
+  "setup_allowed": "Notifications allowed",
+  "setup_permission_granted": "Reading reminders are on.",
+  "setup_permission_denied":
+      "No problem. You can allow notifications later in device Settings.",
+  "setup_permission_unsupported":
+      "Notifications are unavailable here. You can keep exploring.",
+  "setup_permission_error": "We couldn’t update reminders. Please try again.",
+  "setup_family": "Family Dashboard",
+  "setup_family_info": "About Family Dashboard and parent PIN",
+  "setup_family_description":
+      "A space for parents or guardians to manage child profiles, reading preferences and parent controls. Create a Parent PIN there to protect these settings. You can skip this for now and start reading.",
+  "setup_open_family": "Open Family Dashboard",
+  "setup_understood": "Got it",
+  "setup_done": "Start reading",
+  "setup_later": "You can change these options in Settings.",
+
   'auth_sync_device_saved':
       "Progress is saved on this device. We'll sync when you're online.",
   'auth_sync_load_failed':
@@ -15,7 +41,7 @@ const authEnglish = <String, String>{
   "auth_parent_account": "Parent account",
   "auth_local_progress": "Progress is stored on this device.",
   "auth_google_signin": "Sign in with Google",
-  "auth_more_options": "More sign-in options",
+  "auth_more_options": "Use email instead",
   "auth_sync_now": "Sync now",
   "auth_sync_retry": "Retry sync",
   "auth_sync_review": "Review sync",
@@ -129,6 +155,33 @@ const authEnglish = <String, String>{
 };
 
 const authHindi = <String, String>{
+  "setup_reminder_time": "रोज़ @time बजे। समय सेटिंग्स में बदलें।",
+  "setup_title": "आइए Balnadu तैयार करें",
+  "setup_description":
+      "अपनी भाषा और कुछ उपयोगी विकल्प चुनें। सभी विकल्प आपकी मर्ज़ी पर हैं।",
+  "setup_about": "Balnadu के बारे में",
+  "setup_language": "कहानियों की भाषा",
+  "setup_language_locked": "भाषा परिवार डैशबोर्ड से नियंत्रित है।",
+  "setup_notifications": "पढ़ने की याद दिलाएँ",
+  "setup_notifications_description": "पढ़ने की याद पाने के लिए इसे चालू करें।",
+  "setup_allow": "सूचनाओं की अनुमति दें",
+  "setup_allowed": "सूचनाओं की अनुमति है",
+  "setup_permission_granted": "पढ़ने की याद दिलाना चालू है।",
+  "setup_permission_denied":
+      "कोई बात नहीं। बाद में डिवाइस सेटिंग्स से अनुमति दे सकते हैं।",
+  "setup_permission_unsupported":
+      "यहाँ सूचनाएँ उपलब्ध नहीं हैं। आप आगे बढ़ सकते हैं।",
+  "setup_permission_error":
+      "याद दिलाने का विकल्प बदल नहीं सके। फिर कोशिश करें।",
+  "setup_family": "परिवार डैशबोर्ड",
+  "setup_family_info": "परिवार डैशबोर्ड और पैरेंट PIN के बारे में",
+  "setup_family_description":
+      "माता-पिता या अभिभावक यहाँ बच्चों की प्रोफ़ाइल, पढ़ने की पसंद और पैरेंट नियंत्रण संभाल सकते हैं। इन सेटिंग्स की सुरक्षा के लिए पैरेंट PIN बनाएँ। अभी इसे छोड़कर पढ़ना शुरू कर सकते हैं।",
+  "setup_open_family": "परिवार डैशबोर्ड देखें",
+  "setup_understood": "समझ गए",
+  "setup_done": "पढ़ना शुरू करें",
+  "setup_later": "ये विकल्प सेटिंग्स में कभी भी बदल सकते हैं।",
+
   'auth_sync_device_saved':
       'प्रगति इस डिवाइस पर सेव है। इंटरनेट आने पर सिंक हो जाएगी।',
   'auth_sync_load_failed':
@@ -145,7 +198,7 @@ const authHindi = <String, String>{
   "auth_parent_account": "अभिभावक का खाता",
   "auth_local_progress": "प्रगति इस डिवाइस पर सेव है।",
   "auth_google_signin": "Google से लॉग इन करें",
-  "auth_more_options": "लॉग इन करने के और तरीके",
+  "auth_more_options": "ईमेल से आगे बढ़ें",
   "auth_sync_now": "अभी सिंक करें",
   "auth_sync_retry": "फिर से सिंक करें",
   "auth_sync_review": "सिंक के विकल्प देखें",
@@ -255,6 +308,34 @@ const authHindi = <String, String>{
 };
 
 const authKannada = <String, String>{
+  "setup_reminder_time":
+      "ಪ್ರತಿದಿನ @timeಕ್ಕೆ. ಸಮಯವನ್ನು ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಬದಲಾಯಿಸಿ.",
+  "setup_title": "Balnadu ಸಿದ್ಧಪಡಿಸೋಣ",
+  "setup_description":
+      "ನಿಮ್ಮ ಭಾಷೆ ಮತ್ತು ಕೆಲವು ಉಪಯುಕ್ತ ಆಯ್ಕೆಗಳನ್ನು ಆರಿಸಿ. ಎಲ್ಲ ಆಯ್ಕೆಗಳು ಐಚ್ಛಿಕ.",
+  "setup_about": "Balnadu ಬಗ್ಗೆ",
+  "setup_language": "ಕಥೆಗಳ ಭಾಷೆ",
+  "setup_language_locked":
+      "ಭಾಷೆಯನ್ನು ಕುಟುಂಬ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ನಿರ್ವಹಿಸಲಾಗುತ್ತದೆ.",
+  "setup_notifications": "ಓದುವ ಜ್ಞಾಪನೆಗಳು",
+  "setup_notifications_description": "ಓದಲು ನೆನಪಿಸಲು ಇದನ್ನು ಆನ್ ಮಾಡಿ.",
+  "setup_allow": "ಸೂಚನೆಗಳಿಗೆ ಅನುಮತಿ ನೀಡಿ",
+  "setup_allowed": "ಸೂಚನೆಗಳಿಗೆ ಅನುಮತಿ ಇದೆ",
+  "setup_permission_granted": "ಓದುವ ಜ್ಞಾಪನೆಗಳು ಆನ್ ಆಗಿವೆ.",
+  "setup_permission_denied":
+      "ಪರವಾಗಿಲ್ಲ. ನಂತರ ಸಾಧನದ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಅನುಮತಿ ನೀಡಬಹುದು.",
+  "setup_permission_unsupported":
+      "ಇಲ್ಲಿ ಸೂಚನೆಗಳು ಲಭ್ಯವಿಲ್ಲ. ನೀವು ಮುಂದುವರಿಯಬಹುದು.",
+  "setup_permission_error": "ಜ್ಞಾಪನೆಗಳನ್ನು ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "setup_family": "ಕುಟುಂಬ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
+  "setup_family_info": "ಕುಟುಂಬ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಮತ್ತು ಪೋಷಕರ PIN ಬಗ್ಗೆ",
+  "setup_family_description":
+      "ಪೋಷಕರು ಇಲ್ಲಿ ಮಕ್ಕಳ ಪ್ರೊಫೈಲ್‌ಗಳು, ಓದುವ ಆಯ್ಕೆಗಳು ಮತ್ತು ಪೋಷಕರ ನಿಯಂತ್ರಣಗಳನ್ನು ನಿರ್ವಹಿಸಬಹುದು. ಈ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ರಕ್ಷಿಸಲು ಪೋಷಕರ PIN ರಚಿಸಿ. ಈಗ ಇದನ್ನು ಬಿಟ್ಟು ಓದಲು ಪ್ರಾರಂಭಿಸಬಹುದು.",
+  "setup_open_family": "ಕುಟುಂಬ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ನೋಡಿ",
+  "setup_understood": "ಅರ್ಥವಾಯಿತು",
+  "setup_done": "ಓದಲು ಪ್ರಾರಂಭಿಸಿ",
+  "setup_later": "ಈ ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಬಹುದು.",
+
   'auth_sync_device_saved':
       'ಪ್ರಗತಿ ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ. ಇಂಟರ್ನೆಟ್ ಬಂದಾಗ ಸಿಂಕ್ ಮಾಡುತ್ತೇವೆ.',
   'auth_sync_load_failed':
@@ -271,7 +352,7 @@ const authKannada = <String, String>{
   "auth_parent_account": "ಪೋಷಕರ ಖಾತೆ",
   "auth_local_progress": "ಪ್ರಗತಿ ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.",
   "auth_google_signin": "Google ಮೂಲಕ ಲಾಗಿನ್ ಮಾಡಿ",
-  "auth_more_options": "ಲಾಗಿನ್ ಮಾಡಲು ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು",
+  "auth_more_options": "ಇಮೇಲ್ ಮೂಲಕ ಮುಂದುವರಿಸಿ",
   "auth_sync_now": "ಈಗ ಸಿಂಕ್ ಮಾಡಿ",
   "auth_sync_retry": "ಮತ್ತೆ ಸಿಂಕ್ ಮಾಡಿ",
   "auth_sync_review": "ಸಿಂಕ್ ಆಯ್ಕೆಗಳನ್ನು ನೋಡಿ",

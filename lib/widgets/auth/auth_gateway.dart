@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../services/auth_copy.dart';
 import '../glass.dart';
@@ -22,7 +23,7 @@ class AuthGatewayBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ground = dark ? const Color(0xFF191E1C) : const Color(0xFFFFFBF3);
+    final ground = dark ? const Color(0xFF241F19) : const Color(0xFFFFF9EF);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -112,6 +113,58 @@ class AuthGlassPane extends StatelessWidget {
         ),
       ],
       child: child,
+    );
+  }
+}
+
+/// Auth modals need a denser light material over a dimmed route than page chrome.
+/// This is local to the gateway; approved Profile/Settings glass is unchanged.
+class AuthModalSurface extends StatelessWidget {
+  const AuthModalSurface({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final contrast = MediaQuery.highContrastOf(context);
+    final radius = BorderRadius.circular(28);
+    Widget surface = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            colors.surface.withValues(alpha: contrast ? 1 : (dark ? .86 : .94)),
+            colors.surface.withValues(alpha: contrast ? 1 : (dark ? .72 : .84)),
+          ],
+        ),
+      ),
+      child: child,
+    );
+    if (!contrast) {
+      surface = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: surface,
+      );
+    }
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .14),
+            blurRadius: 28,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(
+          color: colors.onSurface.withValues(alpha: contrast ? .65 : .18),
+        ),
+      ),
+      child: ClipRRect(borderRadius: radius, child: surface),
     );
   }
 }

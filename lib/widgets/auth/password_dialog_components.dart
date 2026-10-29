@@ -14,7 +14,9 @@ class PasswordDialogFrame extends StatelessWidget {
     required this.description,
     required this.icon,
     required this.child,
+    this.compact = false,
   });
+  final bool compact;
   final String title, description;
   final IconData icon;
   final Widget child;
@@ -33,17 +35,9 @@ class PasswordDialogFrame extends StatelessWidget {
         borderRadius: BorderRadius.circular(26),
         side: BorderSide(color: colors.onSurface.withValues(alpha: .14)),
       ),
-      child: GlassSurface(
-        blurSigma: AuthGatewayScope.of(context)
-            ? (MediaQuery.highContrastOf(context) ? 0 : 16)
-            : AppColors.glassBlurOverlay,
-        fill: colors.surface.withValues(
-          alpha: AuthGatewayScope.of(context)
-              ? (MediaQuery.highContrastOf(context) ? 1 : .16)
-              : .96,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        child: ConstrainedBox(
+      child: _surface(
+        context,
+        ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(22),
@@ -51,18 +45,19 @@ class PasswordDialogFrame extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: colors.secondary.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(16),
+                if (!compact)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colors.secondary.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Icon(icon, size: 26, color: colors.secondary),
                     ),
-                    child: Icon(icon, size: 26, color: colors.secondary),
                   ),
-                ),
-                const SizedBox(height: 16),
+                if (!compact) const SizedBox(height: 16),
                 Semantics(
                   namesRoute: true,
                   header: true,
@@ -77,11 +72,13 @@ class PasswordDialogFrame extends StatelessWidget {
                 Text(
                   description,
                   style: text.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
+                    color: AuthGatewayScope.of(context)
+                        ? colors.onSurface
+                        : colors.onSurfaceVariant,
                     height: 1.45,
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: compact ? 18 : 24),
                 child,
               ],
             ),
@@ -90,6 +87,16 @@ class PasswordDialogFrame extends StatelessWidget {
       ),
     );
   }
+
+  Widget _surface(BuildContext context, Widget child) =>
+      AuthGatewayScope.of(context)
+      ? AuthModalSurface(child: child)
+      : GlassSurface(
+          blurSigma: AppColors.glassBlurOverlay,
+          fill: Theme.of(context).colorScheme.surface.withValues(alpha: .96),
+          borderRadius: BorderRadius.circular(28),
+          child: child,
+        );
 }
 
 class PasswordSuccessDialog extends StatelessWidget {

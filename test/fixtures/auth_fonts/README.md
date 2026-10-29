@@ -10,3 +10,8 @@ The account layout fixture maps weight/style aliases to the supplied variable
 font file, like the existing review harness. It prevents HTTP font fetches in
 layout tests; it is not a production font-loading or typographic fidelity test.
 Actual redesigned UI screenshots use the separate local review font harness.
+
+Noto Sans Kannada and Noto Sans Devanagari fixtures also exercise the mixed-script language choices in account setup, independently of HTTP. They are unmodified local review fonts; accompanying OFL files come from the corresponding google/fonts ofl directories. These files are test-only and are not declared as production assets.
+
+- https://github.com/google/fonts/tree/main/ofl/notosanskannada
+- https://github.com/google/fonts/tree/main/ofl/notosansdevanagari

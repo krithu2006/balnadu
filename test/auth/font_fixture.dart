@@ -10,7 +10,13 @@ Future<void> installAccountFontFixture() async {
     codec.decodeMessage(await rootBundle.load('AssetManifest.bin')) as Map,
   );
   final assets = <String, ByteData>{};
-  for (final family in ['Baloo2', 'Nunito', 'Lora']) {
+  for (final family in [
+    'Baloo2',
+    'Nunito',
+    'Lora',
+    'NotoSansKannada',
+    'NotoSansDevanagari',
+  ]) {
     final bytes = ByteData.sublistView(
       await File('test/fixtures/auth_fonts/$family.ttf').readAsBytes(),
     );
