@@ -155,3 +155,9 @@ Revalidation triggers include edits to auth/cloud/rules, storage/PIN/backup, nat
 ## Phase 1 final validation results
 
 Analyzer: 0 issues. Full suite: **1528 passed, 333 existing visual skips, 0 failures**. Focused security suite: **42 passed**, included in the full total; separate unchanged-HEAD SEC-004 reproduction: **1 passed**. Web and Android APK release builds passed; git diff --check passed. Physical Android remains **pending** (no attached device). Exact logs/source hashes are in `.codex-review/parent_security/package/VALIDATION_SUMMARY.json`. No commit, push, deployment, installation, user-data clear or signing/Firebase-rule change occurred.
+
+## Android performance and stability pass — 28 October 2026
+
+Optional asset-audio probing now follows the first frame; prose prewarming re-resolves evicted neighbours and prioritizes the destination. No UI, motion, artwork, security, dependency or signing changes. Controlled minimal-shell host timing with a simulated 150 ms plugin response: median 181.874 ms awaited versus 23.151 ms deferred; not full-app or physical Android startup. Same cache regression fails on original reader source and passes final source; pending hits add zero requests.
+
+Fresh validation: analyzer clean; 1530 passed, 333 existing visual-export skips, zero failures; Web and universal Android release builds passed. Offline host: 12 reader combinations, service restart and profile isolation passed. Inventory: 225 referenced image paths, 14 existing missing Chilataputra illustrations (unchanged). Review fonts injected locally; production cold offline fonts remain unverified. No Android device attached; physical startup/frame timing/RSS/TTS/OS restart/share checks pending. Review: `.codex-review/share/Balnadu_Android_Performance_Stability_Review.zip`. No commit, push, deploy or install.

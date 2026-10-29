@@ -73,21 +73,21 @@ Versions in this table are lockfile resolutions, not claims that all dependencie
 
 ## Startup and dependency ownership
 
-`main()` ensures Flutter initialization and requests portrait orientations, then initializes `ProfileService` **before** child-owned services. Profile initialization copies legacy single-child preference keys into Profile 1 before exposing the registry. Language, theme, settings, haptics, progress, notification and parent services then become available. Audio is bounded by its 300 ms probe, so a missing/slow audio plugin need not hold startup indefinitely. Glossary and persistent Search controller are registered next.
+`main()` ensures Flutter initialization and requests portrait orientations, then initializes `ProfileService` **before** child-owned services. Profile initialization copies legacy single-child preference keys into Profile 1 before exposing the registry. Language, theme, settings, haptics, progress, notification and parent services then become available. Audio is registered synchronously; its optional bounded 300 ms probe runs after the first frame. Glossary and persistent Search controller are registered next. Parent initialization and account-session binding retain their existing order.
 
-Auth is registered before the sync coordinator, with `FirebaseAuthBackend`; the coordinator is immediately initialized with the real Firestore repository wrapped by auth-session recovery, plus the local account store. `auth.init()` is intentionally started unawaited. `runApp` can show the branded gate while Firebase resolves. Notification launch synchronization runs after the first frame. **SOURCE:** `lib/main.dart:30–75`, `lib/services/profile_service.dart:138–223`, `lib/services/audio_player_service.dart:29–56`.
+Auth is registered before the sync coordinator, with `FirebaseAuthBackend`; the coordinator is immediately initialized with the real Firestore repository wrapped by auth-session recovery, plus the local account store. `auth.init()` is intentionally started unawaited. `runApp` can show the branded gate while Firebase resolves. Optional asset-audio probing and notification launch synchronization run after the first frame. **SOURCE:** `lib/main.dart:30–75`, `lib/services/profile_service.dart:138–223`, `lib/services/audio_player_service.dart:29–56`.
 
 ```mermaid
 flowchart TD
   A[main: Flutter binding and portrait request] --> B[ProfileService load or legacy migration]
   B --> C[Language Theme Settings Haptic Progress Notifications Parent]
-  C --> D[Audio Glossary Search controller]
+  C --> D[Register Audio Glossary Search controller]
   D --> E[Register AuthService and CloudSyncService]
   E --> F[Start auth initialization without blocking runApp]
   F --> G[AuthGate: wait for auth resolution and local workspace]
   G -->|account or saved guest choice| H[Home navigator plus quiet-hours and conflict presentation]
   G -->|signed out| I[Separate authentication Navigator]
-  H --> J[Post-frame notification launch synchronization]
+  H --> J[Post-frame audio probe and notification launch synchronization]
 ```
 
 `AuthGate` wraps the application Navigator through `GetMaterialApp.builder`. It does not merely cover a still-live protected route with a login widget: changing out of an authorized context unmounts that Navigator. It separately creates an auth Navigator for dialogs/tooltips. Workspace readiness prevents showing the old account's UI while working preference keys are switched. `beforeSpaceSwitch` waits for the frame boundary so reader `dispose` callbacks can finish saving into the outgoing workspace. **SOURCE:** `lib/auth/auth_gate.dart:17–65`, `lib/main.dart:63–69,100–119`, `lib/services/cloud_sync_service.dart:100–153`; **TEST:** `test/cloud/workspace_gate_test.dart`.
@@ -308,3 +308,8 @@ Android uses AGP **9.0.1**, declared Kotlin plugin **2.3.20**, Google Services p
 - Account deletion/retention/export policy, email-verification/MFA policy and provider abuse prevention are follow-ups requiring product/security decisions; no automatic changes are authorized by this knowledge-base task.
 - Offline bundled reading is established by content paths, while cold fonts, speech engines, authentication and cloud transactions have additional device/network dependencies.
 - Hardware, hosting, signing/provider alignment and OS backup/recovery remain unverified release boundaries. See [Phases.md](Phases.md) and [security/security-checklist.md](security/security-checklist.md) for explicit next work.
+
+
+## Android performance and stability pass — 28 October 2026
+
+Prose preloading resolves the destination then radius-two neighbours on every window change. Flutter ImageCache deduplicates pending/retained requests and permits rewarming after eviction; the old permanent page-number set is removed. Decode dimensions, cache limits, reader engines, artwork and progress semantics are unchanged. Comic already uses this approach. Host evidence and hardware limits: `.codex-review/android_performance_stability/package/VALIDATION_SUMMARY.json`.

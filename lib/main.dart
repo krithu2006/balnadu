@@ -51,7 +51,10 @@ void main() async {
     () => LocalNotificationService().init(),
   );
   await Get.putAsync(() => ParentService().init());
-  await Get.putAsync(() => AudioPlayerService().init());
+  // Asset audio is optional; active prose narration uses TTS. Register its
+  // owner now and probe the plugin after the first frame instead of delaying
+  // runApp by the probe's bounded wait. Parent initialization stays above.
+  final audio = Get.put(AudioPlayerService());
   Get.put(GlossaryService());
   // Long-lived UI state that should survive tab switches and locale
   // toggles (both of which can reconstruct HomeScreen's tab widgets).
@@ -72,6 +75,7 @@ void main() async {
   unawaited(auth.init());
   runApp(const MyApp());
   WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(audio.init());
     unawaited(notifications.syncOnLaunch());
   });
 }

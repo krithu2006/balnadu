@@ -20,12 +20,8 @@ class AudioPlayerService extends GetxService {
   /// True when the platform gave us no usable player at all.
   bool get isUnavailable => _unavailable;
 
-  /// How long the startup probe may take before the app gives up waiting.
-  ///
-  /// main() awaits this service before runApp(), so every millisecond here is
-  /// a millisecond of blank screen. On an Android emulator the first call into
-  /// the plugin has been measured at ~2.4s, which is long enough to read as a
-  /// hung app and to show up as "Skipped N frames" on the main thread.
+  /// Bounds the optional post-frame platform probe. It is deliberately awaited
+  /// inside init so missing-plugin and late errors still have a handler.
   static const _probeTimeout = Duration(milliseconds: 300);
 
   Future<AudioPlayerService> init() async {

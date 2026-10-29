@@ -1009,7 +1009,6 @@ class _BookStackState extends State<_BookStack> {
   /// How many scenes either side of the current one to keep decoded.
   static const _precacheRadius = 2;
 
-  final Set<int> _precached = {};
   Worker? _pageWorker;
 
   @override
@@ -1040,8 +1039,15 @@ class _BookStackState extends State<_BookStack> {
     final current = widget.controller.currentPage.value;
     final from = (current - _precacheRadius).clamp(0, pages.length - 1);
     final to = (current + _precacheRadius).clamp(0, pages.length - 1);
-    for (var i = from; i <= to; i++) {
-      if (!_precached.add(i)) continue;
+    // Resolve every window, including on return after ImageCache eviction.
+    // The cache itself deduplicates pending and retained decodes. Prioritize
+    // the destination before its neighbours, as the comic reader does.
+    final indices = <int>[
+      current,
+      for (var i = from; i <= to; i++)
+        if (i != current) i,
+    ];
+    for (final i in indices) {
       if (pages[i].layoutType == StoryPageLayout.textOnly) continue;
       precacheImage(
         StoryImage.providerFor(pages[i].imagePath),

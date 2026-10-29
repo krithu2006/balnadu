@@ -122,6 +122,29 @@ void main() {
     expect(find.text(AuthService.networkMessage), findsOneWidget);
   });
 
+  test('failed Google sign in preserves guest state and child data', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('local_child_profiles_v1', 'profile registry');
+    await prefs.setString(
+      'profile_profile_1_progress_results',
+      'reading progress',
+    );
+    await prefs.setString('parent_pin', '1234');
+    await auth.continueAsGuest();
+    backend.failure = FirebaseAuthException(code: 'configuration-not-found');
+
+    await auth.signInWithGoogle();
+
+    expect(auth.guest.value, isTrue);
+    expect(auth.account.value, isNull);
+    expect(prefs.getString('local_child_profiles_v1'), 'profile registry');
+    expect(
+      prefs.getString('profile_profile_1_progress_results'),
+      'reading progress',
+    );
+    expect(prefs.getString('parent_pin'), '1234');
+  });
+
   testWidgets('repeated Google taps launch only once', (tester) async {
     backend.resolve();
     backend.signInPending = Completer<void>();
