@@ -78,7 +78,17 @@ void main() {
       expect(text.overflow, TextOverflow.ellipsis);
       expect(tester.getSemantics(title).label, contains(package));
       expect(back.size, const Size(48, 48));
-      expect(bounds.left, greaterThan(back.right));
+      expect((bounds.center.dx - 160).abs(), lessThan(1));
+      expect(bounds.top, greaterThan(back.bottom));
+      final scroll = tester
+          .state<ScrollableState>(find.byType(Scrollable).last)
+          .position;
+      scroll.jumpTo(104);
+      await tester.pump();
+      expect(tester.getRect(title).left, greaterThan(back.right));
+      scroll.jumpTo(0);
+      await tester.pump();
+      expect(tester.getRect(title), bounds);
       expect(tester.takeException(), isNull);
     } finally {
       semantics.dispose();
@@ -160,7 +170,8 @@ void main() {
           .position;
       scroll.jumpTo(scroll.maxScrollExtent);
       await tester.pumpAndSettle();
-      expect(tester.getRect(title), initialTitle);
+      expect(tester.getRect(title), isNot(initialTitle));
+      expect(tester.getRect(title).left, greaterThan(initialBack.right));
       expect(tester.getRect(back), initialBack);
       expect(find.text('Second license final attribution'), findsOneWidget);
       scroll.jumpTo(0);

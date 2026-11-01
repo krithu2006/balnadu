@@ -513,10 +513,12 @@ class LiquidNavigationGlass extends StatelessWidget {
     required this.child,
     this.borderRadius = const BorderRadius.all(Radius.circular(24)),
     this.padding,
+    this.strength = 1,
   });
   final Widget child;
   final BorderRadius borderRadius;
   final EdgeInsetsGeometry? padding;
+  final double strength;
 
   // A small opposing halo keeps glyph edges legible when dark artwork passes
   // under light-mode controls (and vice versa), without tinting the lens more.
@@ -533,21 +535,28 @@ class LiquidNavigationGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final materialStrength = strength.clamp(0.0, 1.0);
     return GlassSurface(
-      blurSigma: 16,
+      blurSigma: 16 * materialStrength,
       borderRadius: borderRadius,
       padding: padding,
-      fill: theme.colorScheme.surface.withValues(alpha: dark ? .12 : .10),
+      fill: theme.colorScheme.surface.withValues(
+        alpha: (dark ? .12 : .10) * materialStrength,
+      ),
       sheen: false,
       border: Border.all(
-        color: Colors.white.withValues(alpha: dark ? .22 : .48),
-        width: .65,
+        color: Colors.white.withValues(
+          alpha: (dark ? .22 : .48) * materialStrength,
+        ),
+        width: .65 * materialStrength,
       ),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: dark ? .06 : .035),
-          blurRadius: 8,
-          offset: const Offset(0, 2),
+          color: Colors.black.withValues(
+            alpha: (dark ? .06 : .035) * materialStrength,
+          ),
+          blurRadius: 8 * materialStrength,
+          offset: Offset(0, 2 * materialStrength),
         ),
       ],
       child: child,

@@ -98,6 +98,17 @@ def gallery():
         ("Material sampling fixture", "production_header_sampling"),
         ("Protected Home", "home"), ("Protected Profile", "profile"),
     ]
+    transition_sections = "".join(
+        '<section style="padding:18px;background:#fffdf8;border:1px solid #dcd6ca;border-radius:18px;margin:20px 0"><h2>' + html.escape(label) +
+        '</h2><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">' + "".join(
+            '<figure><figcaption>' + html.escape(f'{mode.title()} · {stage}') +
+            f'</figcaption><a href="screenshots/after/{screen}_{mode}_{point}.png">' +
+            f'<img loading="lazy" style="width:100%;height:280px;object-fit:cover;object-position:top;border:1px solid #d9d2c5;border-radius:10px" src="screenshots/after/{screen}_{mode}_{point}.png" alt="Actual {label} {mode} {stage} capture"></a></figure>'
+            for mode in ("light", "dark")
+            for stage, point in (("Expanded", "00_top"), ("Mid-scroll", "01_mid_collapse"), ("Collapsed", "05_max"))
+        ) + '</div></section>'
+        for label, screen in (("Settings", "settings"), ("About", "about"), ("Story Detail", "story_detail"))
+    )
     cards = "".join(
         f'<section class="comparison" data-screen="{screen}"><h2>{html.escape(label)}</h2>'
         '<div class="pair"><figure><figcaption>Before</figcaption><a class="before-link"><img class="before" alt="Before production Flutter screenshot"></a></figure>'
@@ -123,12 +134,14 @@ def gallery():
 <p><a href="CAPTURE_REPORT.md">Capture report</a> · <a href="capture_integrity_and_sampling.json">Protected hashes and material RGB proof</a> · <a href="geometry/after_liquid_primary.json">Primary geometry</a> · <a href="geometry/after_liquid_matrix.json">Matrix geometry</a></p>
 <div class="controls"><label>Appearance <select id="mode"><option value="light">Light</option><option value="dark">Dark</option></select></label><label>Scroll checkpoint <select id="point"><option value="00_top">Top</option><option value="02_150dp" selected>150 dp</option><option value="05_max">Maximum</option><option value="06_return_top">Return to top</option></select></label></div>
 CARDS
+TRANSITIONS
 <h2>Theme, locale and responsive capture coverage</h2><p class="note">These samples pair all eight palettes with the four requested widths, English/Hindi/Kannada and enlarged text. They are representative actual-page combinations; the separate shared-header regression exercises the larger Cartesian geometry matrix.</p><table><thead><tr><th>Palette</th><th>Width</th><th>Locale</th><th>Text scale</th></tr></thead><tbody>ROWS</tbody></table>MATRIX_CARDS
 <h2>Compact comparison</h2><a href="Liquid_Top_Header_Before_After.png"><img class="sheet" src="Liquid_Top_Header_Before_After.png" alt="Actual Flutter before and after top navigation contact sheet"></a>
 <p class="note">Physical Android frame-rate, native TTS and live authentication-provider behavior are outside this widget capture evidence. No APK or release build was performed for this review.</p></main>
 <script>const mode=document.querySelector('#mode'),point=document.querySelector('#point');function refresh(){for(const card of document.querySelectorAll('.comparison')){for(const phase of ['before','after']){const url=`screenshots/${phase}/${card.dataset.screen}_${mode.value}_${point.value}.png`;card.querySelector(`img.${phase}`).src=url;card.querySelector(`a.${phase}-link`).href=url;}}}mode.addEventListener('change',refresh);point.addEventListener('change',refresh);refresh();</script></html>'''
     for key, value in {
-        "CARDS": cards, "ROWS": rows, "MATRIX_CARDS": matrix_cards,
+        "CARDS": cards, "TRANSITIONS": transition_sections,
+        "ROWS": rows, "MATRIX_CARDS": matrix_cards,
         "PRIMARY_COUNT": str(len(primary)), "MATRIX_COUNT": str(len(matrix)),
         "FAILURE_COUNT": str(failures),
     }.items():
@@ -152,6 +165,12 @@ CARDS
                     path = f"screenshots/{phase}/{screen}_{mode_name}_{checkpoint}.png"
                     if not (ROOT / path).is_file():
                         missing.append(path)
+    for screen in ("settings", "about", "story_detail"):
+        for mode_name in ("light", "dark"):
+            for checkpoint in ("00_top", "01_mid_collapse", "05_max"):
+                path = f"screenshots/after/{screen}_{mode_name}_{checkpoint}.png"
+                if not (ROOT / path).is_file():
+                    missing.append(path)
     if missing:
         raise RuntimeError(f"Broken local review links: {sorted(set(missing))}")
     return {"primarySamples": len(primary), "matrixSamples": len(matrix), "geometryFailures": failures, "missingLocalLinks": missing}

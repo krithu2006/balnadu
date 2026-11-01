@@ -324,6 +324,7 @@ class _SecurityQuestionSetupScreenState
             backKey: const ValueKey('recovery_setup_back_button'),
             titleKey: const ValueKey('recovery_setup_header_title'),
           ),
+          collapseOnScroll: true,
           child: FloatingPageScrollView(
             key: const ValueKey('recovery_setup_scroll'),
             padding: EdgeInsets.fromLTRB(

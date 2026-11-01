@@ -82,6 +82,7 @@ class FamilyDashboardScreen extends StatelessWidget {
               child: ResponsiveContent(
                 maxWidth: 900,
                 child: FloatingPageOverlay(
+                  collapseOnScroll: true,
                   header: FloatingPageHeader(
                     title: 'family_dashboard'.tr,
                     backKey: const ValueKey('family_dashboard_back_button'),
@@ -1761,6 +1762,7 @@ class _AllStoryProgressScreen extends StatelessWidget {
           maxWidth: 900,
           child: FloatingPageOverlay(
             header: FloatingPageHeader(title: 'dash_story_progress'.tr),
+            collapseOnScroll: true,
             child: FloatingPageScrollView.separated(
               padding: EdgeInsets.fromLTRB(
                 16,

@@ -78,6 +78,7 @@ void main() {
     final titleBounds = tester.getRect(title);
     final backBounds = tester.getRect(back);
     expect(titleBounds.overlaps(backBounds), isFalse);
+    final initialSize = tester.widget<Text>(title).style!.fontSize!;
     final scroll = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
         .position;
@@ -85,7 +86,16 @@ void main() {
     for (final offset in [50.0, 150.0, scroll.maxScrollExtent, 0.0]) {
       scroll.jumpTo(offset);
       await tester.pump();
-      expect(tester.getRect(title), titleBounds);
+      if (offset == 0) {
+        expect(tester.getRect(title), titleBounds);
+      } else if (offset >= 104) {
+        expect(tester.getRect(title).left, greaterThan(backBounds.right));
+      } else {
+        expect(
+          tester.widget<Text>(title).style!.fontSize!,
+          lessThan(initialSize),
+        );
+      }
       expect(tester.getRect(back), backBounds);
     }
     scroll.jumpTo(scroll.maxScrollExtent);

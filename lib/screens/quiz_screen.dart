@@ -144,6 +144,7 @@ class QuizScreen extends StatelessWidget {
                 title: 'quiz_title'.tr,
                 trailing: const LanguageToggleButton(circular: true),
               ),
+              collapseOnScroll: true,
               child: Padding(
                 padding: EdgeInsets.zero,
                 child: finished

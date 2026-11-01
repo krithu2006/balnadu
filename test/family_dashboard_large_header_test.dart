@@ -35,6 +35,11 @@ void main() {
         expect(panelWidth, lessThan(252));
         expect(range, findsWidgets);
         final header = tester.getRect(find.byType(FloatingPageHeader));
+        final title = find.text(
+          tester
+              .widget<FloatingPageHeader>(find.byType(FloatingPageHeader))
+              .title,
+        );
         final back = tester.getRect(
           find.byKey(const ValueKey('family_dashboard_back_button')),
         );
@@ -51,13 +56,24 @@ void main() {
         for (final offset in [0.0, 50.0, 150.0]) {
           position.jumpTo(offset.clamp(0, position.maxScrollExtent));
           await tester.pump();
-          expect(tester.getRect(find.byType(FloatingPageHeader)), header);
+          final currentHeader = tester.getRect(find.byType(FloatingPageHeader));
+          expect(currentHeader.top, header.top);
+          expect(currentHeader.left, header.left);
+          expect(currentHeader.width, header.width);
           expect(
             tester.getRect(
               find.byKey(const ValueKey('family_dashboard_back_button')),
             ),
             back,
           );
+          final currentTitle = tester.getRect(title);
+          if (offset == 0) {
+            expect((currentTitle.center.dx - 160).abs(), lessThan(1));
+          } else if (offset >= 104) {
+            expect(currentTitle.left, greaterThan(back.right));
+          } else {
+            expect(tester.widget<Text>(title).style!.fontSize!, lessThan(32));
+          }
           expect(tester.takeException(), isNull);
         }
       },

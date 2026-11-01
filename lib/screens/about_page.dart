@@ -30,6 +30,7 @@ class AboutPage extends StatelessWidget {
             maxWidth: 760,
             child: FloatingPageOverlay(
               header: const _AboutHeader(),
+              collapseOnScroll: true,
               child: FloatingPageScrollView(
                 padding: EdgeInsets.fromLTRB(
                   20,

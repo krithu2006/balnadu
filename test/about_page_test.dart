@@ -211,7 +211,7 @@ void main() {
             find.ancestor(of: title, matching: find.byType(GlassSurface)),
             findsOneWidget,
           );
-          expect(tester.widget<Text>(title).style!.fontSize, 22);
+          expect(tester.widget<Text>(title).style!.fontSize, 32);
           expect(tester.getRect(title).right, lessThanOrEqualTo(width - 20));
           await tester.ensureVisible(find.byKey(const ValueKey('about_faq')));
           await tester.pumpAndSettle();
@@ -339,6 +339,7 @@ void main() {
         matching: find.byType(InkWell),
       );
       expect(row, findsOneWidget);
+      await tester.ensureVisible(row);
       final bounds = tester.getRect(row);
       await tester.tapAt(Offset(bounds.right - 2, bounds.center.dy));
       await tester.pump();
@@ -362,6 +363,8 @@ void main() {
         return false;
       });
       await pumpAbout(tester);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -420));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Akarsha B. Jain'));
       await tester.pumpAndSettle();
       expect(find.text('Unable to open this link.'), findsOneWidget);

@@ -291,6 +291,7 @@ class AllStoriesPage extends StatelessWidget {
                       backKey: const ValueKey('all_stories_back_button'),
                       titleKey: const ValueKey('all_stories_header_title'),
                     ),
+                    collapseOnScroll: true,
                     child: FloatingPageScrollView.separated(
                       key: const ValueKey('all_stories_list'),
                       padding: EdgeInsets.fromLTRB(

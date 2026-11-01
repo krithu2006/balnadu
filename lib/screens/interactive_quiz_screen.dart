@@ -92,6 +92,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
       body: SafeArea(
         child: FloatingPageOverlay(
           protectScrollUnder: false,
+          collapseOnScroll: true,
           header: FloatingPageHeader(
             title: storyForId(widget.storyId).title,
             trailing: const LanguageToggleButton(circular: true),
@@ -555,6 +556,7 @@ class QuizReviewScreen extends StatelessWidget {
             title: 'iq_review'.tr,
             trailing: const LanguageToggleButton(circular: true),
           ),
+          collapseOnScroll: true,
           child: FloatingPageScrollView(
             padding: EdgeInsets.fromLTRB(
               16,

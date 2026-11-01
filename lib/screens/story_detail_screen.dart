@@ -195,6 +195,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                       );
                       return FloatingPageOverlay(
                         protectScrollUnder: false,
+                        collapseOnScroll: shortViewport,
                         header: header,
                         child: shortViewport
                             ? FloatingPageScrollView(

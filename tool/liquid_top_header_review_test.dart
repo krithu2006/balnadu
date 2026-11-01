@@ -76,6 +76,18 @@ class _Screen {
   final bool fixed;
   final AppColorTheme? palette;
   final Future<void> Function(WidgetTester)? prepare;
+
+  bool get collapsing =>
+      id == 'settings' ||
+      id == 'about' ||
+      id == 'story_detail' ||
+      id == 'security_setup' ||
+      id == 'family_dashboard' ||
+      id == 'licenses' ||
+      id == 'all_stories' ||
+      id.startsWith('settings_t') ||
+      id.startsWith('about_t') ||
+      (id.startsWith('detail_t') && height <= 600);
 }
 
 List<_Screen> get _screens => [
@@ -617,6 +629,7 @@ void main() {
           final max = scroll?.maxScrollExtent ?? 0;
           final checkpoints = <String, double>{
             '00_top': 0,
+            if (phase == 'after' && screen.collapsing) '01_mid_collapse': 52,
             if (group != 'matrix' &&
                 group != 'liquid_matrix' &&
                 group != 'liquid_primary')
@@ -653,6 +666,8 @@ void main() {
             final stem = '${screen.id}_${dark ? 'dark' : 'light'}_${entry.key}';
             final failures = <String>[];
             for (final name in original.keys) {
+              if (screen.collapsing && name == 'title') continue;
+              if (screen.collapsing && name == 'header') continue;
               if (current[name] != original[name]) {
                 failures.add(
                   '$name moved: ${original[name]} -> ${current[name]}',
@@ -668,6 +683,35 @@ void main() {
                 current['action'] != null &&
                 current['title']!.overlaps(current['action']!)) {
               failures.add('title overlaps action');
+            }
+            if (phase == 'after' && screen.collapsing) {
+              final collapsingWidget = tester.widget<FloatingPageHeader>(
+                find.byType(FloatingPageHeader).first,
+              );
+              final textFinder = collapsingWidget.titleKey == null
+                  ? find.text(collapsingWidget.title)
+                  : find.byKey(collapsingWidget.titleKey!);
+              final renderedTitle = tester.widget<Text>(textFinder.first);
+              final titleBounds = current['title'];
+              final backBounds = current['back'];
+              final scrollPixels = scroll?.pixels ?? 0;
+              if (titleBounds != null && backBounds != null) {
+                if (scrollPixels <= 1 &&
+                    (titleBounds.center.dx - screen.width / 2).abs() > 2) {
+                  failures.add('expanded title is not screen-centered');
+                }
+                if (scrollPixels >= 104 &&
+                    (titleBounds.left <= backBounds.right ||
+                        (renderedTitle.style?.fontSize ?? 0) > 22.1)) {
+                  failures.add('collapsed title is not compact beside Back');
+                }
+                if (scrollPixels > 1 &&
+                    scrollPixels < 104 &&
+                    (titleBounds.left <= backBounds.right ||
+                        (renderedTitle.style?.fontSize ?? 32) >= 32)) {
+                  failures.add('mid-scroll title did not interpolate');
+                }
+              }
             }
             final clipBounds = <List<double>>[];
             for (final element in [

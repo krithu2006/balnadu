@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'dart:ui' show lerpDouble;
 import 'glass.dart';
 import 'package:get/get.dart';
 import '../theme/app_theme.dart';
@@ -20,6 +22,7 @@ class FloatingPageHeader extends StatelessWidget {
     this.balanceStoryTitle = false,
     this.storyTitleMaxHeight = 64,
     this.centerTitle,
+    this.scrollProgress,
   });
   final String title;
   final bool? centerTitle;
@@ -34,12 +37,35 @@ class FloatingPageHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final Widget? trailing;
   final Key? backKey, titleKey;
+  final ValueListenable<double>? scrollProgress;
+
+  FloatingPageHeader withScrollProgress(ValueListenable<double> progress) =>
+      FloatingPageHeader(
+        key: key,
+        title: title,
+        titleStyle: titleStyle,
+        showBack: showBack,
+        onBack: onBack,
+        trailing: trailing,
+        backKey: backKey,
+        titleKey: titleKey,
+        fitTitle: fitTitle,
+        balanceStoryTitle: balanceStoryTitle,
+        storyTitleMaxHeight: storyTitleMaxHeight,
+        centerTitle: centerTitle,
+        scrollProgress: progress,
+      );
 
   @override
   Widget build(BuildContext context) {
     // Reader metrics and title balancing stay unchanged. Inner pages use the
     // compact leading composition; it never reserves an empty trailing lane.
     final centered = centerTitle ?? balanceStoryTitle;
+    final collapseSignal =
+        scrollProgress ?? _FloatingHeaderLayout.maybeOf(context)?.progress;
+    if (collapseSignal != null && !centered) {
+      return _buildCollapsingHeader(context, collapseSignal);
+    }
     if (!centered) {
       return Row(
         children: [
@@ -123,6 +149,133 @@ class FloatingPageHeader extends StatelessWidget {
       ],
     );
   }
+
+  Widget _buildCollapsingHeader(
+    BuildContext context,
+    ValueListenable<double> progressListenable,
+  ) => ValueListenableBuilder<double>(
+    valueListenable: progressListenable,
+    builder: (context, progressValue, _) {
+      final reducedMotion = MediaQuery.disableAnimationsOf(context);
+      final progress = reducedMotion ? 0.0 : progressValue.clamp(0.0, 1.0);
+      final textScaler = MediaQuery.textScalerOf(context);
+      const expandedFontSize = 32.0;
+      const collapsedFontSize = 22.0;
+      final expandedTitleHeight = (textScaler.scale(expandedFontSize) * 1.1 + 8)
+          .clamp(48.0, 180.0);
+      final collapsedTitleHeight =
+          (textScaler.scale(collapsedFontSize) * 1.1 + 16).clamp(50.0, 120.0);
+      const expandedTitleTop = 60.0;
+      final expandedHeaderHeight = FloatingPageOverlay.expandedHeaderHeight(
+        context,
+      );
+      final collapsedHeaderHeight = FloatingPageOverlay.collapsedHeaderHeight(
+        context,
+      );
+      final headerHeight = lerpDouble(
+        expandedHeaderHeight,
+        collapsedHeaderHeight,
+        progress,
+      )!;
+      final titleTop = lerpDouble(expandedTitleTop, 0, progress)!;
+      final titleAreaHeight = lerpDouble(
+        expandedTitleHeight,
+        collapsedTitleHeight,
+        progress,
+      )!;
+      final style = (titleStyle ?? _titleStyle(context)).copyWith(
+        fontSize: lerpDouble(expandedFontSize, collapsedFontSize, progress),
+        height: 1.1,
+        fontWeight: FontWeight.lerp(FontWeight.w700, FontWeight.w600, progress),
+        shadows: LiquidNavigationGlass.foregroundShadows(context),
+      );
+      return SizedBox(
+        height: headerHeight,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final collapsedLeft = showBack ? 58.0 : 0.0;
+            final collapsedRight = trailing == null ? 0.0 : 60.0;
+            final expandedLeft = 0.0;
+            final expandedRight = 0.0;
+            // Establish the trailing-control lane early in the transition so
+            // long localized titles never pass underneath the action.
+            // The same applies to the Back button when the expanded title
+            // passes its center; both lanes clear before the text moves into
+            // the compact leading position.
+            final laneProgress = (progress * 4).clamp(0.0, 1.0);
+            final left = lerpDouble(expandedLeft, collapsedLeft, laneProgress)!;
+            final right = lerpDouble(
+              expandedRight,
+              collapsedRight,
+              laneProgress,
+            )!;
+            final safeRight = right.clamp(0.0, width);
+            final safeLeft = left.clamp(0.0, width - safeRight);
+            final alignment = Alignment.lerp(
+              Alignment.center,
+              Alignment.centerLeft,
+              progress,
+            )!;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (showBack)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    width: 48,
+                    height: 48,
+                    child: RoundGlassBackButton(
+                      size: 48,
+                      liquidMaterial: true,
+                      onTap: onBack,
+                      buttonKey: backKey,
+                    ),
+                  ),
+                if (trailing != null)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    width: 50,
+                    height: 50,
+                    child: trailing!,
+                  ),
+                Positioned(
+                  left: safeLeft,
+                  right: safeRight,
+                  top: titleTop,
+                  height: titleAreaHeight,
+                  child: Align(
+                    alignment: alignment,
+                    child: Semantics(
+                      header: true,
+                      child: LiquidNavigationGlass(
+                        strength: lerpDouble(.12, 1, progress)!,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: lerpDouble(8, 13, progress)!,
+                          vertical: lerpDouble(4, 8, progress)!,
+                        ),
+                        child: Text(
+                          title,
+                          key: titleKey,
+                          textAlign: TextAlign.start,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+    },
+  );
 
   Widget _title(BuildContext context) => Text(
     title,
@@ -321,21 +474,51 @@ class FloatingPageOverlay extends StatelessWidget {
     required this.header,
     required this.child,
     this.protectScrollUnder = true,
+    this.collapseOnScroll = false,
   });
   final Widget header, child;
 
   /// Readers and pages with an existing bounded viewport retain their own
   /// artwork/gesture geometry instead of receiving another clipping boundary.
   final bool protectScrollUnder;
+  final bool collapseOnScroll;
   static const double bodyTopPadding = 12;
   static double contentInset(BuildContext context) =>
+      _FloatingHeaderLayout.maybeOf(context)?.expandedContentInset ??
       28 +
-      (MediaQuery.textScalerOf(context).scale(22) * 1.15 + 16).clamp(
-        50,
-        double.infinity,
-      );
+          (MediaQuery.textScalerOf(context).scale(22) * 1.15 + 16).clamp(
+            50,
+            double.infinity,
+          );
+
+  static double expandedHeaderHeight(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final expandedTitleHeight = (scaler.scale(32) * 1.1 + 8).clamp(48.0, 180.0);
+    final collapsed = collapsedHeaderHeight(context);
+    return (60 + expandedTitleHeight + 12)
+        .clamp(126.0, double.infinity)
+        .toDouble()
+        .clamp(collapsed, double.infinity);
+  }
+
+  static double collapsedHeaderHeight(BuildContext context) =>
+      (MediaQuery.textScalerOf(context).scale(22) * 1.1 + 16)
+          .clamp(50.0, 120.0)
+          .toDouble();
+
   @override
-  Widget build(BuildContext context) => ClipRect(
+  Widget build(BuildContext context) {
+    if (collapseOnScroll) {
+      return _ScrollAwareFloatingPageOverlay(
+        header: header,
+        protectScrollUnder: protectScrollUnder,
+        child: child,
+      );
+    }
+    return _buildStack(header);
+  }
+
+  Widget _buildStack(Widget visibleHeader) => ClipRect(
     child: Stack(
       children: [
         Positioned.fill(
@@ -343,10 +526,96 @@ class FloatingPageOverlay extends StatelessWidget {
               ? FloatingPageContentViewport(child: child)
               : child,
         ),
-        Positioned(top: 8, left: 18, right: 18, child: header),
+        Positioned(top: 8, left: 18, right: 18, child: visibleHeader),
       ],
     ),
   );
+}
+
+class _ScrollAwareFloatingPageOverlay extends StatefulWidget {
+  const _ScrollAwareFloatingPageOverlay({
+    required this.header,
+    required this.child,
+    required this.protectScrollUnder,
+  });
+  final Widget header;
+  final Widget child;
+  final bool protectScrollUnder;
+
+  @override
+  State<_ScrollAwareFloatingPageOverlay> createState() =>
+      _ScrollAwareFloatingPageOverlayState();
+}
+
+class _ScrollAwareFloatingPageOverlayState
+    extends State<_ScrollAwareFloatingPageOverlay> {
+  final ValueNotifier<double> _progress = ValueNotifier(0);
+  static const double collapseDistance = 104;
+
+  void _readOffset(ScrollMetrics metrics, int depth) {
+    if (depth != 0 || metrics.axis != Axis.vertical) return;
+    final next = (metrics.pixels / collapseDistance).clamp(0.0, 1.0);
+    if ((next - _progress.value).abs() > .001) _progress.value = next;
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    _readOffset(notification.metrics, notification.depth);
+    return false;
+  }
+
+  bool _onMetrics(ScrollMetricsNotification notification) {
+    _readOffset(notification.metrics, notification.depth);
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _FloatingHeaderLayout(
+    expandedContentInset:
+        FloatingPageOverlay.expandedHeaderHeight(context) + 20,
+    progress: _progress,
+    child: NotificationListener<ScrollMetricsNotification>(
+      onNotification: _onMetrics,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: ClipRect(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: widget.protectScrollUnder
+                    ? FloatingPageContentViewport(child: widget.child)
+                    : widget.child,
+              ),
+              Positioned(top: 8, left: 18, right: 18, child: widget.header),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _FloatingHeaderLayout extends InheritedWidget {
+  const _FloatingHeaderLayout({
+    required this.expandedContentInset,
+    required this.progress,
+    required super.child,
+  });
+  final double expandedContentInset;
+  final ValueListenable<double> progress;
+
+  static _FloatingHeaderLayout? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_FloatingHeaderLayout>();
+
+  @override
+  bool updateShouldNotify(_FloatingHeaderLayout oldWidget) =>
+      oldWidget.expandedContentInset != expandedContentInset ||
+      oldWidget.progress != progress;
 }
 
 /// Floating scroll views manage native reveal clearance without a paint strip.

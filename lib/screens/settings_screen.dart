@@ -96,6 +96,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 maxWidth: 760,
                 child: FloatingPageOverlay(
                   header: const _SettingsHeader(),
+                  collapseOnScroll: true,
                   protectScrollUnder: false,
                   child: SettingsScrollUnderProtection(
                     child: FloatingPageScrollView(
