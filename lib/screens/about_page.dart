@@ -30,7 +30,7 @@ class AboutPage extends StatelessWidget {
             maxWidth: 760,
             child: FloatingPageOverlay(
               header: const _AboutHeader(),
-              child: SingleChildScrollView(
+              child: FloatingPageScrollView(
                 padding: EdgeInsets.fromLTRB(
                   20,
                   FloatingPageOverlay.bodyTopPadding,
@@ -422,7 +422,7 @@ class _AboutHeader extends StatelessWidget {
   TextStyle _titleStyle() {
     final base = TextStyle(
       color: AppColors.ink,
-      fontSize: 34,
+      fontSize: 22,
       height: 1.2,
       fontWeight: FontWeight.w600,
     );

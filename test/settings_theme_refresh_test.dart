@@ -55,10 +55,13 @@ void main() {
         final backIcon = tester.widget<Icon>(
           find.descendant(
             of: back,
-            matching: find.byIcon(Icons.arrow_back_rounded),
+            matching: find.byIcon(Icons.chevron_left_rounded),
           ),
         );
-        expect(backIcon.color, palette.primaryAccent);
+        expect(
+          backIcon.color,
+          Theme.of(tester.element(back)).colorScheme.onSurface,
+        );
         final chrome = tester.widget<GlassSurface>(
           find.descendant(of: back, matching: find.byType(GlassSurface)).first,
         );

@@ -98,7 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   header: const _SettingsHeader(),
                   protectScrollUnder: false,
                   child: SettingsScrollUnderProtection(
-                    child: ListView(
+                    child: FloatingPageScrollView(
                       key: const ValueKey('settings_main_scroll'),
                       controller: _mainScrollController,
                       padding: EdgeInsets.fromLTRB(

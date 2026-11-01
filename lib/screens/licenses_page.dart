@@ -77,7 +77,7 @@ class _BalnaduLicensesPageState extends State<BalnaduLicensesPage> {
           if (b == first) return 1;
           return a.toLowerCase().compareTo(b.toLowerCase());
         });
-        return ListView.builder(
+        return FloatingPageScrollView.builder(
           key: const PageStorageKey('licenses_list'),
           padding: EdgeInsets.fromLTRB(
             20,
@@ -187,7 +187,7 @@ class _PackageLicensesPageState extends State<_PackageLicensesPage> {
           return const Center(child: CircularProgressIndicator());
         }
         return SelectionArea(
-          child: ListView(
+          child: FloatingPageScrollView(
             key: const PageStorageKey('license_detail_scroll'),
             padding: EdgeInsets.fromLTRB(
               24,
@@ -259,6 +259,7 @@ class _LicenseScaffold extends StatelessWidget {
         child: ResponsiveContent(
           maxWidth: 760,
           child: FloatingPageOverlay(
+            protectScrollUnder: false,
             header: FloatingPageHeader(
               title: title,
               fitTitle: fitTitle,

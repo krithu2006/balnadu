@@ -86,7 +86,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                     title: 'family_dashboard'.tr,
                     backKey: const ValueKey('family_dashboard_back_button'),
                   ),
-                  child: ListView(
+                  child: FloatingPageScrollView(
                     padding: EdgeInsets.fromLTRB(
                       16,
                       FloatingPageOverlay.bodyTopPadding,
@@ -1761,7 +1761,7 @@ class _AllStoryProgressScreen extends StatelessWidget {
           maxWidth: 900,
           child: FloatingPageOverlay(
             header: FloatingPageHeader(title: 'dash_story_progress'.tr),
-            child: ListView.separated(
+            child: FloatingPageScrollView.separated(
               padding: EdgeInsets.fromLTRB(
                 16,
                 FloatingPageOverlay.bodyTopPadding,

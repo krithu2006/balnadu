@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'floating_page_header.dart';
 
-/// Settings keeps its own scroll-under protection, but protects by clipping
-/// list paint instead of covering the page atmosphere with an opaque band.
-/// This is stable at the origin, during flings and at restored scroll offsets.
+/// Settings keeps its own protection entry point. Its floating sliver viewport
+/// allows live content beneath the small glass lenses while reserving native
+/// focus/semantics clearance, without an opaque band or scroll-linked rebuild.
 class SettingsScrollUnderProtection extends StatelessWidget {
   const SettingsScrollUnderProtection({super.key, required this.child});
 

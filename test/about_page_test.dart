@@ -196,7 +196,7 @@ void main() {
   }
 
   for (final width in [320.0, 360.0, 390.0, 430.0, 800.0]) {
-    testWidgets('free standing About title and groups fit $width', (
+    testWidgets('floating About title capsule and groups fit $width', (
       tester,
     ) async {
       tester.view.physicalSize = Size(width, 1000);
@@ -209,9 +209,9 @@ void main() {
           final title = find.byKey(const ValueKey('about_page_title'));
           expect(
             find.ancestor(of: title, matching: find.byType(GlassSurface)),
-            findsNothing,
+            findsOneWidget,
           );
-          expect(tester.widget<Text>(title).style!.fontSize, 34);
+          expect(tester.widget<Text>(title).style!.fontSize, 22);
           expect(tester.getRect(title).right, lessThanOrEqualTo(width - 20));
           await tester.ensureVisible(find.byKey(const ValueKey('about_faq')));
           await tester.pumpAndSettle();
@@ -671,7 +671,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.ensureVisible(find.byKey(const ValueKey('about_faq')));
-    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 100));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 100));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('about_faq')));
     await tester.pumpAndSettle();
@@ -694,6 +694,7 @@ void main() {
       500,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('about_licenses')));
     await tester.pumpAndSettle();
 

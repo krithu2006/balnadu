@@ -91,6 +91,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     return Scaffold(
       body: SafeArea(
         child: FloatingPageOverlay(
+          protectScrollUnder: false,
           header: FloatingPageHeader(
             title: storyForId(widget.storyId).title,
             trailing: const LanguageToggleButton(circular: true),
@@ -101,7 +102,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: session.finished
                     ? _results(questions)
-                    : ListView(
+                    : FloatingPageScrollView(
                         controller: scroll,
                         padding: EdgeInsets.fromLTRB(
                           16,
@@ -418,7 +419,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   Widget _results(List<InteractiveQuiz> questions) {
     final progress = Get.find<ProgressService>();
     final record = progress.all.firstWhere((r) => r.storyId == widget.storyId);
-    return ListView(
+    return FloatingPageScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
         FloatingPageOverlay.bodyTopPadding,
@@ -554,7 +555,7 @@ class QuizReviewScreen extends StatelessWidget {
             title: 'iq_review'.tr,
             trailing: const LanguageToggleButton(circular: true),
           ),
-          child: ListView(
+          child: FloatingPageScrollView(
             padding: EdgeInsets.fromLTRB(
               16,
               FloatingPageOverlay.bodyTopPadding,

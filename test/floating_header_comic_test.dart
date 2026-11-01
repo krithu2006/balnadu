@@ -152,33 +152,29 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets(
-    'About header stays pinned over scroll with plain centered title',
-    (tester) async {
-      final theme = await initialize();
-      await tester.pumpWidget(
-        GetMaterialApp(
-          theme: theme.themeData,
-          translations: AppTranslations(),
-          locale: const Locale('en'),
-          home: const AboutPage(),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 500));
-      final back = find.byKey(const ValueKey('about_back_button'));
-      final title = find.byKey(const ValueKey('about_page_title'));
-      final initial = tester.getRect(back);
-      expect(
-        find.ancestor(of: title, matching: find.byType(GlassSurface)),
-        findsNothing,
-      );
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(0, -500),
-      );
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(tester.getRect(back), initial);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('About glass title and Back stay pinned over scrolling content', (
+    tester,
+  ) async {
+    final theme = await initialize();
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: theme.themeData,
+        translations: AppTranslations(),
+        locale: const Locale('en'),
+        home: const AboutPage(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    final back = find.byKey(const ValueKey('about_back_button'));
+    final title = find.byKey(const ValueKey('about_page_title'));
+    final initial = tester.getRect(back);
+    expect(
+      find.ancestor(of: title, matching: find.byType(GlassSurface)),
+      findsOneWidget,
+    );
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.getRect(back), initial);
+    expect(tester.takeException(), isNull);
+  });
 }

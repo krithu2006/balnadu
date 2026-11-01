@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'glass.dart';
 import 'package:get/get.dart';
 import '../theme/app_theme.dart';
 
-/// Balanced independent controls: no enclosing material behind the title.
+/// Independent navigation lenses: compact leading titles on inner pages;
+/// readers keep their balanced title lane and original control geometry.
 class FloatingPageHeader extends StatelessWidget {
   const FloatingPageHeader({
     super.key,
@@ -17,12 +19,14 @@ class FloatingPageHeader extends StatelessWidget {
     this.fitTitle = false,
     this.balanceStoryTitle = false,
     this.storyTitleMaxHeight = 64,
+    this.centerTitle,
   });
   final String title;
+  final bool? centerTitle;
   final bool fitTitle;
 
   /// Opt-in line balancing for localized story titles in narrow reader chrome.
-  /// Other floating page headers retain their existing layout.
+  /// Other floating page headers use the compact leading composition.
   final bool balanceStoryTitle;
   final double storyTitleMaxHeight;
   final TextStyle? titleStyle;
@@ -32,38 +36,94 @@ class FloatingPageHeader extends StatelessWidget {
   final Key? backKey, titleKey;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      if (showBack)
-        RoundGlassBackButton(
-          size: 50,
-          clearMaterial: true,
-          onTap: onBack,
-          buttonKey: backKey,
-        ),
-      if (!showBack) const SizedBox(width: 50),
-      const SizedBox(width: 10),
-      Expanded(
-        child: IgnorePointer(
-          child: Semantics(
-            header: true,
-            child: balanceStoryTitle
-                ? _BalancedStoryHeaderTitle(
-                    title: title,
-                    titleKey: titleKey,
-                    style: _titleStyle(context),
-                    maxHeight: storyTitleMaxHeight,
-                  )
-                : fitTitle
-                ? FittedBox(fit: BoxFit.scaleDown, child: _title(context))
-                : _title(context),
+  Widget build(BuildContext context) {
+    // Reader metrics and title balancing stay unchanged. Inner pages use the
+    // compact leading composition; it never reserves an empty trailing lane.
+    final centered = centerTitle ?? balanceStoryTitle;
+    if (!centered) {
+      return Row(
+        children: [
+          if (showBack) ...[
+            RoundGlassBackButton(
+              size: 48,
+              liquidMaterial: true,
+              onTap: onBack,
+              buttonKey: backKey,
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: IgnorePointer(
+                child: Semantics(
+                  header: true,
+                  child: LiquidNavigationGlass(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 8,
+                    ),
+                    child: Text(
+                      title,
+                      key: titleKey,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: (titleStyle ?? _titleStyle(context)).copyWith(
+                        fontSize: 22,
+                        height: 1.15,
+                        fontWeight: FontWeight.w600,
+                        shadows: LiquidNavigationGlass.foregroundShadows(
+                          context,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: 10),
+            SizedBox(width: 50, height: 50, child: trailing),
+          ],
+        ],
+      );
+    }
+    return Row(
+      children: [
+        if (showBack)
+          RoundGlassBackButton(
+            size: 50,
+            clearMaterial: true,
+            liquidMaterial: true,
+            onTap: onBack,
+            buttonKey: backKey,
+          ),
+        if (!showBack) const SizedBox(width: 50),
+        const SizedBox(width: 10),
+        Expanded(
+          child: IgnorePointer(
+            child: Semantics(
+              header: true,
+              child: balanceStoryTitle
+                  ? _BalancedStoryHeaderTitle(
+                      title: title,
+                      titleKey: titleKey,
+                      style: _titleStyle(context),
+                      maxHeight: storyTitleMaxHeight,
+                    )
+                  : fitTitle
+                  ? FittedBox(fit: BoxFit.scaleDown, child: _title(context))
+                  : _title(context),
+            ),
           ),
         ),
-      ),
-      const SizedBox(width: 10),
-      SizedBox(width: 50, height: 50, child: trailing),
-    ],
-  );
+        const SizedBox(width: 10),
+        SizedBox(width: 50, height: 50, child: trailing),
+      ],
+    );
+  }
+
   Widget _title(BuildContext context) => Text(
     title,
     key: titleKey,
@@ -253,8 +313,8 @@ class _TitleMeasurement {
   final List<LineMetrics> lines;
 }
 
-/// Only the independent controls own material. Scrolling paint is clipped
-/// below the chrome, leaving the actual page atmosphere visible around it.
+/// Only independent controls own material. The scroll-under viewport paints
+/// content behind those lenses without a full-width toolbar or scrim.
 class FloatingPageOverlay extends StatelessWidget {
   const FloatingPageOverlay({
     super.key,
@@ -270,44 +330,186 @@ class FloatingPageOverlay extends StatelessWidget {
   static const double bodyTopPadding = 12;
   static double contentInset(BuildContext context) =>
       28 +
-      (MediaQuery.textScalerOf(context).scale(28) * 2.2).clamp(
+      (MediaQuery.textScalerOf(context).scale(22) * 1.15 + 16).clamp(
         50,
         double.infinity,
       );
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Positioned.fill(
-        child: protectScrollUnder
-            ? FloatingPageContentViewport(child: child)
-            : child,
-      ),
-      Positioned(top: 8, left: 18, right: 18, child: header),
-    ],
+  Widget build(BuildContext context) => ClipRect(
+    child: Stack(
+      children: [
+        Positioned.fill(
+          child: protectScrollUnder
+              ? FloatingPageContentViewport(child: child)
+              : child,
+        ),
+        Positioned(top: 8, left: 18, right: 18, child: header),
+      ],
+    ),
   );
 }
 
-/// Clips only scrolling content, never the background or header controls.
-/// The actual viewport starts below the controls so focus, semantics and
-/// Scrollable.ensureVisible reveal content into the usable area as well.
-/// Pages use [FloatingPageOverlay.bodyTopPadding] inside this viewport.
+/// Floating scroll views manage native reveal clearance without a paint strip.
+/// Fixed layouts retain a bounded content area below the controls; their page
+/// background remains behind the independent lenses.
 class FloatingPageContentViewport extends StatelessWidget {
   const FloatingPageContentViewport({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(
-      top:
-          FloatingPageOverlay.contentInset(context) -
-          FloatingPageOverlay.bodyTopPadding,
-    ),
-    child: ClipRect(
-      key: const ValueKey('floating_header_content_clip'),
-      child: child,
-    ),
-  );
+  Widget build(BuildContext context) => child is FloatingPageScrollView
+      ? child
+      : Padding(
+          padding: EdgeInsets.only(
+            top:
+                FloatingPageOverlay.contentInset(context) -
+                FloatingPageOverlay.bodyTopPadding,
+          ),
+          child: ClipRect(
+            key: const ValueKey('floating_header_content_clip'),
+            child: child,
+          ),
+        );
+}
+
+/// A transparent pinned obstruction lets rows scroll continuously beneath the
+/// independent lenses. Flutter's viewport uses the same obstruction to reveal
+/// focused/semantic targets below the controls, without a painted toolbar.
+class FloatingPageScrollView extends StatelessWidget {
+  FloatingPageScrollView({
+    super.key,
+    List<Widget> children = const [],
+    Widget? child,
+    this.controller,
+    this.padding = EdgeInsets.zero,
+    this.underlapAtRest = false,
+  }) : delegate = SliverChildListDelegate(child == null ? children : [child]),
+       slivers = null;
+
+  FloatingPageScrollView.builder({
+    super.key,
+    required IndexedWidgetBuilder itemBuilder,
+    required int itemCount,
+    this.controller,
+    this.padding = EdgeInsets.zero,
+    this.underlapAtRest = false,
+  }) : delegate = SliverChildBuilderDelegate(
+         itemBuilder,
+         childCount: itemCount,
+       ),
+       slivers = null;
+
+  FloatingPageScrollView.separated({
+    super.key,
+    required IndexedWidgetBuilder itemBuilder,
+    required IndexedWidgetBuilder separatorBuilder,
+    required int itemCount,
+    this.controller,
+    this.padding = EdgeInsets.zero,
+    this.underlapAtRest = false,
+  }) : delegate = ListView.separated(
+         itemBuilder: itemBuilder,
+         separatorBuilder: separatorBuilder,
+         itemCount: itemCount,
+       ).childrenDelegate,
+       slivers = null;
+
+  const FloatingPageScrollView.slivers({
+    super.key,
+    required List<Widget> this.slivers,
+    this.controller,
+    this.padding = EdgeInsets.zero,
+    this.underlapAtRest = false,
+  }) : delegate = null;
+
+  final SliverChildDelegate? delegate;
+  final List<Widget>? slivers;
+  final ScrollController? controller;
+  final EdgeInsetsGeometry padding;
+  final bool underlapAtRest;
+
+  @override
+  Widget build(BuildContext context) {
+    final clearance =
+        FloatingPageOverlay.contentInset(context) -
+        FloatingPageOverlay.bodyTopPadding;
+    return CustomScrollView(
+      controller: controller,
+      slivers: [
+        if (underlapAtRest)
+          _FloatingHeaderObstruction(extent: clearance)
+        else
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _FloatingHeaderClearance(clearance),
+          ),
+        if (slivers != null)
+          ...slivers!
+        else
+          SliverPadding(
+            padding: padding,
+            sliver: SliverList(delegate: delegate!),
+          ),
+      ],
+    );
+  }
+}
+
+class _FloatingHeaderClearance extends SliverPersistentHeaderDelegate {
+  _FloatingHeaderClearance(this.extent);
+  final double extent;
+  @override
+  double get minExtent => extent;
+  @override
+  double get maxExtent => extent;
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => const SizedBox.expand();
+  @override
+  bool shouldRebuild(_FloatingHeaderClearance oldDelegate) =>
+      oldDelegate.extent != extent;
+}
+
+// Only decorative leading artwork may begin under the controls at rest. The
+// obstruction paints nothing and owns no gestures. Later actions still reveal
+// below it through RenderViewport's native maxScrollObstructionExtent handling.
+class _FloatingHeaderObstruction extends LeafRenderObjectWidget {
+  const _FloatingHeaderObstruction({required this.extent});
+  final double extent;
+  @override
+  RenderSliver createRenderObject(BuildContext context) =>
+      _RenderFloatingHeaderObstruction(extent);
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderFloatingHeaderObstruction renderObject,
+  ) => renderObject.extent = extent;
+}
+
+class _RenderFloatingHeaderObstruction extends RenderSliver {
+  _RenderFloatingHeaderObstruction(this._extent);
+  double _extent;
+  set extent(double value) {
+    if (_extent == value) return;
+    _extent = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    geometry = SliverGeometry(
+      scrollExtent: 0,
+      layoutExtent: 0,
+      paintExtent: _extent.clamp(0, constraints.remainingPaintExtent),
+      maxPaintExtent: _extent,
+      maxScrollObstructionExtent: _extent,
+      hitTestExtent: 0,
+    );
+  }
 }
 
 /// A viewport-fixed background wash with no surface, border or hit target.

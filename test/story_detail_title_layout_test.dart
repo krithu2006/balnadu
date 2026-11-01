@@ -62,7 +62,7 @@ void main() {
               find.byKey(const ValueKey('story_detail_appbar_title')),
             );
             expect(appBarTitle.data, storyDetailAppBarTitle(story));
-            expect(appBarTitle.maxLines, 2);
+            expect(appBarTitle.maxLines, 1);
             expect(appBarTitle.overflow, TextOverflow.ellipsis);
 
             final heading = tester.widget<Text>(

@@ -427,6 +427,7 @@ class RoundGlassBackButton extends StatelessWidget {
   final IconData icon;
   final String? semanticLabel;
   final bool clearMaterial;
+  final bool liquidMaterial;
 
   const RoundGlassBackButton({
     super.key,
@@ -436,6 +437,7 @@ class RoundGlassBackButton extends StatelessWidget {
     this.icon = Icons.arrow_back_rounded,
     this.semanticLabel,
     this.clearMaterial = true,
+    this.liquidMaterial = false,
   });
 
   @override
@@ -448,25 +450,8 @@ class RoundGlassBackButton extends StatelessWidget {
       label:
           semanticLabel ?? MaterialLocalizations.of(context).backButtonTooltip,
       child: SpringPressFeedback.builder(
-        builder: (context, states) => GlassSurface(
-          blurSigma: clearMaterial ? 18 : AppColors.glassBlur,
-          borderRadius: radius,
-          padding: EdgeInsets.zero,
-          fill: clearMaterial
-              ? AppColors.creamCard.withValues(
-                  alpha: AppColors.isDark ? .20 : .14,
-                )
-              : AppColors.glassFillStrong,
-          border: clearMaterial
-              ? Border.all(
-                  color: AppColors.inkSoft.withValues(
-                    alpha: AppColors.isDark ? .26 : .22,
-                  ),
-                  width: .8,
-                )
-              : null,
-          boxShadow: clearMaterial ? const [] : null,
-          child: Material(
+        builder: (context, states) {
+          final control = Material(
             color: Colors.transparent,
             child: InkWell(
               key: buttonKey,
@@ -476,12 +461,96 @@ class RoundGlassBackButton extends StatelessWidget {
               child: SizedBox(
                 width: targetSize,
                 height: targetSize,
-                child: Icon(icon, color: AppColors.saffronDeep, size: size / 2),
+                child: Icon(
+                  liquidMaterial && icon == Icons.arrow_back_rounded
+                      ? Icons.chevron_left_rounded
+                      : icon,
+                  color: liquidMaterial
+                      ? Theme.of(context).colorScheme.onSurface
+                      : AppColors.saffronDeep,
+                  size: liquidMaterial ? 26 : size / 2,
+                  shadows: liquidMaterial
+                      ? LiquidNavigationGlass.foregroundShadows(context)
+                      : null,
+                ),
               ),
             ),
-          ),
-        ),
+          );
+          if (liquidMaterial) {
+            return LiquidNavigationGlass(borderRadius: radius, child: control);
+          }
+          return GlassSurface(
+            blurSigma: clearMaterial ? 18 : AppColors.glassBlur,
+            borderRadius: radius,
+            padding: EdgeInsets.zero,
+            fill: clearMaterial
+                ? AppColors.creamCard.withValues(
+                    alpha: AppColors.isDark ? .20 : .14,
+                  )
+                : AppColors.glassFillStrong,
+            border: clearMaterial
+                ? Border.all(
+                    color: AppColors.inkSoft.withValues(
+                      alpha: AppColors.isDark ? .26 : .22,
+                    ),
+                    width: .8,
+                  )
+                : null,
+            boxShadow: clearMaterial ? const [] : null,
+            child: control,
+          );
+        },
       ),
+    );
+  }
+}
+
+/// Navigation-only material. Resting cards, Profile and the Home dock keep
+/// their authored surfaces. Blur is clipped to each small independent lens.
+class LiquidNavigationGlass extends StatelessWidget {
+  const LiquidNavigationGlass({
+    super.key,
+    required this.child,
+    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
+    this.padding,
+  });
+  final Widget child;
+  final BorderRadius borderRadius;
+  final EdgeInsetsGeometry? padding;
+
+  // A small opposing halo keeps glyph edges legible when dark artwork passes
+  // under light-mode controls (and vice versa), without tinting the lens more.
+  static List<Shadow> foregroundShadows(BuildContext context) => [
+    Shadow(
+      color: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black.withValues(alpha: .8)
+          : Colors.white.withValues(alpha: .95),
+      blurRadius: 2,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    return GlassSurface(
+      blurSigma: 16,
+      borderRadius: borderRadius,
+      padding: padding,
+      fill: theme.colorScheme.surface.withValues(alpha: dark ? .12 : .10),
+      sheen: false,
+      border: Border.all(
+        color: Colors.white.withValues(alpha: dark ? .22 : .48),
+        width: .65,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: dark ? .06 : .035),
+          blurRadius: 8,
+          offset: const Offset(0, 2),
+        ),
+      ],
+      child: child,
     );
   }
 }

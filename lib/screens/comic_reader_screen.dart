@@ -319,6 +319,7 @@ class ComicReaderScreen extends StatelessWidget {
                   buttonKey: const ValueKey('comic_header_more'),
                   size: 50,
                   clearMaterial: true,
+                  liquidMaterial: true,
                   icon: Icons.more_vert_rounded,
                   semanticLabel: MaterialLocalizations.of(
                     context,

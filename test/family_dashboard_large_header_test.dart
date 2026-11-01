@@ -38,10 +38,13 @@ void main() {
         final back = tester.getRect(
           find.byKey(const ValueKey('family_dashboard_back_button')),
         );
-        final clip = tester.getRect(
-          find.byKey(const ValueKey('floating_header_content_clip')),
-        );
-        expect(clip.top, greaterThanOrEqualTo(header.bottom));
+        // Rows begin below the lenses, then scroll through the transparent
+        // pinned sliver. Focus/reveal uses its native obstruction extent.
+        final clearance = tester
+            .widget<SliverPersistentHeader>(find.byType(SliverPersistentHeader))
+            .delegate
+            .minExtent;
+        expect(clearance, greaterThanOrEqualTo(header.bottom));
         final position = tester
             .state<ScrollableState>(find.byType(Scrollable).first)
             .position;

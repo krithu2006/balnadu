@@ -51,7 +51,7 @@ Finder _glassSwitch(String prefix) => find.byWidgetPredicate(
 );
 
 Future<void> _bringIntoView(WidgetTester tester, Finder target) async {
-  final list = find.byType(ListView).first;
+  final list = find.byType(CustomScrollView).first;
   for (var attempt = 0; attempt < 12; attempt++) {
     if (target.evaluate().isNotEmpty) {
       final rect = tester.getRect(target);

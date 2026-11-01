@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -8,80 +9,154 @@ import 'package:jain_stories_app/screens/settings_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:jain_stories_app/widgets/floating_page_header.dart';
+import 'package:jain_stories_app/widgets/glass.dart';
+import 'package:jain_stories_app/widgets/responsive_layout.dart';
 
 import 'color_theme_test.dart' show initialize;
 import '../tool/comic_floating_review_test.dart' show loadFonts;
+
+Future<(int, Uint8List)> _pixels(
+  WidgetTester tester,
+  GlobalKey boundary,
+) async => (await tester.runAsync(() async {
+  final render =
+      boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  final image = await render.toImage(pixelRatio: 1);
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+  final result = (image.width, bytes!.buffer.asUint8List());
+  image.dispose();
+  return result;
+}))!;
+
+List<int> _sample((int, Uint8List) pixels, int x, int y) {
+  final start = (y * pixels.$1 + x) * 4;
+  return pixels.$2.sublist(start, start + 4);
+}
 
 void main() {
   setUp(loadFonts);
   tearDown(Get.reset);
 
-  testWidgets('Settings scroll edge shields the header in all 16 palettes', (
-    tester,
-  ) async {
-    final theme = await initialize();
-    await Get.find<LanguageService>().init();
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 844);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-    final boundary = GlobalKey();
-    await tester.pumpWidget(
-      Obx(
-        () => GetMaterialApp(
-          translations: AppTranslations(),
-          locale: LanguageService.english,
-          theme: theme.themeData,
-          home: RepaintBoundary(key: boundary, child: const SettingsScreen()),
+  testWidgets(
+    'Settings content underlaps local glass without a tinted strip in16 palettes',
+    (tester) async {
+      final theme = await initialize();
+      await Get.find<LanguageService>().init();
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final boundary = GlobalKey();
+      final page = ValueNotifier<Widget>(const SettingsScreen());
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        Obx(
+          () => GetMaterialApp(
+            translations: AppTranslations(),
+            locale: LanguageService.english,
+            theme: theme.themeData,
+            home: ValueListenableBuilder<Widget>(
+              valueListenable: page,
+              builder: (context, screen, _) =>
+                  RepaintBoundary(key: boundary, child: screen),
+            ),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final scroll = tester
-        .state<ScrollableState>(
-          find
-              .descendant(
-                of: find.byKey(const ValueKey('settings_main_scroll')),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        )
-        .position;
+      );
 
-    for (final dark in [false, true]) {
-      theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
-      for (final colorTheme in AppColorTheme.values) {
-        theme.setColorTheme(colorTheme);
-        await tester.pumpAndSettle();
-        scroll.jumpTo(250);
-        await tester.pumpAndSettle();
-        final background = theme.activePalette.background;
-        final pixel = await tester.runAsync(() async {
-          final render =
-              boundary.currentContext!.findRenderObject()!
-                  as RenderRepaintBoundary;
-          final image = await render.toImage(pixelRatio: 1);
-          final bytes = await image.toByteData(
-            format: ui.ImageByteFormat.rawRgba,
+      for (final dark in [false, true]) {
+        theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
+        for (final family in AppColorTheme.values) {
+          theme.setColorTheme(family);
+          page.value = SettingsScreen(key: ValueKey('${family.name}/$dark'));
+          await tester.pumpAndSettle();
+          final name = '${family.name}/${dark ? 'dark' : 'light'}';
+          final source = tester.widget<Scaffold>(
+            find.descendant(
+              of: find.byType(SettingsScreen),
+              matching: find.byType(Scaffold),
+            ),
           );
-          final offset = (60 * image.width + 150) * 4;
-          final data = bytes!.buffer.asUint8List();
-          final sample = Color.fromARGB(
-            data[offset + 3],
-            data[offset],
-            data[offset + 1],
-            data[offset + 2],
+          final stack = source.body! as Stack;
+          final body = tester.widget<FloatingPageScrollView>(
+            find.byKey(const ValueKey('settings_main_scroll')),
           );
-          image.dispose();
-          return sample;
-        });
-        expect(
-          pixel,
-          background,
-          reason: '${colorTheme.name} ${dark ? 'dark' : 'light'} header',
-        );
-        expect(tester.takeException(), isNull);
+          final scroll = tester
+              .state<ScrollableState>(
+                find.descendant(
+                  of: find.byKey(const ValueKey('settings_main_scroll')),
+                  matching: find.byType(Scrollable),
+                ),
+              )
+              .position;
+          final header = tester.getRect(find.byType(FloatingPageHeader));
+          final back = tester.getRect(
+            find.byKey(const ValueKey('settings_back_button')),
+          );
+          final top = await _pixels(tester, boundary);
+          scroll.jumpTo(250);
+          await tester.pumpAndSettle();
+          final under = await _pixels(tester, boundary);
+          expect(tester.getRect(find.byType(FloatingPageHeader)), header);
+          expect(
+            tester.getRect(find.byKey(const ValueKey('settings_back_button'))),
+            back,
+          );
+          final y = (header.bottom + 16).ceil();
+          expect(
+            _sample(under, 150, y),
+            isNot(_sample(top, 150, y)),
+            reason: name,
+          );
+
+          // Reuse production Settings body widgets and atmosphere with an
+          // independent controller, omitting header/overlay for exact pixels.
+          // A full-width wash differs outside the small local lenses.
+          final referenceController = ScrollController(
+            initialScrollOffset: 250,
+          );
+          page.value = Scaffold(
+            backgroundColor: source.backgroundColor,
+            body: Stack(
+              children: [
+                for (final child in stack.children)
+                  if (child is Positioned) child,
+                SafeArea(
+                  child: ResponsiveContent(
+                    maxWidth: 760,
+                    child: FloatingPageScrollView(
+                      controller: referenceController,
+                      padding: body.padding,
+                      children:
+                          (body.delegate! as SliverChildListDelegate).children,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+          await tester.pumpAndSettle();
+          final reference = await _pixels(tester, boundary);
+          for (final point in [
+            Offset(150, y.toDouble()),
+            Offset(280, y.toDouble()),
+            const Offset(4, 32),
+            const Offset(386, 32),
+          ]) {
+            expect(
+              _sample(under, point.dx.toInt(), point.dy.toInt()),
+              _sample(reference, point.dx.toInt(), point.dy.toInt()),
+              reason: '$name outside lenses at$point',
+            );
+          }
+          expect(find.byType(LiquidNavigationGlass), findsNothing);
+          expect(tester.takeException(), isNull, reason: name);
+          page.value = const SizedBox.shrink();
+          await tester.pump();
+          referenceController.dispose();
+        }
       }
-    }
-  });
+    },
+  );
 }

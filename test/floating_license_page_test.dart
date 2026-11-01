@@ -38,43 +38,51 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('long package names fit one fixed title without word fragments', (
+  testWidgets('long package names ellipsize with complete heading semantics', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 740);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    const package = 'balnadu_review_registry';
-    LicenseRegistry.reset();
-    LicenseRegistry.addLicense(
-      () => Stream.value(
-        const _Entry(
-          [package],
-          [LicenseParagraph('Attribution remains complete.', 0)],
+    final semantics = tester.ensureSemantics();
+    try {
+      const package =
+          'balnadu_review_registry_with_a_long_localized_plugin_identifier';
+      LicenseRegistry.reset();
+      LicenseRegistry.addLicense(
+        () => Stream.value(
+          const _Entry(
+            [package],
+            [LicenseParagraph('Attribution remains complete.', 0)],
+          ),
         ),
-      ),
-    );
-    await tester.pumpWidget(_app());
-    await tester.tap(find.text('Open licenses'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('license_package_$package')));
-    await tester.pumpAndSettle();
-    final title = find.byKey(const ValueKey('license_detail_header_title'));
-    final text = tester.widget<Text>(title);
-    final bounds = tester.getRect(title);
-    final back = tester.getRect(
-      find.byKey(const ValueKey('license_detail_back_button')),
-    );
-    expect(text.data, package);
-    expect(text.maxLines, 1);
-    expect(
-      tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
-      isFalse,
-    );
-    expect(bounds.left, greaterThan(back.right));
-    expect(bounds.center.dx, closeTo(160, .1));
-    expect(tester.takeException(), isNull);
+      );
+      await tester.pumpWidget(_app());
+      await tester.tap(find.text('Open licenses'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('license_package_$package')));
+      await tester.pumpAndSettle();
+      final title = find.byKey(const ValueKey('license_detail_header_title'));
+      final text = tester.widget<Text>(title);
+      final bounds = tester.getRect(title);
+      final back = tester.getRect(
+        find.byKey(const ValueKey('license_detail_back_button')),
+      );
+      expect(text.data, package);
+      expect(text.maxLines, 1);
+      expect(
+        tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+        isTrue,
+      );
+      expect(text.overflow, TextOverflow.ellipsis);
+      expect(tester.getSemantics(title).label, contains(package));
+      expect(back.size, const Size(48, 48));
+      expect(bounds.left, greaterThan(back.right));
+      expect(tester.takeException(), isNull);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets(

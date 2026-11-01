@@ -194,25 +194,17 @@ class BahubaliDetailScreen extends StatelessWidget {
                         onBack: Get.back,
                       );
                       return FloatingPageOverlay(
+                        protectScrollUnder: false,
                         header: header,
                         child: shortViewport
-                            ? SingleChildScrollView(
+                            ? FloatingPageScrollView(
+                                underlapAtRest: true,
                                 key: const ValueKey('story_detail_scroll'),
-                                padding: EdgeInsets.fromLTRB(
-                                  14,
-                                  FloatingPageOverlay.bodyTopPadding,
-                                  14,
-                                  100,
-                                ),
+                                padding: EdgeInsets.fromLTRB(14, 8, 14, 100),
                                 child: content,
                               )
                             : Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  14,
-                                  FloatingPageOverlay.bodyTopPadding,
-                                  14,
-                                  84,
-                                ),
+                                padding: EdgeInsets.fromLTRB(14, 8, 14, 84),
                                 child: content,
                               ),
                       );
@@ -292,6 +284,7 @@ class _StoryDetailHeader extends StatelessWidget {
   Widget build(BuildContext context) => FloatingPageHeader(
     title: title,
     balanceStoryTitle: true,
+    centerTitle: false,
     onBack: onBack,
     titleKey: const ValueKey('story_detail_appbar_title'),
     trailing: const LanguageToggleButton(
