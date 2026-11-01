@@ -1,0 +1,63 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:jain_stories_app/screens/family_dashboard_screen.dart';
+import 'package:jain_stories_app/services/language_service.dart';
+import 'package:jain_stories_app/widgets/floating_page_header.dart';
+
+import '../tool/comic_floating_review_test.dart' show loadFonts;
+import '../tool/profile_liquid_glass_review_test.dart' show mount;
+
+void main() {
+  setUp(loadFonts);
+  tearDown(Get.reset);
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'dashboard Kannada at 2.5x retains weekly labels and fixed header '
+      '${dark ? 'dark' : 'light'}',
+      (tester) async {
+        await mount(
+          tester,
+          GlobalKey(),
+          const FamilyDashboardScreen(),
+          dark: dark,
+          width: 320,
+          height: 900,
+          locale: LanguageService.kannada,
+          textScale: 2.5,
+        );
+        expect(tester.takeException(), isNull);
+        final label = find.text('dash_this_week'.tr.toUpperCase());
+        expect(label, findsOneWidget);
+        final range = find.textContaining('–');
+        final panelWidth = tester.getRect(label).width;
+        expect(panelWidth, lessThan(252));
+        expect(range, findsWidgets);
+        final header = tester.getRect(find.byType(FloatingPageHeader));
+        final back = tester.getRect(
+          find.byKey(const ValueKey('family_dashboard_back_button')),
+        );
+        final clip = tester.getRect(
+          find.byKey(const ValueKey('floating_header_content_clip')),
+        );
+        expect(clip.top, greaterThanOrEqualTo(header.bottom));
+        final position = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        for (final offset in [0.0, 50.0, 150.0]) {
+          position.jumpTo(offset.clamp(0, position.maxScrollExtent));
+          await tester.pump();
+          expect(tester.getRect(find.byType(FloatingPageHeader)), header);
+          expect(
+            tester.getRect(
+              find.byKey(const ValueKey('family_dashboard_back_button')),
+            ),
+            back,
+          );
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  }
+}

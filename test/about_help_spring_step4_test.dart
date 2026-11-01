@@ -8,6 +8,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/screens/about_page.dart';
+import 'package:jain_stories_app/screens/licenses_page.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
@@ -373,10 +374,10 @@ void main() {
     expect(_scale(tester, target), lessThan(1));
     await gesture.up();
     await tester.pumpAndSettle();
-    expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.byType(BalnaduLicensesPage), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byType(LicensePage), findsNothing);
+    expect(find.byType(BalnaduLicensesPage), findsNothing);
     expect(find.byType(AboutPage), findsOneWidget);
     expect(_scale(tester, target), 1);
   });
@@ -439,7 +440,7 @@ void main() {
   );
 
   testWidgets(
-    'static and unavailable About rows and shared header receive no feedback',
+    'static About rows stay still and Back uses one shared press feedback',
     (tester) async {
       await _mount(tester);
       for (final translation in [
@@ -465,9 +466,9 @@ void main() {
           of: _key('about_back_button'),
           matching: find.byType(SpringPressFeedback),
         ),
-        findsNothing,
+        findsOneWidget,
       );
-      expect(find.byType(SpringPressFeedback), findsNWidgets(8));
+      expect(find.byType(SpringPressFeedback), findsNWidgets(9));
       expect(tester.takeException(), isNull);
     },
   );

@@ -105,7 +105,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                         controller: scroll,
                         padding: EdgeInsets.fromLTRB(
                           16,
-                          FloatingPageOverlay.contentInset(context),
+                          FloatingPageOverlay.bodyTopPadding,
                           16,
                           16,
                         ),
@@ -421,7 +421,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     return ListView(
       padding: EdgeInsets.fromLTRB(
         20,
-        FloatingPageOverlay.contentInset(context),
+        FloatingPageOverlay.bodyTopPadding,
         20,
         20,
       ),
@@ -557,7 +557,7 @@ class QuizReviewScreen extends StatelessWidget {
           child: ListView(
             padding: EdgeInsets.fromLTRB(
               16,
-              FloatingPageOverlay.contentInset(context),
+              FloatingPageOverlay.bodyTopPadding,
               16,
               16,
             ),

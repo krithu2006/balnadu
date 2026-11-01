@@ -238,7 +238,7 @@ class _QuestionView extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16,
-        FloatingPageOverlay.contentInset(context),
+        FloatingPageOverlay.bodyTopPadding,
         16,
         12,
       ),
@@ -701,7 +701,7 @@ class _ScoreView extends StatelessWidget {
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
                 28,
-                FloatingPageOverlay.contentInset(context),
+                FloatingPageOverlay.bodyTopPadding,
                 28,
                 28,
               ),

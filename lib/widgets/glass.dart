@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'spring_press_feedback.dart';
 
 /// Compact title chrome; the parent controls available width and text wraps
 /// instead of shrinking away the user's accessibility text size.
@@ -431,48 +432,52 @@ class RoundGlassBackButton extends StatelessWidget {
     super.key,
     this.onTap,
     this.buttonKey,
-    this.size = 62,
+    this.size = 50,
     this.icon = Icons.arrow_back_rounded,
     this.semanticLabel,
-    this.clearMaterial = false,
+    this.clearMaterial = true,
   });
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    final radius = BorderRadius.circular(size / 2);
+    final targetSize = size.clamp(48.0, double.infinity);
+    final radius = BorderRadius.circular(targetSize / 2);
     return Semantics(
       button: true,
       label:
           semanticLabel ?? MaterialLocalizations.of(context).backButtonTooltip,
-      child: GlassSurface(
-        blurSigma: clearMaterial ? 18 : AppColors.glassBlur,
-        borderRadius: radius,
-        padding: EdgeInsets.zero,
-        fill: clearMaterial
-            ? AppColors.creamCard.withValues(
-                alpha: AppColors.isDark ? .20 : .14,
-              )
-            : AppColors.glassFillStrong,
-        border: clearMaterial
-            ? Border.all(
-                color: AppColors.inkSoft.withValues(
-                  alpha: AppColors.isDark ? .26 : .22,
-                ),
-                width: .8,
-              )
-            : null,
-        boxShadow: clearMaterial ? const [] : null,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: buttonKey,
-            borderRadius: radius,
-            onTap: onTap ?? () => Navigator.of(context).maybePop(),
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: Icon(icon, color: AppColors.saffronDeep, size: size / 2),
+      child: SpringPressFeedback.builder(
+        builder: (context, states) => GlassSurface(
+          blurSigma: clearMaterial ? 18 : AppColors.glassBlur,
+          borderRadius: radius,
+          padding: EdgeInsets.zero,
+          fill: clearMaterial
+              ? AppColors.creamCard.withValues(
+                  alpha: AppColors.isDark ? .20 : .14,
+                )
+              : AppColors.glassFillStrong,
+          border: clearMaterial
+              ? Border.all(
+                  color: AppColors.inkSoft.withValues(
+                    alpha: AppColors.isDark ? .26 : .22,
+                  ),
+                  width: .8,
+                )
+              : null,
+          boxShadow: clearMaterial ? const [] : null,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: buttonKey,
+              statesController: states,
+              borderRadius: radius,
+              onTap: onTap ?? () => Navigator.of(context).maybePop(),
+              child: SizedBox(
+                width: targetSize,
+                height: targetSize,
+                child: Icon(icon, color: AppColors.saffronDeep, size: size / 2),
+              ),
             ),
           ),
         ),

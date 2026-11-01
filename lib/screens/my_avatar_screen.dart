@@ -247,6 +247,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
             final next = AvatarResolver.nextThreshold(snapshot.points);
             return FloatingPageOverlay(
               header: FloatingPageHeader(title: 'avatar_my_avatar'.tr),
+              protectScrollUnder: false,
               // The scroll viewport begins below the fixed title and back
               // control. Its own clip prevents cards from painting through the
               // header at any offset, including during a fast fling.

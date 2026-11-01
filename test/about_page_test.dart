@@ -11,6 +11,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/screens/about_page.dart';
+import 'package:jain_stories_app/screens/licenses_page.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
@@ -274,7 +275,9 @@ void main() {
         final logoBounds = tester.getRect(
           find.byKey(const ValueKey('about_brand_image')),
         );
-        expect(logoBounds.size, tester.getSize(find.byType(AboutBrandIcon)));
+        final iconSize = tester.getSize(find.byType(AboutBrandIcon));
+        expect(logoBounds.width, closeTo(iconSize.width, .001));
+        expect(logoBounds.height, closeTo(iconSize.height, .001));
         expect(find.byKey(const ValueKey('about_brand_frame')), findsNothing);
         expect(
           tester.takeException(),
@@ -677,7 +680,9 @@ void main() {
     expect(find.text('How does the reading streak work?'), findsOneWidget);
   });
 
-  testWidgets('Open Source Licenses opens Flutter license UI', (tester) async {
+  testWidgets('Open Source Licenses opens the floating registry page', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -692,6 +697,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('about_licenses')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.byType(BalnaduLicensesPage), findsOneWidget);
   });
 }

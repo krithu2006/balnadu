@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:jain_stories_app/screens/about_page.dart';
+import 'package:jain_stories_app/screens/licenses_page.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
@@ -724,7 +725,7 @@ void main() {
     await _show(t, _key('about_licenses'));
     await t.tap(_key('about_licenses'));
     await t.pumpAndSettle();
-    expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.byType(BalnaduLicensesPage), findsOneWidget);
     expect(f.service.attempts, hasLength(1));
     expect(f.service.attempts.single['event'], 'light');
     await t.binding.handlePopRoute();

@@ -157,76 +157,89 @@ class SearchTab extends StatelessWidget {
             SafeArea(
               child: ResponsiveContent(
                 maxWidth: 960,
-                child: ListView(
-                  key: const ValueKey('discover_scroll_view'),
-                  padding: const EdgeInsets.fromLTRB(
-                    18,
-                    8,
-                    18,
-                    kGlassNavContentUnderlapPadding,
-                  ),
+                child: Column(
                   children: [
-                    const _DiscoverHeader(),
-                    const SizedBox(height: 10),
-                    _SearchField(
-                      controller: controller.textController,
-                      focusNode: controller.searchFocusNode,
-                      hasValue: controller.query.value.isNotEmpty,
-                      onChanged: (value) => controller.query.value = value,
-                      onClear: () {
-                        final hadQuery =
-                            controller.textController.text.isNotEmpty ||
-                            controller.query.value.isNotEmpty;
-                        controller.clearQuery();
-                        if (hadQuery) requestAcceptedLightHaptic();
-                      },
+                    const Padding(
+                      key: ValueKey('discover_fixed_header'),
+                      padding: EdgeInsets.fromLTRB(18, 8, 18, 0),
+                      child: _DiscoverHeader(),
                     ),
-                    const SizedBox(height: 20),
-                    _SectionHeading(
-                      label: 'stories_section'.tr,
-                      actionLabel: 'view_all'.tr,
-                      onAction: () {
-                        requestAcceptedLightHaptic();
-                        Get.to(() => const AllStoriesPage());
-                      },
-                    ),
-                    const SizedBox(height: 11),
-                    if (results.isEmpty)
-                      const _EmptyResults()
-                    else
-                      _StoryRail(stories: results),
-                    const SizedBox(height: 22),
-                    _DiscoverTagSection(
-                      labelKey: 'search_virtues_label',
-                      tags: _featuredFirst(virtueTags, const [
-                        'Ahimsa',
-                        'Humility',
-                        'Forgiveness',
-                        'Peace',
-                      ]),
-                      selected: selected,
-                      onTap: toggleSearchTag,
-                    ),
-                    const SizedBox(height: 20),
-                    _DiscoverTagSection(
-                      labelKey: 'search_characters_label',
-                      tags: _featuredFirst(characterTags, const [
-                        'Bahubali',
-                        'Bharata',
-                        'Rishabhanatha',
-                      ]),
-                      selected: selected,
-                      onTap: toggleSearchTag,
-                    ),
-                    const SizedBox(height: 20),
-                    _DiscoverTagSection(
-                      labelKey: 'search_festivals_label',
-                      tags: _featuredFirst(festivalTags, const [
-                        'Paryushan',
-                        'MahavirJayanti',
-                      ]),
-                      selected: selected,
-                      onTap: toggleSearchTag,
+                    Expanded(
+                      child: ClipRect(
+                        key: const ValueKey('discover_scroll_viewport'),
+                        child: ListView(
+                          key: const ValueKey('discover_scroll_view'),
+                          padding: const EdgeInsets.fromLTRB(
+                            18,
+                            10,
+                            18,
+                            kGlassNavContentUnderlapPadding,
+                          ),
+                          children: [
+                            _SearchField(
+                              controller: controller.textController,
+                              focusNode: controller.searchFocusNode,
+                              hasValue: controller.query.value.isNotEmpty,
+                              onChanged: (value) =>
+                                  controller.query.value = value,
+                              onClear: () {
+                                final hadQuery =
+                                    controller.textController.text.isNotEmpty ||
+                                    controller.query.value.isNotEmpty;
+                                controller.clearQuery();
+                                if (hadQuery) requestAcceptedLightHaptic();
+                              },
+                            ),
+                            const SizedBox(height: 20),
+                            _SectionHeading(
+                              label: 'stories_section'.tr,
+                              actionLabel: 'view_all'.tr,
+                              onAction: () {
+                                requestAcceptedLightHaptic();
+                                Get.to(() => const AllStoriesPage());
+                              },
+                            ),
+                            const SizedBox(height: 11),
+                            if (results.isEmpty)
+                              const _EmptyResults()
+                            else
+                              _StoryRail(stories: results),
+                            const SizedBox(height: 22),
+                            _DiscoverTagSection(
+                              labelKey: 'search_virtues_label',
+                              tags: _featuredFirst(virtueTags, const [
+                                'Ahimsa',
+                                'Humility',
+                                'Forgiveness',
+                                'Peace',
+                              ]),
+                              selected: selected,
+                              onTap: toggleSearchTag,
+                            ),
+                            const SizedBox(height: 20),
+                            _DiscoverTagSection(
+                              labelKey: 'search_characters_label',
+                              tags: _featuredFirst(characterTags, const [
+                                'Bahubali',
+                                'Bharata',
+                                'Rishabhanatha',
+                              ]),
+                              selected: selected,
+                              onTap: toggleSearchTag,
+                            ),
+                            const SizedBox(height: 20),
+                            _DiscoverTagSection(
+                              labelKey: 'search_festivals_label',
+                              tags: _featuredFirst(festivalTags, const [
+                                'Paryushan',
+                                'MahavirJayanti',
+                              ]),
+                              selected: selected,
+                              onTap: toggleSearchTag,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -282,7 +295,7 @@ class AllStoriesPage extends StatelessWidget {
                       key: const ValueKey('all_stories_list'),
                       padding: EdgeInsets.fromLTRB(
                         18,
-                        FloatingPageOverlay.contentInset(context),
+                        FloatingPageOverlay.bodyTopPadding,
                         18,
                         24,
                       ),

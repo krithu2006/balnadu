@@ -106,6 +106,16 @@ void main() {
     await tester.ensureVisible(
       find.byKey(const ValueKey('profile-edit-name-action')),
     );
+    // Revealing from a restored scroll offset schedules viewport layout.
+    // Let that frame finish before testing the action's physical hit target.
+    await tester.pumpAndSettle();
+    final actionBounds = tester.getRect(
+      find.byKey(const ValueKey('profile-edit-name-action')),
+    );
+    final viewport = tester.getRect(
+      find.byKey(const ValueKey('profile_scroll_viewport')),
+    );
+    expect(actionBounds.top, greaterThanOrEqualTo(viewport.top));
     await tester.tap(find.byKey(const ValueKey('profile-edit-name-action')));
     await tester.pumpAndSettle();
     expect(

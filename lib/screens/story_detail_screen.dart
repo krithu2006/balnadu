@@ -72,9 +72,8 @@ String storyDetailDisplayTitle(Story story) => story.title;
 
 String storyDetailAppBarTitle(Story story) => storyDetailDisplayTitle(story);
 
-String storyDetailHeroPath(Story story) => story.heroImagePath.isNotEmpty
-    ? story.heroImagePath
-    : story.coverImagePath;
+String storyDetailHeroPath(Story story) =>
+    story.heroImagePath.isNotEmpty ? story.heroImagePath : story.coverImagePath;
 
 /// The detail screen deliberately has a richer, warmer glass material than
 /// resting cards elsewhere: these controls float over full-bleed story art.
@@ -199,18 +198,18 @@ class BahubaliDetailScreen extends StatelessWidget {
                         child: shortViewport
                             ? SingleChildScrollView(
                                 key: const ValueKey('story_detail_scroll'),
-                                padding: const EdgeInsets.fromLTRB(
+                                padding: EdgeInsets.fromLTRB(
                                   14,
-                                  8,
+                                  FloatingPageOverlay.bodyTopPadding,
                                   14,
                                   100,
                                 ),
                                 child: content,
                               )
                             : Padding(
-                                padding: const EdgeInsets.fromLTRB(
+                                padding: EdgeInsets.fromLTRB(
                                   14,
-                                  8,
+                                  FloatingPageOverlay.bodyTopPadding,
                                   14,
                                   84,
                                 ),

@@ -295,6 +295,7 @@ class ComicReaderScreen extends StatelessWidget {
           backgroundColor: Colors.transparent,
           body: SafeArea(
             child: FloatingPageOverlay(
+              protectScrollUnder: false,
               header: FloatingPageHeader(
                 key: const ValueKey('comic_floating_header'),
                 title: story.title,

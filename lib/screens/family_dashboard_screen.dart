@@ -89,7 +89,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                   child: ListView(
                     padding: EdgeInsets.fromLTRB(
                       16,
-                      FloatingPageOverlay.contentInset(context),
+                      FloatingPageOverlay.bodyTopPadding,
                       16,
                       32,
                     ),
@@ -677,7 +677,12 @@ class _WeeklySummary extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('dash_this_week'.tr.toUpperCase(), style: _dashboardLabel()),
+              Flexible(
+                child: Text(
+                  'dash_this_week'.tr.toUpperCase(),
+                  style: _dashboardLabel(),
+                ),
+              ),
               Text(
                 _weekRange(days),
                 style: TextStyle(color: AppColors.inkFaint, fontSize: 11),
@@ -1759,7 +1764,7 @@ class _AllStoryProgressScreen extends StatelessWidget {
             child: ListView.separated(
               padding: EdgeInsets.fromLTRB(
                 16,
-                FloatingPageOverlay.contentInset(context),
+                FloatingPageOverlay.bodyTopPadding,
                 16,
                 32,
               ),

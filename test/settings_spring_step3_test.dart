@@ -494,7 +494,7 @@ void main() {
           of: _key('settings_back_button'),
           matching: find.byType(SpringPressFeedback),
         ),
-        findsNothing,
+        findsOneWidget,
       );
     },
   );

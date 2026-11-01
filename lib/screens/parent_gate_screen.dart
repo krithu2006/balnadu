@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/glass.dart';
 import 'family_dashboard_screen.dart';
 
@@ -317,11 +318,19 @@ class _SecurityQuestionSetupScreenState
     backgroundColor: AppColors.cream,
     body: _PinAtmosphere(
       child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: MediaQuery.sizeOf(context).height - 70,
+        child: FloatingPageOverlay(
+          header: FloatingPageHeader(
+            title: 'pin_recovery_setup_title'.tr,
+            backKey: const ValueKey('recovery_setup_back_button'),
+            titleKey: const ValueKey('recovery_setup_header_title'),
+          ),
+          child: SingleChildScrollView(
+            key: const ValueKey('recovery_setup_scroll'),
+            padding: EdgeInsets.fromLTRB(
+              24,
+              FloatingPageOverlay.bodyTopPadding,
+              24,
+              28,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -329,18 +338,11 @@ class _SecurityQuestionSetupScreenState
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const RoundGlassBackButton(size: 44),
+                    const _PinHeroIcon(icon: Icons.key_rounded, size: 56),
                     _GlassPill(label: 'pin_step_two'.tr),
                   ],
                 ),
-                const SizedBox(height: 28),
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: _PinHeroIcon(icon: Icons.key_rounded, size: 56),
-                ),
                 const SizedBox(height: 16),
-                Text('pin_recovery_setup_title'.tr, style: _pinTitleStyle()),
-                const SizedBox(height: 8),
                 Text(
                   'pin_recovery_setup_subtitle'.tr,
                   style: TextStyle(color: AppColors.inkSoft, height: 1.45),

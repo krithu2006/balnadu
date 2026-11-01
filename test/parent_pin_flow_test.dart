@@ -51,6 +51,52 @@ Future<void> _enterPin(WidgetTester tester, String pin) async {
 void main() {
   tearDown(Get.reset);
 
+  testWidgets('recovery setup keeps Back and title fixed while form scrolls', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _services();
+    await tester.pumpWidget(
+      GetMaterialApp(
+        translations: AppTranslations(),
+        locale: LanguageService.english,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.4)),
+          child: child!,
+        ),
+        home: const SecurityQuestionSetupScreen(pin: '1234', enableLock: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final title = find.byKey(const ValueKey('recovery_setup_header_title'));
+    final back = find.byKey(const ValueKey('recovery_setup_back_button'));
+    final titleBounds = tester.getRect(title);
+    final backBounds = tester.getRect(back);
+    expect(titleBounds.overlaps(backBounds), isFalse);
+    final scroll = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    expect(scroll.maxScrollExtent, greaterThan(150));
+    for (final offset in [50.0, 150.0, scroll.maxScrollExtent, 0.0]) {
+      scroll.jumpTo(offset);
+      await tester.pump();
+      expect(tester.getRect(title), titleBounds);
+      expect(tester.getRect(back), backBounds);
+    }
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pump();
+    expect(
+      tester.getRect(find.byKey(const ValueKey('save_recovery_button'))).bottom,
+      lessThanOrEqualTo(600),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('glass keypad setup stores PIN and recovery answer securely', (
     tester,
   ) async {

@@ -944,12 +944,6 @@ class StoryReaderScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                   ],
                 ),
-                const Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: FloatingHeaderReadabilityFade(),
-                ),
                 // Floating chrome. Laid out in a Stack rather than a Row so
                 // the title centres on the *screen* and stays centred no
                 // matter how wide the language pill grows in Kannada.

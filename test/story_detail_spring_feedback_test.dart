@@ -68,7 +68,8 @@ void main() {
       progress.saveReaderPosition('bahubali', 2);
       progress.saveComicPosition('bahubali', 3);
       await mount(tester);
-      expect(find.byType(SpringPressFeedback), findsNWidgets(2));
+      // The two reading actions and the independent floating Back control.
+      expect(find.byType(SpringPressFeedback), findsNWidgets(3));
       expect(find.text('continue_reading'.tr), findsNWidgets(2));
       for (final comic in [false, true]) {
         final original = tester.getRect(action(comic));
@@ -163,7 +164,7 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            expect(find.byType(SpringPressFeedback), findsNWidgets(2));
+            expect(find.byType(SpringPressFeedback), findsNWidgets(3));
             expect(find.text('read_story'.tr), findsOneWidget);
             expect(find.text('read_comic'.tr), findsOneWidget);
             for (final comic in [false, true]) {

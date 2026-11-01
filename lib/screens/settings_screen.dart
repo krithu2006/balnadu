@@ -96,277 +96,280 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 maxWidth: 760,
                 child: FloatingPageOverlay(
                   header: const _SettingsHeader(),
-                  scrollUnderProtection: SettingsScrollUnderProtection(
-                    scrollController: _mainScrollController,
-                  ),
-                  child: ListView(
-                    key: const ValueKey('settings_main_scroll'),
-                    controller: _mainScrollController,
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      FloatingPageOverlay.contentInset(context),
-                      20,
-                      36,
-                    ),
-                    children: [
-                      if (Get.isRegistered<AuthService>()) ...[
-                        const SizedBox(height: 24),
-                        AccountSection(auth: Get.find<AuthService>()),
-                      ],
-                      const SizedBox(height: 28),
-                      _Section(
-                        titleKey: 'settings_reading_section',
-                        child: Column(
-                          children: [
-                            _ReadingStyleRow(settings: settings),
-                            _CardDivider(),
-                            _LanguageSettingRow(),
-                            _CardDivider(),
-                            _SegmentedSettingRow(
-                              keyPrefix: 'settings_appearance',
-                              icon: Icons.light_mode_outlined,
-                              label: 'settings_appearance'.tr,
-                              labels: [
-                                for (final option in AppThemeMode.values)
-                                  _themeModeLabel(option),
-                              ],
-                              selectedIndex: AppThemeMode.values.indexOf(
-                                themeMode,
+                  protectScrollUnder: false,
+                  child: SettingsScrollUnderProtection(
+                    child: ListView(
+                      key: const ValueKey('settings_main_scroll'),
+                      controller: _mainScrollController,
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        FloatingPageOverlay.bodyTopPadding,
+                        20,
+                        36,
+                      ),
+                      children: [
+                        if (Get.isRegistered<AuthService>()) ...[
+                          const SizedBox(height: 24),
+                          AccountSection(auth: Get.find<AuthService>()),
+                        ],
+                        const SizedBox(height: 28),
+                        _Section(
+                          titleKey: 'settings_reading_section',
+                          child: Column(
+                            children: [
+                              _ReadingStyleRow(settings: settings),
+                              _CardDivider(),
+                              _LanguageSettingRow(),
+                              _CardDivider(),
+                              _SegmentedSettingRow(
+                                keyPrefix: 'settings_appearance',
+                                icon: Icons.light_mode_outlined,
+                                label: 'settings_appearance'.tr,
+                                labels: [
+                                  for (final option in AppThemeMode.values)
+                                    _themeModeLabel(option),
+                                ],
+                                selectedIndex: AppThemeMode.values.indexOf(
+                                  themeMode,
+                                ),
+                                onSelected: (index) {
+                                  final value = AppThemeMode.values[index];
+                                  if (theme.mode.value != value) {
+                                    requestAcceptedSelectionHaptic();
+                                  }
+                                  theme.setMode(value);
+                                },
                               ),
-                              onSelected: (index) {
-                                final value = AppThemeMode.values[index];
-                                if (theme.mode.value != value) {
-                                  requestAcceptedSelectionHaptic();
-                                }
-                                theme.setMode(value);
-                              },
-                            ),
-                            _CardDivider(),
-                            SpringPressFeedback.builder(
-                              builder: (context, states) => Material(
-                                color: Colors.transparent,
-                                child: ListTile(
-                                  statesController: states,
-                                  key: const ValueKey('settings_color_theme'),
-                                  leading: Icon(
-                                    Icons.palette_outlined,
-                                    color: AppColors.goldText,
+                              _CardDivider(),
+                              SpringPressFeedback.builder(
+                                builder: (context, states) => Material(
+                                  color: Colors.transparent,
+                                  child: ListTile(
+                                    statesController: states,
+                                    key: const ValueKey('settings_color_theme'),
+                                    leading: Icon(
+                                      Icons.palette_outlined,
+                                      color: AppColors.goldText,
+                                    ),
+                                    title: Text('settings_color_theme'.tr),
+                                    subtitle: Text(colorTheme.label),
+                                    trailing: const Icon(
+                                      Icons.chevron_right_rounded,
+                                    ),
+                                    onTap: () {
+                                      requestAcceptedLightHaptic();
+                                      showModalBottomSheet<void>(
+                                        context: context,
+                                        isScrollControlled: true,
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 760,
+                                        ),
+                                        backgroundColor: Colors.transparent,
+                                        builder: (_) => const ThemePicker(
+                                          enablePressFeedback: true,
+                                          enableHaptics: true,
+                                          enableLiquidControls: true,
+                                        ),
+                                      );
+                                    },
                                   ),
-                                  title: Text('settings_color_theme'.tr),
-                                  subtitle: Text(colorTheme.label),
-                                  trailing: const Icon(
-                                    Icons.chevron_right_rounded,
-                                  ),
-                                  onTap: () {
-                                    requestAcceptedLightHaptic();
-                                    showModalBottomSheet<void>(
-                                      context: context,
-                                      isScrollControlled: true,
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 760,
-                                      ),
-                                      backgroundColor: Colors.transparent,
-                                      builder: (_) => const ThemePicker(
-                                        enablePressFeedback: true,
-                                        enableHaptics: true,
-                                        enableLiquidControls: true,
-                                      ),
-                                    );
-                                  },
                                 ),
                               ),
-                            ),
-                            _CardDivider(),
-                            _SegmentedSettingRow(
-                              keyPrefix: 'settings_text_size',
-                              icon: Icons.text_fields_rounded,
-                              label: 'settings_text_size'.tr,
-                              labels: [
-                                for (final size in ReaderTextSize.values)
-                                  _textSizeLabel(size),
-                              ],
-                              selectedIndex: ReaderTextSize.values.indexOf(
-                                textSize,
+                              _CardDivider(),
+                              _SegmentedSettingRow(
+                                keyPrefix: 'settings_text_size',
+                                icon: Icons.text_fields_rounded,
+                                label: 'settings_text_size'.tr,
+                                labels: [
+                                  for (final size in ReaderTextSize.values)
+                                    _textSizeLabel(size),
+                                ],
+                                selectedIndex: ReaderTextSize.values.indexOf(
+                                  textSize,
+                                ),
+                                onSelected: (index) {
+                                  final value = ReaderTextSize.values[index];
+                                  if (settings.textSize.value != value) {
+                                    requestAcceptedSelectionHaptic();
+                                  }
+                                  settings.setTextSize(value);
+                                },
                               ),
-                              onSelected: (index) {
-                                final value = ReaderTextSize.values[index];
-                                if (settings.textSize.value != value) {
-                                  requestAcceptedSelectionHaptic();
-                                }
-                                settings.setTextSize(value);
-                              },
-                            ),
-                            _CardDivider(),
-                            _SegmentedSettingRow(
-                              keyPrefix: 'settings_line_spacing',
-                              icon: Icons.format_line_spacing_rounded,
-                              label: 'settings_line_spacing'.tr,
-                              labels: [
-                                for (final spacing in LineSpacing.values)
-                                  _lineSpacingLabel(spacing),
-                              ],
-                              selectedIndex: LineSpacing.values.indexOf(
-                                lineSpacing,
+                              _CardDivider(),
+                              _SegmentedSettingRow(
+                                keyPrefix: 'settings_line_spacing',
+                                icon: Icons.format_line_spacing_rounded,
+                                label: 'settings_line_spacing'.tr,
+                                labels: [
+                                  for (final spacing in LineSpacing.values)
+                                    _lineSpacingLabel(spacing),
+                                ],
+                                selectedIndex: LineSpacing.values.indexOf(
+                                  lineSpacing,
+                                ),
+                                onSelected: (index) {
+                                  final value = LineSpacing.values[index];
+                                  if (settings.lineSpacing.value != value) {
+                                    requestAcceptedSelectionHaptic();
+                                  }
+                                  settings.setLineSpacing(value);
+                                },
                               ),
-                              onSelected: (index) {
-                                final value = LineSpacing.values[index];
-                                if (settings.lineSpacing.value != value) {
-                                  requestAcceptedSelectionHaptic();
-                                }
-                                settings.setLineSpacing(value);
-                              },
-                            ),
-                            _CardDivider(),
-                            _SwitchRow(
-                              icon: Icons.font_download_outlined,
-                              labelKey: 'settings_dyslexia_font',
-                              value: dyslexiaFont,
-                              onChanged: settings.setDyslexiaFriendlyFont,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      _Section(
-                        titleKey: 'settings_narration_section',
-                        child: Column(
-                          children: [
-                            _SwitchRow(
-                              icon: Icons.volume_up_outlined,
-                              labelKey: 'settings_audio_narration',
-                              value: audioOn,
-                              onChanged: settings.setAudioNarrationEnabled,
-                            ),
-                            _CardDivider(),
-                            _SwitchRow(
-                              icon: Icons.play_circle_outline_rounded,
-                              labelKey: 'settings_autoplay',
-                              value: autoplayOn,
-                              onChanged: audioOn
-                                  ? settings.setAutoplayNarration
-                                  : null,
-                            ),
-                            _CardDivider(),
-                            _ExpandableRow(
-                              icon: Icons.tune_rounded,
-                              label: 'settings_advanced_narration'.tr,
-                              subtitle: 'settings_advanced_narration_hint'.tr,
-                              expanded: _narrationExpanded,
-                              onTap: () => setState(
-                                () => _narrationExpanded = !_narrationExpanded,
+                              _CardDivider(),
+                              _SwitchRow(
+                                icon: Icons.font_download_outlined,
+                                labelKey: 'settings_dyslexia_font',
+                                value: dyslexiaFont,
+                                onChanged: settings.setDyslexiaFriendlyFont,
                               ),
-                            ),
-                            AnimatedSize(
-                              duration: const Duration(milliseconds: 220),
-                              child: _narrationExpanded
-                                  ? Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        4,
-                                        8,
-                                        4,
-                                        6,
-                                      ),
-                                      child: _NarrationSettingsControls(
-                                        locale: locale,
-                                        gender: narrationGender,
-                                        speechRate: narrationRate,
-                                        pitch: narrationPitch,
-                                        settings: settings,
-                                      ),
-                                    )
-                                  : const SizedBox(width: double.infinity),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 24),
-                      _Section(
-                        titleKey: null,
-                        child: _AppTouchFeedbackRow(settings: settings),
-                      ),
-                      const SizedBox(height: 24),
-                      _Section(
-                        titleKey: 'settings_notifications',
-                        padding: const EdgeInsets.all(10),
-                        child: _NotificationSettingsControls(
-                          settings: settings,
-                          notifications: notifications,
-                          dailyReminderOn: dailyReminderOn,
-                          dailyReminderHour: dailyReminderHour,
-                          dailyReminderMinute: dailyReminderMinute,
-                          streakWarningOn: streakWarningOn,
-                          badgeNotificationsOn: badgeNotificationsOn,
-                          newStoryNotificationsOn: newStoryNotificationsOn,
+                        const SizedBox(height: 24),
+                        _Section(
+                          titleKey: 'settings_narration_section',
+                          child: Column(
+                            children: [
+                              _SwitchRow(
+                                icon: Icons.volume_up_outlined,
+                                labelKey: 'settings_audio_narration',
+                                value: audioOn,
+                                onChanged: settings.setAudioNarrationEnabled,
+                              ),
+                              _CardDivider(),
+                              _SwitchRow(
+                                icon: Icons.play_circle_outline_rounded,
+                                labelKey: 'settings_autoplay',
+                                value: autoplayOn,
+                                onChanged: audioOn
+                                    ? settings.setAutoplayNarration
+                                    : null,
+                              ),
+                              _CardDivider(),
+                              _ExpandableRow(
+                                icon: Icons.tune_rounded,
+                                label: 'settings_advanced_narration'.tr,
+                                subtitle: 'settings_advanced_narration_hint'.tr,
+                                expanded: _narrationExpanded,
+                                onTap: () => setState(
+                                  () =>
+                                      _narrationExpanded = !_narrationExpanded,
+                                ),
+                              ),
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 220),
+                                child: _narrationExpanded
+                                    ? Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          4,
+                                          8,
+                                          4,
+                                          6,
+                                        ),
+                                        child: _NarrationSettingsControls(
+                                          locale: locale,
+                                          gender: narrationGender,
+                                          speechRate: narrationRate,
+                                          pitch: narrationPitch,
+                                          settings: settings,
+                                        ),
+                                      )
+                                    : const SizedBox(width: double.infinity),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 24),
-                      _Section(
-                        titleKey: 'settings_my_data',
-                        child: Column(
-                          children: [
-                            _ActionButton(
-                              key: const ValueKey('settings_export_data'),
-                              icon: Icons.file_download_outlined,
-                              label: 'settings_export_data'.tr,
-                              hint: 'settings_export_data_hint'.tr,
-                              onPressed: () => _exportData(context),
-                            ),
-                            _CardDivider(),
-                            _ActionButton(
-                              key: const ValueKey('settings_import_data'),
-                              icon: Icons.file_upload_outlined,
-                              label: 'settings_import_data'.tr,
-                              hint: 'settings_import_data_hint'.tr,
-                              onPressed: () => _importData(context),
-                            ),
-                            _CardDivider(),
-                            _ActionButton(
-                              key: const ValueKey('settings_clear_cache'),
-                              icon: Icons.image_outlined,
-                              label: 'settings_clear_cache'.tr,
-                              hint: 'settings_clear_cache_hint'.tr,
-                              onPressed: () => _clearCache(context),
-                            ),
-                            _CardDivider(),
-                            _ActionButton(
-                              key: const ValueKey('settings_reset_progress'),
-                              icon: Icons.restart_alt_rounded,
-                              label: 'settings_reset_progress'.tr,
-                              hint: 'settings_reset_progress_hint'.tr,
-                              color: AppColors.clay,
-                              onPressed: () => _confirmReset(context, progress),
-                            ),
-                          ],
+                        const SizedBox(height: 24),
+                        _Section(
+                          titleKey: null,
+                          child: _AppTouchFeedbackRow(settings: settings),
                         ),
-                      ),
-                      const SizedBox(height: 24),
-                      _Section(
-                        titleKey: 'settings_about_section',
-                        child: Column(
-                          children: [
-                            _ActionButton(
-                              key: const ValueKey('settings_about'),
-                              icon: Icons.info_outline_rounded,
-                              label: 'about_title'.tr,
-                              hint: 'about_settings_hint'.tr,
-                              onPressed: () {
-                                requestAcceptedLightHaptic();
-                                Get.to(() => const AboutPage());
-                              },
-                            ),
-                          ],
+                        const SizedBox(height: 24),
+                        _Section(
+                          titleKey: 'settings_notifications',
+                          padding: const EdgeInsets.all(10),
+                          child: _NotificationSettingsControls(
+                            settings: settings,
+                            notifications: notifications,
+                            dailyReminderOn: dailyReminderOn,
+                            dailyReminderHour: dailyReminderHour,
+                            dailyReminderMinute: dailyReminderMinute,
+                            streakWarningOn: streakWarningOn,
+                            badgeNotificationsOn: badgeNotificationsOn,
+                            newStoryNotificationsOn: newStoryNotificationsOn,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 20),
-                      Text(
-                        'Balnadu  •  ${'settings_version'.tr} $appVersion',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.inkSoft,
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(height: 24),
+                        _Section(
+                          titleKey: 'settings_my_data',
+                          child: Column(
+                            children: [
+                              _ActionButton(
+                                key: const ValueKey('settings_export_data'),
+                                icon: Icons.file_download_outlined,
+                                label: 'settings_export_data'.tr,
+                                hint: 'settings_export_data_hint'.tr,
+                                onPressed: () => _exportData(context),
+                              ),
+                              _CardDivider(),
+                              _ActionButton(
+                                key: const ValueKey('settings_import_data'),
+                                icon: Icons.file_upload_outlined,
+                                label: 'settings_import_data'.tr,
+                                hint: 'settings_import_data_hint'.tr,
+                                onPressed: () => _importData(context),
+                              ),
+                              _CardDivider(),
+                              _ActionButton(
+                                key: const ValueKey('settings_clear_cache'),
+                                icon: Icons.image_outlined,
+                                label: 'settings_clear_cache'.tr,
+                                hint: 'settings_clear_cache_hint'.tr,
+                                onPressed: () => _clearCache(context),
+                              ),
+                              _CardDivider(),
+                              _ActionButton(
+                                key: const ValueKey('settings_reset_progress'),
+                                icon: Icons.restart_alt_rounded,
+                                label: 'settings_reset_progress'.tr,
+                                hint: 'settings_reset_progress_hint'.tr,
+                                color: AppColors.clay,
+                                onPressed: () =>
+                                    _confirmReset(context, progress),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 24),
+                        _Section(
+                          titleKey: 'settings_about_section',
+                          child: Column(
+                            children: [
+                              _ActionButton(
+                                key: const ValueKey('settings_about'),
+                                icon: Icons.info_outline_rounded,
+                                label: 'about_title'.tr,
+                                hint: 'about_settings_hint'.tr,
+                                onPressed: () {
+                                  requestAcceptedLightHaptic();
+                                  Get.to(() => const AboutPage());
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'Balnadu  •  ${'settings_version'.tr} $appVersion',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: AppColors.inkSoft,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

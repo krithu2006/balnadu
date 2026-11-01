@@ -83,7 +83,12 @@ class FloatingPageHeader extends StatelessWidget {
           fontWeight: FontWeight.w700,
           color: Theme.of(context).textTheme.titleLarge?.color ?? AppColors.ink,
           shadows: [
-            Shadow(color: AppColors.cream.withValues(alpha: .7), blurRadius: 5),
+            Shadow(
+              color: Theme.of(
+                context,
+              ).scaffoldBackgroundColor.withValues(alpha: .7),
+              blurRadius: 5,
+            ),
           ],
         ),
       );
@@ -248,35 +253,60 @@ class _TitleMeasurement {
   final List<LineMetrics> lines;
 }
 
-/// Content fills the viewport; only individual header controls own glass.
-/// Scroll views supply their own initial top inset so content can pass behind.
+/// Only the independent controls own material. Scrolling paint is clipped
+/// below the chrome, leaving the actual page atmosphere visible around it.
 class FloatingPageOverlay extends StatelessWidget {
   const FloatingPageOverlay({
     super.key,
     required this.header,
     required this.child,
-    this.scrollUnderProtection,
+    this.protectScrollUnder = true,
   });
   final Widget header, child;
 
-  /// Optional page-local paint between the existing readability fade and chrome.
-  final Widget? scrollUnderProtection;
+  /// Readers and pages with an existing bounded viewport retain their own
+  /// artwork/gesture geometry instead of receiving another clipping boundary.
+  final bool protectScrollUnder;
+  static const double bodyTopPadding = 12;
   static double contentInset(BuildContext context) =>
-      28 + (MediaQuery.textScalerOf(context).scale(28) * 2.2).clamp(50, 124);
+      28 +
+      (MediaQuery.textScalerOf(context).scale(28) * 2.2).clamp(
+        50,
+        double.infinity,
+      );
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      Positioned.fill(child: child),
-      const Positioned(
-        top: 0,
-        left: 0,
-        right: 0,
-        child: FloatingHeaderReadabilityFade(),
+      Positioned.fill(
+        child: protectScrollUnder
+            ? FloatingPageContentViewport(child: child)
+            : child,
       ),
-      if (scrollUnderProtection != null)
-        Positioned(top: 0, left: 0, right: 0, child: scrollUnderProtection!),
       Positioned(top: 8, left: 18, right: 18, child: header),
     ],
+  );
+}
+
+/// Clips only scrolling content, never the background or header controls.
+/// The actual viewport starts below the controls so focus, semantics and
+/// Scrollable.ensureVisible reveal content into the usable area as well.
+/// Pages use [FloatingPageOverlay.bodyTopPadding] inside this viewport.
+class FloatingPageContentViewport extends StatelessWidget {
+  const FloatingPageContentViewport({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(
+      top:
+          FloatingPageOverlay.contentInset(context) -
+          FloatingPageOverlay.bodyTopPadding,
+    ),
+    child: ClipRect(
+      key: const ValueKey('floating_header_content_clip'),
+      child: child,
+    ),
   );
 }
 
