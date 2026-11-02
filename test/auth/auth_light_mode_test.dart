@@ -10,6 +10,7 @@ import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/auth/auth_components.dart';
+import 'package:jain_stories_app/widgets/auth/auth_gateway.dart';
 import 'fake_auth_backend.dart';
 
 void main() {
@@ -97,10 +98,13 @@ void main() {
       // Welcome shows the unfiltered artwork; forms share one bounded pane.
       if (find.byType(AuthTextField).evaluate().isNotEmpty) {
         expect(
-          find.byWidgetPredicate(
-            (w) =>
-                w is BackdropFilter &&
-                w.filter == ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          find.descendant(
+            of: find.byType(AuthGlassPane),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is BackdropFilter &&
+                  w.filter == ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            ),
           ),
           findsOneWidget,
         );

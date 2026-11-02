@@ -8,6 +8,7 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/profile_switcher_sheet.dart';
+import 'package:jain_stories_app/widgets/floating_page_header.dart';
 
 import '../tool/comic_floating_review_test.dart' show loadFonts;
 import '../tool/profile_liquid_glass_review_test.dart' show mount;
@@ -143,7 +144,10 @@ void main() {
         height: height,
       );
       expect(tester.takeException(), isNull);
-      await tester.drag(find.byType(ListView).first, const Offset(0, -550));
+      await tester.drag(
+        find.byType(FloatingPageScrollView).first,
+        const Offset(0, -550),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

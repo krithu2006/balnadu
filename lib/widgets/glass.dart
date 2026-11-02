@@ -450,6 +450,9 @@ class RoundGlassBackButton extends StatelessWidget {
       label:
           semanticLabel ?? MaterialLocalizations.of(context).backButtonTooltip,
       child: SpringPressFeedback.builder(
+        compressionScale: liquidMaterial && size <= 48
+            ? .96
+            : SpringPressFeedback.pressedScale,
         builder: (context, states) {
           final control = Material(
             color: Colors.transparent,
@@ -505,7 +508,7 @@ class RoundGlassBackButton extends StatelessWidget {
   }
 }
 
-/// Navigation-only material. Resting cards, Profile and the Home dock keep
+/// Navigation-only material. Resting cards and the Home dock keep
 /// their authored surfaces. Blur is clipped to each small independent lens.
 class LiquidNavigationGlass extends StatelessWidget {
   const LiquidNavigationGlass({

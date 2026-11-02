@@ -228,7 +228,10 @@ void main() {
               expect(find.byType(WeeklyActivityCard), findsOneWidget);
               expect(find.byType(BadgeShelf), findsOneWidget);
               expect(find.byType(MedalBadge), findsNWidgets(3));
-              await tester.drag(find.byType(ListView), const Offset(0, -1000));
+              await tester.drag(
+                find.byKey(const ValueKey('profile_main_scroll')),
+                const Offset(0, -1000),
+              );
               await tester.pumpAndSettle();
               expect(find.byType(ProfileFeatureList), findsOneWidget);
               expect(tester.takeException(), isNull);

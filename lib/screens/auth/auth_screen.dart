@@ -12,6 +12,7 @@ import '../../widgets/auth/auth_components.dart';
 import '../../widgets/auth/password_reset_dialog.dart';
 import '../../widgets/auth/password_dialog_components.dart';
 import '../../widgets/glass.dart';
+import '../../widgets/spring_press_feedback.dart';
 
 class BalnaduAuthLogo extends StatelessWidget {
   const BalnaduAuthLogo({super.key, this.size = 96});
@@ -160,6 +161,7 @@ class _AuthScreenState extends State<AuthScreen>
               child: Scaffold(
                 backgroundColor: colors.background,
                 body: AuthGatewayBackground(
+                  palette: colors,
                   child: SafeArea(
                     child: Column(
                       children: [
@@ -403,9 +405,11 @@ class _WelcomePage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1024),
             child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: wide ? 36 : 22,
-                vertical: 24,
+              padding: EdgeInsets.fromLTRB(
+                wide ? 36 : 22,
+                8,
+                wide ? 36 : 22,
+                40,
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -770,22 +774,23 @@ class AuthTopBar extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
     child: Row(
       children: [
-        GlassSurface(
-          borderRadius: BorderRadius.circular(16),
-          fill: Theme.of(context).colorScheme.surface.withValues(alpha: .32),
-          sheen: false,
-          boxShadow: const [],
-          border: Border.all(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: .14),
-          ),
-          child: IconButton(
-            key: const ValueKey('auth_back'),
-            tooltip: authText('auth_back'),
-            onPressed: onBack,
-            style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 21),
+        SpringPressFeedback.builder(
+          enabled: onBack != null,
+          compressionScale: .96,
+          builder: (context, states) => LiquidNavigationGlass(
+            borderRadius: BorderRadius.circular(24),
+            child: IconButton(
+              key: const ValueKey('auth_back'),
+              tooltip: authText('auth_back'),
+              statesController: states,
+              onPressed: onBack,
+              style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+              icon: Icon(
+                Icons.chevron_left_rounded,
+                size: 26,
+                shadows: LiquidNavigationGlass.foregroundShadows(context),
+              ),
+            ),
           ),
         ),
         Expanded(

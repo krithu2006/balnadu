@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../services/auth_copy.dart';
+import '../../theme/app_theme.dart';
 import '../glass.dart';
 
 /// Opt-in styling: account settings and other shared controls keep their style.
@@ -17,64 +18,51 @@ const authStoryArtwork = 'assets/stories/bahubali/banner.jpg';
 
 /// Static light through the storybook window. No full-screen blur or ticker.
 class AuthGatewayBackground extends StatelessWidget {
-  const AuthGatewayBackground({super.key, required this.child});
+  const AuthGatewayBackground({
+    super.key,
+    required this.child,
+    required this.palette,
+  });
   final Widget child;
+  final AppPalette palette;
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ground = dark ? const Color(0xFF241F19) : const Color(0xFFFFF9EF);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.alphaBlend(
-                  colors.secondary.withValues(alpha: .09),
-                  ground,
-                ),
-                ground,
-                Color.alphaBlend(
-                  colors.tertiary.withValues(alpha: .09),
-                  ground,
-                ),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          top: 60,
-          left: 0,
-          right: 0,
-          child: ExcludeSemantics(
-            child: IgnorePointer(
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.white.withValues(alpha: dark ? .22 : .18),
-                    Colors.transparent,
-                  ],
-                  stops: const [0, .35, 1],
-                ).createShader(rect),
-                child: Image.asset(
-                  authStoryArtwork,
-                  fit: BoxFit.contain,
-                  cacheWidth: 1200,
+    return GlassPageAtmosphere(
+      palette: palette,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            top: 60,
+            left: 0,
+            right: 0,
+            child: ExcludeSemantics(
+              child: IgnorePointer(
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (rect) => LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.white.withValues(alpha: dark ? .22 : .18),
+                      Colors.transparent,
+                    ],
+                    stops: const [0, .35, 1],
+                  ).createShader(rect),
+                  child: Image.asset(
+                    authStoryArtwork,
+                    fit: BoxFit.contain,
+                    cacheWidth: 1200,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        child,
-      ],
+          child,
+        ],
+      ),
     );
   }
 }
@@ -98,18 +86,21 @@ class AuthGlassPane extends StatelessWidget {
       blurSigma: contrast ? 0 : 16,
       fill: contrast
           ? colors.surface
-          : Colors.white.withValues(alpha: dark ? .035 : .28),
+          : colors.surface.withValues(alpha: dark ? .10 : .14),
       borderRadius: BorderRadius.circular(28),
       padding: padding,
       sheen: false,
       border: Border.all(
-        color: colors.onSurface.withValues(alpha: contrast ? .65 : .17),
+        color: contrast
+            ? colors.onSurface.withValues(alpha: .65)
+            : Colors.white.withValues(alpha: dark ? .22 : .5),
+        width: contrast ? 1 : .75,
       ),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withValues(alpha: dark ? .12 : .04),
-          blurRadius: 24,
-          offset: const Offset(0, 6),
+          color: Colors.black.withValues(alpha: dark ? .08 : .025),
+          blurRadius: 18,
+          offset: const Offset(0, 4),
         ),
       ],
       child: child,

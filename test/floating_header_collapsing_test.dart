@@ -63,6 +63,8 @@ void main() {
     );
     final screenCenter = tester.view.physicalSize.width / 2;
     expect((titleRect().center.dx - screenCenter).abs(), lessThan(1));
+    expect(titleRect().top, lessThan(70));
+    expect(tester.getTopLeft(find.text('Section 0')).dy, lessThan(130));
     expect(titleSize(), 32);
     expect(find.byKey(const ValueKey('collapse_title')), findsOneWidget);
 
@@ -89,6 +91,12 @@ void main() {
     await tester.pump();
     expect((titleRect().center.dx - screenCenter).abs(), lessThan(1));
     expect(titleSize(), 32);
+    await tester.dragFrom(titleRect().center, const Offset(0, -160));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, greaterThan(0));
+    expect(titleSize(), lessThan(32));
+    scroll.jumpTo(0);
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('collapse_back')));
     expect(backTaps, 1);
     expect(tester.takeException(), isNull);
@@ -195,4 +203,106 @@ void main() {
     expect(tester.getRect(title), initial);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'raised titles clear fixed actions throughout localized collapse',
+    (tester) async {
+      final theme = await initialize();
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final width in [320.0, 390.0]) {
+        tester.view.physicalSize = Size(width, 844);
+        for (final scale in [1.0, 1.8, 2.5]) {
+          for (final title in [
+            'Family reading progress',
+            'परिवार की पढ़ने की प्रगति',
+            'ಕುಟುಂಬದ ಓದುವ ಪ್ರಗತಿ',
+          ]) {
+            for (final root in [false, true]) {
+              final progress = ValueNotifier(0.0);
+              await tester.pumpWidget(
+                GetMaterialApp(
+                  key: UniqueKey(),
+                  theme: theme.themeData,
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: TextScaler.linear(scale),
+                      padding: const EdgeInsets.only(top: 24, bottom: 16),
+                    ),
+                    child: child!,
+                  ),
+                  home: Scaffold(
+                    body: SafeArea(
+                      child: FloatingPageOverlay(
+                        collapseOnScroll: true,
+                        header: FloatingPageHeader(
+                          title: title,
+                          showBack: !root,
+                          scrollProgress: progress,
+                          titleKey: const ValueKey('sweep_title'),
+                          backKey: const ValueKey('sweep_back'),
+                          trailingWidth: root ? 160 : 50,
+                          trailing: const SizedBox(
+                            key: ValueKey('sweep_action'),
+                          ),
+                        ),
+                        child: FloatingPageScrollView(
+                          children: const [SizedBox(height: 1500)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              await tester.pumpAndSettle();
+              final text = find.byKey(const ValueKey('sweep_title'));
+              final action = find.byKey(const ValueKey('sweep_action'));
+              final actionBounds = tester.getRect(action);
+              final back = root
+                  ? null
+                  : tester.getRect(find.byKey(const ValueKey('sweep_back')));
+              final initial = tester.getRect(text);
+              expect((initial.center.dx - width / 2).abs(), lessThan(1));
+              for (final value in [
+                .0,
+                .04,
+                .08,
+                .12,
+                .18,
+                .24,
+                .36,
+                .5,
+                .75,
+                1.0,
+                .5,
+                .0,
+              ]) {
+                progress.value = value;
+                await tester.pump();
+                final bounds = tester.getRect(text);
+                final reason =
+                    '$width dp, $scale scale, root=$root, $title, $value';
+                expect(bounds.overlaps(actionBounds), isFalse, reason: reason);
+                if (back != null) {
+                  expect(bounds.overlaps(back), isFalse, reason: reason);
+                  expect(
+                    tester.getRect(find.byKey(const ValueKey('sweep_back'))),
+                    back,
+                  );
+                }
+                expect(tester.getRect(action), actionBounds);
+                expect(text, findsOneWidget);
+                if (value == 0) expect(bounds, initial);
+                if (value == 1 && root) expect(bounds.left, 18);
+                expect(tester.takeException(), isNull, reason: reason);
+              }
+              await tester.pumpWidget(const SizedBox());
+              progress.dispose();
+            }
+          }
+        }
+      }
+    },
+  );
 }

@@ -20,6 +20,7 @@ import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glossary_popup.dart';
 import '../widgets/glass.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/medal_badge.dart';
 import '../widgets/profile_sections.dart';
@@ -122,92 +123,75 @@ class _ProfileTabState extends State<ProfileTab> {
               const Positioned.fill(child: ProfileLotusBackdrop()),
               ResponsiveContent(
                 maxWidth: 900,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: _ProfileTopBar(
-                        onSettings: () => Get.to(() => const SettingsScreen()),
-                        onSwitchProfile: () =>
+                child: FloatingPageOverlay(
+                  key: const ValueKey('profile_scroll_viewport'),
+                  collapseOnScroll: true,
+                  header: _ProfileTopBar(
+                    onSettings: () => Get.to(() => const SettingsScreen()),
+                    onSwitchProfile: () => showProfileSwitcherSheet(context),
+                    onParentZone: () => Get.to(() => const ParentGateScreen()),
+                  ),
+                  child: FloatingPageScrollView(
+                    key: const ValueKey('profile_main_scroll'),
+                    // Preserve the existing bottom-nav underlap tail.
+                    padding: const EdgeInsets.fromLTRB(
+                      16,
+                      0,
+                      16,
+                      kGlassNavContentUnderlapPadding,
+                    ),
+                    children: [
+                      if (_showSwitchHint) ...[
+                        const SizedBox(height: 6),
+                        _SwitchProfileHint(onDismiss: _dismissSwitchHint),
+                      ],
+                      const SizedBox(height: 12),
+                      ProfileOverview(
+                        avatarStage: progress.avatarStage,
+                        avatarId: avatarId,
+                        avatarPhotoPath: avatarPhoto,
+                        profileId: profileId,
+                        name: name,
+                        rankKey: rankKey,
+                        streak: streak,
+                        bestStreak: bestStreak,
+                        totalPoints: totalPoints,
+                        favoriteStory: favoriteStory,
+                        favoriteThumbnail: favoriteThumbnail,
+                        onAvatarTap: () => Get.to(() => const MyAvatarScreen()),
+                        onEditAvatar: () =>
+                            Get.to(() => const MyAvatarScreen()),
+                        onAvatarDoubleTap: quickSwitchProfile,
+                        onAvatarLongPress: () =>
                             showProfileSwitcherSheet(context),
-                        onParentZone: () =>
-                            Get.to(() => const ParentGateScreen()),
+                        onEditName: () =>
+                            _showEditNameDialog(context, progress),
                       ),
-                    ),
-                    Expanded(
-                      child: ClipRect(
-                        key: const ValueKey('profile_scroll_viewport'),
-                        child: ListView(
-                          key: const ValueKey('profile_main_scroll'),
-                          // Preserve the existing bottom-nav underlap tail.
-                          padding: const EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            kGlassNavContentUnderlapPadding,
-                          ),
-                          children: [
-                            if (_showSwitchHint) ...[
-                              const SizedBox(height: 6),
-                              _SwitchProfileHint(onDismiss: _dismissSwitchHint),
-                            ],
-                            const SizedBox(height: 12),
-                            ProfileOverview(
-                              avatarStage: progress.avatarStage,
-                              avatarId: avatarId,
-                              avatarPhotoPath: avatarPhoto,
-                              profileId: profileId,
-                              name: name,
-                              rankKey: rankKey,
-                              streak: streak,
-                              bestStreak: bestStreak,
-                              totalPoints: totalPoints,
-                              favoriteStory: favoriteStory,
-                              favoriteThumbnail: favoriteThumbnail,
-                              onAvatarTap: () =>
-                                  Get.to(() => const MyAvatarScreen()),
-                              onEditAvatar: () =>
-                                  Get.to(() => const MyAvatarScreen()),
-                              onAvatarDoubleTap: quickSwitchProfile,
-                              onAvatarLongPress: () =>
-                                  showProfileSwitcherSheet(context),
-                              onEditName: () =>
-                                  _showEditNameDialog(context, progress),
-                            ),
-                            const SizedBox(height: 14),
-                            WeeklyActivityCard(
-                              days: weekDays,
-                              readDays: readDaysThisWeek,
-                              goal: ProgressService.weeklyReadingGoal,
-                            ),
-                            const SizedBox(height: 14),
-                            BadgeShelf(
-                              earned: earned,
-                              pinned: pinned,
-                              onViewAll: () =>
-                                  _showAllBadgesSheet(context, progress),
-                              onBadgeTap: (def, isEarned) => _showBadgeDetail(
-                                context,
-                                progress,
-                                def,
-                                isEarned,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            ProfileFeatureList(
-                              wordsCount: words.length,
-                              historyStatus: history.isEmpty
-                                  ? 'profile_history_empty'.tr
-                                  : storyForId(history.first.storyId).title,
-                              onWordsTap: () => _showWordsSheet(context, words),
-                              onHistoryTap: () =>
-                                  _showHistorySheet(context, history),
-                            ),
-                          ],
-                        ),
+                      const SizedBox(height: 14),
+                      WeeklyActivityCard(
+                        days: weekDays,
+                        readDays: readDaysThisWeek,
+                        goal: ProgressService.weeklyReadingGoal,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 14),
+                      BadgeShelf(
+                        earned: earned,
+                        pinned: pinned,
+                        onViewAll: () => _showAllBadgesSheet(context, progress),
+                        onBadgeTap: (def, isEarned) =>
+                            _showBadgeDetail(context, progress, def, isEarned),
+                      ),
+                      const SizedBox(height: 14),
+                      ProfileFeatureList(
+                        wordsCount: words.length,
+                        historyStatus: history.isEmpty
+                            ? 'profile_history_empty'.tr
+                            : storyForId(history.first.storyId).title,
+                        onWordsTap: () => _showWordsSheet(context, words),
+                        onHistoryTap: () => _showHistorySheet(context, history),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -238,8 +222,8 @@ StoryProgress? _favoriteStory(
 
 String _homeStoryTitle(String storyId) => storyForId(storyId).title;
 
-/// Mockup-matched header: centered title ornament with three independent
-/// liquid-glass controls for profile switching, Parent Zone, and Settings.
+/// Root navigation uses the shared centered-to-leading title without Back.
+/// The three existing actions stay in one fixed, independently blurred row.
 class _ProfileTopBar extends StatelessWidget {
   final VoidCallback onSettings;
   final VoidCallback onSwitchProfile;
@@ -253,65 +237,32 @@ class _ProfileTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return FloatingPageHeader(
       key: const ValueKey('profile_compact_header'),
-      height: 66,
-      child: Row(
+      title: 'profile_title'.tr,
+      titleKey: const ValueKey('profile_header_title'),
+      showBack: false,
+      centerTitle: false,
+      trailingWidth: 160,
+      trailing: Row(
         children: [
-          SizedBox(
-            width: 104,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: _HeaderIconButton(
-                icon: Icons.group_rounded,
-                showChevron: true,
-                tooltip: 'profile_switch_title'.tr,
-                onTap: onSwitchProfile,
-              ),
-            ),
+          _HeaderIconButton(
+            icon: Icons.group_rounded,
+            showChevron: true,
+            tooltip: 'profile_switch_title'.tr,
+            onTap: onSwitchProfile,
           ),
-          Expanded(
-            child: IgnorePointer(
-              child: Semantics(
-                header: true,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'profile_title'.tr,
-                    key: const ValueKey('profile_header_title'),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    style: AppFonts.display(
-                      Get.locale,
-                      base: TextStyle(
-                        color: AppColors.maroonDeep,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -.4,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          const SizedBox(width: 8),
+          _HeaderIconButton(
+            icon: Icons.verified_user_outlined,
+            tooltip: 'parent_zone'.tr,
+            onTap: onParentZone,
           ),
-          SizedBox(
-            width: 104,
-            child: Row(
-              children: [
-                _HeaderIconButton(
-                  icon: Icons.verified_user_outlined,
-                  tooltip: 'parent_zone'.tr,
-                  onTap: onParentZone,
-                ),
-                const SizedBox(width: 8),
-                _HeaderIconButton(
-                  icon: Icons.settings_rounded,
-                  tooltip: 'settings_title'.tr,
-                  onTap: onSettings,
-                ),
-              ],
-            ),
+          const SizedBox(width: 8),
+          _HeaderIconButton(
+            icon: Icons.settings_rounded,
+            tooltip: 'settings_title'.tr,
+            onTap: onSettings,
           ),
         ],
       ),
@@ -334,26 +285,25 @@ class _HeaderIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SpringPressFeedback(
-      child: GlassSurface(
-        blurSigma: AppColors.glassBlur,
+    return SpringPressFeedback.builder(
+      compressionScale: .96,
+      builder: (context, states) => LiquidNavigationGlass(
         borderRadius: BorderRadius.circular(28),
-        fill: AppColors.glassFillStrong,
-        boxShadow: AppColors.glassShadowLifted,
         child: SizedBox.square(
           dimension: 48,
           child: IconButton(
+            statesController: states,
             tooltip: tooltip,
             icon: Row(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: AppColors.goldText, size: 22),
+                Icon(icon, color: AppColors.ink, size: 22),
                 if (showChevron) ...[
                   const SizedBox(width: 1),
                   Icon(
                     Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.goldText,
+                    color: AppColors.ink,
                     size: 15,
                   ),
                 ],

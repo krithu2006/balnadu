@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jain_stories_app/data/sample_quiz.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
+import 'package:jain_stories_app/widgets/decorations.dart';
 import 'package:jain_stories_app/widgets/page_flip_view.dart';
 import 'package:jain_stories_app/main.dart';
 import 'package:jain_stories_app/services/auth_service.dart';
@@ -192,7 +193,9 @@ void main() {
     }
 
     // Flip back one page, confirming backward flip also moves by exactly one.
-    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+    await tester.tap(
+      find.widgetWithIcon(ReaderArrowButton, Icons.chevron_left_rounded),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('Page 2 of $_sceneCount'), findsOneWidget);
   });
@@ -365,14 +368,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       // The header, stats row, and badge grid push Reading History below the
-      // fold in the test viewport — Flutter's ListView is lazy, so it isn't
+      // fold in the test viewport — the Profile scroll view is lazy, so it isn't
       // even built until scrolled into view. Drag manually rather than
       // scrollUntilVisible: this screen has more than one Scrollable, which
       // scrollUntilVisible can't disambiguate on its own.
       final history = find.text('Reading History');
       for (var i = 0; i < 6; i++) {
         if (history.evaluate().isNotEmpty) break;
-        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await tester.drag(
+          find.byKey(const ValueKey('profile_main_scroll')),
+          const Offset(0, -300),
+        );
         await tester.pump();
       }
       // The redesigned history row lists the story by name; the old

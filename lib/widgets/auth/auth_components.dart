@@ -216,6 +216,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
     final colors = Theme.of(context).colorScheme;
     final light = Theme.of(context).brightness == Brightness.light;
     final gateway = AuthGatewayScope.of(context);
+    final contrast = gateway && MediaQuery.highContrastOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -240,21 +241,36 @@ class _AuthTextFieldState extends State<AuthTextField> {
               ? Duration.zero
               : const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(gateway ? 15 : 19),
+            borderRadius: BorderRadius.circular(gateway ? 18 : 19),
             border: Border.all(
-              color: focus.hasFocus
+              color: contrast
+                  ? colors.onSurface.withValues(alpha: .65)
+                  : focus.hasFocus
                   ? colors.secondary
-                  : colors.onSurface.withValues(alpha: light ? .18 : .12),
+                  : colors.onSurface.withValues(
+                      alpha: gateway
+                          ? (light ? .14 : .17)
+                          : (light ? .18 : .12),
+                    ),
+              width: gateway && !contrast ? .75 : 1,
             ),
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
                 colors.surface.withValues(
-                  alpha: gateway ? (light ? .28 : .24) : (light ? .16 : .9),
+                  alpha: contrast
+                      ? 1
+                      : gateway
+                      ? (light ? .14 : .12)
+                      : (light ? .16 : .9),
                 ),
                 colors.surface.withValues(
-                  alpha: gateway ? (light ? .12 : .10) : (light ? .08 : .62),
+                  alpha: contrast
+                      ? 1
+                      : gateway
+                      ? (light ? .05 : .045)
+                      : (light ? .08 : .62),
                 ),
               ],
             ),

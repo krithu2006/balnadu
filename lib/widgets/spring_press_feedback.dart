@@ -20,19 +20,26 @@ class SpringPressFeedback extends StatefulWidget {
     required Widget this.child,
     this.enabled = true,
     this.loading = false,
-  }) : builder = null;
+    this.compressionScale = pressedScale,
+  }) : assert(compressionScale > 0 && compressionScale <= 1),
+       builder = null;
 
   const SpringPressFeedback.builder({
     super.key,
     required Widget Function(BuildContext, WidgetStatesController) this.builder,
     this.enabled = true,
     this.loading = false,
-  }) : child = null;
+    this.compressionScale = pressedScale,
+  }) : assert(compressionScale > 0 && compressionScale <= 1),
+       child = null;
 
   final Widget? child;
   final Widget Function(BuildContext, WidgetStatesController)? builder;
   final bool enabled;
   final bool loading;
+
+  /// Resting hit bounds remain fixed; navigation can opt into a .96 press.
+  final double compressionScale;
 
   static const double pressedScale = .97;
   static final SpringDescription pressSpring =
@@ -207,7 +214,7 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
       child: widget.builder?.call(context, _states) ?? widget.child!,
       builder: (context, child) => Transform.scale(
         scale: _canAnimate
-            ? 1 - (1 - SpringPressFeedback.pressedScale) * _compression.value
+            ? 1 - (1 - widget.compressionScale) * _compression.value
             : 1,
         transformHitTests: false,
         child: child,

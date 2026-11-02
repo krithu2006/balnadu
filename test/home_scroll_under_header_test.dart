@@ -13,6 +13,7 @@ import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/balnadu_wordmark.dart';
 import 'package:jain_stories_app/widgets/glass_nav_cluster.dart';
+import 'package:jain_stories_app/widgets/glass.dart';
 import 'package:jain_stories_app/widgets/home_scroll_under_header.dart';
 import 'package:jain_stories_app/widgets/home_utility_menu_route.dart';
 import 'package:jain_stories_app/widgets/spring_press_feedback.dart';
@@ -20,7 +21,6 @@ import 'package:jain_stories_app/widgets/spring_press_feedback.dart';
 import 'color_theme_test.dart' show initialize;
 
 const _underlying = Color(0xFFFF0000);
-const _headerTint = Color(0xFF0000FF);
 
 Finder _key(String value) => find.byKey(ValueKey(value));
 
@@ -109,7 +109,6 @@ Future<void> _mountMaterialFixture(
               child: PageStorage(
                 bucket: bucket ?? PageStorageBucket(),
                 child: HomeScrollUnderHeader(
-                  backgroundColor: _headerTint,
                   scrollable: _BuildCounter(
                     onBuild: onScrollBuild ?? () {},
                     child: ListView(
@@ -172,7 +171,7 @@ void main() {
   tearDown(Get.reset);
 
   testWidgets(
-    'top paints no material; scroll gently engages an opaque logo band',
+    'top and scrolled chrome leave artwork visible outside local lenses',
     (tester) async {
       final controller = ScrollController();
       addTearDown(controller.dispose);
@@ -182,36 +181,18 @@ void main() {
         boundary: boundary,
         controller: controller,
       );
-      expect(await _pixel(tester, boundary, 120, 30), _underlying);
-      controller.jumpTo(6);
-      await tester.pump();
-      final quarter = await _pixel(tester, boundary, 120, 30);
-      expect((quarter.r * 255).round(), closeTo(215, 1));
-      expect((quarter.b * 255).round(), closeTo(40, 1));
-      controller.jumpTo(12);
-      await tester.pump();
-      final half = await _pixel(tester, boundary, 120, 30);
-      expect((half.r * 255).round(), closeTo(128, 1));
-      expect((half.b * 255).round(), closeTo(128, 1));
-      controller.jumpTo(24);
-      await tester.pump();
-      expect(await _pixel(tester, boundary, 120, 30), _headerTint);
-      expect(await _pixel(tester, boundary, 120, 63), _headerTint);
-      final fade = await _pixel(tester, boundary, 120, 76);
-      expect(fade, isNot(_headerTint));
-      expect(fade, isNot(_underlying));
-      expect(await _pixel(tester, boundary, 120, 89), _underlying);
-      controller.jumpTo(12);
-      await tester.pump();
-      expect(await _pixel(tester, boundary, 120, 30), half);
-      controller.jumpTo(0);
-      await tester.pump();
-      expect(await _pixel(tester, boundary, 120, 30), _underlying);
+      for (final offset in [0.0, 6.0, 12.0, 24.0, 180.0, 12.0, 0.0]) {
+        controller.jumpTo(offset);
+        await tester.pump();
+        for (final y in [0, 30, 63, 76, 89]) {
+          expect(await _pixel(tester, boundary, 120, y), _underlying);
+        }
+      }
     },
   );
 
   testWidgets(
-    'scroll updates paint without rebuilding header or scroll content',
+    'scroll keeps the fixed header and body independent of chrome rebuilds',
     (tester) async {
       final controller = ScrollController();
       addTearDown(controller.dispose);
@@ -238,7 +219,7 @@ void main() {
   );
 
   testWidgets(
-    'nested horizontal and vertical shelves do not alter outer material',
+    'nested shelf gestures preserve the transparent surrounding header',
     (tester) async {
       final outer = ScrollController();
       final horizontal = ScrollController();
@@ -286,12 +267,12 @@ void main() {
       horizontal.jumpTo(0);
       vertical.jumpTo(0);
       await tester.pump();
-      expect(await _pixel(tester, boundary, 120, 30), _headerTint);
+      expect(await _pixel(tester, boundary, 120, 30), _underlying);
     },
   );
 
   testWidgets(
-    'initial restored scroll position protects the first painted header',
+    'initial restored scroll position keeps the surrounding header clear',
     (tester) async {
       final bucket = PageStorageBucket();
       final first = ScrollController();
@@ -316,7 +297,7 @@ void main() {
         settle: false,
       );
       expect(restored.offset, 180);
-      expect(await _pixel(tester, boundary, 120, 30), _headerTint);
+      expect(await _pixel(tester, boundary, 120, 30), _underlying);
       expect(tester.takeException(), isNull);
     },
   );
@@ -340,7 +321,11 @@ void main() {
             );
             final header = _key('home_brand_header');
             final row = tester.widget<Row>(header);
-            expect(row.children.first, isA<BalnaduWordmark>());
+            expect(row.children.first, isA<IgnorePointer>());
+            expect(
+              (row.children.first as IgnorePointer).child,
+              isA<LiquidNavigationGlass>(),
+            );
             expect(row.children[1], isA<Spacer>());
             final logo = find.descendant(
               of: header,
@@ -352,14 +337,17 @@ void main() {
             final beforeNav = tester.getRect(find.byType(GlassNavCluster));
             expect(beforeLogo.height, 47);
             expect(beforeLogo.width, closeTo(47 * 1942 / 809, .000001));
-            expect(beforeLogo.left, 16);
+            expect(beforeLogo.left, 24);
             expect(beforeLogo.top, closeTo(24 + 14.5, .000001));
             expect(beforeTrigger.size, const Size(48, 48));
-            final material = tester.widget<HomeScrollUnderHeader>(
-              find.byType(HomeScrollUnderHeader),
+            final identityLens = find.byKey(const ValueKey('home_brand_lens'));
+            expect(
+              find.descendant(
+                of: identityLens,
+                matching: find.byType(BackdropFilter),
+              ),
+              findsOneWidget,
             );
-            expect(material.backgroundColor, AppColors.cream);
-            expect(material.backgroundColor.a, 1);
             _homeScroll(tester).position.jumpTo(360);
             await tester.pump();
             expect(tester.getRect(logo), beforeLogo);
@@ -394,6 +382,19 @@ void main() {
       },
     );
   }
+
+  testWidgets('dragging over the wordmark scrolls the underlying Home body', (
+    tester,
+  ) async {
+    await _mountHome(tester, safeTop: 24);
+    final lens = _key('home_brand_lens');
+    final menu = tester.getRect(_key('home_utility_menu_button'));
+    await tester.dragFrom(tester.getCenter(lens), const Offset(0, -160));
+    await tester.pumpAndSettle();
+    expect(_homeScroll(tester).position.pixels, greaterThan(0));
+    expect(tester.getRect(_key('home_utility_menu_button')), menu);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'visible story cards retain their spring, taps and real navigation',

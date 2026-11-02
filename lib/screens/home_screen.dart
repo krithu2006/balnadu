@@ -326,7 +326,6 @@ class _HomeTab extends StatelessWidget {
                   final inset = constraints.maxWidth <= 360 ? 16.0 : 22.0;
                   final available = constraints.maxWidth - inset * 2;
                   return HomeScrollUnderHeader(
-                    backgroundColor: AppColors.cream,
                     scrollable: ListView(
                       key: const ValueKey('home_scroll'),
                       padding: EdgeInsets.fromLTRB(
@@ -339,7 +338,7 @@ class _HomeTab extends StatelessWidget {
                       ),
                       children: [
                         const SizedBox(height: 50),
-                        const SizedBox(height: 25),
+                        const SizedBox(height: 13),
                         Text(
                           name.isEmpty
                               ? 'home_welcome_back'.tr
@@ -466,7 +465,16 @@ class _HomeTab extends StatelessWidget {
                       child: Row(
                         key: const ValueKey('home_brand_header'),
                         children: [
-                          const BalnaduWordmark(height: 47),
+                          const IgnorePointer(
+                            child: LiquidNavigationGlass(
+                              key: ValueKey('home_brand_lens'),
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(25),
+                              ),
+                              padding: EdgeInsets.symmetric(horizontal: 8),
+                              child: BalnaduWordmark(height: 47),
+                            ),
+                          ),
                           const Spacer(),
                           HomeUtilityMenuAnchor(
                             builder: (context, anchor) =>

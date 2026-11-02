@@ -11,6 +11,7 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
+import 'package:jain_stories_app/widgets/floating_page_header.dart';
 import 'color_theme_test.dart' show initialize;
 
 Widget app(Widget child, {Locale locale = const Locale('en', 'US')}) =>
@@ -31,7 +32,7 @@ void main() {
   }
 
   testWidgets(
-    'Home wordmark has no glass wrapper and menu remains actionable',
+    'Home wordmark has a local floating lens and menu remains actionable',
     (tester) async {
       await initialize();
       phone(tester);
@@ -39,7 +40,11 @@ void main() {
       await tester.pumpAndSettle();
       final header = find.byKey(const ValueKey('home_brand_header'));
       final row = tester.widget<Row>(header);
-      expect(row.children.first.runtimeType.toString(), 'BalnaduWordmark');
+      expect(row.children.first, isA<IgnorePointer>());
+      expect(
+        (row.children.first as IgnorePointer).child,
+        isA<LiquidNavigationGlass>(),
+      );
       expect(row.children[1], isA<Spacer>());
       final menu = find.descendant(
         of: header,
@@ -60,7 +65,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         final header = find.byKey(const ValueKey('profile_compact_header'));
-        expect(tester.getSize(header).height, 66);
+        expect(
+          tester.getSize(header).height,
+          FloatingPageOverlay.expandedHeaderHeight(tester.element(header)),
+        );
         final actions = find.descendant(
           of: header,
           matching: find.byType(IconButton),
@@ -113,7 +121,10 @@ void main() {
     for (final pane in panes) {
       expect(pane.blurSigma, greaterThan(0));
       expect(pane.fill!.a, lessThanOrEqualTo(.22));
-      expect(pane.boxShadow, isEmpty);
+      for (final shadow in pane.boxShadow!) {
+        expect(shadow.color.a, lessThanOrEqualTo(.06));
+        expect(shadow.blurRadius, lessThanOrEqualTo(8));
+      }
     }
     expect(tester.takeException(), isNull);
   });

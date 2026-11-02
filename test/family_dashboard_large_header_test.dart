@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:jain_stories_app/screens/family_dashboard_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/widgets/floating_page_header.dart';
+import 'package:jain_stories_app/widgets/glass.dart';
 
 import '../tool/comic_floating_review_test.dart' show loadFonts;
 import '../tool/profile_liquid_glass_review_test.dart' show mount;
@@ -49,7 +50,13 @@ void main() {
             .widget<SliverPersistentHeader>(find.byType(SliverPersistentHeader))
             .delegate
             .minExtent;
-        expect(clearance, greaterThanOrEqualTo(header.bottom));
+        final titleLens = tester.getRect(
+          find.ancestor(
+            of: title,
+            matching: find.byType(LiquidNavigationGlass),
+          ),
+        );
+        expect(clearance, greaterThanOrEqualTo(titleLens.bottom));
         final position = tester
             .state<ScrollableState>(find.byType(Scrollable).first)
             .position;

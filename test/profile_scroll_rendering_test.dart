@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -6,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:jain_stories_app/screens/profile_tab.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
@@ -14,9 +12,10 @@ import 'package:jain_stories_app/widgets/glass.dart';
 import 'package:jain_stories_app/widgets/glass_nav_cluster.dart';
 
 import 'color_theme_test.dart' show initialize;
+import '../tool/comic_floating_review_test.dart' show loadFonts;
 
 void main() {
-  setUp(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(loadFonts);
   tearDown(Get.reset);
   for (final color in [
     AppColorTheme.signature,
@@ -35,62 +34,55 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           final capture = GlobalKey();
-          // Raster tests use the test font. Ignore only unavailable bundled
-          // Google Fonts, as in share_card_render_test; propagate other errors.
-          await runZonedGuarded(
-            () async {
-              await tester.pumpWidget(
-                GetMaterialApp(
-                  theme: theme.themeData.copyWith(
-                    platform: TargetPlatform.android,
-                  ),
-                  home: RepaintBoundary(
-                    key: capture,
-                    child: Scaffold(
-                      backgroundColor: AppColors.cream,
-                      body: Stack(
-                        children: [
-                          const Positioned.fill(child: ProfileTab()),
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: GlassNavCluster(
-                              selectedIndex: 2,
-                              onDestinationSelected: (_) =>
-                                  fail('Scrolling must not select a tab'),
-                              homeLabel: 'Home',
-                              searchLabel: 'Search',
-                              profileLabel: 'Profile',
-                            ),
-                          ),
-                        ],
+          await tester.pumpWidget(
+            GetMaterialApp(
+              theme: theme.themeData.copyWith(platform: TargetPlatform.android),
+              home: RepaintBoundary(
+                key: capture,
+                child: Scaffold(
+                  backgroundColor: AppColors.cream,
+                  body: Stack(
+                    children: [
+                      const Positioned.fill(child: ProfileTab()),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: GlassNavCluster(
+                          selectedIndex: 2,
+                          onDestinationSelected: (_) =>
+                              fail('Scrolling must not select a tab'),
+                          homeLabel: 'Home',
+                          searchLabel: 'Search',
+                          profileLabel: 'Profile',
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              );
-            },
-            (error, stack) {
-              if (!error.toString().contains(
-                'GoogleFonts.config.allowRuntimeFetching is false',
-              )) {
-                Error.throwWithStackTrace(error, stack);
-              }
-            },
+              ),
+            ),
           );
           await tester.pumpAndSettle();
           // Finish asset decoding before comparing frames; loading the hero
           // image is unrelated to pointer/scroll state.
-          await tester.runAsync(
-            () => Future.wait([
+          var imagesReady = false;
+          await tester.runAsync(() async {
+            Future.wait([
               for (final image in tester.widgetList<Image>(find.byType(Image)))
                 precacheImage(
                   image.image,
                   tester.element(find.byType(ProfileTab)),
                 ),
-            ]),
-          );
+            ]).then((_) => imagesReady = true);
+          });
+          for (var attempt = 0; attempt < 100 && !imagesReady; attempt++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)),
+            );
+            await tester.pump(const Duration(milliseconds: 20));
+          }
+          expect(imagesReady, isTrue, reason: 'Profile artwork must decode');
           await tester.pumpAndSettle();
           Future<List<int>> pixels(String label) async {
             final boundary =
@@ -148,7 +140,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(await pixels('released'), idle);
           await tester.fling(
-            find.byType(ListView).first,
+            find.byKey(const ValueKey('profile_main_scroll')),
             const Offset(0, -220),
             1500,
           );

@@ -12,10 +12,12 @@ Widget _control({
   required VoidCallback? onTap,
   bool enabled = true,
   bool loading = false,
+  double compressionScale = .97,
 }) => SpringPressFeedback.builder(
   key: _feedbackKey,
   enabled: enabled,
   loading: loading,
+  compressionScale: compressionScale,
   builder: (context, states) => SizedBox(
     key: _buttonKey,
     width: 240,
@@ -95,28 +97,33 @@ void main() {
     expect(_scale(tester), closeTo(1, .00001));
   });
 
-  testWidgets('held press settles at 0.97 without moving surrounding layout', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_surface(_control(onTap: () {})));
-    final restingBounds = tester.getRect(find.byType(SpringPressFeedback));
-    final gesture = await tester.startGesture(restingBounds.center);
-    await _advancePress(tester);
-    final firstFrame = _scale(tester);
-    await gesture.moveBy(const Offset(1, 0));
-    await tester.pump(const Duration(milliseconds: 64));
-    expect(_scale(tester), lessThan(firstFrame));
-    await gesture.moveBy(const Offset(-1, 0));
-    await tester.pumpAndSettle();
-    expect(_scale(tester), closeTo(.97, .00001));
-    expect(tester.getRect(find.byType(SpringPressFeedback)), restingBounds);
-    expect(tester.getSize(find.byKey(_buttonKey)), const Size(240, 64));
-    await tester.pump(const Duration(seconds: 1));
-    expect(_scale(tester), closeTo(.97, .00001));
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(_scale(tester), closeTo(1, .00001));
-  });
+  for (final target in [.97, .96]) {
+    testWidgets(
+      'held press settles at $target without moving surrounding layout',
+      (tester) async {
+        await tester.pumpWidget(
+          _surface(_control(onTap: () {}, compressionScale: target)),
+        );
+        final restingBounds = tester.getRect(find.byType(SpringPressFeedback));
+        final gesture = await tester.startGesture(restingBounds.center);
+        await _advancePress(tester);
+        final firstFrame = _scale(tester);
+        await gesture.moveBy(const Offset(1, 0));
+        await tester.pump(const Duration(milliseconds: 64));
+        expect(_scale(tester), lessThan(firstFrame));
+        await gesture.moveBy(const Offset(-1, 0));
+        await tester.pumpAndSettle();
+        expect(_scale(tester), closeTo(target, .00001));
+        expect(tester.getRect(find.byType(SpringPressFeedback)), restingBounds);
+        expect(tester.getSize(find.byKey(_buttonKey)), const Size(240, 64));
+        await tester.pump(const Duration(seconds: 1));
+        expect(_scale(tester), closeTo(target, .00001));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(_scale(tester), closeTo(1, .00001));
+      },
+    );
+  }
 
   testWidgets('release has only a subtle overshoot and invokes once promptly', (
     tester,

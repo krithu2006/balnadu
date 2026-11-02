@@ -16,6 +16,7 @@ class FloatingPageHeader extends StatelessWidget {
     this.showBack = true,
     this.onBack,
     this.trailing,
+    this.trailingWidth = 50,
     this.backKey,
     this.titleKey,
     this.fitTitle = false,
@@ -36,6 +37,7 @@ class FloatingPageHeader extends StatelessWidget {
   final bool showBack;
   final VoidCallback? onBack;
   final Widget? trailing;
+  final double trailingWidth;
   final Key? backKey, titleKey;
   final ValueListenable<double>? scrollProgress;
 
@@ -47,6 +49,7 @@ class FloatingPageHeader extends StatelessWidget {
         showBack: showBack,
         onBack: onBack,
         trailing: trailing,
+        trailingWidth: trailingWidth,
         backKey: backKey,
         titleKey: titleKey,
         fitTitle: fitTitle,
@@ -110,7 +113,7 @@ class FloatingPageHeader extends StatelessWidget {
           ),
           if (trailing != null) ...[
             const SizedBox(width: 10),
-            SizedBox(width: 50, height: 50, child: trailing),
+            SizedBox(width: trailingWidth, height: 50, child: trailing),
           ],
         ],
       );
@@ -145,7 +148,7 @@ class FloatingPageHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        SizedBox(width: 50, height: 50, child: trailing),
+        SizedBox(width: trailingWidth, height: 50, child: trailing),
       ],
     );
   }
@@ -165,7 +168,7 @@ class FloatingPageHeader extends StatelessWidget {
           .clamp(48.0, 180.0);
       final collapsedTitleHeight =
           (textScaler.scale(collapsedFontSize) * 1.1 + 16).clamp(50.0, 120.0);
-      const expandedTitleTop = 60.0;
+      final expandedTitleTop = FloatingPageOverlay.expandedTitleTop(context);
       final expandedHeaderHeight = FloatingPageOverlay.expandedHeaderHeight(
         context,
       );
@@ -177,7 +180,11 @@ class FloatingPageHeader extends StatelessWidget {
         collapsedHeaderHeight,
         progress,
       )!;
-      final titleTop = lerpDouble(expandedTitleTop, 0, progress)!;
+      // Clear the fixed controls horizontally before moving into their row.
+      // This small initial vertical hold keeps long scaled text collision-free
+      // while every value still follows the live scroll position directly.
+      final verticalProgress = ((progress - .2) / .8).clamp(0.0, 1.0);
+      final titleTop = lerpDouble(expandedTitleTop, 0, verticalProgress)!;
       final titleAreaHeight = lerpDouble(
         expandedTitleHeight,
         collapsedTitleHeight,
@@ -194,8 +201,10 @@ class FloatingPageHeader extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            final collapsedLeft = showBack ? 58.0 : 0.0;
-            final collapsedRight = trailing == null ? 0.0 : 60.0;
+            // The root title's lens can extend past the text margin, so its
+            // curved clip never trims a leading glyph while text lands at18dp.
+            final collapsedLeft = showBack ? 58.0 : -13.0;
+            final collapsedRight = trailing == null ? 0.0 : trailingWidth + 10;
             final expandedLeft = 0.0;
             final expandedRight = 0.0;
             // Establish the trailing-control lane early in the transition so
@@ -203,15 +212,22 @@ class FloatingPageHeader extends StatelessWidget {
             // The same applies to the Back button when the expanded title
             // passes its center; both lanes clear before the text moves into
             // the compact leading position.
-            final laneProgress = (progress * 4).clamp(0.0, 1.0);
-            final left = lerpDouble(expandedLeft, collapsedLeft, laneProgress)!;
+            final laneProgress = (progress * 5).clamp(0.0, 1.0);
+            final left = lerpDouble(
+              expandedLeft,
+              collapsedLeft,
+              showBack ? laneProgress : progress,
+            )!;
             final right = lerpDouble(
               expandedRight,
               collapsedRight,
               laneProgress,
             )!;
             final safeRight = right.clamp(0.0, width);
-            final safeLeft = left.clamp(0.0, width - safeRight);
+            final safeLeft = left.clamp(
+              showBack ? 0.0 : -13.0,
+              width - safeRight,
+            );
             final alignment = Alignment.lerp(
               Alignment.center,
               Alignment.centerLeft,
@@ -237,7 +253,7 @@ class FloatingPageHeader extends StatelessWidget {
                   Positioned(
                     right: 0,
                     top: 0,
-                    width: 50,
+                    width: trailingWidth,
                     height: 50,
                     child: trailing!,
                   ),
@@ -248,22 +264,24 @@ class FloatingPageHeader extends StatelessWidget {
                   height: titleAreaHeight,
                   child: Align(
                     alignment: alignment,
-                    child: Semantics(
-                      header: true,
-                      child: LiquidNavigationGlass(
-                        strength: lerpDouble(.12, 1, progress)!,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: lerpDouble(8, 13, progress)!,
-                          vertical: lerpDouble(4, 8, progress)!,
-                        ),
-                        child: Text(
-                          title,
-                          key: titleKey,
-                          textAlign: TextAlign.start,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: style,
+                    child: IgnorePointer(
+                      child: Semantics(
+                        header: true,
+                        child: LiquidNavigationGlass(
+                          strength: progress,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: lerpDouble(8, 13, progress)!,
+                            vertical: lerpDouble(4, 8, progress)!,
+                          ),
+                          child: Text(
+                            title,
+                            key: titleKey,
+                            textAlign: TextAlign.start,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: style,
+                          ),
                         ),
                       ),
                     ),
@@ -495,10 +513,18 @@ class FloatingPageOverlay extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final expandedTitleHeight = (scaler.scale(32) * 1.1 + 8).clamp(48.0, 180.0);
     final collapsed = collapsedHeaderHeight(context);
-    return (60 + expandedTitleHeight + 12)
-        .clamp(126.0, double.infinity)
+    return (expandedTitleTop(context) + expandedTitleHeight + 12)
+        .clamp(110.0, double.infinity)
         .toDouble()
         .clamp(collapsed, double.infinity);
+  }
+
+  // At larger text sizes the title fills its line box. Keep its glyphs below
+  // the 50 dp action row while retaining the higher normal-size placement.
+  static double expandedTitleTop(BuildContext context) {
+    final textHeight = MediaQuery.textScalerOf(context).scale(32) * 1.1;
+    final areaHeight = (textHeight + 8).clamp(48.0, 180.0);
+    return (51 - (areaHeight - textHeight) / 2).clamp(44.0, double.infinity);
   }
 
   static double collapsedHeaderHeight(BuildContext context) =>
@@ -576,8 +602,7 @@ class _ScrollAwareFloatingPageOverlayState
 
   @override
   Widget build(BuildContext context) => _FloatingHeaderLayout(
-    expandedContentInset:
-        FloatingPageOverlay.expandedHeaderHeight(context) + 20,
+    expandedContentInset: FloatingPageOverlay.expandedHeaderHeight(context) + 8,
     progress: _progress,
     child: NotificationListener<ScrollMetricsNotification>(
       onNotification: _onMetrics,

@@ -7,6 +7,7 @@ import 'package:jain_stories_app/auth/auth_gate.dart';
 import 'package:jain_stories_app/services/auth_service.dart';
 import 'package:jain_stories_app/screens/auth/auth_screen.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:jain_stories_app/widgets/glass.dart';
 
 import 'fake_auth_backend.dart';
 
@@ -46,7 +47,10 @@ void main() {
 
   testWidgets('first launch shows Welcome and no auth forms', (tester) async {
     await tester.pumpWidget(app());
-    expect(find.text('A world of Jain stories, made for young minds.'), findsOneWidget);
+    expect(
+      find.text('A world of Jain stories, made for young minds.'),
+      findsOneWidget,
+    );
     expect(find.text('Begin the journey'), findsOneWidget);
     expect(find.text('I already have an account'), findsOneWidget);
     expect(find.text('Continue with Google'), findsNothing);
@@ -100,6 +104,34 @@ void main() {
     );
   }
 
+  testWidgets(
+    'floating Back remains disabled while Google sign-in is pending',
+    (tester) async {
+      backend.signInPending = Completer<void>();
+      await tester.pumpWidget(app());
+      await tap(tester, 'I already have an account');
+      final back = find.byKey(const ValueKey('auth_back'));
+      final headerBounds = tester.getRect(
+        find.byKey(const ValueKey('auth_fixed_header')),
+      );
+      await tester.ensureVisible(find.text('Continue with Google'));
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pump();
+      expect(tester.widget<IconButton>(back).onPressed, isNull);
+      await tester.tap(back);
+      await tester.pump();
+      expect(find.text('Welcome back'), findsOneWidget);
+      expect(backend.signInCalls, 1);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('auth_fixed_header'))),
+        headerBounds,
+      );
+      backend.signInPending!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Existing child startup'), findsOneWidget);
+    },
+  );
+
   for (final entry in [
     null,
     'Begin the journey',
@@ -150,6 +182,13 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<GlassPageAtmosphere>(find.byType(GlassPageAtmosphere))
+              .palette,
+          same(AppColors.palette),
+          reason: 'Auth must retain the selected theme ground before sign-in.',
+        );
         for (final entry in [
           'Begin the journey',
           'I already have an account',
