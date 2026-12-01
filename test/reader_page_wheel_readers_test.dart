@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
@@ -274,56 +273,6 @@ void main() {
       );
     }
   }
-
-  testWidgets(
-    'wheel narration restarts only once after settlement, duplicate commands are silent',
-    (tester) async {
-      final theme = await initialize();
-      final calls = <MethodCall>[];
-      const channel = MethodChannel('flutter_tts');
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-        call,
-      ) async {
-        calls.add(call);
-        if (call.method == 'getVoices') {
-          return [
-            {'name': 'English male', 'locale': 'en-US'},
-          ];
-        }
-        if (call.method == 'isLanguageAvailable') return true;
-        return 1;
-      });
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          channel,
-          null,
-        ),
-      );
-      final settings = Get.find<SettingsService>();
-      settings.setAudioNarrationEnabled(true);
-      settings.setAutoplayNarration(true);
-      await tester.pumpWidget(
-        GetMaterialApp(
-          theme: theme.themeData,
-          locale: const Locale('en'),
-          translations: AppTranslations(),
-          home: StoryReaderScreen(),
-        ),
-      );
-      await settleReader(tester);
-      calls.clear();
-      await tester.tap(number(2));
-      await settleReader(tester);
-      expect(calls.where((call) => call.method == 'speak'), hasLength(1));
-      final reader = Get.find<ReaderController>();
-      expect(reader.currentPage.value, 1);
-      calls.clear();
-      reader.jumpToPage(1);
-      await settleReader(tester);
-      expect(calls, isEmpty);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
 
   testWidgets(
     'outdated saved positions clamp to each modes actual final page',

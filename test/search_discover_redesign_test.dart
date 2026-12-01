@@ -9,7 +9,6 @@ import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
 import 'package:jain_stories_app/screens/story_detail_screen.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
-import 'package:jain_stories_app/services/audio_player_service.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/parent_service.dart';
@@ -29,7 +28,6 @@ Future<void> _registerServices() async {
   await Get.putAsync(() => SettingsService().init());
   await Get.putAsync(() => ProgressService().init());
   await Get.putAsync(() => ParentService().init());
-  await Get.putAsync(() => AudioPlayerService().init());
   Get.put(GlossaryService());
   Get.put(SearchTabController());
 }

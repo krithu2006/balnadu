@@ -406,11 +406,6 @@ class BackupService {
     final data = _object(migrated, const {
       'readerStyle',
       'textSize',
-      'audioNarrationEnabled',
-      'autoplayNarration',
-      'narrationVoiceGender',
-      'narrationSpeechRate',
-      'narrationPitch',
       'lineSpacing',
       'dyslexiaFriendlyFont',
       'dailyReminderEnabled',
@@ -420,25 +415,12 @@ class BackupService {
       'badgeNotificationsEnabled',
       'newStoryNotificationsEnabled',
     });
-    final audioEnabled = _boolean(data['audioNarrationEnabled']);
-    final autoplay = _boolean(data['autoplayNarration']);
-    if (autoplay && !audioEnabled) {
-      throw const FormatException('Invalid backup');
-    }
     return {
       'readerStyle': _enumName(data['readerStyle'], {
         'pageFlip',
         'verticalFlow',
       }),
       'textSize': _enumName(data['textSize'], {'small', 'medium', 'large'}),
-      'audioNarrationEnabled': audioEnabled,
-      'autoplayNarration': autoplay,
-      'narrationVoiceGender': _enumName(data['narrationVoiceGender'], {
-        'male',
-        'female',
-      }),
-      'narrationSpeechRate': _number(data['narrationSpeechRate'], .35, .70),
-      'narrationPitch': _number(data['narrationPitch'], .90, 1.20),
       'lineSpacing': _enumName(data['lineSpacing'], {
         'compact',
         'normal',
@@ -558,16 +540,6 @@ class BackupService {
       throw const FormatException('Invalid backup');
     }
     return value;
-  }
-
-  static double _number(Object? value, double minimum, double maximum) {
-    if (value is! num ||
-        !value.isFinite ||
-        value < minimum ||
-        value > maximum) {
-      throw const FormatException('Invalid backup');
-    }
-    return value.toDouble();
   }
 
   static List<String> _stringList(

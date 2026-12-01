@@ -18,7 +18,6 @@ Important corrections to old documentation:
 - `README.md` still describes two stories and says there are no accounts/cloud. Current `lib/data/sample_stories.dart`, `lib/main.dart`, `AuthService` and `CloudSyncService` contradict that description.
 - `docs/cloud_sync.md` describes obsolete guest migration/Account sync-status UI. Current guest and Firebase-UID workspaces are separate; first login does not automatically upload guest children. Settings deliberately omits Sync now/status controls, while automatic sync and root conflict presentation remain.
 - “Daily limit”/weekly screen-time copy does not establish enforced usage cutoff. Source implements goals/settings plus Quiet Hours; use the actual control semantics.
-- Prerecorded narration infrastructure exists, but the active prose reader calls `flutter_tts`; no production `AudioPlayerService.playAsset` caller was found. Empty/declaration-only audio folders are not populated audio packs.
 - `ProfileService.deleteProfile` is implemented at service level and exercised by cloud tests; no production delete-profile control was found. Do not invent a user-facing deletion workflow.
 
 ## Existing architecture decisions
@@ -49,7 +48,7 @@ Important corrections to old documentation:
 | Content/search/quizzes | `lib/data/`, `lib/models/`; `lib/screens/search_tab.dart`, `quiz_screen.dart`, `interactive_quiz_screen.dart` |
 | Readers | `lib/screens/story_reader_screen.dart`, `comic_reader_screen.dart`; page/flow/wheel/magnifier widgets; `shaders/` |
 | Theme/language/settings | `lib/theme/app_theme.dart`; `lib/services/theme_service.dart`, `language_service.dart`, `settings_service.dart` |
-| Speech/notifications/sharing | `narration_configuration.dart`, `audio_player_service.dart`, `local_notification_service.dart`, `share_service.dart`; Android `MainActivity.kt`/`InstalledApk.kt` |
+| Speech/notifications/sharing | `local_notification_service.dart`, `share_service.dart`; Android `MainActivity.kt`/`InstalledApk.kt` |
 | UI infrastructure | `lib/widgets/glass.dart`, `spring_press_feedback.dart`, `home_utility_menu_route.dart`, `profile_glass_dialog.dart`, `settings_liquid_glass_controls.dart` |
 | Development-only animation lab | `lib/main_motion_lab.dart`, `lib/dev/motion_lab/`; entry point rejects release/profile execution. |
 

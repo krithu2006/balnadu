@@ -92,14 +92,11 @@ Verified **2026-10-28** from the current working tree, not an idealized mobile a
 - **Persistence / mitigation:** Copies installed APK into temporary app cache; does not export user data or re-sign it. Background task queue avoids the main-thread copy. Recipient permission/install/update is an OS/user boundary.
 - **Concern / evidence:** Universal output remains available; split-only distribution breaks this workflow. Source-based cache copying can require about two extra universal-APK-sized files (~596 MiB for the reviewed APK), a low-storage acceptance issue, not a measured RAM peak or arbitrary-file exploit. Native Gradle test task is absent; existing helper's four tests passed in a prior isolated JVM harness, not on a device (SEC-013).
 
-### 10. Notifications, haptics and narration
+### 10. Notifications and haptics
 
-- **Surface / owner:** `LocalNotificationService`, `BalnaduHapticService`, independent `ReaderPageWheel`, `NarrationConfiguration`, Settings preview and prose reader.
-- **Received data / trust:** Settings/timezone/OS permission results, notification tap payload, platform voice inventory and lifecycle events. Local notifications do not imply an FCM backend. TTS voice capability comes from the OS/provider.
-- **Authentication / authorization:** User opt-in/default-off notifications and app haptic preference; OS notification/exact-alarm permissions. Page-wheel haptics are independent. Parent schedule is local, not remote authorization.
-- **Validation:** Profile/time validation, old-profile schedule cancellation, exact→inexact fallback, bounded voice resolution and compatible-locale checks; haptic cooldown/token/lifecycle/owner guards suppress stale/duplicate events.
-- **Persistence / mitigation:** Selected preferences and device scheduling metadata have distinct scopes. Active prose TTS receives localized story text; a selected voice may require network. The bundled-asset audio service exists but has no current production playback caller and no bundled narration audio.
-- **Concern / evidence:** OS delivery/voice availability/haptic feel and provider-side voice processing require runtime acceptance; do not promise fully offline narration or certify motor behavior from mocks. Quiet Hours timing is SEC-011. No microphone recording surface was found.
+- **Surface / owner:** `LocalNotificationService`, `BalnaduHapticService` and the reader page wheel.
+- **Persistence / mitigation:** Notification consent and scheduling metadata remain separate from reading progress.
+- **Concern / evidence:** OS delivery and haptic behavior require runtime acceptance. Quiet Hours timing is SEC-011. No microphone recording surface was found.
 
 ### 11. Fonts, provider photos and external URL handlers
 

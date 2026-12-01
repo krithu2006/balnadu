@@ -12,7 +12,7 @@ class VerticalFlowController {
 
 /// Prose consumes its own scroll extent first, then hands the remaining finger
 /// movement to the surrounding manuscript viewport in the SAME gesture.
-/// Outside Vertical Flow this is an ordinary narration ScrollController.
+/// Outside Vertical Flow this is an ordinary prose ScrollController.
 class VerticalFlowProseController extends ScrollController {
   static ScrollPhysics? physicsOf(BuildContext context) =>
       context.findAncestorStateOfType<_VerticalFlowViewState>() == null

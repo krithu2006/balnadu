@@ -37,10 +37,10 @@ Each phase groups current verified implementation; commits prove recorded develo
 - **Objective:** support illustrated prose/comic reading with resumable navigation and usable comic text/artwork.
 - **Status:** implemented; physical performance/gesture certification pending.
 - **Prerequisites:** story/comic data, image assets, `ProgressService`, settings.
-- **Work present:** Page Flip/Page Curl and layered Vertical Flow; compact page wheel; narration; comic text magnifier and zoom/pan; per-reader resume; authored captions/dialogue.
-- **Acceptance criteria:** each style preserves content/order/position, page-wheel intent and independent haptics, magnifier artwork bounds and gesture ownership; narration failures do not block reading.
+- **Work present:** Page Flip/Page Curl and layered Vertical Flow; compact page wheel; comic text magnifier and zoom/pan; per-reader resume; authored captions/dialogue.
+- **Acceptance criteria:** each style preserves content/order/position, page-wheel intent and independent haptics, magnifier artwork bounds and gesture ownership.
 - **Verification evidence:** `lib/screens/story_reader_screen.dart`, `lib/screens/comic_reader_screen.dart`, `lib/widgets/page_flip_view.dart`, `lib/widgets/vertical_flow_view.dart`, `lib/widgets/manuscript_page_view.dart`, `lib/widgets/reader_page_wheel.dart`, `lib/widgets/comic_text_magnifier.dart` and associated tests. Git: comics `6fe82d6` (2026-08-06), dual-mode magnifier `52f7bee` (2026-10-17), layered Vertical Flow `1934e9d` (2026-10-19), reader/artwork polish `a573578` (2026-10-22).
-- **Risks:** GPU/blur/shader/image-memory cost; locale-specific narration; some asset gaps; old chapter assumptions in comments.
+- **Risks:** GPU/blur/shader/image-memory cost; some asset gaps; old chapter assumptions in comments.
 - **Blockers:** phone/tablet gesture, Back/resume, TTS availability, memory plateau, lower-end frame timing and 16 KiB runtime acceptance remain unverified.
 
 ### HIST-03 — Local learning journey and parent facilities

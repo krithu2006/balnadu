@@ -78,14 +78,11 @@ void main() {
           expect(find.textContaining('The Story of Bhagawan'), findsNothing);
         }
 
-        // Narration is a free-floating bubble, not a bar icon.
-        final narration = find.byKey(const ValueKey('story_narration_button'));
-        expect(narration, findsOneWidget);
-        final bubble = tester.getRect(narration);
-        expect(bubble.width, 62);
-        // It hugs the right edge, below the vertical middle.
-        expect(bubble.right, greaterThan(320));
-        expect(bubble.center.dy, greaterThan(422));
+        expect(
+          find.byKey(const ValueKey('story_narration_button')),
+          findsNothing,
+        );
+        expect(find.byIcon(Icons.volume_up_rounded), findsNothing);
 
         // Back is the only glass round button left, and it is deliberately
         // smaller than the page arrows so the two never read as the same
@@ -115,7 +112,9 @@ void main() {
 
         // Page four is illustrated in every story. Exercise actual page turns.
         for (var i = 0; i < 3; i++) {
-          await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+          await tester.tap(
+            find.widgetWithIcon(ReaderArrowButton, Icons.chevron_right_rounded),
+          );
           await tester.pumpAndSettle();
         }
         expect(controller.currentPage.value, 3);
@@ -143,7 +142,9 @@ void main() {
             );
           }
         }
-        await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+        await tester.tap(
+          find.widgetWithIcon(ReaderArrowButton, Icons.chevron_left_rounded),
+        );
         await tester.pumpAndSettle();
         expect(controller.currentPage.value, 2);
         await tester.pumpWidget(const SizedBox.shrink());

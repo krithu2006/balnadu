@@ -327,7 +327,7 @@ class PageFlipViewState extends State<PageFlipView>
       _cancelTurn();
       _pageKeys.removeWhere((index, _) => index != _index);
     });
-    // Narration restart and progress saving happen once, only after commit.
+    // Reader progress is saved once, only after commit.
     if (changed) widget.onPageChanged?.call(_index);
   }
 

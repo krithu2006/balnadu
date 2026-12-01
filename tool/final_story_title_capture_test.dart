@@ -11,7 +11,6 @@ import 'package:get/get.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
-import 'package:jain_stories_app/services/settings_service.dart';
 
 import '../test/color_theme_test.dart' show initialize;
 import 'comic_floating_review_test.dart' show loadFonts;
@@ -36,7 +35,6 @@ void main() {
           const locale = LanguageService.english;
           Get.locale = locale;
           Get.find<LanguageService>().currentLocale.value = locale;
-          Get.find<SettingsService>().setAudioNarrationEnabled(false);
           tester.view.physicalSize = Size(width, width == 320 ? 740 : 844);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);

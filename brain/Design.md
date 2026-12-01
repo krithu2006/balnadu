@@ -106,7 +106,7 @@ Material3 text-theme sizes largely come from the chosen font text themes; screen
 
 Long titles have distinct policies. `OneLineTitle` uses `FittedBox.scaleDown`; `FloatingPageHeader` optionally balances story-title glyphs across two lines by measuring real text, searching bounded width/size and retaining a final scale-down/ellipsis guard. This can reduce visual text size under large system scaling. `ProfileWordBoundaryText` wraps whole words and scales an overlong word. These are implemented layout safeguards, not proof of unrestricted Dynamic Type support. Test matrices include `test/story_header_balanced_title_test.dart`, `test/home_story_card_localization_test.dart`, `test/profile_liquid_glass_responsive_test.dart`.
 
-**Offline font limitation:** No font files are declared in the real font section of `pubspec.yaml`, and production source does not turn off Google Fonts runtime fetching. Tests/tools often disable fetching and load fonts explicitly. First-run offline custom-font availability is therefore unverified; do not claim a wholly network-independent typography stack. Narration similarly prefers installed local voices but permits network-required voices as fallback. `AudioPlayerService.playAsset` exists, but no current production call site connects it to the Story Reader; the active reader uses `flutter_tts`. Evidence: `pubspec.yaml`; `lib/services/narration_configuration.dart — voiceSelectionFor`; `lib/services/audio_player_service.dart`; `lib/screens/story_reader_screen.dart — _speakCurrentPage`.
+**Offline font limitation:** No font files are declared in the real font section of `pubspec.yaml`, and production source does not turn off Google Fonts runtime fetching. Tests/tools often disable fetching and load fonts explicitly. First-run offline custom-font availability is therefore unverified; do not claim a wholly network-independent typography stack.
 
 ## Layout and responsive composition
 
@@ -174,7 +174,6 @@ The old H1 service class comment and pre-integration `docs/BALNADU_HAPTIC_FEEDBA
 | `PageFlipView`, `VerticalFlowView`, `ReaderPageWheel` | Reader engines and independent command surface | Implemented: matching files under `lib/widgets/`. |
 | `ComicTextMagnifier`, target/panel/viewing-area registration | Floating text lens, bounded placement and artwork exclusions | Implemented: `lib/widgets/comic_text_magnifier.dart`, `lib/widgets/comic_magnifier_artwork_zones.dart`. |
 | `BalnaduMotionLab`, `LabGlass`, `SpringGlassButton`, `ExpandingReadingPill`, `MagneticSelector` | Five standalone preview experiments, local controls/sample actions | **Development-only:** `lib/main_motion_lab.dart` rejects non-debug builds; normal app does not import it. Lab highContrast material and optional haptics are not production-wide features. |
-| `AudioPlayerService.playAsset`, `StoryPage.audioPath` | Asset audio abstraction/model field | Present but not connected to active reader narration. Active prose narration is TTS. |
 | Universal reduced transparency/high contrast, complete screen-reader/device certification | Cross-app accessibility behavior | **Not established:** see limitations below. Recommended work, not shipped guarantees. |
 
 ## Accessibility: implemented mechanisms and limits

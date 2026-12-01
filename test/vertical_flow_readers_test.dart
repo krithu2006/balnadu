@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
@@ -10,7 +9,6 @@ import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/widgets/page_flip_view.dart';
 import 'package:jain_stories_app/widgets/vertical_flow_view.dart';
-import 'package:jain_stories_app/widgets/manuscript_page_view.dart';
 import 'color_theme_test.dart' show initialize;
 
 Future<void> settleReader(WidgetTester tester) async {
@@ -138,69 +136,4 @@ void main() {
       },
     );
   }
-
-  testWidgets(
-    'story narration stops and restarts once at commit, never on cancelled drag',
-    (tester) async {
-      await initialize();
-      final calls = <String>[];
-      const channel = MethodChannel('flutter_tts');
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-        call,
-      ) async {
-        calls.add(call.method);
-        if (call.method == 'getVoices') {
-          return [
-            {'name': 'English male', 'locale': 'en-US'},
-          ];
-        }
-        if (call.method == 'isLanguageAvailable') return true;
-        return 1;
-      });
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          channel,
-          null,
-        ),
-      );
-      final settings = Get.find<SettingsService>();
-      settings.setReaderStyle(ReaderStyle.verticalFlow);
-      settings.setAudioNarrationEnabled(true);
-      settings.setAutoplayNarration(true);
-      final reader = Get.put(ReaderController('bahubali'));
-      await tester.pumpWidget(
-        MaterialApp(
-          home: VerticalFlowView(
-            controller: reader.verticalController,
-            currentPage: 0,
-            itemCount: 4,
-            onPageChanged: reader.onPageChanged,
-            onPastLastPage: reader.finishStory,
-            itemBuilder: (_, index) =>
-                ColoredBox(color: Colors.amber, child: Text('$index')),
-          ),
-        ),
-      );
-      await settleReader(tester);
-      calls.clear();
-      final gesture = await tester.startGesture(
-        tester.getCenter(find.byType(ManuscriptPageView)),
-      );
-      await gesture.moveBy(const Offset(0, -80));
-      await tester.pump(const Duration(milliseconds: 500));
-      await gesture.up();
-      await settleReader(tester);
-      expect(
-        calls.where((method) => method == 'stop' || method == 'speak'),
-        isEmpty,
-      );
-      reader.verticalController.next();
-      await settleReader(tester);
-      // Existing narration stops once to cancel and once before speaking.
-      expect(calls.where((method) => method == 'stop'), hasLength(2));
-      expect(calls.where((method) => method == 'speak'), hasLength(1));
-      expect(reader.currentPage.value, 1);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
 }

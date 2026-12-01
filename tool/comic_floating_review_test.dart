@@ -30,7 +30,18 @@ const reviewRoot = String.fromEnvironment(
   defaultValue: '.codex-review/comic_floating',
 );
 const output = '$reviewRoot/$phase';
-const fonts = '.codex-review/comic_liquid_magnifier/artwork_safety/test_fonts';
+// Keep review tests self-contained in a clean checkout. These licensed fonts
+// are shared with the auth layout fixture and never enter production assets.
+const fonts = 'test/fixtures/auth_fonts';
+
+String get materialIconsFontPath {
+  // `dart.exe` is <flutter>/bin/cache/dart-sdk/bin/dart.exe in Flutter tests.
+  final flutterBin = File(
+    Platform.resolvedExecutable,
+  ).parent.parent.parent.parent.parent;
+  return '${flutterBin.path}/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+}
+
 final evidence = <String, Object>{};
 
 Future<void> loadFonts() async {
@@ -88,9 +99,7 @@ Future<void> loadFonts() async {
   }
   await (FontLoader('MaterialIcons')..addFont(
         Future.value(
-          ByteData.sublistView(
-            await File('$fonts/MaterialIcons-Regular.otf').readAsBytes(),
-          ),
+          ByteData.sublistView(await File(materialIconsFontPath).readAsBytes()),
         ),
       ))
       .load();

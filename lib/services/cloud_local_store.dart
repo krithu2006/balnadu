@@ -210,11 +210,6 @@ class PreferencesAccountStore implements LocalAccountStore {
   static const preferenceFields = [
     _Field('readerStyle', 'settings_reader_style', 'pageFlip'),
     _Field('textSize', 'settings_text_size', 'medium'),
-    _Field('audioNarrationEnabled', 'settings_audio_narration', true),
-    _Field('autoplayNarration', 'settings_autoplay_narration', false),
-    _Field('narrationVoiceGender', 'settings_narration_voice_gender', 'male'),
-    _Field('narrationSpeechRate', 'settings_narration_speech_rate', .50),
-    _Field('narrationPitch', 'settings_narration_pitch', 1.05),
     _Field('lineSpacing', 'settings_line_spacing', 'normal'),
     _Field('dyslexiaFriendlyFont', 'settings_dyslexia_font', false),
     _Field('dailyReminderEnabled', 'settings_daily_reminder', false),
@@ -259,16 +254,6 @@ class PreferencesAccountStore implements LocalAccountStore {
           profile.avatarId;
       progress['avatarMode'] = profile.avatarMode.name;
       final preferences = _read(profile.id, preferenceFields);
-      if (preferences['narrationVoiceGender'] == 'systemDefault') {
-        preferences['narrationVoiceGender'] = 'male';
-      }
-      preferences['narrationSpeechRate'] =
-          (preferences['narrationSpeechRate'] as num)
-              .clamp(.35, .70)
-              .toDouble();
-      preferences['narrationPitch'] = (preferences['narrationPitch'] as num)
-          .clamp(.90, 1.20)
-          .toDouble();
       final portableProfile = {
         'id': profile.id,
         'name': progress['childName'],

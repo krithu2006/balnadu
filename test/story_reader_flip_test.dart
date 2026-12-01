@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,8 +15,6 @@ import 'package:jain_stories_app/services/auth_service.dart';
 import 'auth/fake_auth_backend.dart';
 import 'package:jain_stories_app/screens/quiz_intro_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
-import 'package:jain_stories_app/screens/story_reader_screen.dart';
-import 'package:jain_stories_app/services/audio_player_service.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/parent_service.dart';
@@ -106,7 +103,6 @@ void main() {
     await Get.putAsync(() => SettingsService().init());
     await Get.putAsync(() => ProgressService().init());
     await Get.putAsync(() => ParentService().init());
-    await Get.putAsync(() => AudioPlayerService().init());
     Get.put(GlossaryService());
     Get.put(SearchTabController());
     final backend = FakeAuthBackend();
@@ -199,80 +195,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Page 2 of $_sceneCount'), findsOneWidget);
   });
-
-  testWidgets(
-    'curl commit restarts narration once; cancellation saves nothing',
-    (tester) async {
-      useTallPhone(tester);
-      const tts = MethodChannel('flutter_tts');
-      final spoken = <String>[];
-      var stops = 0;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(tts, (
-        call,
-      ) async {
-        if (call.method == 'getVoices') {
-          return [
-            {'name': 'English male', 'locale': 'en-US'},
-          ];
-        }
-        if (call.method == 'speak') {
-          final args = call.arguments;
-          spoken.add(args is Map ? args['text'] as String : args as String);
-        }
-        if (call.method == 'stop') stops++;
-        return 1;
-      });
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          tts,
-          null,
-        ),
-      );
-      await tester.pumpWidget(const MyApp());
-      await tester.pumpAndSettle();
-      await _openReader(tester);
-      final reader = Get.find<ReaderController>();
-      Get.find<SettingsService>().autoplayNarration.value = true;
-      await reader.toggleNarration();
-      await tester.pump();
-      expect(spoken, [
-        ReaderController.sanitizeNarrationText(bahubaliStory().pages[0].text),
-      ]);
-      final beforeStops = stops;
-      final progress = Get.find<ProgressService>();
-      final drag = await tester.startGesture(
-        tester.getCenter(find.byType(PageFlipView)),
-      );
-      await drag.moveBy(const Offset(-30, 0));
-      await drag.moveBy(const Offset(-60, 0));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 150));
-      await drag.up();
-      // Narration's pulse intentionally never settles while speech is active.
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(reader.currentPage.value, 0);
-      expect(progress.readerPosition('bahubali'), 0);
-      expect(spoken, hasLength(1));
-      expect(stops, beforeStops);
-      await tester.tap(find.byIcon(Icons.chevron_right_rounded).hitTestable());
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump();
-      expect(reader.currentPage.value, 1);
-      expect(progress.readerPosition('bahubali'), 1);
-      expect(spoken, [
-        ReaderController.sanitizeNarrationText(bahubaliStory().pages[0].text),
-        ReaderController.sanitizeNarrationText(bahubaliStory().pages[1].text),
-      ]);
-      expect(stops, greaterThan(beforeStops));
-      expect(find.text('Slow settle'), findsNothing);
-      expect(find.text('Curl width'), findsNothing);
-      await tester.tap(find.byType(RoundGlassBackButton));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    },
-  );
 
   testWidgets('backing out keeps progress, and resumes where it left off', (
     tester,

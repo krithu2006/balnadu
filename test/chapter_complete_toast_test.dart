@@ -8,7 +8,6 @@ import 'package:jain_stories_app/data/sample_comic.dart';
 import 'package:jain_stories_app/data/sample_quiz.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
-import 'package:jain_stories_app/services/audio_player_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
@@ -31,8 +30,8 @@ Future<void> _initServices() async {
   Get.reset();
   Get.testMode = true;
   await Get.putAsync(() => ProfileService().init());
-  // ReaderController watches the active locale so narration stops when the
-  // language changes, so the service has to be registered. It is `put` and
+  // ReaderController no longer watches the locale, but the service is kept
+  // registered for the reader shell. It is `put` and
   // not `init`ed on purpose: `init()` is what trips the binding assertion
   // described above, while `currentLocale` is initialised inline and is all
   // the controller actually reads here.
@@ -40,7 +39,6 @@ Future<void> _initServices() async {
   Get.locale = const Locale('en', 'US');
   await Get.putAsync(() => SettingsService().init());
   await Get.putAsync(() => ProgressService().init());
-  await Get.putAsync(() => AudioPlayerService().init());
 }
 
 /// Indices where the chapter changes on the next page, found the same way
@@ -51,7 +49,7 @@ List<int> _boundaries(List<int> chapters) => [
 ];
 
 void main() {
-  // `onPageChanged` kicks off narration work that outlives the test body.
+  // The event queue is drained so any remaining asynchronous reader work settles.
   // Resetting GetX the instant the body returns pulls SettingsService out
   // from under that still-running continuation, which then throws into an
   // unawaited future and fails the test for a reason unrelated to what it

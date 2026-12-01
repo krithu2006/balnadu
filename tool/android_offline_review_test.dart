@@ -24,7 +24,7 @@ class _Offline extends HttpOverrides {
 }
 
 Future<void> _settle(WidgetTester tester) async {
-  // Reader atmosphere/narration chrome can animate indefinitely; settle its
+  // Reader atmosphere can animate indefinitely; settle its
   // finite navigation without assuming every ambient ticker will stop.
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));

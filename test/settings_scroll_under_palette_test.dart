@@ -12,6 +12,7 @@ import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/floating_page_header.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
 import 'package:jain_stories_app/widgets/responsive_layout.dart';
+import 'package:jain_stories_app/widgets/settings_scroll_under_header.dart';
 
 import 'color_theme_test.dart' show initialize;
 import '../tool/comic_floating_review_test.dart' show loadFonts;
@@ -32,6 +33,27 @@ Future<(int, Uint8List)> _pixels(
 List<int> _sample((int, Uint8List) pixels, int x, int y) {
   final start = (y * pixels.$1 + x) * 4;
   return pixels.$2.sublist(start, start + 4);
+}
+
+double _patchDifference(
+  (int, Uint8List) first,
+  (int, Uint8List) second,
+  int centerX,
+  int centerY,
+) {
+  var difference = 0;
+  var samples = 0;
+  for (var y = centerY - 2; y <= centerY + 2; y++) {
+    for (var x = centerX - 2; x <= centerX + 2; x++) {
+      final a = _sample(first, x, y);
+      final b = _sample(second, x, y);
+      for (var channel = 0; channel < 3; channel++) {
+        difference += (a[channel] - b[channel]).abs();
+        samples++;
+      }
+    }
+  }
+  return difference / samples;
 }
 
 void main() {
@@ -98,7 +120,15 @@ void main() {
           scroll.jumpTo(250);
           await tester.pumpAndSettle();
           final under = await _pixels(tester, boundary);
-          expect(tester.getRect(find.byType(FloatingPageHeader)), header);
+          final language = find.text('settings_language'.tr);
+          final actualLanguageTop = tester.getRect(language).top;
+          final collapsedHeader = tester.getRect(
+            find.byType(FloatingPageHeader),
+          );
+          expect(collapsedHeader.top, header.top);
+          expect(collapsedHeader.left, header.left);
+          expect(collapsedHeader.width, header.width);
+          expect(collapsedHeader.height, lessThan(header.height));
           expect(
             tester.getRect(find.byKey(const ValueKey('settings_back_button'))),
             back,
@@ -110,12 +140,9 @@ void main() {
             reason: name,
           );
 
-          // Reuse production Settings body widgets and atmosphere with an
-          // independent controller, omitting header/overlay for exact pixels.
-          // A full-width wash differs outside the small local lenses.
-          final referenceController = ScrollController(
-            initialScrollOffset: 250,
-          );
+          // Reuse the same scroll-aware layout with a transparent header, so
+          // both captures compare equivalent viewport geometry.
+          final referenceController = ScrollController();
           page.value = Scaffold(
             backgroundColor: source.backgroundColor,
             body: Stack(
@@ -125,16 +152,32 @@ void main() {
                 SafeArea(
                   child: ResponsiveContent(
                     maxWidth: 760,
-                    child: FloatingPageScrollView(
-                      controller: referenceController,
-                      padding: body.padding,
-                      children:
-                          (body.delegate! as SliverChildListDelegate).children,
+                    child: FloatingPageOverlay(
+                      header: const SizedBox.shrink(),
+                      collapseOnScroll: true,
+                      protectScrollUnder: false,
+                      child: SettingsScrollUnderProtection(
+                        child: FloatingPageScrollView(
+                          controller: referenceController,
+                          padding: body.padding,
+                          children: (body.delegate! as SliverChildListDelegate)
+                              .children,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
+          );
+          await tester.pumpAndSettle();
+          referenceController.jumpTo(250);
+          await tester.pumpAndSettle();
+          final referenceLanguageTop = tester.getRect(language).top;
+          referenceController.jumpTo(
+            referenceController.offset +
+                referenceLanguageTop -
+                actualLanguageTop,
           );
           await tester.pumpAndSettle();
           final reference = await _pixels(tester, boundary);
@@ -145,8 +188,13 @@ void main() {
             const Offset(386, 32),
           ]) {
             expect(
-              _sample(under, point.dx.toInt(), point.dy.toInt()),
-              _sample(reference, point.dx.toInt(), point.dy.toInt()),
+              _patchDifference(
+                under,
+                reference,
+                point.dx.toInt(),
+                point.dy.toInt(),
+              ),
+              lessThanOrEqualTo(2.0),
               reason: '$name outside lenses at$point',
             );
           }

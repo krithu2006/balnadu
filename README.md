@@ -33,10 +33,10 @@ Gomateshwara statue, and the Gullakayajji milk miracle.
 - Search across stories, virtues, characters, locations, and festivals
 - Light and dark themes with responsive phone, tablet, and desktop layouts
 - Parent Zone protected by one device-level PIN
-- Optional narration and native shareable quiz-result cards
+- Native shareable quiz-result cards
 
-All child/profile data is stored locally with `SharedPreferences`. The project does not
-include cloud login, backend synchronization, or user accounts.
+Child/profile data is stored locally with `SharedPreferences` and can sync through
+Firebase Authentication and Cloud Firestore when a parent signs in.
 
 ## Requirements
 
@@ -115,7 +115,7 @@ lib/
   data/       Story, comic, quiz, glossary, badge, and search data
   models/     Story, comic, quiz, profile, and progress models
   screens/    Home, Story Reader, Comic Reader, quizzes, Profile, Search, Parent Zone
-  services/   Progress, profiles, language, theme, audio, glossary, and sharing
+  services/   Progress, profiles, language, theme, glossary, and sharing
   widgets/    Reusable cards, controls, overlays, and responsive layouts
   theme/      Light/dark palettes and app theme configuration
 
@@ -124,7 +124,6 @@ assets/
     story/                  Illustrated prose pages where available
     comic/                  Comic pages where available
   images/                  Shared About, avatar, and contributor artwork
-  audio/stories/<story_id>/ Optional narration files
 ```
 
 ## Adding content or assets

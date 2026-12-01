@@ -101,3 +101,6 @@ screenshots/
 # Keep docs/reports, reusable review scripts, tests and launcher source assets
 # eligible for version control. Only their generated output directories above
 # are ignored.
+
+/tmp/
+/docs/review_exports/bahubali_shravanabelagola/*.pdf

@@ -327,13 +327,6 @@ void main() {
       expect(reloaded.textSize.value, ReaderTextSize.large);
     });
 
-    test('turning narration off also turns autoplay off', () async {
-      final settings = await SettingsService().init();
-      settings.setAudioNarrationEnabled(true);
-      settings.setAutoplayNarration(true);
 
-      settings.setAudioNarrationEnabled(false);
-      expect(settings.autoplayNarration.value, isFalse);
-    });
   });
 }

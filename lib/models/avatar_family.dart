@@ -110,7 +110,7 @@ abstract final class AvatarResolver {
   /// One illustrated Profile hero background per family. A gallery photo
   /// has no implied family, so it gets a dedicated neutral background.
   static String bannerAsset(AvatarFamily family, AvatarMode mode) =>
-      'assets/images/avatar_banners/${mode == AvatarMode.custom ? 'custom' : family.name}_banner.png';
+      'assets/images/avatar_banners_webp/${mode == AvatarMode.custom ? 'custom' : family.name}_banner.webp';
 
   // Each of Balnadu's three distinct end-of-story quizzes awards 0–100
   // points. The app already displays 100-point level bands, so these two

@@ -51,9 +51,7 @@ independent score, completion, or avatar-unlock model. Every child uses:
   readingDates. Story completion and cumulative quiz points use the existing
   quiz result semantics; comics retain existing cumulative completion inputs.
   Avatar stage/unlocks continue to derive from existing progression inputs.
-- Preferences: readerStyle, textSize, audioNarrationEnabled,
-  autoplayNarration, narrationVoiceGender, narrationSpeechRate, narrationPitch,
-  lineSpacing, dyslexiaFriendlyFont, dailyReminderEnabled, dailyReminderHour,
+- Preferences: readerStyle, textSize, lineSpacing, dyslexiaFriendlyFont, dailyReminderEnabled, dailyReminderHour,
   dailyReminderMinute, streakRiskWarningEnabled, badgeNotificationsEnabled,
   newStoryNotificationsEnabled. Reminder consent/actual scheduling remain
   device-specific; restored preferences refresh the existing schedule service.

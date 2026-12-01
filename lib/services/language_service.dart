@@ -255,7 +255,7 @@ class AppTranslations extends Translations {
           'Two brothers. Three peaceful contests. One great realization. And a statue that still inspires millions.',
       'read_story': 'Read Story',
       'read_story_description':
-          'Experience the story in a traditional way with chapters and narration.',
+          'Experience the story through chapters and illustrations.',
       'read_comic': 'Read Comic',
       'read_comic_description':
           'Enjoy the story in comic book style with vivid artwork.',
@@ -341,6 +341,7 @@ class AppTranslations extends Translations {
       'profile_edit_name': 'Edit Name',
       'profile_name_hint': 'Enter name',
       'profile_title': 'Profile',
+      'profile_parent_control': 'Parent Control',
       'profile_favorite_story': 'Favorite Story',
       'profile_favorite_empty': 'Discover one',
       'profile_best_streak': 'Best: @count',
@@ -543,7 +544,6 @@ class AppTranslations extends Translations {
       'reader_style_pageFlip_hint': 'Turn pages like a book',
       'reader_style_verticalFlow': 'Vertical Flow',
       'reader_style_verticalFlow_hint': 'Swipe up to continue',
-      'settings_narration_section': 'Narration',
       'settings_data_about_section': 'Data & About',
       'settings_my_data': 'My Data',
       'settings_about_section': 'About',
@@ -556,36 +556,6 @@ class AppTranslations extends Translations {
       'text_size_small': 'Small',
       'text_size_medium': 'Medium',
       'text_size_large': 'Large',
-      'settings_audio_narration': 'Audio Narration',
-      'settings_autoplay': 'Autoplay on Page Turn',
-      'settings_narration_settings': 'Narration Settings',
-      'settings_advanced_narration': 'Advanced narration settings',
-      'settings_advanced_narration_hint': 'Voice, speech rate, pitch & more',
-      'settings_voice_preference': 'Voice preference',
-      'settings_voice_male': 'Male',
-      'settings_voice_female': 'Female',
-      'settings_speech_rate': 'Speech rate',
-      'settings_speech_slow': 'Slow',
-      'settings_speech_fast': 'Fast',
-      'settings_pitch': 'Pitch',
-      'settings_pitch_low': 'Lower',
-      'settings_pitch_high': 'Higher',
-      'settings_test_voice': 'Test voice',
-      'settings_stop_voice_test': 'Stop test',
-      'settings_test_voice_hint':
-          'Preview the current language, voice, rate, and pitch.',
-      'settings_narration_test_phrase':
-          'Welcome to Balnadu. Let us listen to a wonderful story.',
-      'settings_test_voice_failed': 'Voice preview unavailable',
-      'settings_test_voice_failed_hint':
-          'This device could not play the selected narration voice.',
-      'settings_male_voice_unavailable': 'Male voice unavailable',
-      'settings_male_voice_unavailable_hint':
-          'This device did not provide a confirmed male voice for this language. Using the available voice instead.',
-      'settings_female_voice_unavailable': 'Female voice unavailable',
-      'settings_female_voice_unavailable_hint':
-          'A female voice is not available for this language on your device. Using the available voice instead.',
-      'settings_reset_progress': 'Reset Progress',
       'settings_reset_progress_hint': 'Clear reading and achievement progress',
       'settings_reset_confirm_title': 'Reset all progress?',
       'settings_reset_confirm_message':
@@ -725,12 +695,6 @@ class AppTranslations extends Translations {
       'words_learned_empty':
           'Tap any underlined word while reading to learn what it means!',
       'words_learned_count': 'You have learned @count of @total words',
-      // Narration
-      'narration_start': 'Read this page aloud',
-      'narration_stop': 'Stop reading aloud',
-      'narration_unavailable_title': 'Narration unavailable',
-      'narration_unavailable_message':
-          'Narration voice unavailable for this language on your device.',
       // Share
       'share_button': 'Share My Result',
       'share_card_heading': 'Story Complete',
@@ -1191,6 +1155,7 @@ class AppTranslations extends Translations {
       'profile_edit_name': 'नाम बदलें',
       'profile_name_hint': 'नाम लिखें',
       'profile_title': 'प्रोफ़ाइल',
+      'profile_parent_control': 'अभिभावक नियंत्रण',
       'profile_favorite_story': 'पसंदीदा कहानी',
       'profile_favorite_empty': 'एक कहानी खोजें',
       'profile_best_streak': 'सर्वश्रेष्ठ: @count',
@@ -1391,7 +1356,6 @@ class AppTranslations extends Translations {
       'reader_style_pageFlip_hint': 'किताब की तरह पन्ने पलटें',
       'reader_style_verticalFlow': 'ऊपर स्वाइप करें',
       'reader_style_verticalFlow_hint': 'आगे पढ़ने के लिए ऊपर स्वाइप करें',
-      'settings_narration_section': 'वाचन',
       'settings_data_about_section': 'डेटा और परिचय',
       'settings_my_data': 'मेरा डेटा',
       'settings_about_section': 'परिचय',
@@ -1404,36 +1368,6 @@ class AppTranslations extends Translations {
       'text_size_small': 'छोटा',
       'text_size_medium': 'मध्यम',
       'text_size_large': 'बड़ा',
-      'settings_audio_narration': 'ऑडियो वाचन',
-      'settings_autoplay': 'पन्ना पलटने पर ऑटोप्ले',
-      'settings_narration_settings': 'वाचन सेटिंग्स',
-      'settings_advanced_narration': 'उन्नत वाचन सेटिंग्स',
-      'settings_advanced_narration_hint': 'आवाज़, पढ़ने की गति, स्वर और अधिक',
-      'settings_voice_preference': 'आवाज़ की पसंद',
-      'settings_voice_male': 'पुरुष',
-      'settings_voice_female': 'महिला',
-      'settings_speech_rate': 'पढ़ने की गति',
-      'settings_speech_slow': 'धीमी',
-      'settings_speech_fast': 'तेज़',
-      'settings_pitch': 'आवाज़ का स्वर',
-      'settings_pitch_low': 'नीचा',
-      'settings_pitch_high': 'ऊँचा',
-      'settings_test_voice': 'आवाज़ जाँचें',
-      'settings_stop_voice_test': 'जाँच रोकें',
-      'settings_test_voice_hint':
-          'मौजूदा भाषा, आवाज़, गति और स्वर का नमूना सुनें।',
-      'settings_narration_test_phrase':
-          'Balnadu में आपका स्वागत है। आइए एक सुंदर कहानी सुनें।',
-      'settings_test_voice_failed': 'आवाज़ का नमूना उपलब्ध नहीं है',
-      'settings_test_voice_failed_hint':
-          'यह डिवाइस चुनी गई वाचन आवाज़ नहीं चला सका।',
-      'settings_male_voice_unavailable': 'पुरुष आवाज़ उपलब्ध नहीं है',
-      'settings_male_voice_unavailable_hint':
-          'इस उपकरण पर इस भाषा के लिए पुरुष आवाज़ की पुष्टि नहीं हुई। उपलब्ध आवाज़ का उपयोग किया जा रहा है।',
-      'settings_female_voice_unavailable': 'महिला आवाज़ उपलब्ध नहीं है',
-      'settings_female_voice_unavailable_hint':
-          'इस डिवाइस पर इस भाषा के लिए महिला आवाज़ उपलब्ध नहीं है। उपलब्ध आवाज़ इस्तेमाल की जा रही है।',
-      'settings_reset_progress': 'प्रगति रीसेट करें',
       'settings_reset_progress_hint': 'पठन और उपलब्धि की प्रगति मिटाएँ',
       'settings_reset_confirm_title': 'सारी प्रगति रीसेट करें?',
       'settings_reset_confirm_message':
@@ -1574,12 +1508,6 @@ class AppTranslations extends Translations {
       'words_learned_empty':
           'पढ़ते समय किसी भी रेखांकित शब्द पर टैप करें और उसका अर्थ जानें!',
       'words_learned_count': 'आपने @total में से @count शब्द सीखे हैं',
-      // Narration
-      'narration_start': 'यह पृष्ठ ज़ोर से पढ़ें',
-      'narration_stop': 'पढ़ना बंद करें',
-      'narration_unavailable_title': 'वाचन उपलब्ध नहीं है',
-      'narration_unavailable_message':
-          'आपके डिवाइस पर इस भाषा की वाचन आवाज़ उपलब्ध नहीं है।',
       // Share
       'share_button': 'मेरा नतीजा साझा करें',
       'share_card_heading': 'कहानी पूरी हुई',
@@ -2042,6 +1970,7 @@ class AppTranslations extends Translations {
       'profile_edit_name': 'ಹೆಸರು ಬದಲಿಸಿ',
       'profile_name_hint': 'ಹೆಸರು ನಮೂದಿಸಿ',
       'profile_title': 'ಪ್ರೊಫೈಲ್',
+      'profile_parent_control': 'ಪೋಷಕರ ನಿಯಂತ್ರಣ',
       'profile_favorite_story': 'ಮೆಚ್ಚಿನ ಕಥೆ',
       'profile_favorite_empty': 'ಒಂದು ಕಥೆ ಹುಡುಕಿ',
       'profile_best_streak': 'ಅತ್ಯುತ್ತಮ: @count',
@@ -2248,7 +2177,6 @@ class AppTranslations extends Translations {
       'reader_style_pageFlip_hint': 'ಪುಸ್ತಕದಂತೆ ಪುಟಗಳನ್ನು ತಿರುಗಿಸಿ',
       'reader_style_verticalFlow': 'ಮೇಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ',
       'reader_style_verticalFlow_hint': 'ಮುಂದುವರಿಯಲು ಮೇಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ',
-      'settings_narration_section': 'ನಿರೂಪಣೆ',
       'settings_data_about_section': 'ಡೇಟಾ ಮತ್ತು ಮಾಹಿತಿ',
       'settings_my_data': 'ನನ್ನ ಡೇಟಾ',
       'settings_about_section': 'ಮಾಹಿತಿ',
@@ -2261,37 +2189,6 @@ class AppTranslations extends Translations {
       'text_size_small': 'ಚಿಕ್ಕದು',
       'text_size_medium': 'ಮಧ್ಯಮ',
       'text_size_large': 'ದೊಡ್ಡದು',
-      'settings_audio_narration': 'ಆಡಿಯೋ ನಿರೂಪಣೆ',
-      'settings_autoplay': 'ಪುಟ ತಿರುಗಿಸಿದಾಗ ಸ್ವಯಂ ಪ್ಲೇ',
-      'settings_narration_settings': 'ನಿರೂಪಣೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
-      'settings_advanced_narration': 'ಸುಧಾರಿತ ನಿರೂಪಣೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
-      'settings_advanced_narration_hint':
-          'ಧ್ವನಿ, ಓದುವ ವೇಗ, ಏರಿಳಿತ ಮತ್ತು ಇನ್ನಷ್ಟು',
-      'settings_voice_preference': 'ಧ್ವನಿ ಆದ್ಯತೆ',
-      'settings_voice_male': 'ಪುರುಷ',
-      'settings_voice_female': 'ಮಹಿಳೆ',
-      'settings_speech_rate': 'ಓದುವ ವೇಗ',
-      'settings_speech_slow': 'ನಿಧಾನ',
-      'settings_speech_fast': 'ವೇಗ',
-      'settings_pitch': 'ಧ್ವನಿಯ ಏರಿಳಿತ',
-      'settings_pitch_low': 'ಕಡಿಮೆ',
-      'settings_pitch_high': 'ಹೆಚ್ಚು',
-      'settings_test_voice': 'ಧ್ವನಿ ಪರೀಕ್ಷಿಸಿ',
-      'settings_stop_voice_test': 'ಪರೀಕ್ಷೆ ನಿಲ್ಲಿಸಿ',
-      'settings_test_voice_hint':
-          'ಪ್ರಸ್ತುತ ಭಾಷೆ, ಧ್ವನಿ, ವೇಗ ಮತ್ತು ಏರಿಳಿತವನ್ನು ಕೇಳಿ.',
-      'settings_narration_test_phrase':
-          'Balnaduಗೆ ಸ್ವಾಗತ. ಬನ್ನಿ, ಒಂದು ಸುಂದರ ಕಥೆಯನ್ನು ಕೇಳೋಣ.',
-      'settings_test_voice_failed': 'ಧ್ವನಿ ಪೂರ್ವವೀಕ್ಷಣೆ ಲಭ್ಯವಿಲ್ಲ',
-      'settings_test_voice_failed_hint':
-          'ಈ ಸಾಧನವು ಆಯ್ಕೆ ಮಾಡಿದ ನಿರೂಪಣೆ ಧ್ವನಿಯನ್ನು ಪ್ಲೇ ಮಾಡಲಾಗಲಿಲ್ಲ.',
-      'settings_male_voice_unavailable': 'ಪುರುಷ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ',
-      'settings_male_voice_unavailable_hint':
-          'ಈ ಸಾಧನದಲ್ಲಿ ಈ ಭಾಷೆಗೆ ಪುರುಷ ಧ್ವನಿ ಖಚಿತವಾಗಿಲ್ಲ. ಲಭ್ಯವಿರುವ ಧ್ವನಿಯನ್ನು ಬಳಸಲಾಗುತ್ತಿದೆ.',
-      'settings_female_voice_unavailable': 'ಮಹಿಳಾ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ',
-      'settings_female_voice_unavailable_hint':
-          'ಈ ಸಾಧನದಲ್ಲಿ ಈ ಭಾಷೆಗೆ ಮಹಿಳಾ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಲಭ್ಯವಿರುವ ಧ್ವನಿಯನ್ನು ಬಳಸಲಾಗುತ್ತಿದೆ.',
-      'settings_reset_progress': 'ಪ್ರಗತಿ ಮರುಹೊಂದಿಸಿ',
       'settings_reset_progress_hint': 'ಓದುವಿಕೆ ಮತ್ತು ಸಾಧನೆಗಳ ಪ್ರಗತಿಯನ್ನು ಅಳಿಸಿ',
       'settings_reset_confirm_title': 'ಎಲ್ಲಾ ಪ್ರಗತಿಯನ್ನು ಮರುಹೊಂದಿಸುವುದೇ?',
       'settings_reset_confirm_message':
@@ -2435,12 +2332,6 @@ class AppTranslations extends Translations {
       'words_learned_empty':
           'ಓದುವಾಗ ಯಾವುದೇ ಅಡಿಗೆರೆ ಇರುವ ಪದವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ ಅದರ ಅರ್ಥ ತಿಳಿಯಿರಿ!',
       'words_learned_count': 'ನೀವು @total ರಲ್ಲಿ @count ಪದಗಳನ್ನು ಕಲಿತಿದ್ದೀರಿ',
-      // Narration
-      'narration_start': 'ಈ ಪುಟವನ್ನು ಜೋರಾಗಿ ಓದಿ',
-      'narration_stop': 'ಓದುವುದನ್ನು ನಿಲ್ಲಿಸಿ',
-      'narration_unavailable_title': 'ನಿರೂಪಣೆ ಲಭ್ಯವಿಲ್ಲ',
-      'narration_unavailable_message':
-          'ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಈ ಭಾಷೆಯ ನಿರೂಪಣೆಯ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ.',
       // Share
       'share_button': 'ನನ್ನ ಫಲಿತಾಂಶ ಹಂಚಿಕೊಳ್ಳಿ',
       'share_card_heading': 'ಕಥೆ ಪೂರ್ಣಗೊಂಡಿದೆ',

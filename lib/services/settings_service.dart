@@ -40,8 +40,6 @@ extension ReaderTextSizeMetrics on ReaderTextSize {
 /// finds the default line spacing cramped may still want the medium font.
 enum LineSpacing { compact, normal, relaxed }
 
-enum NarrationVoiceGender { male, female }
-
 /// Device-local reader chrome, independent of profiles and reading progress.
 @immutable
 class ComicMagnifierDock {
@@ -66,8 +64,6 @@ class SettingsService extends GetxService {
   static const _keyComicMagnifierDock = 'device_comic_magnifier_dock_v1';
   static const _keyReaderStyle = 'settings_reader_style';
   static const _keyTextSize = 'settings_text_size';
-  static const _keyAudioNarration = 'settings_audio_narration';
-  static const _keyAutoplay = 'settings_autoplay_narration';
   static const _keyLineSpacing = 'settings_line_spacing';
   static const _keyDyslexiaFont = 'settings_dyslexia_font';
   static const _keyDailyReminder = 'settings_daily_reminder';
@@ -76,12 +72,7 @@ class SettingsService extends GetxService {
   static const _keyStreakRiskWarning = 'settings_streak_risk_warning';
   static const _keyBadgeNotifications = 'settings_badge_notifications';
   static const _keyNewStoryNotifications = 'settings_new_story_notifications';
-  static const _keyNarrationVoiceGender = 'settings_narration_voice_gender';
-  static const _keyNarrationSpeechRate = 'settings_narration_speech_rate';
-  static const _keyNarrationPitch = 'settings_narration_pitch';
 
-  static const defaultNarrationSpeechRate = .50;
-  static const defaultNarrationPitch = 1.05;
   static const defaultDailyReminderHour = 19;
   static const defaultDailyReminderMinute = 0;
 
@@ -94,12 +85,6 @@ class SettingsService extends GetxService {
 
   final Rx<ReaderStyle> readerStyle = ReaderStyle.pageFlip.obs;
   final Rx<ReaderTextSize> textSize = ReaderTextSize.medium.obs;
-  final RxBool audioNarrationEnabled = true.obs;
-  final RxBool autoplayNarration = false.obs;
-  final Rx<NarrationVoiceGender> narrationVoiceGender =
-      NarrationVoiceGender.male.obs;
-  final RxDouble narrationSpeechRate = defaultNarrationSpeechRate.obs;
-  final RxDouble narrationPitch = defaultNarrationPitch.obs;
 
   /// Reading-preference axes beyond text size.
   final Rx<LineSpacing> lineSpacing = LineSpacing.normal.obs;
@@ -177,36 +162,6 @@ class SettingsService extends GetxService {
       (s) => s.name == storedSize,
       orElse: () => ReaderTextSize.medium,
     );
-    audioNarrationEnabled.value =
-        _prefs.getBool(_key(_keyAudioNarration)) ?? true;
-    autoplayNarration.value = _prefs.getBool(_key(_keyAutoplay)) ?? false;
-    final storedGender = _prefs.getString(_key(_keyNarrationVoiceGender));
-    final normalizedGender = storedGender == 'systemDefault'
-        ? 'male'
-        : storedGender;
-    narrationVoiceGender.value = NarrationVoiceGender.values.firstWhere(
-      (gender) => gender.name == normalizedGender,
-      orElse: () => NarrationVoiceGender.male,
-    );
-    // Migrate the former three-way preference so this key only ever contains
-    // one of the two supported gender values after the next app start.
-    if (storedGender != null &&
-        storedGender != narrationVoiceGender.value.name) {
-      _prefs.setString(
-        _key(_keyNarrationVoiceGender),
-        narrationVoiceGender.value.name,
-      );
-    }
-    narrationSpeechRate.value =
-        (_prefs.getDouble(_key(_keyNarrationSpeechRate)) ??
-                defaultNarrationSpeechRate)
-            .clamp(.35, .70)
-            .toDouble();
-    narrationPitch.value =
-        (_prefs.getDouble(_key(_keyNarrationPitch)) ?? defaultNarrationPitch)
-            .clamp(.90, 1.20)
-            .toDouble();
-
     final storedSpacing = _prefs.getString(_key(_keyLineSpacing));
     lineSpacing.value = LineSpacing.values.firstWhere(
       (s) => s.name == storedSpacing,
@@ -239,37 +194,6 @@ class SettingsService extends GetxService {
   void setTextSize(ReaderTextSize size) {
     textSize.value = size;
     _prefs.setString(_key(_keyTextSize), size.name);
-  }
-
-  void setAudioNarrationEnabled(bool value) {
-    audioNarrationEnabled.value = value;
-    _prefs.setBool(_key(_keyAudioNarration), value);
-    if (!value && autoplayNarration.value) {
-      // Autoplay doesn't make sense with narration off.
-      setAutoplayNarration(false);
-    }
-  }
-
-  void setAutoplayNarration(bool value) {
-    autoplayNarration.value = value;
-    _prefs.setBool(_key(_keyAutoplay), value);
-  }
-
-  void setNarrationVoiceGender(NarrationVoiceGender value) {
-    narrationVoiceGender.value = value;
-    _prefs.setString(_key(_keyNarrationVoiceGender), value.name);
-  }
-
-  void setNarrationSpeechRate(double value) {
-    final normalized = value.clamp(.35, .70).toDouble();
-    narrationSpeechRate.value = normalized;
-    _prefs.setDouble(_key(_keyNarrationSpeechRate), normalized);
-  }
-
-  void setNarrationPitch(double value) {
-    final normalized = value.clamp(.90, 1.20).toDouble();
-    narrationPitch.value = normalized;
-    _prefs.setDouble(_key(_keyNarrationPitch), normalized);
   }
 
   void setLineSpacing(LineSpacing value) {
@@ -312,11 +236,6 @@ class SettingsService extends GetxService {
   Map<String, dynamic> exportBackupData() => {
     'readerStyle': readerStyle.value.name,
     'textSize': textSize.value.name,
-    'audioNarrationEnabled': audioNarrationEnabled.value,
-    'autoplayNarration': autoplayNarration.value,
-    'narrationVoiceGender': narrationVoiceGender.value.name,
-    'narrationSpeechRate': narrationSpeechRate.value,
-    'narrationPitch': narrationPitch.value,
     'lineSpacing': lineSpacing.value.name,
     'dyslexiaFriendlyFont': dyslexiaFriendlyFont.value,
     'dailyReminderEnabled': dailyReminderEnabled.value,
@@ -332,13 +251,6 @@ class SettingsService extends GetxService {
       data['readerStyle'] as String? ?? 'pageFlip',
     );
     textSize.value = ReaderTextSize.values.byName(data['textSize'] as String);
-    audioNarrationEnabled.value = data['audioNarrationEnabled'] as bool;
-    autoplayNarration.value = data['autoplayNarration'] as bool;
-    narrationVoiceGender.value = NarrationVoiceGender.values.byName(
-      data['narrationVoiceGender'] as String,
-    );
-    narrationSpeechRate.value = data['narrationSpeechRate'] as double;
-    narrationPitch.value = data['narrationPitch'] as double;
     lineSpacing.value = LineSpacing.values.byName(
       data['lineSpacing'] as String,
     );
@@ -354,17 +266,6 @@ class SettingsService extends GetxService {
     await Future.wait([
       _prefs.setString(_key(_keyReaderStyle), readerStyle.value.name),
       _prefs.setString(_key(_keyTextSize), textSize.value.name),
-      _prefs.setBool(_key(_keyAudioNarration), audioNarrationEnabled.value),
-      _prefs.setBool(_key(_keyAutoplay), autoplayNarration.value),
-      _prefs.setString(
-        _key(_keyNarrationVoiceGender),
-        narrationVoiceGender.value.name,
-      ),
-      _prefs.setDouble(
-        _key(_keyNarrationSpeechRate),
-        narrationSpeechRate.value,
-      ),
-      _prefs.setDouble(_key(_keyNarrationPitch), narrationPitch.value),
       _prefs.setString(_key(_keyLineSpacing), lineSpacing.value.name),
       _prefs.setBool(_key(_keyDyslexiaFont), dyslexiaFriendlyFont.value),
       _prefs.setBool(_key(_keyDailyReminder), dailyReminderEnabled.value),

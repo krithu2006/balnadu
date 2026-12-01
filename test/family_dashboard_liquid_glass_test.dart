@@ -21,7 +21,6 @@ Future<void> _prepareDashboard() async {
   await Get.putAsync(() => ProfileService().init());
   await Get.putAsync(() => LanguageService().init());
   await Get.putAsync(() => SettingsService().init());
-  Get.find<SettingsService>().setAudioNarrationEnabled(false);
   await Get.putAsync(() => ProgressService().init());
   final progress = Get.find<ProgressService>();
   progress.earlyBirdAchieved.value = true;

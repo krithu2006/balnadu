@@ -24,7 +24,6 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
-import 'package:jain_stories_app/services/audio_player_service.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 
@@ -37,7 +36,6 @@ Future<ProgressService> prepare() async {
   await Get.putAsync(() => AppThemeService().init());
   await Get.putAsync(() => ParentService().init());
   await Get.putAsync(() => SettingsService().init());
-  Get.put(AudioPlayerService());
   Get.put(GlossaryService());
   return Get.putAsync(() => ProgressService().init());
 }

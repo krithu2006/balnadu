@@ -116,7 +116,6 @@ void main() {
                 .toList();
             await c.still('touch_feedback');
             for (final (name, key) in [
-              ('narration', 'settings_audio_narration'),
               ('notifications', 'settings_daily_reminder'),
             ]) {
               final label = find.text(key.tr).first;

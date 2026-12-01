@@ -13,8 +13,6 @@ import 'package:jain_stories_app/widgets/auth/auth_gateway.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
 import '../test/auth/fake_auth_backend.dart';
 import '../test/color_theme_test.dart' show initialize;
-import '../.codex-review/account_flow_polish/baseline_account_section.dart'
-    as old;
 import 'comic_floating_review_test.dart' show loadFonts;
 import 'premium_auth_review_test.dart' show capture;
 
@@ -51,7 +49,7 @@ void main() {
       final p = '${spec.$1.toInt()}_${spec.$2}_${spec.$3 ? 'dark' : 'light'}';
       final palette = AppColorTheme.signature.palette(spec.$3);
       AppColors.palette = palette;
-      Widget shell(bool before) => RepaintBoundary(
+      Widget shell() => RepaintBoundary(
         key: key,
         child: GetMaterialApp(
           debugShowCheckedModeBanner: false,
@@ -74,9 +72,7 @@ void main() {
                         ),
                       ),
                       const SizedBox(height: 36),
-                      before
-                          ? old.AccountSection(auth: auth)
-                          : AccountSection(auth: auth),
+                      AccountSection(auth: auth),
                     ],
                   ),
                 ),
@@ -92,25 +88,9 @@ void main() {
           child: const MaterialApp(home: SizedBox()),
         ),
       );
-      await t.pumpWidget(shell(true));
+      await t.pumpWidget(shell());
       await t.pumpAndSettle();
-      await capture(t, key, '${p}_account_before');
-      if (spec.$2 == 'en' && spec.$1 == 390 && spec.$3) {
-        await t.tap(find.text('More sign-in options'));
-        await t.pumpAndSettle();
-        await t.ensureVisible(find.text(authText('auth_guest_continue')));
-        await t.tap(find.text(authText('auth_guest_continue')));
-        await t.pumpAndSettle();
-        // Baseline guest action leaves the additional authentication route open.
-        expect(find.text(authText('auth_begin')), findsOneWidget);
-        await capture(t, key, 'guest_proof_00_before_stuck');
-        Navigator.of(Get.overlayContext!).pop();
-        await t.pumpAndSettle();
-      }
-
-      await t.pumpWidget(shell(false));
-      await t.pumpAndSettle();
-      await capture(t, key, '${p}_account_after');
+      await capture(t, key, '${p}_account_current');
       if (spec.$2 == 'en' && spec.$1 == 390 && spec.$3) {
         await t.tap(find.text(authText('auth_more_options')));
         await t.pumpAndSettle();

@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:jain_stories_app/screens/home_screen.dart';
 import 'package:jain_stories_app/screens/profile_tab.dart';
 import 'package:jain_stories_app/screens/settings_screen.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
-import 'package:jain_stories_app/screens/story_reader_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
-import 'package:jain_stories_app/services/settings_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
-import 'package:jain_stories_app/widgets/floating_page_header.dart';
+import '../tool/comic_floating_review_test.dart' show loadFonts;
 import 'color_theme_test.dart' show initialize;
 
 Widget app(Widget child, {Locale locale = const Locale('en', 'US')}) =>
@@ -53,38 +50,41 @@ void main() {
       expect(tester.widget<IconButton>(menu).onPressed, isNotNull);
     },
   );
-  for (final locale in LanguageService.supported) {
-    testWidgets(
-      '${locale.languageCode} Profile actions share compact header at 320dp',
-      (tester) async {
-        await initialize();
-        phone(tester);
-        Get.locale = locale;
-        await tester.pumpWidget(
-          app(const Scaffold(body: ProfileTab()), locale: locale),
-        );
-        await tester.pumpAndSettle();
-        final header = find.byKey(const ValueKey('profile_compact_header'));
-        expect(
-          tester.getSize(header).height,
-          FloatingPageOverlay.expandedHeaderHeight(tester.element(header)),
-        );
-        final actions = find.descendant(
-          of: header,
-          matching: find.byType(IconButton),
-        );
-        expect(actions, findsNWidgets(3));
-        final centers = [
-          for (var i = 0; i < 3; i++) tester.getCenter(actions.at(i)).dy,
-        ];
-        expect(centers.toSet(), hasLength(1));
-        for (var i = 0; i < 3; i++) {
-          expect(tester.widget<IconButton>(actions.at(i)).onPressed, isNotNull);
-        }
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
+  group('Compact Profile header', () {
+    setUp(loadFonts);
+    for (final locale in LanguageService.supported) {
+      testWidgets(
+        '${locale.languageCode} Profile actions share compact header at 320dp',
+        (tester) async {
+          await initialize();
+          phone(tester);
+          Get.locale = locale;
+          await tester.pumpWidget(
+            app(const Scaffold(body: ProfileTab()), locale: locale),
+          );
+          await tester.pumpAndSettle();
+          final header = find.byKey(const ValueKey('profile_compact_header'));
+          expect(tester.getSize(header).height, lessThan(120));
+          final actions = find.descendant(
+            of: header,
+            matching: find.byType(IconButton),
+          );
+          expect(actions, findsNWidgets(3));
+          final centers = [
+            for (var i = 0; i < 3; i++) tester.getCenter(actions.at(i)).dy,
+          ];
+          expect(centers.toSet(), hasLength(1));
+          for (var i = 0; i < 3; i++) {
+            expect(
+              tester.widget<IconButton>(actions.at(i)).onPressed,
+              isNotNull,
+            );
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  });
   testWidgets('Settings has historical title without title capsule', (
     tester,
   ) async {
@@ -128,102 +128,4 @@ void main() {
     }
     expect(tester.takeException(), isNull);
   });
-  for (final locale in LanguageService.supported) {
-    testWidgets(
-      '${locale.languageCode} Test voice and Story Reader apply same persisted configuration',
-      (tester) async {
-        await initialize();
-        phone(tester);
-        final settings = Get.find<SettingsService>();
-        settings.setNarrationVoiceGender(NarrationVoiceGender.female);
-        settings.setNarrationSpeechRate(.6);
-        settings.setNarrationPitch(1.1);
-        Get.find<LanguageService>().currentLocale.value = locale;
-        Get.locale = locale;
-        final calls = <MethodCall>[];
-        const channel = MethodChannel('flutter_tts');
-        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          channel,
-          (call) async {
-            calls.add(call);
-            if (call.method == 'getVoices') {
-              return [
-                {
-                  'name': 'Narrator female',
-                  'locale': ReaderController.ttsLocaleFor(locale),
-                },
-                {
-                  'name': 'Narrator male',
-                  'locale': ReaderController.ttsLocaleFor(locale),
-                },
-              ];
-            }
-            return 1;
-          },
-        );
-        addTearDown(
-          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-            channel,
-            null,
-          ),
-        );
-        await tester.pumpWidget(app(const SettingsScreen(), locale: locale));
-        await tester.pumpAndSettle();
-        // The localized label is shared with the restored Settings row.
-        final expand = find.byIcon(Icons.tune_rounded);
-        await tester.scrollUntilVisible(
-          expand,
-          300,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(expand);
-        await tester.pumpAndSettle();
-        final preview = find.text('settings_test_voice'.tr);
-        await tester.ensureVisible(preview);
-        await tester.pumpAndSettle();
-        calls.clear();
-        await tester.tap(preview);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
-        final previewConfig = calls
-            .where(
-              (c) => [
-                'setLanguage',
-                'setVoice',
-                'setSpeechRate',
-                'setPitch',
-              ].contains(c.method),
-            )
-            .map((c) => '${c.method}:${c.arguments}')
-            .toList();
-        expect(previewConfig, hasLength(4));
-        expect(calls.first.method, 'stop');
-        expect(calls.last.method, 'speak');
-        await tester.pumpWidget(app(const SizedBox.shrink(), locale: locale));
-        await tester.pump();
-        settings.setAudioNarrationEnabled(true);
-        settings.setAutoplayNarration(false);
-        final reader = Get.put(ReaderController('vidyucchora'));
-        await tester.pump();
-        calls.clear();
-        await reader.toggleNarration();
-        final readerConfig = calls
-            .where(
-              (c) => [
-                'setLanguage',
-                'setVoice',
-                'setSpeechRate',
-                'setPitch',
-              ].contains(c.method),
-            )
-            .map((c) => '${c.method}:${c.arguments}')
-            .toList();
-        expect(readerConfig, previewConfig);
-        expect(calls.last.method, 'speak');
-        await reader.stopNarration();
-        await tester.pump();
-      },
-    );
-  }
 }

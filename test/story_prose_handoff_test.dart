@@ -116,35 +116,32 @@ void main() {
       );
     }
   }
-  testWidgets(
-    'ordinary prose movement and narration scrolling do not turn pages',
-    (tester) async {
-      final controller = await mount(tester);
-      final inner = tester.widget<SingleChildScrollView>(prose(3)).controller!;
-      final finger = await tester.startGesture(tester.getCenter(prose(3)));
-      await finger.moveBy(const Offset(0, -25));
-      await tester.pump();
-      await finger.moveBy(const Offset(0, -35));
-      await tester.pump();
-      expect(inner.offset, greaterThan(0));
-      expect(pages(tester).page, 3);
-      expect(
-        find.byKey(const ValueKey('living_story_scroll_edge')),
-        findsNothing,
-      );
-      await finger.up();
-      await settleReader(tester);
-      final follow = inner.animateTo(
-        inner.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOut,
-      );
-      await settleReader(tester);
-      await follow;
-      expect(controller.currentPage.value, 3);
-      expect(pages(tester).page, 3);
-    },
-  );
+  testWidgets('ordinary prose scrolling does not turn pages', (tester) async {
+    final controller = await mount(tester);
+    final inner = tester.widget<SingleChildScrollView>(prose(3)).controller!;
+    final finger = await tester.startGesture(tester.getCenter(prose(3)));
+    await finger.moveBy(const Offset(0, -25));
+    await tester.pump();
+    await finger.moveBy(const Offset(0, -35));
+    await tester.pump();
+    expect(inner.offset, greaterThan(0));
+    expect(pages(tester).page, 3);
+    expect(
+      find.byKey(const ValueKey('living_story_scroll_edge')),
+      findsNothing,
+    );
+    await finger.up();
+    await settleReader(tester);
+    final follow = inner.animateTo(
+      inner.position.maxScrollExtent,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOut,
+    );
+    await settleReader(tester);
+    await follow;
+    expect(controller.currentPage.value, 3);
+    expect(pages(tester).page, 3);
+  });
   testWidgets('wheel jump cancels a prose handoff without a late commit', (
     tester,
   ) async {

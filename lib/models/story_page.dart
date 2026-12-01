@@ -20,7 +20,6 @@ class StoryPage {
   /// Also doubles as alt-text until real illustrations are added.
   final String sceneDescription;
   final SceneMood mood;
-  final String? audioPath;
   final StoryPageLayout layoutType;
 
   /// 1-based chapter this scene belongs to, matching [StoryChapter.number].
@@ -33,7 +32,6 @@ class StoryPage {
     required this.text,
     required this.sceneDescription,
     this.mood = SceneMood.majestic,
-    this.audioPath,
     this.chapter = 1,
     this.layoutType = StoryPageLayout.legacy,
   });
@@ -48,7 +46,6 @@ class StoryPage {
         (m) => m.name == json['mood'],
         orElse: () => SceneMood.majestic,
       ),
-      audioPath: json['audioPath'] as String?,
       chapter: json['chapter'] as int? ?? 1,
       layoutType: StoryPageLayout.values.firstWhere(
         (layout) => layout.name == json['layoutType'],
@@ -64,7 +61,6 @@ class StoryPage {
       'text': text,
       'sceneDescription': sceneDescription,
       'mood': mood.name,
-      'audioPath': audioPath,
       'chapter': chapter,
       'layoutType': layoutType.name,
     };

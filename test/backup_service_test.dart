@@ -173,10 +173,6 @@ void main() {
       services.settings.setTextSize(ReaderTextSize.large);
       services.settings.setLineSpacing(LineSpacing.relaxed);
       services.settings.setDyslexiaFriendlyFont(true);
-      services.settings.setAutoplayNarration(true);
-      services.settings.setNarrationVoiceGender(NarrationVoiceGender.female);
-      services.settings.setNarrationSpeechRate(.64);
-      services.settings.setNarrationPitch(1.12);
       services.settings.setDailyReminderEnabled(true);
       services.settings.setDailyReminderTime(hour: 18, minute: 35);
       services.settings.setBadgeNotificationsEnabled(true);
@@ -244,13 +240,6 @@ void main() {
       expect(services.settings.textSize.value, ReaderTextSize.large);
       expect(services.settings.lineSpacing.value, LineSpacing.relaxed);
       expect(services.settings.dyslexiaFriendlyFont.value, isTrue);
-      expect(services.settings.autoplayNarration.value, isTrue);
-      expect(
-        services.settings.narrationVoiceGender.value,
-        NarrationVoiceGender.female,
-      );
-      expect(services.settings.narrationSpeechRate.value, closeTo(.64, .001));
-      expect(services.settings.narrationPitch.value, closeTo(1.12, .001));
       expect(services.settings.dailyReminderEnabled.value, isTrue);
       expect(services.settings.dailyReminderHour.value, 18);
       expect(services.settings.dailyReminderMinute.value, 35);

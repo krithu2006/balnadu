@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -232,15 +231,8 @@ Widget _sharedHarness({bool readerOptions = false}) => Scaffold(
 void main() {
   setUp(() {
     WidgetController.hitTestWarningShouldBeFatal = true;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('flutter_tts'),
-          (_) async => 1,
-        );
   });
   tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
     Get.reset();
   });
   tearDownAll(() {
@@ -336,33 +328,6 @@ void main() {
       expect(settings.readerStyle.value, ReaderStyle.verticalFlow);
       f.record(
         'Settings reading-style entry and selection; same style silent',
-        {'persisted': true},
-      );
-    },
-  );
-
-  testWidgets(
-    'narration gender changes once; expansion and sliders remain silent',
-    (tester) async {
-      final f = await _mount(tester);
-      final settings = Get.find<SettingsService>();
-      await _tap(tester, f, find.text('settings_advanced_narration'.tr));
-      expect(f.events, isEmpty);
-      await _tap(tester, f, _key('settings_voice_female'));
-      await _tap(tester, f, _key('settings_voice_female'));
-      expect(f.events, ['selection']);
-      final sliders = tester.widgetList<Slider>(find.byType(Slider));
-      expect(sliders, hasLength(2));
-      sliders.first.onChanged!(.55);
-      sliders.last.onChanged!(1.1);
-      await tester.pumpAndSettle();
-      expect(f.events, ['selection']);
-      settings.reloadFromStorage();
-      expect(settings.narrationVoiceGender.value, NarrationVoiceGender.female);
-      expect(settings.narrationSpeechRate.value, .55);
-      expect(settings.narrationPitch.value, 1.1);
-      f.record(
-        'Settings narration gender and excluded expansion/native sliders',
         {'persisted': true},
       );
     },

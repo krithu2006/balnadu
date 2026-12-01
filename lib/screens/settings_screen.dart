@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
@@ -13,13 +13,11 @@ import '../app_info.dart';
 import '../services/auth_service.dart';
 import '../services/balnadu_haptic_service.dart';
 import '../widgets/auth/account_section.dart';
-import '../services/language_service.dart';
 import '../services/local_notification_service.dart';
 import '../services/backup_service.dart';
 import '../services/parent_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
-import '../services/narration_configuration.dart';
 import '../services/share_image_cache_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
@@ -36,7 +34,6 @@ import '../widgets/settings_liquid_glass_controls.dart';
 import '../widgets/settings_scroll_under_header.dart';
 import 'about_page.dart';
 import 'parent_gate_screen.dart';
-import 'story_reader_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -46,7 +43,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _narrationExpanded = false;
   final ScrollController _mainScrollController = ScrollController();
 
   @override
@@ -57,7 +53,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final languageService = Get.find<LanguageService>();
     final settings = Get.find<SettingsService>();
     final progress = Get.find<ProgressService>();
     final theme = Get.find<AppThemeService>();
@@ -66,18 +61,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         : null;
 
     return Obx(() {
-      final locale = languageService.currentLocale.value;
       final themeMode = theme.mode.value;
       theme.isDark.value; // repaint this screen when the palette flips
       final colorTheme = theme.colorTheme.value;
       final textSize = settings.textSize.value;
       final lineSpacing = settings.lineSpacing.value;
       final dyslexiaFont = settings.dyslexiaFriendlyFont.value;
-      final audioOn = settings.audioNarrationEnabled.value;
-      final autoplayOn = settings.autoplayNarration.value;
-      final narrationGender = settings.narrationVoiceGender.value;
-      final narrationRate = settings.narrationSpeechRate.value;
-      final narrationPitch = settings.narrationPitch.value;
       final dailyReminderOn = settings.dailyReminderEnabled.value;
       final dailyReminderHour = settings.dailyReminderHour.value;
       final dailyReminderMinute = settings.dailyReminderMinute.value;
@@ -222,60 +211,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 labelKey: 'settings_dyslexia_font',
                                 value: dyslexiaFont,
                                 onChanged: settings.setDyslexiaFriendlyFont,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        _Section(
-                          titleKey: 'settings_narration_section',
-                          child: Column(
-                            children: [
-                              _SwitchRow(
-                                icon: Icons.volume_up_outlined,
-                                labelKey: 'settings_audio_narration',
-                                value: audioOn,
-                                onChanged: settings.setAudioNarrationEnabled,
-                              ),
-                              _CardDivider(),
-                              _SwitchRow(
-                                icon: Icons.play_circle_outline_rounded,
-                                labelKey: 'settings_autoplay',
-                                value: autoplayOn,
-                                onChanged: audioOn
-                                    ? settings.setAutoplayNarration
-                                    : null,
-                              ),
-                              _CardDivider(),
-                              _ExpandableRow(
-                                icon: Icons.tune_rounded,
-                                label: 'settings_advanced_narration'.tr,
-                                subtitle: 'settings_advanced_narration_hint'.tr,
-                                expanded: _narrationExpanded,
-                                onTap: () => setState(
-                                  () =>
-                                      _narrationExpanded = !_narrationExpanded,
-                                ),
-                              ),
-                              AnimatedSize(
-                                duration: const Duration(milliseconds: 220),
-                                child: _narrationExpanded
-                                    ? Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          4,
-                                          8,
-                                          4,
-                                          6,
-                                        ),
-                                        child: _NarrationSettingsControls(
-                                          locale: locale,
-                                          gender: narrationGender,
-                                          speechRate: narrationRate,
-                                          pitch: narrationPitch,
-                                          settings: settings,
-                                        ),
-                                      )
-                                    : const SizedBox(width: double.infinity),
                               ),
                             ],
                           ),
@@ -971,265 +906,127 @@ class _NotificationCell extends StatelessWidget {
   }
 }
 
-class _NarrationSettingsControls extends StatefulWidget {
-  final Locale locale;
-  final NarrationVoiceGender gender;
-  final double speechRate;
-  final double pitch;
+class _AppTouchFeedbackRow extends StatelessWidget {
+  const _AppTouchFeedbackRow({required this.settings});
+
   final SettingsService settings;
 
-  const _NarrationSettingsControls({
-    required this.locale,
-    required this.gender,
-    required this.speechRate,
-    required this.pitch,
-    required this.settings,
-  });
-
-  @override
-  State<_NarrationSettingsControls> createState() =>
-      _NarrationSettingsControlsState();
-}
-
-class _NarrationSettingsControlsState
-    extends State<_NarrationSettingsControls> {
-  final FlutterTts _previewTts = FlutterTts();
-  bool _previewing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _previewTts.setStartHandler(() {
-      if (mounted) setState(() => _previewing = true);
-    });
-    _previewTts.setCompletionHandler(_previewFinished);
-    _previewTts.setCancelHandler(_previewFinished);
-    _previewTts.setErrorHandler((_) {
-      _previewFinished();
-      _showPreviewError();
-    });
-  }
-
-  @override
-  void dispose() {
-    unawaited(_previewTts.stop());
-    super.dispose();
-  }
-
-  void _previewFinished() {
-    if (mounted) setState(() => _previewing = false);
-  }
-
-  Future<void> _togglePreview() async {
-    if (_previewing) {
-      await _previewTts.stop();
-      _previewFinished();
-      return;
-    }
-
-    setState(() => _previewing = true);
-    final locale = ReaderController.ttsLocaleFor(widget.locale);
-    final sample = ReaderController.sanitizeNarrationText(
-      'settings_narration_test_phrase'.tr,
-    );
-    try {
-      await _previewTts.stop();
-      final setup = await NarrationConfiguration.apply(
-        _previewTts,
-        locale: locale,
-        gender: widget.gender,
-        speechRate: widget.speechRate,
-        pitch: widget.pitch,
-        isCurrent: () => mounted && _previewing,
+  Future<void> _save(BuildContext context, bool value) async {
+    final saved = await settings.setAppTouchFeedbackEnabled(value);
+    if (!saved && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('settings_app_touch_feedback_save_failed'.tr)),
       );
-      if (!mounted || !_previewing) return;
-      if (!setup.canSpeak) {
-        _previewFinished();
-        _showPreviewError();
-        return;
-      }
-      if (!setup.matchesPreference) _showVoicePreferenceFallback();
-      final result = await _previewTts.speak(sample);
-      if (!ReaderController.speakResultWasAccepted(result, isWeb: kIsWeb)) {
-        _previewFinished();
-        _showPreviewError();
-      }
-    } catch (_) {
-      _previewFinished();
-      _showPreviewError();
     }
-  }
-
-  void _showPreviewError() {
-    if (!mounted) return;
-    Get.snackbar(
-      'settings_test_voice_failed'.tr,
-      'settings_test_voice_failed_hint'.tr,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.maroonSurface,
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(14),
-      borderRadius: 18,
-      duration: const Duration(seconds: 2),
-    );
-  }
-
-  void _showVoicePreferenceFallback() {
-    if (!mounted) return;
-    Get.snackbar(
-      'settings_${widget.gender.name}_voice_unavailable'.tr,
-      'settings_${widget.gender.name}_voice_unavailable_hint'.tr,
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: AppColors.maroonSurface,
-      colorText: Colors.white,
-      margin: const EdgeInsets.all(14),
-      borderRadius: 18,
-      duration: const Duration(seconds: 3),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'settings_voice_preference'.tr,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: AppColors.inkSoft,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            for (final gender in NarrationVoiceGender.values)
+    final supported = Get.isRegistered<BalnaduHapticService>()
+        ? Get.find<BalnaduHapticService>().isSupported
+        : !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    return Obx(() {
+      final value = settings.appTouchFeedbackEnabled.value;
+      return Padding(
+        key: const ValueKey('settings_app_touch_feedback_row'),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: MergeSemantics(
+          child: Row(
+            children: [
+              Icon(
+                Icons.vibration_rounded,
+                color: supported
+                    ? AppColors.saffronDeep
+                    : AppColors.ink.withValues(alpha: .3),
+              ),
+              const SizedBox(width: 12),
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _ChoiceButton(
-                    key: ValueKey('settings_voice_${gender.name}'),
-                    label: _genderLabel(gender),
-                    selected: gender == widget.gender,
-                    onTap: () {
-                      if (widget.settings.narrationVoiceGender.value !=
-                          gender) {
-                        requestAcceptedSelectionHaptic();
-                      }
-                      widget.settings.setNarrationVoiceGender(gender);
-                    },
-                    fullWidth: true,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'settings_app_touch_feedback'.tr,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'settings_app_touch_feedback_hint'.tr,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
+                    ),
+                    if (!supported) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'settings_app_touch_feedback_unavailable'.tr,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.inkSoft,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-          ],
+              SettingsLiquidGlassSwitch(
+                keyPrefix: 'settings_app_touch_feedback_switch',
+                switchKey: const ValueKey('settings_app_touch_feedback_switch'),
+                value: value,
+                onChanged: supported
+                    ? (value) => unawaited(_save(context, value))
+                    : null,
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 18),
-        _NarrationSlider(
-          label: 'settings_speech_rate'.tr,
-          leadingLabel: 'settings_speech_slow'.tr,
-          trailingLabel: 'settings_speech_fast'.tr,
-          value: widget.speechRate,
-          min: .35,
-          max: .70,
-          divisions: 14,
-          onChanged: widget.settings.setNarrationSpeechRate,
-        ),
-        const SizedBox(height: 14),
-        _NarrationSlider(
-          label: 'settings_pitch'.tr,
-          leadingLabel: 'settings_pitch_low'.tr,
-          trailingLabel: 'settings_pitch_high'.tr,
-          value: widget.pitch,
-          min: .90,
-          max: 1.20,
-          divisions: 12,
-          onChanged: widget.settings.setNarrationPitch,
-        ),
-        const SizedBox(height: 16),
-        _ActionButton(
-          key: const ValueKey('settings_test_voice'),
-          icon: _previewing
-              ? Icons.stop_circle_outlined
-              : Icons.play_circle_outline_rounded,
-          label: _previewing
-              ? 'settings_stop_voice_test'.tr
-              : 'settings_test_voice'.tr,
-          hint: 'settings_test_voice_hint'.tr,
-          onPressed: _togglePreview,
-        ),
-      ],
-    );
+      );
+    });
   }
-
-  String _genderLabel(NarrationVoiceGender gender) => switch (gender) {
-    NarrationVoiceGender.male => 'settings_voice_male'.tr,
-    NarrationVoiceGender.female => 'settings_voice_female'.tr,
-  };
 }
 
-class _NarrationSlider extends StatelessWidget {
-  final String label;
-  final String leadingLabel;
-  final String trailingLabel;
-  final double value;
-  final double min;
-  final double max;
-  final int divisions;
-  final ValueChanged<double> onChanged;
+class _SwitchRow extends StatelessWidget {
+  final IconData icon;
+  final String labelKey;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
 
-  const _NarrationSlider({
-    required this.label,
-    required this.leadingLabel,
-    required this.trailingLabel,
+  const _SwitchRow({
+    required this.icon,
+    required this.labelKey,
     required this.value,
-    required this.min,
-    required this.max,
-    required this.divisions,
     required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final disabled = onChanged == null;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: AppColors.inkSoft,
-                  fontWeight: FontWeight.w700,
+        Icon(
+          icon,
+          color: disabled
+              ? AppColors.ink.withValues(alpha: 0.3)
+              : AppColors.saffronDeep,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                labelKey.tr,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: disabled ? AppColors.ink.withValues(alpha: 0.4) : null,
                 ),
               ),
-            ),
-            Text(
-              value.toStringAsFixed(2),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: AppColors.maroon,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-        Row(
-          children: [
-            Text(leadingLabel, style: Theme.of(context).textTheme.bodySmall),
-            Expanded(
-              child: Slider(
-                value: value.clamp(min, max),
-                min: min,
-                max: max,
-                divisions: divisions,
-                activeColor: AppColors.saffronDeep,
-                label: value.toStringAsFixed(2),
-                onChanged: onChanged,
-              ),
-            ),
-            Text(trailingLabel, style: Theme.of(context).textTheme.bodySmall),
-          ],
+        SettingsLiquidGlassSwitch(
+          keyPrefix: '${labelKey}_switch',
+          semanticLabel: labelKey.tr,
+          value: value,
+          onChanged: onChanged,
         ),
       ],
     );
@@ -1407,74 +1204,6 @@ class _LanguageSettingRow extends StatelessWidget {
   );
 }
 
-class _ExpandableRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String? subtitle;
-  final bool expanded;
-  final VoidCallback onTap;
-
-  const _ExpandableRow({
-    required this.icon,
-    required this.label,
-    this.subtitle,
-    required this.expanded,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Icon(icon, color: AppColors.saffronDeep, size: 25),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.inkSoft,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              AnimatedRotation(
-                turns: expanded ? .25 : 0,
-                duration: const Duration(milliseconds: 200),
-                child: Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.inkSoft,
-                  size: 27,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _CardDivider extends StatelessWidget {
   const _CardDivider();
 
@@ -1523,212 +1252,6 @@ class _Section extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           padding: padding,
           child: SizedBox(width: double.infinity, child: child),
-        ),
-      ],
-    );
-  }
-}
-
-class _ChoiceButton extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool fullWidth;
-
-  const _ChoiceButton({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.fullWidth = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = selected ? AppColors.saffronText : AppColors.ink;
-
-    return SpringPressFeedback.builder(
-      builder: (context, states) => Material(
-        color: Colors.transparent,
-        child: InkWell(
-          statesController: states,
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            width: fullWidth ? double.infinity : null,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
-            decoration: BoxDecoration(
-              color: selected
-                  ? (AppColors.isDark
-                        ? AppColors.creamCard.withValues(alpha: .92)
-                        : Colors.white.withValues(alpha: .94))
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: selected
-                    ? AppColors.saffron.withValues(alpha: .12)
-                    : Colors.transparent,
-              ),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: AppColors.shadow.withValues(alpha: .10),
-                        blurRadius: 9,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: foreground,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                      height: 1.05,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The native input retains H1 ownership; its glass presentation is silent.
-class _AppTouchFeedbackRow extends StatelessWidget {
-  const _AppTouchFeedbackRow({required this.settings});
-
-  final SettingsService settings;
-
-  Future<void> _save(BuildContext context, bool value) async {
-    final saved = await settings.setAppTouchFeedbackEnabled(value);
-    if (!saved && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('settings_app_touch_feedback_save_failed'.tr)),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final supported = Get.isRegistered<BalnaduHapticService>()
-        ? Get.find<BalnaduHapticService>().isSupported
-        : !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-    return Obx(() {
-      final value = settings.appTouchFeedbackEnabled.value;
-      return Padding(
-        key: const ValueKey('settings_app_touch_feedback_row'),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: MergeSemantics(
-          child: Row(
-            children: [
-              Icon(
-                Icons.vibration_rounded,
-                color: supported
-                    ? AppColors.saffronDeep
-                    : AppColors.ink.withValues(alpha: .3),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'settings_app_touch_feedback'.tr,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'settings_app_touch_feedback_hint'.tr,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
-                    ),
-                    if (!supported) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        'settings_app_touch_feedback_unavailable'.tr,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.inkSoft,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              SettingsLiquidGlassSwitch(
-                keyPrefix: 'settings_app_touch_feedback_switch',
-                switchKey: const ValueKey('settings_app_touch_feedback_switch'),
-                value: value,
-                onChanged: supported
-                    ? (value) => unawaited(_save(context, value))
-                    : null,
-              ),
-            ],
-          ),
-        ),
-      );
-    });
-  }
-}
-
-class _SwitchRow extends StatelessWidget {
-  final IconData icon;
-  final String labelKey;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  const _SwitchRow({
-    required this.icon,
-    required this.labelKey,
-    required this.value,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final disabled = onChanged == null;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(
-          icon,
-          color: disabled
-              ? AppColors.ink.withValues(alpha: 0.3)
-              : AppColors.saffronDeep,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                labelKey.tr,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: disabled ? AppColors.ink.withValues(alpha: 0.4) : null,
-                ),
-              ),
-            ],
-          ),
-        ),
-        SettingsLiquidGlassSwitch(
-          keyPrefix: '${labelKey}_switch',
-          semanticLabel: labelKey.tr,
-          value: value,
-          onChanged: onChanged,
         ),
       ],
     );

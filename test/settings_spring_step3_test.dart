@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -229,57 +228,6 @@ void main() {
       expect(settings.lineSpacing.value, LineSpacing.relaxed);
       expect(theme.mode.value, AppThemeMode.light);
       expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'narration choices keep saved selection while native sliders and expansion remain unwrapped',
-    (tester) async {
-      const channel = MethodChannel('flutter_tts');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (_) async => 1);
-      addTearDown(
-        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, null),
-      );
-      await _mount(tester);
-      final advanced = find.text('settings_advanced_narration'.tr);
-      await _show(tester, advanced);
-      expect(
-        find.ancestor(of: advanced, matching: find.byType(SpringPressFeedback)),
-        findsNothing,
-      );
-      await tester.tap(advanced);
-      await tester.pumpAndSettle();
-      final settings = Get.find<SettingsService>();
-      final choice = _key('settings_voice_female');
-      await _show(tester, choice);
-      final press = await _press(tester, choice);
-      expect(_scale(tester, choice), lessThan(1));
-      await press.up();
-      expect(settings.narrationVoiceGender.value, NarrationVoiceGender.female);
-      await tester.pumpAndSettle();
-      settings.reloadFromStorage();
-      expect(settings.narrationVoiceGender.value, NarrationVoiceGender.female);
-      final preview = _key('settings_test_voice');
-      await _show(tester, preview);
-      final cancelled = await _press(tester, preview);
-      expect(_scale(tester, preview), lessThan(1));
-      await cancelled.cancel();
-      await tester.pumpAndSettle();
-      expect(_scale(tester, preview), 1);
-      for (final slider in tester.widgetList<Slider>(find.byType(Slider))) {
-        expect(
-          find.ancestor(
-            of: find.byWidget(slider),
-            matching: find.byType(SpringPressFeedback),
-          ),
-          findsNothing,
-        );
-      }
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
     },
   );
 

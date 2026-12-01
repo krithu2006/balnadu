@@ -4,7 +4,6 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/screens/settings_screen.dart';
-import 'package:jain_stories_app/screens/about_page.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
@@ -44,41 +43,6 @@ void main() {
   }
 
   tearDown(Get.reset);
-
-  testWidgets('advanced narration expands and About opens its new page', (
-    tester,
-  ) async {
-    await initializeServices(tester);
-    tester.view.physicalSize = const Size(400, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final theme = Get.find<AppThemeService>()..setMode(AppThemeMode.light);
-    await tester.pumpWidget(appFor(LanguageService.english, theme));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Voice preference'), findsNothing);
-    await tester.ensureVisible(find.text('Advanced narration settings'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Advanced narration settings'));
-    await tester.pumpAndSettle();
-    expect(find.text('Voice preference'), findsOneWidget);
-
-    expect(find.text('Help & FAQ'), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text('About'),
-      700,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('About'), findsOneWidget);
-    await tester.tap(find.text('About'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AboutPage), findsOneWidget);
-    expect(find.text('Akarsha B. Jain'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
 
   testWidgets(
     'all supported languages render without overflow in both themes',

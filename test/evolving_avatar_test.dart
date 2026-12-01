@@ -87,22 +87,25 @@ void main() {
   });
 
   test(
-    'every family has a banner and custom photos use a neutral one',
+    'every family has a bundled WebP banner and custom photos use a neutral one',
     () async {
-      final files = Directory('assets/images/avatar_banners')
+      final files = Directory('assets/images/avatar_banners_webp')
           .listSync()
           .whereType<File>()
-          .where((file) => file.path.endsWith('_banner.png'))
+          .where((file) => file.path.endsWith('_banner.webp'))
           .toList();
       expect(files.length, 16);
       for (final family in avatarOptions) {
         final path = AvatarResolver.bannerAsset(family, AvatarMode.family);
-        expect(path, 'assets/images/avatar_banners/${family.name}_banner.png');
+        expect(
+          path,
+          'assets/images/avatar_banners_webp/${family.name}_banner.webp',
+        );
         expect(File(path).existsSync(), isTrue);
         expect((await rootBundle.load(path)).lengthInBytes, greaterThan(0));
         expect(
           AvatarResolver.bannerAsset(family, AvatarMode.custom),
-          'assets/images/avatar_banners/custom_banner.png',
+          'assets/images/avatar_banners_webp/custom_banner.webp',
         );
       }
     },

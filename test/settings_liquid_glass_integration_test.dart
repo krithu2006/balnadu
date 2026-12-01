@@ -128,42 +128,6 @@ void main() {
     },
   );
 
-  testWidgets('real narration switch disables Autoplay with service state', (
-    t,
-  ) async {
-    await mount(t);
-    final settings = Get.find<SettingsService>();
-    settings.setAudioNarrationEnabled(true);
-    settings.setAutoplayNarration(true);
-    await t.pumpAndSettle();
-    final audio = find.byWidgetPredicate(
-      (widget) =>
-          widget is SettingsLiquidGlassSwitch &&
-          widget.semanticLabel == 'settings_audio_narration'.tr,
-    );
-    await show(t, audio);
-    final native = find.descendant(of: audio, matching: find.byType(Switch));
-    expect(native, findsOneWidget);
-    expect(t.widget<Switch>(native).value, isTrue);
-    await t.tap(native);
-    await t.pumpAndSettle();
-    expect(settings.audioNarrationEnabled.value, isFalse);
-    expect(settings.autoplayNarration.value, isFalse);
-    final autoplay = find.byWidgetPredicate(
-      (widget) =>
-          widget is SettingsLiquidGlassSwitch &&
-          widget.semanticLabel == 'settings_autoplay'.tr,
-    );
-    await show(t, autoplay);
-    final disabled = t.widget<Switch>(
-      find.descendant(of: autoplay, matching: find.byType(Switch)),
-    );
-    expect(disabled.onChanged, isNull);
-    expect(disabled.value, isFalse);
-    expect(t.getSize(autoplay).height, greaterThanOrEqualTo(48));
-    expect(t.takeException(), isNull);
-  });
-
   testWidgets(
     'real notification failure reverses to its original service state',
     (t) async {

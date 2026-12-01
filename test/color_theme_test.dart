@@ -39,7 +39,6 @@ Future<AppThemeService> initialize([
   await Get.putAsync(() => ProfileService().init());
   Get.put(LanguageService());
   await Get.putAsync(() => SettingsService().init());
-  Get.find<SettingsService>().setAudioNarrationEnabled(false);
   await Get.putAsync(() => ProgressService().init());
   // UI fixtures must not open time-of-day achievement dialogs when run at
   // night or before 9 a.m.; badge behavior is covered by progress tests.

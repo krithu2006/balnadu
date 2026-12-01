@@ -32,7 +32,7 @@ flowchart TD
   AR --> FR[FirestoreCloudProgressRepository]
   FR --> FS[Firestore users / UID subtree]
   UI --> PL[Platform plugins and Android channel]
-  PL --> OS[Speech notifications gallery files share sheet haptics]
+  PL --> OS[Notifications gallery files share sheet haptics]
   UI --> GF[Google Fonts runtime loader]
 ```
 
@@ -45,7 +45,6 @@ flowchart TD
 | Other state mechanisms | Local `StatefulWidget`/`setState`, animation controllers, and `InteractiveQuizSession extends ChangeNotifier`; this is not an exclusively GetX codebase. |
 | Persistence | `shared_preferences` **2.5.5**, wrapped by `TrackedPreferences` for observable successful changes; `flutter_secure_storage` **11.2.0** for parent PIN/recovery secrets; avatar files via `path_provider` **2.1.6**. |
 | Accounts/cloud | `firebase_core` **4.15.0**, `firebase_auth` **6.7.0**, `google_sign_in` **7.2.0**, `cloud_firestore` **6.10.0**. SDKs own transport/token internals. |
-| Speech/audio | `flutter_tts` **4.2.5** is the active prose read-aloud path. `audioplayers` **6.8.1** and `AudioPlayerService.playAsset` exist, but no current production `playAsset` caller was found. |
 | Device integrations | `share_plus` **13.3.0**, `image_picker` **1.2.3**, `file_picker` **13.1.0**, `url_launcher` **6.3.2**, `flutter_local_notifications` **22.3.1**, `timezone` **0.11.1**, `flutter_timezone` **5.1.0**. |
 | Fonts/UI | `google_fonts` **6.3.3**, Material/Cupertino, custom glass/motion widgets, and three declared fragment shaders. App-specific visual behavior is implemented in Flutter; installed design skills are guidance, not runtime libraries. |
 
@@ -117,7 +116,6 @@ flowchart LR
   D --> E[PageFlipView or VerticalFlowView]
   E --> F[Settled intentional page change]
   F --> G[Save resume and reading activity]
-  E --> H[Prose read-aloud via flutter_tts]
   E --> I[Comic zoom pan text magnifier]
   G --> J[Finish or exit: update time completion / available quiz]
 ```
@@ -272,7 +270,6 @@ Parent secrets use secure storage with migration away from legacy plaintext PIN;
 | Firestore | Sync repository: UID path, portable child names/avatar metadata/progress/preferences; Firebase SDK authenticated transactions. | CAS/conflict/epoch guards, validated read projection, local-first retry; deployed rules unknown. |
 | Provider account photo | `_AccountAvatar` in `lib/widgets/auth/account_section.dart:216–244` downloads `ParentAccount.photoUrl` through `Image.network`. | Loading/error avatar fallback; no app custom photo server. |
 | Google Fonts | `lib/theme/app_theme.dart — AppFonts` requests font families through package loader. The app bundles no text-font assets and does not set `allowRuntimeFetching=false`. | Installed package tries bundled asset/cache then HTTPS font fetch, validates length/checksum; offline cold-start availability remains unverified. No child text is passed by app to a custom font API. |
-| Device/browser TTS | `ReaderController` and Settings preview send localized prose/preview text and voice/rate/pitch to `flutter_tts`, configured by `NarrationConfiguration`. | Current-request guards and warnings; local voices preferred, network-dependent engine voices remain eligible. Do not promise all speech stays offline. |
 | Gallery | `AvatarPhotoService.pickFromGallery` asks `image_picker`, requests maximum 512 dimensions/quality 80, persists selected bytes under app documents/avatars. | Cancellation/permission/unreadable results; no cloud upload. Some error logs need sensitive-path minimization (`SEC-010`). |
 | Backup/file picker | Settings receives native JSON bytes, then validates/replaces active portable state; export goes through share sheet. | Size/type/schema checks and confirmation; recipient/provider and OS file handling outside app trust boundary. |
 | Notifications | `LocalNotificationService` uses OS local schedules, timezone, notification consent and per-profile preferences. | No FCM/push server in application. Permission and exact-alarm capability handling does not prove device delivery. |

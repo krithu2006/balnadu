@@ -311,16 +311,9 @@ void main() {
     originalPicker = FilePickerPlatform.instance;
     picker = _Picker();
     FilePickerPlatform.instance = picker;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('flutter_tts'),
-          (_) async => 1,
-        );
   });
   tearDown(() async {
     FilePickerPlatform.instance = originalPicker;
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('flutter_tts'), null);
     Get.reset();
   });
   tearDownAll(() {
