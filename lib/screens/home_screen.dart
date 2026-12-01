@@ -479,11 +479,14 @@ class _HomeTab extends StatelessWidget {
                           HomeUtilityMenuAnchor(
                             builder: (context, anchor) =>
                                 SpringPressFeedback.builder(
+                                  compressionScale: .95,
                                   builder: (context, states) =>
                                       GlassSurface.chrome(
                                         borderRadius: BorderRadius.circular(25),
                                         fill: AppColors.creamCard.withValues(
-                                          alpha: AppColors.isDark ? .18 : .12,
+                                          alpha: anchor.isOpen
+                                              ? .33
+                                              : (AppColors.isDark ? .18 : .12),
                                         ),
                                         boxShadow: const [],
                                         border: Border.all(
@@ -491,18 +494,57 @@ class _HomeTab extends StatelessWidget {
                                               .withValues(alpha: .18),
                                           width: .7,
                                         ),
-                                        child: IconButton(
-                                          statesController: states,
-                                          key: const ValueKey(
-                                            'home_utility_menu_button',
-                                          ),
-                                          tooltip: 'home_menu'.tr,
-                                          onPressed: () =>
-                                              _showHomeMenu(context, anchor),
-                                          icon: Icon(
-                                            Icons.menu_rounded,
-                                            color: AppColors.ink,
-                                            size: 23,
+                                        child: Material(
+                                          type: MaterialType.transparency,
+                                          child: IconButton(
+                                            statesController: states,
+                                            key: const ValueKey(
+                                              'home_utility_menu_button',
+                                            ),
+                                            tooltip: 'home_menu'.tr,
+                                            constraints:
+                                                const BoxConstraints.tightFor(
+                                                  width: 48,
+                                                  height: 48,
+                                                ),
+                                            enableFeedback: false,
+                                            style: ButtonStyle(
+                                              overlayColor:
+                                                  WidgetStateProperty.resolveWith(
+                                                    (states) {
+                                                      if (states.contains(
+                                                        WidgetState.pressed,
+                                                      )) {
+                                                        return AppColors
+                                                            .glassSpecular
+                                                            .withValues(
+                                                              alpha: .32,
+                                                            );
+                                                      }
+                                                      if (states.contains(
+                                                            WidgetState.hovered,
+                                                          ) ||
+                                                          states.contains(
+                                                            WidgetState.focused,
+                                                          )) {
+                                                        return AppColors.ink
+                                                            .withValues(
+                                                              alpha: .09,
+                                                            );
+                                                      }
+                                                      return null;
+                                                    },
+                                                  ),
+                                            ),
+                                            onPressed: () {
+                                              requestAcceptedLightHaptic();
+                                              _showHomeMenu(context, anchor);
+                                            },
+                                            icon: Icon(
+                                              Icons.menu_rounded,
+                                              color: AppColors.ink,
+                                              size: 23,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -558,7 +600,12 @@ enum _HomeMenuAction { switchChild, parents, settings, about }
 void _dismissHomeMenu(BuildContext context, [_HomeMenuAction? action]) {
   if (!context.mounted) return;
   final route = ModalRoute.of(context);
-  if (route is HomeUtilityMenuRoute<_HomeMenuAction>) route.dismiss(action);
+  if (route is HomeUtilityMenuRoute<_HomeMenuAction> &&
+      route.isCurrent &&
+      !route.closing) {
+    requestAcceptedLightHaptic();
+    route.dismiss(action);
+  }
 }
 
 Future<void> _showHomeMenu(BuildContext context, HomeMenuAnchor anchor) async {
@@ -567,16 +614,23 @@ Future<void> _showHomeMenu(BuildContext context, HomeMenuAnchor anchor) async {
     anchor: anchor,
     triggerLabel: 'home_menu'.tr,
     barrierLabel: 'close'.tr,
-    barrierColor: AppColors.ink.withValues(alpha: .12),
+    barrierColor: Colors.transparent,
     pageBuilder: (context, animation, secondaryAnimation) =>
         HomeUtilityMenuTransition(
           child: Material(
             color: Colors.transparent,
-            child: GlassSurface.overlay(
+            child: GlassSurface(
               key: const ValueKey('home_utility_menu'),
+              blurSigma: 10,
+              borderRadius: BorderRadius.circular(28),
               fill: AppColors.creamCard.withValues(
-                alpha: AppColors.isDark ? .86 : .88,
+                alpha: AppColors.isDark ? .34 : .38,
               ),
+              border: Border.all(
+                color: AppColors.glassSpecular.withValues(alpha: .25),
+                width: .7,
+              ),
+              boxShadow: AppColors.glassShadow,
               padding: const EdgeInsets.fromLTRB(10, 7, 10, 12),
               child: SingleChildScrollView(
                 child: Column(
@@ -715,6 +769,8 @@ class _HomeLanguageEntry extends StatelessWidget {
       final locked = parent?.languageLocked.value ?? false;
       return LanguageSelectorMenu(
         popupKey: const ValueKey('home_menu_language_selector'),
+        enableHaptics: true,
+        enablePressFeedback: true,
         current: locale,
         locked: locked,
         onSelected: language.setLanguage,

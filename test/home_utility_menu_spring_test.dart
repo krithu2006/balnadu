@@ -492,38 +492,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('one overlay surface replaces the trigger throughout the morph', (
-    tester,
-  ) async {
-    await initialize();
-    _viewport(tester);
-    await _mount(tester);
-    final triggerBounds = tester.getRect(_trigger);
-    final triggerOpacity = find
-        .ancestor(of: _trigger, matching: find.byType(Opacity))
-        .first;
-    expect(tester.widget<Opacity>(triggerOpacity).opacity, 1);
-    await _open(tester, settle: false);
-    for (var stage = 0; stage < 4; stage++) {
+  testWidgets(
+    'the original trigger stays visible and toggles during the morph',
+    (tester) async {
+      await initialize();
+      _viewport(tester);
+      await _mount(tester);
+      final bounds = tester.getRect(_trigger);
+      void expectTrigger() {
+        expect(_trigger.hitTestable(), findsOneWidget);
+        _expectRect(tester.getRect(_trigger), bounds);
+        expect(
+          find.ancestor(of: _trigger, matching: find.byType(Opacity)),
+          findsNothing,
+        );
+      }
+
+      expectTrigger();
+      await _open(tester, settle: false);
+      for (var stage = 0; stage < 4; stage++) {
+        expect(_surface, findsOneWidget);
+        expectTrigger();
+        await tester.pump(const Duration(milliseconds: 48));
+      }
+      await tester.pumpAndSettle();
+      expectTrigger();
+      await tester.tap(_trigger);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 96));
       expect(_surface, findsOneWidget);
-      expect(_menu, findsOneWidget);
-      expect(tester.widget<Opacity>(triggerOpacity).opacity, 0);
-      _expectRect(tester.getRect(_trigger), triggerBounds);
-      await tester.pump(const Duration(milliseconds: 48));
-    }
-    await tester.pumpAndSettle();
-    await tester.tap(_close);
-    await tester.pump();
-    expect(tester.widget<Opacity>(triggerOpacity).opacity, 0);
-    await tester.pump(const Duration(milliseconds: 96));
-    expect(_surface, findsOneWidget);
-    expect(tester.widget<Opacity>(triggerOpacity).opacity, 0);
-    await tester.pumpAndSettle();
-    expect(_surface, findsNothing);
-    expect(tester.widget<Opacity>(triggerOpacity).opacity, 1);
-    _expectRect(tester.getRect(_trigger), triggerBounds);
-    expect(tester.takeException(), isNull);
-  });
+      expectTrigger();
+      await tester.pumpAndSettle();
+      expect(_surface, findsNothing);
+      expectTrigger();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('repeated bidirectional reversals keep geometry and one route', (
     tester,
@@ -693,14 +697,12 @@ void main() {
             expect(find.byType(ParentGateScreen), findsOneWidget);
           case 'switchChild':
             expect(
-              observer.pushes
-                  .skip(before)
-                  .whereType<RawDialogRoute<dynamic>>(),
+              observer.pushes.skip(before).whereType<RawDialogRoute<dynamic>>(),
               hasLength(1),
             );
             expect(find.text('profile_switch_title'.tr), findsOneWidget);
         }
-        expect(haptics.attempts, isEmpty);
+        expect(haptics.attempts, isNotEmpty);
         expect(tester.takeException(), isNull);
       },
     );
@@ -845,7 +847,7 @@ void main() {
     expect(_menu, findsOneWidget);
     expect(_progress(tester), 1);
     expect(find.text('KN'), findsOneWidget);
-    expect(haptics.attempts, isEmpty);
+    expect(haptics.attempts, isNotEmpty);
     await tester.tap(_close);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -939,7 +941,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('opening and dismissal add no haptic request with feedback On', (
+  testWidgets('opening and dismissal request light haptics with feedback On', (
     tester,
   ) async {
     await initialize();
@@ -958,7 +960,7 @@ void main() {
       }
       await tester.pumpAndSettle();
     }
-    expect(haptics.attempts, isEmpty);
+    expect(haptics.attempts, isNotEmpty);
     expect(Get.find<SettingsService>().appTouchFeedbackEnabled.value, isTrue);
     expect(tester.takeException(), isNull);
   });

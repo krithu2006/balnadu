@@ -309,9 +309,7 @@ void main() {
   setUp(() => WidgetController.hitTestWarningShouldBeFatal = true);
   tearDown(Get.reset);
   tearDownAll(() {
-    final file = File(
-      '.codex-review/h2b_haptic/h2a_regression_trace.json',
-    );
+    final file = File('.codex-review/h2b_haptic/h2a_regression_trace.json');
     file.parent.createSync(recursive: true);
     file.writeAsStringSync(
       const JsonEncoder.withIndent('  ').convert({
@@ -890,7 +888,7 @@ void main() {
   });
 
   testWidgets(
-    'Home utility, navigation and Profile stay silent after H2B',
+    'Home menu requests light feedback and bottom navigation stays silent',
     (tester) async {
       await initialize();
       final f = _Fixture();
@@ -898,8 +896,14 @@ void main() {
       await tester.tap(_key('home_utility_menu_button'));
       await tester.pumpAndSettle();
       expect(_key('home_utility_menu'), findsOneWidget);
+      f.clock.advance(150);
       await tester.tap(_key('home_menu_close'));
       await tester.pumpAndSettle();
+      expect(f.service.attempts.map((attempt) => attempt.event), [
+        BalnaduHapticEvent.light,
+        BalnaduHapticEvent.light,
+      ]);
+      expect(f.driver.dispatches, hasLength(2));
       final navigation = find.byType(GlassNavCluster);
       await tester.tap(find.text('profile'.tr));
       await tester.pumpAndSettle();
@@ -908,8 +912,8 @@ void main() {
       await tester.tap(find.text('home'.tr));
       await tester.pumpAndSettle();
       expect(tester.widget<GlassNavCluster>(navigation).selectedIndex, 0);
-      expect(f.service.attempts, isEmpty);
-      expect(f.driver.dispatches, isEmpty);
+      expect(f.service.attempts, hasLength(2));
+      expect(f.driver.dispatches, hasLength(2));
       f.record(
         'excluded_navigation_utility_profile',
         facts: {

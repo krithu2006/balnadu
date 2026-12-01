@@ -22,8 +22,11 @@ class HomeMenuAnchor {
   HomeMenuAnchor._();
 
   final _key = GlobalKey();
-  final _hidden = ValueNotifier(false);
+  final _open = ValueNotifier(false);
+  VoidCallback? _onDispose;
   bool _disposed = false;
+
+  bool get isOpen => _open.value;
 
   Rect? _bounds(NavigatorState navigator) {
     final source = _key.currentContext?.findRenderObject();
@@ -34,18 +37,20 @@ class HomeMenuAnchor {
     return source.localToGlobal(Offset.zero, ancestor: overlay) & source.size;
   }
 
-  void _setHidden(bool hidden) {
-    if (!_disposed && _hidden.value != hidden) _hidden.value = hidden;
+  void _setOpen(bool hidden) {
+    if (!_disposed && _open.value != hidden) _open.value = hidden;
   }
 
   void _dispose() {
     _disposed = true;
-    _hidden.dispose();
+    _open.dispose();
+    final dismiss = _onDispose;
+    if (dismiss != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => dismiss());
+    }
   }
 }
 
-/// Changes only source visibility; the original press spring keeps its layout,
-/// semantics and animation. The overlay paints that source during the morph.
 class HomeUtilityMenuAnchor extends StatefulWidget {
   const HomeUtilityMenuAnchor({super.key, required this.builder});
 
@@ -66,15 +71,10 @@ class _HomeUtilityMenuAnchorState extends State<HomeUtilityMenuAnchor> {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: _anchor._hidden,
-    child: widget.builder(context, _anchor),
-    builder: (context, hidden, child) => KeyedSubtree(
+    valueListenable: _anchor._open,
+    builder: (context, open, _) => KeyedSubtree(
       key: _anchor._key,
-      child: Opacity(
-        key: const ValueKey('home_menu_trigger_visibility'),
-        opacity: hidden ? 0 : 1,
-        child: child,
-      ),
+      child: widget.builder(context, _anchor),
     ),
   );
 }
@@ -91,7 +91,7 @@ Future<T?> showHomeUtilityMenu<T>({
   final navigator = Navigator.of(context, rootNavigator: true);
   final existing = _homeMenus[navigator];
   if (existing != null) {
-    existing.reopen();
+    existing._toggleAtTrigger();
     // Only the original caller owns the eventual navigation result.
     return Future<T?>.value();
   }
@@ -107,10 +107,12 @@ Future<T?> showHomeUtilityMenu<T>({
     reducedMotion: MediaQuery.disableAnimationsOf(context),
   );
   _homeMenus[navigator] = route;
-  anchor._setHidden(true);
+  anchor._setOpen(true);
+  anchor._onDispose = route.dismiss;
   unawaited(
     route.completed.then((_) {
-      anchor._setHidden(false);
+      anchor._setOpen(false);
+      anchor._onDispose = null;
       if (identical(_homeMenus[navigator], route)) _homeMenus[navigator] = null;
     }),
   );
@@ -159,6 +161,7 @@ class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
   Rect _expandedRect;
   bool _reducedMotion;
   bool _closing = false;
+  bool _triggerReady = false;
   bool _disposed = false;
   bool _allowFinalPop = false;
   bool _actionCommitted = false;
@@ -197,6 +200,7 @@ class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
   TickerFuture didPush() {
     final result = super.didPush();
     _retarget(1);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _triggerReady = true);
     return result;
   }
 
@@ -237,6 +241,7 @@ class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
   }
 
   void _toggleAtTrigger() {
+    if (!_triggerReady) return;
     if (_closing) {
       reopen();
     } else {
@@ -310,11 +315,16 @@ class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
   @override
   Widget buildModalBarrier() => AnimatedBuilder(
     animation: _progress,
-    builder: (context, _) => ModalBarrier(
-      color: Color.lerp(Colors.transparent, barrierColor, _t),
-      dismissible: true,
-      semanticsLabel: barrierLabel,
-      barrierSemanticsDismissible: semanticsDismissible,
+    builder: (context, _) => _MenuBarrierPassThrough(
+      trigger: navigator == null
+          ? triggerRect
+          : _anchor._bounds(navigator!) ?? triggerRect,
+      child: ModalBarrier(
+        color: Color.lerp(Colors.transparent, barrierColor, _t),
+        dismissible: true,
+        semanticsLabel: barrierLabel,
+        barrierSemanticsDismissible: semanticsDismissible,
+      ),
     ),
   );
 
@@ -331,7 +341,7 @@ class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
   void dispose() {
     _disposed = true;
     ++_generation;
-    _anchor._setHidden(false);
+    _anchor._setOpen(false);
     _progress.dispose();
     _stateChanges.dispose();
     super.dispose();
@@ -431,48 +441,39 @@ class HomeUtilityMenuTransition extends StatelessWidget {
                     ),
                   ),
                 ),
-                IgnorePointer(
-                  ignoring: !route.closing,
-                  child: ExcludeFocus(
-                    excluding: !route.closing || t >= 1 / 3,
-                    child: ExcludeSemantics(
-                      excluding: !route.closing || t >= 1 / 3,
-                      child: Opacity(
-                        opacity: (1 - 3 * t).clamp(0.0, 1.0),
-                        child: Semantics(
-                          button: true,
-                          label: route.triggerLabel,
-                          onTap: route.reopen,
-                          child: Center(
-                            child: Icon(
-                              Icons.menu_rounded,
-                              color: AppColors.ink,
-                              size: 23,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               ],
-            ),
-            Positioned.fromRect(
-              rect: route.triggerRect,
-              child: ExcludeSemantics(
-                child: GestureDetector(
-                  key: const ValueKey('home_menu_trigger_hot_zone'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: route._toggleAtTrigger,
-                  child: const SizedBox.expand(),
-                ),
-              ),
             ),
           ],
         );
       },
     );
   }
+}
+
+// The modal barrier dismisses outside taps while the real trigger keeps its
+// own pointer, hover and press behavior throughout the menu transition.
+class _MenuBarrierPassThrough extends SingleChildRenderObjectWidget {
+  const _MenuBarrierPassThrough({required this.trigger, required super.child});
+
+  final Rect trigger;
+
+  @override
+  _MenuBarrierBox createRenderObject(BuildContext context) =>
+      _MenuBarrierBox(trigger);
+
+  @override
+  void updateRenderObject(BuildContext context, _MenuBarrierBox renderObject) {
+    renderObject.trigger = trigger;
+  }
+}
+
+class _MenuBarrierBox extends RenderProxyBox {
+  _MenuBarrierBox(this.trigger);
+  Rect trigger;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      !trigger.contains(position) && super.hitTest(result, position: position);
 }
 
 class _HomeMenuMorphLayout extends MultiChildRenderObjectWidget {
@@ -552,7 +553,6 @@ class _HomeMenuMorphBox extends RenderBox
     size = constraints.biggest;
     final glass = firstChild!;
     final contents = childAfter(glass)!;
-    final compact = childAfter(contents)!;
     final width = math.min(
       294.0,
       math.max(0.0, size.width - _padding.horizontal - 32),
@@ -571,8 +571,7 @@ class _HomeMenuMorphBox extends RenderBox
     );
     _liveRect = Rect.lerp(_route.triggerRect, _route.expandedRect, _progress)!;
     glass.layout(BoxConstraints.tight(_liveRect.size));
-    compact.layout(BoxConstraints.tight(_route.triggerRect.size));
-    for (final child in [glass, contents, compact]) {
+    for (final child in [glass, contents]) {
       (child.parentData! as _MorphParentData).offset = _liveRect.topLeft;
     }
   }
@@ -581,16 +580,31 @@ class _HomeMenuMorphBox extends RenderBox
   void paint(PaintingContext context, Offset offset) {
     final glass = firstChild!;
     final contents = childAfter(glass)!;
-    final compact = childAfter(contents)!;
-    context.paintChild(glass, offset + _liveRect.topLeft);
-    context.pushClipRRect(
+    final outsideTrigger = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          _route.triggerRect.inflate(1),
+          const Radius.circular(26),
+        ),
+      );
+    context.pushClipPath(
       needsCompositing,
       offset,
-      _liveRect,
-      BorderRadius.circular(_route.currentRadius).toRRect(_liveRect),
+      Offset.zero & size,
+      outsideTrigger,
       (context, offset) {
-        context.paintChild(contents, offset + _liveRect.topLeft);
-        context.paintChild(compact, offset + _liveRect.topLeft);
+        context.paintChild(glass, offset + _liveRect.topLeft);
+        context.pushClipRRect(
+          needsCompositing,
+          offset,
+          _liveRect,
+          BorderRadius.circular(_route.currentRadius).toRRect(_liveRect),
+          (context, offset) {
+            context.paintChild(contents, offset + _liveRect.topLeft);
+          },
+        );
       },
     );
   }
@@ -601,18 +615,21 @@ class _HomeMenuMorphBox extends RenderBox
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    if (!BorderRadius.circular(
-      _route.currentRadius,
-    ).toRRect(_liveRect).contains(position)) {
+    if (_route.triggerRect.contains(position) ||
+        !BorderRadius.circular(
+          _route.currentRadius,
+        ).toRRect(_liveRect).contains(position)) {
       return false;
     }
     return defaultHitTestChildren(result, position: position);
   }
 
   @override
-  bool hitTestSelf(Offset position) => BorderRadius.circular(
-    _route.currentRadius,
-  ).toRRect(_liveRect).contains(position);
+  bool hitTestSelf(Offset position) =>
+      !_route.triggerRect.contains(position) &&
+      BorderRadius.circular(
+        _route.currentRadius,
+      ).toRRect(_liveRect).contains(position);
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
