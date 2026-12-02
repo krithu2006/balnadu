@@ -162,6 +162,17 @@ class StoryReaderScreen extends StatelessWidget {
                   right: 14,
                   child: FloatingPageHeader(
                     title: storyReaderDisplayTitle(story),
+                    titleStyle: story.id == padmavathiHombuchaId
+                        ? AppFonts.display(
+                            Get.locale,
+                            base: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 20,
+                              height: 1.1,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          )
+                        : null,
                     balanceStoryTitle: true,
                     fitTitle:
                         story.id == padmavathiHombuchaId ||
@@ -745,9 +756,9 @@ class _ProseText extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ScrollConfiguration(
-                  behavior: ScrollConfiguration.of(context).copyWith(
-                    scrollbars: false,
-                  ),
+                  behavior: ScrollConfiguration.of(
+                    context,
+                  ).copyWith(scrollbars: false),
                   child: scrollView,
                 ),
               ),

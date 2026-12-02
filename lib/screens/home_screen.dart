@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ViewportOffset;
 import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
@@ -329,12 +328,11 @@ class _HomeTab extends StatelessWidget {
                   const headerTop = 14.0;
                   const headerExtent = headerTop + 48 + 8;
                   return HomeScrollUnderHeader(
-                    scrollable: _HomeStoryList(
-                      topClearance: headerExtent,
+                    scrollable: ListView(
                       key: const ValueKey('home_scroll'),
                       padding: EdgeInsets.fromLTRB(
                         inset,
-                        7,
+                        headerExtent + 7,
                         inset,
                         kGlassNavContentUnderlapPadding +
                             GlassNavCluster.bottomSystemClearance(context),
@@ -563,30 +561,6 @@ class _HomeTab extends StatelessWidget {
       ),
     );
   });
-}
-
-class _HomeStoryList extends ListView {
-  _HomeStoryList({
-    super.key,
-    required this.topClearance,
-    required super.padding,
-    required super.children,
-  });
-
-  final double topClearance;
-
-  @override
-  Widget buildViewport(
-    BuildContext context,
-    ViewportOffset offset,
-    AxisDirection axisDirection,
-    List<Widget> slivers,
-  ) => Padding(
-    // Keep the scroll gesture area behind the wordmark while clipping card
-    // paint and hit targets at the actual viewport edge.
-    padding: EdgeInsets.only(top: topClearance),
-    child: super.buildViewport(context, offset, axisDirection, slivers),
-  );
 }
 
 class _FloatingHeading extends StatelessWidget {

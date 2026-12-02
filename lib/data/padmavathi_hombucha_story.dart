@@ -15,15 +15,14 @@ const _illustrations = <int, (String, double)>{
   1: ('story/prayer.png', 3 / 2),
   2: ('story/crane_dream.png', 1672 / 941),
   3: ('story/jinadattas_birth.png', 3 / 2),
-  7: ('story/royal_council.jpg', 4 / 3),
+  7: ('story/royal_council.png', 3 / 2),
   8: ('story/lemon_basket.png', 3 / 2),
   10: ('story/leaving_mathura.png', 4 / 3),
-  11: ('story/lakki_tree.jpg', 4 / 3),
+  11: ('story/lakki_dream.png', 1447 / 1087),
   12: ('story/iron_to_gold.png', 1445 / 1088),
   13: ('story/pearls.jpg', 4 / 3),
   14: ('story/asking_forgiveness.jpg', 4 / 3),
-  15: ('story/new_idol.jpg', 1199 / 656),
-  16: ('muttina_kere.jpg', 1199 / 656),
+  16: ('muttina_kere.jpg', 4 / 3),
 };
 
 Story padmavathiHombuchaStory() {

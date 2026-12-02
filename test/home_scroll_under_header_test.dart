@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
+import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/screens/home_screen.dart';
 import 'package:jain_stories_app/screens/profile_tab.dart';
 import 'package:jain_stories_app/screens/story_detail_screen.dart';
@@ -392,10 +393,22 @@ void main() {
     final viewport = find
         .descendant(of: _key('home_scroll'), matching: find.byType(Viewport))
         .first;
-    expect(tester.getTopLeft(viewport).dy, greaterThan(menu.bottom));
+    expect(tester.getTopLeft(viewport).dy, 24);
+    expect(
+      tester.getTopLeft(find.text('home_choose_journey'.tr)).dy,
+      greaterThan(menu.bottom),
+    );
     await tester.dragFrom(tester.getCenter(lens), const Offset(0, -160));
     await tester.pumpAndSettle();
     expect(_homeScroll(tester).position.pixels, greaterThan(0));
+    expect(tester.getRect(_key('home_utility_menu_button')), menu);
+    final position = _homeScroll(tester).position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final lastCard = _key('home_story_${allStories().last.id}');
+    final dock = _key('nav_home_profile_glass');
+    expect(lastCard.hitTestable(), findsOneWidget);
+    expect(tester.getRect(lastCard).bottom, lessThan(tester.getRect(dock).top));
     expect(tester.getRect(_key('home_utility_menu_button')), menu);
     expect(tester.takeException(), isNull);
   });

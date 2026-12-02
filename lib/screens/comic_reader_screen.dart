@@ -317,7 +317,7 @@ class ComicReaderScreen extends StatelessWidget {
                   Get.locale,
                   base: TextStyle(
                     color: AppColors.ink,
-                    fontSize: 22,
+                    fontSize: story.id == padmavathiHombuchaId ? 18 : 22,
                     height: 1.1,
                     fontWeight: FontWeight.w700,
                   ),

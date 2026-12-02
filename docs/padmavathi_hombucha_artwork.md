@@ -1,56 +1,58 @@
-# Padmavathi Mathe of Hombucha artwork
+# Padmavathi Mathe of Hombucha artwork and caption audit
 
-The Kannada Word manuscript in the supplied source folder determines the sequence and ending. The Kannada prose preserves the manuscript's wording, with its paragraphs split at scene boundaries and the moral appended after the ending. English and Hindi follow the same events. The app renders the cover titles, subtitles, captions and dialogue in the active language.
+Akarsh's Drive originals are the visual authority. The Kannada Word file is the authority for the story sequence. This map uses visible reader numbers, with the covers at Page 1. All comic artwork is framed proportionally as two equal panels. The file index for a narrative comic page is one less than its visible page number.
 
-## Covers and prose
+## Covers, catalog and story mode
 
-- Story cover. `1b.png` cropped to a 3:4 portrait with less foreground floor. Shriyaladevi and the shrine remain visible.
-- Comic cover. The separate 2:3 crop of `5D.png` shows Jinadatta carrying the idol out of Mathura. The app places the title and subtitle together at the foot of the cover.
-- Prose. The original `1a.png`, `1C.png`, `1F.png`, `4E.png`, `5D.png` and `5G.png` remain byte-for-byte copies in the app. The new prose selections for the council, the Lakki tree, and the two pearls use the corresponding comic illustrations. The new idol and the pond reuse the earlier ImageGen work. Images fill the prose column at their declared aspect ratio.
-
-## Comic panel map
-
-Every page is 1000 × 1500 pixels with two equally tall, full-width panels. Crops and splits retain source proportions. The page art has a narrow drawn divider and no lettering. Each panel has its own normalized text pocket, shared across the three translations. Speech bubbles have a separate direction for the tail.
-
-The correction uses nine source-art crops, five panels from the earlier Codex ImageGen work, and 18 new Codex ImageGen panel compositions. The generation prompts used the source faces and costumes as visual references, requested fully illustrated single-scene panels without lettering, and reserved naturally quiet locations for Flutter's lettering.
-
-| Page | Top | Bottom |
+| Location | Bundled artwork | Source and treatment |
 | --- | --- | --- |
-| 01 | ImageGen recomposition of `1a.png`, preserving the three people and keeping the pichhi and kamandalu inside the frame | ImageGen recomposition of `1b.png`, her prayer to Padmavathi Mathe |
-| 02 | ImageGen crane scene from `1C.png`, with the dream presented as one scene | ImageGen prophecy scene using Siddhantakirti Muni in `1D.png` and `5C.png` as references |
-| 03 | `1F.png`, crop around Jinadatta's birth | ImageGen forest meeting from `2.png`, with the marriage promise |
-| 04 | ImageGen birth of Maridatta from `2B.png` | `3A.png`, proportionate crop of the king at dinner |
-| 05 | `3B.png`, crop of the cook and a covered figure | `3C.png`, crop of the cook confessing to the king |
-| 06 | ImageGen lemon signal from `4C.png`, with the symbol inset removed | ImageGen families asking the clerk about the children, based on `3D.png` |
-| 07 | ImageGen council scene from `4.png` | ImageGen second queen's accusation based on `4B.png` |
-| 08 | `4D.png`, crop of the king giving Jinadatta the lemons | `4E.png`, crop of Maridatta accepting the lemons |
-| 09 | ImageGen Maridatta and the cook from `4F.png`, before any harm | ImageGen soldiers receiving the king's order, from `5A.png` |
-| 10 | ImageGen forest hermitage from `5C.png`, with the muni's advice | `5D.png`, crop of Jinadatta riding south |
-| 11 | Reused ImageGen illustration of the soldiers halting | ImageGen dream setting from `5F.png`, as a single moonlit view |
-| 12 | `5G.png`, proportionate crop of the iron turning to gold | Reused ImageGen town view with two Jain basadis |
-| 13 | `6A.png`, isolated and cropped close-up of both pearls | ImageGen queen receiving the nose ornament, based on `6A.png` |
-| 14 | Close crop of the original idol from the repentance illustration in the bottom panel | Existing ImageGen illustration of Jinadatta asking forgiveness, based on `6B.png` and reused on story Page 15 |
-| 15 | Reused ImageGen scene of the well beside the temple | Reused ImageGen installation of the new idol |
-| 16 | ImageGen Jinadatta walking beside Muttina Kere at dawn | ImageGen Jinadatta bowing at the pond as the moral closes the story |
+| Story 1 and catalog cover | `cover.png` | `1b.png`, devotional portrait crop |
+| Comic 1 | `comic/cover.jpg` | `5D.png`, portrait crop of Jinadatta's departure |
+| Catalog banner | `hombuja.jpg` | `5G.png`, Hombuja landscape crop |
+| Story Details hero and Story 11 | `story/leaving_mathura.png` | `5D.png`, byte-for-byte copy |
+| Story 2 | `story/prayer.png` | `1a.png`, byte-for-byte copy |
+| Story 3 | `story/crane_dream.png` | `1C.png`, byte-for-byte copy |
+| Story 4 | `story/jinadattas_birth.png` | `1F.png`, byte-for-byte copy |
+| Story 5–7 | Text | Maridatta's birth, the cook, and the secret signal |
+| Story 8 | `story/royal_council.png` | `4.png`, byte-for-byte copy |
+| Story 9 | `story/lemon_basket.png` | `4E.png`, byte-for-byte copy |
+| Story 10 | Text | Maridatta's death and the pursuit order |
+| Story 12 | `story/lakki_dream.png` | `5F.png`, byte-for-byte copy |
+| Story 13 | `story/iron_to_gold.png` | `5G.png`, byte-for-byte copy |
+| Story 14 | `story/pearls.jpg` | `6A.png`, isolated detail of both pearls |
+| Story 15 | `story/asking_forgiveness.jpg` | `6B.png`, Jinadatta's worship and original shrine |
+| Story 16 | Text | The divine message and the installation of the replacement idol |
+| Story 17 | `muttina_kere.jpg` | `6A.png`, flashback crop of the pearls being found at the pond |
 
-`1E.png` is an alternate birth scene. `5B.png` and `5E.png` are alternate pursuit scenes. None is needed in the final edit. The original Downloads artwork remains intact.
+## Comic panel sources
 
-## Visual continuity
+| Visible page | Top panel | Bottom panel |
+| --- | --- | --- |
+| 2 | `1a.png`, Shriyaladevi and Siddhantakirti Muni | `1b.png`, Shriyaladevi worships Mathe |
+| 3 | `1C.png`, the crane dream | `1D.png`, the Muni's prophecy |
+| 4 | `1F.png`, Jinadatta's birth | `2.png`, forest meeting crop |
+| 5 | `2B.png`, Maridatta's birth | `3A.png`, the king at dinner |
+| 6 | `3B.png`, the cook and covered figure | `3C.png`, the cook's confession |
+| 7 | `4C.png`, the lemon signal | `3D.png`, the missing children. Kannada writing is part of the original artwork. |
+| 8 | `4.png`, the ministers and proposed coronation | `4B.png`, the second queen's accusation |
+| 9 | `4D.png`, Sakararaya gives Jinadatta the lemons | `4E.png`, Maridatta takes the lemons |
+| 10 | `4F.png`, arrival crop, with the threat outside the crop | `5A.png`, the king orders pursuit |
+| 11 | `5C.png`, the hermitage, portable idol, pichhi and kamandalu | `5D.png`, Jinadatta rides south |
+| 12 | `5E.png`, the approach. The caption gives the outcome of the pursuit. | `5F.png`, the Lakki-tree dream |
+| 13 | `5G.png`, iron turns to gold | `5G.png`, crop of Hombuja and the two visible temple buildings |
+| 14 | `6A.png`, isolated detail of both pearls | `6A.png`, isolated crop of the queen receiving her nose ornament |
+| 15 | `6B.png`, detail of the original shrine | `6B.png`, Jinadatta asks forgiveness |
+| 16 | `6B.png`, detail of the well seen from the shrine | `6B.png`, worship detail with the idol outside the crop |
+| 17 | `6A.png`, flashback to the discovery of the pearls at Muttina Kere | `6B.png`, a worship detail accompanying the moral |
 
-In the final polish, the pearl reveal and the repentance now share the same depiction of the original shrine. Story Page 15 uses the repentance panel with its comic divider cropped off. The installation scene still shows the separate replacement idol. No new image generation was used for this polish.
+The depictions of Mathe, the shrine and Siddhantakirti Muni are from the approved scene art. Different source views of the portable idol and shrine have been preserved. The Word file describes a second idol, and the Drive folder contains no separately identified design for it. The illustration on Comic 16 leaves it outside the frame. The Downloads originals were left untouched. No new image generation was used.
 
-| Character | Reference and continuity |
-| --- | --- |
-| Sakararaya | `1a.png`, `2B.png`, `4D.png`, `5A.png`. Keep the dark moustache and gold crown. Preserve the source's changes from ivory or magenta to blue and gold during the plot. |
-| Shriyaladevi | `1a.png`, `1b.png`, `1D.png`, `5C.png`. Keep her facial profile, crown and jewelry. The blue sari for the prophecy and the red sari for prayer and departure follow the source. |
-| Prince Jinadatta | `4D.png`, `4E.png`, `5C.png`, `5D.png`. Keep dark curls, youthful profile, and ivory or gold royal dress. The horse is white and carries a red-and-gold saddle. |
-| Maridatta | `2B.png`, `4E.png`, `4F.png`. Use the source's blue-and-gold outfit and youthful face for the lemon exchange and kitchen arrival. |
-| Second queen | `2.png`, `2B.png`, `3A.png`, `4B.png`. Preserve the source's face, jewelry, and green sari at the accusation. |
-| Siddhantakirti Muni | `1a.png`, `1D.png`, `5C.png`. Keep the shaven head, dark green peacock-feather pichhi and handled kamandalu. Foliage screens his lap in regenerated panels. An earlier generated prophecy image used a pale whisk and was rejected. |
-| Padmavathi Mathe | `1b.png`, `5G.png`, `6B.png`. Use the supplied bronze shrine, serpent symbolism, ornaments, and small Jina above the deity as the continuity reference. The travel shrine and replacement idol follow their separate source compositions. |
-| Jinadatta Raya | `6A.png`, `6B.png`. His adult scenes retain dark hair, a gold crown, and ivory dress with a magenta sash. |
-| Jinadatta Raya's queen | `6A.png`. Reuse the green and magenta sari, gold jewelry and hair arrangement in the pearl scene. |
-| Royal cook | `3B.png`, `3C.png`, `4C.png`, `4F.png`. Keep the dark moustache, pale wrapped turban and simple work clothes. |
-| Royal soldiers | `5A.png`, `5B.png`, `5E.png`. Use period helmets, armor and horses. The soldiers lower their weapons when they halt. |
+## Earlier ImageGen artwork and approval
 
-The iconography review checked the serpent association and relationship to Parshvanatha against Jainpedia, and the lotus seat, miniature Jina, and cock vehicle against the Met's Jain Padmavati sculpture. Historical forms vary. The generated idols and temple buildings are storybook depictions. Their exact correspondence to the consecrated Humcha shrine or its historical architecture remains unverified. [Jainpedia on Padmavati](https://jainpedia.org/article/themes/practices/deities/padmavati/) · [Met collection object](https://www.metmuseum.org/art/collection/search/76744)
+No earlier ImageGen illustrations remain in the Hombucha assets. The Hombuja skyline crop and the shrine's well detail supply the illustrations for the last two scenes that previously used generated art. The well detail is soft at full size because it is a small background element in the approved source. The caption supplies the divine message. Final religious review remains with Akarsh.
+
+## Translation verification
+
+The 16 scene pairs in English, Kannada, and Hindi were checked against the Kannada Word narrative. The captions are concise adaptations and the prose carries fuller scene detail. Kannada prose retains the manuscript body, with the moral appended, and the other languages retain the same ending.
+
+Page 12 now says the soldiers stopped when Jinadatta showed them the idol. Mathe's dream instruction specifies installing her idol in Hombuja, establishing the capital there, and iron turning to gold on touching the idol's feet. Page 16 explicitly includes the first idol entering the temple well, the Lakki tree never withering, the pond never drying, the replacement's installation, and Mathe staying to fulfil the wishes of those who pray with devotion.

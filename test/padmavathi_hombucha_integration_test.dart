@@ -47,7 +47,8 @@ void main() {
         for (final panel in page.panels) {
           final letter = _lettering(panel);
           expect(letter.$1, isNotEmpty);
-          expect(letter.$2.width, lessThanOrEqualTo(.8));
+          expect(letter.$2.left + letter.$2.width, lessThanOrEqualTo(1));
+          expect(letter.$2.top + letter.$2.height, lessThanOrEqualTo(1));
           expect(panel.heightWeight, 1);
         }
       }
