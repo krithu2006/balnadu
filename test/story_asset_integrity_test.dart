@@ -25,6 +25,7 @@ void main() {
     'chilataputra',
     'vidyucchora',
     'padmavathi_hombucha',
+    'namokara_mantra_mahime',
   ];
   final comicPages = <String, List<ComicPage> Function()>{
     'bahubali': bahubaliComicPages,
@@ -36,6 +37,7 @@ void main() {
     'chilataputra': chilataputraComicPages,
     'vidyucchora': vidyucchoraComicPages,
     'padmavathi_hombucha': () => comicPagesForStory('padmavathi_hombucha'),
+    'namokara_mantra_mahime': () => comicPagesForStory('namokara_mantra_mahime'),
   };
 
   bool exactFileExists(String asset) {

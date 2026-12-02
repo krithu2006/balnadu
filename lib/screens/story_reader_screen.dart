@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../data/sample_stories.dart';
 import '../data/sample_quiz.dart';
 import '../data/padmavathi_hombucha_story.dart';
+import '../data/namokara_mantra_mahime_story.dart';
 import '../models/story.dart';
 import '../models/story_page.dart';
 import '../services/language_service.dart';
@@ -162,7 +163,9 @@ class StoryReaderScreen extends StatelessWidget {
                   child: FloatingPageHeader(
                     title: storyReaderDisplayTitle(story),
                     balanceStoryTitle: true,
-                    fitTitle: story.id == padmavathiHombuchaId,
+                    fitTitle:
+                        story.id == padmavathiHombuchaId ||
+                        story.id == namokaraMantraMahimeId,
                     titleKey: const ValueKey('story_reader_header_title'),
                     trailing: const LanguageToggleButton(circular: true),
                   ),
@@ -305,7 +308,9 @@ class _BookStackState extends State<_BookStack> {
                       itemBuilder: (_, index) => _BookPageSurface(
                         page: story.pages[index],
                         pageIndex: index,
-                        showScrollIndicator: story.id == padmavathiHombuchaId,
+                        showScrollIndicator:
+                            story.id == padmavathiHombuchaId ||
+                            story.id == namokaraMantraMahimeId,
                       ),
                     )
                   : PageFlipView(
@@ -323,7 +328,8 @@ class _BookStackState extends State<_BookStack> {
                               page: entry.value,
                               pageIndex: entry.key,
                               showScrollIndicator:
-                                  story.id == padmavathiHombuchaId,
+                                  story.id == padmavathiHombuchaId ||
+                                  story.id == namokaraMantraMahimeId,
                             ),
                           )
                           .toList(),

@@ -82,6 +82,8 @@ List<Story> _filterStories(
             story.title.toLowerCase().contains(q) ||
             story.description.toLowerCase().contains(q) ||
             story.location.toLowerCase().contains(q) ||
+            (storySearchAliases[story.id]?.any((alias) => alias.contains(q)) ??
+                false) ||
             story.characters.any((value) => value.toLowerCase().contains(q)) ||
             story.virtues.any((value) => value.toLowerCase().contains(q)) ||
             [...characterTags, ...virtueTags].any(

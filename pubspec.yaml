@@ -122,6 +122,9 @@ flutter:
     - assets/stories/padmavathi_hombucha/
     - assets/stories/padmavathi_hombucha/story/
     - assets/stories/padmavathi_hombucha/comic/
+    - assets/stories/namokara_mantra_mahime/
+    - assets/stories/namokara_mantra_mahime/story/
+    - assets/stories/namokara_mantra_mahime/comic/
     - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png
     - assets/logo/google_g.png

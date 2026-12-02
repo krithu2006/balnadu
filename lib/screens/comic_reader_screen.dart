@@ -11,6 +11,7 @@ import '../data/sukumaraswami_comic.dart';
 import '../data/chanakya_comic.dart';
 import '../data/vidyucchora_comic.dart';
 import '../data/padmavathi_hombucha_story.dart';
+import '../data/namokara_mantra_mahime_story.dart';
 import '../data/gajakumara_comic.dart';
 import '../data/chilataputra_comic.dart';
 import '../data/parshvanath_translations.dart';
@@ -177,6 +178,7 @@ List<ComicPage> comicPagesForStory(String storyId) => switch (storyId) {
   'chanakya_muni' => chanakyaComicPages(),
   'vidyucchora' => vidyucchoraComicPages(),
   padmavathiHombuchaId => padmavathiHombuchaComicPages(),
+  namokaraMantraMahimeId => namokaraMantraMahimeComicPages(),
   'gajakumara_muni' => gajakumaraComicPages(),
   'chilataputra' => chilataputraComicPages(),
   _ => bahubaliStoryComicPages(),
@@ -302,7 +304,9 @@ class ComicReaderScreen extends StatelessWidget {
                 key: const ValueKey('comic_floating_header'),
                 title: story.title,
                 balanceStoryTitle: true,
-                fitTitle: story.id == padmavathiHombuchaId,
+                fitTitle:
+                    story.id == padmavathiHombuchaId ||
+                    story.id == namokaraMantraMahimeId,
                 storyTitleMaxHeight: 70,
                 titleKey: const ValueKey('comic_header_title'),
                 backKey: const ValueKey('comic_header_back'),

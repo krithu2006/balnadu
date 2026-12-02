@@ -63,6 +63,7 @@ void main() {
         'chilataputra',
         'vidyucchora',
         'padmavathi_hombucha',
+        'namokara_mantra_mahime',
       ]);
       final story = storyForId(id);
       expect(story.id, id);

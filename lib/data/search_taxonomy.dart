@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
 
+const storySearchAliases = <String, List<String>>{
+  'namokara_mantra_mahime': [
+    'namokara',
+    'namokar',
+    'navkar',
+    'namokara mantra mahime',
+  ],
+};
+
 /// A filterable tag. [id] is the canonical (locale-independent) value stored
 /// on [Story.characters]/[Story.virtues]/[Story.festivals]; [labelKey] is
 /// what gets shown, resolved with `.tr` at render time.

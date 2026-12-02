@@ -76,6 +76,7 @@ void main() {
         'A prince who chose renunciation and inner peace.',
         'A king learns to admit his mistakes, forgive and seek liberation.',
         'A prince carries a sacred idol from Mathura to Hombuja.',
+        'A merchant recites the Namokara Mantra to a fallen bull.',
       ],
       LanguageService.hindi: const [
         'वैराग्य और विजय की एक कालातीत कथा।',
@@ -87,6 +88,7 @@ void main() {
         'एक राजकुमार जिसने त्याग और समभाव का मार्ग चुना।',
         'एक राजा गलती स्वीकारकर क्षमा, संयम और मोक्ष का मार्ग अपनाता है।',
         'एक राजकुमार पवित्र प्रतिमा लेकर मथुरा से होम्बुज जाता है।',
+        'सेठ पद्मरुचि गिरे हुए बैल के कान में णमोकार मंत्र सुनाते हैं।',
       ],
       LanguageService.kannada: const [
         'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
@@ -98,6 +100,7 @@ void main() {
         'ತ್ಯಾಗ ಮತ್ತು ಸಮಭಾವದ ಮಾರ್ಗವನ್ನು ಆರಿಸಿಕೊಂಡ ರಾಜಕುಮಾರ.',
         'ತ್ಯಾಗ, ಕ್ಷಮೆ ಮತ್ತು ಅಚಲ ಧ್ಯಾನದ ಕಥೆ.',
         'ರಾಜಕುಮಾರನೊಬ್ಬ ಪವಿತ್ರ ಮೂರ್ತಿಯನ್ನು ಮಥುರೆಯಿಂದ ಹೊಂಬುಜಕ್ಕೆ ತರುತ್ತಾನೆ.',
+        'ಪದ್ಮರುಚಿ ಶ್ರೇಷ್ಠಿಯು ಬಿದ್ದ ಎತ್ತಿನ ಕಿವಿಯಲ್ಲಿ ಣಮೋಕಾರ ಮಂತ್ರವನ್ನು ನುಡಿಯುತ್ತಾನೆ.',
       ],
     };
 

@@ -20,6 +20,7 @@ const banners = {
   'chilataputra': 'assets/stories/chilataputra/banner.png',
   'vidyucchora': 'assets/stories/vidyucchora/moral.png',
   'padmavathi_hombucha': 'assets/stories/padmavathi_hombucha/hombuja.jpg',
+  'namokara_mantra_mahime': 'assets/stories/namokara_mantra_mahime/banner.jpg',
 };
 
 Widget app(Locale locale, AppPalette palette, Widget child) {
@@ -53,6 +54,7 @@ void main() {
         'Chilataputra Swami',
         'Vidyucchora Muni',
         'Padmavathi Mathe of Hombucha',
+        'The Glory of the Namokara Mantra',
       ],
       'hi': [
         'बाहुबली स्वामी',
@@ -64,6 +66,7 @@ void main() {
         'चिलातपुत्र स्वामी',
         'विद्युच्चोर मुनि',
         'होम्बुज की पद्मावती माता',
+        'णमोकार मंत्र की महिमा',
       ],
       'kn': [
         'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
@@ -75,6 +78,7 @@ void main() {
         'ಚಿಲಾತಪುತ್ರ ಸ್ವಾಮಿ',
         'ವಿದ್ಯುಚ್ಚೋರ ಮುನಿ',
         'ಹೊಂಬುಜದ ಪದ್ಮಾವತಿ ಮಾತೆ',
+        'ಣಮೋಕಾರ ಮಂತ್ರದ ಮಹಿಮೆ',
       ],
     };
     for (final locale in LanguageService.supported) {

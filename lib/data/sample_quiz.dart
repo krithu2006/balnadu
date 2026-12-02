@@ -55,6 +55,7 @@ List<Quiz> quizForStory(
   'chilataputra' => const [],
   'vidyucchora' => const [],
   'padmavathi_hombucha' => const [],
+  'namokara_mantra_mahime' => const [],
   _ => bahubaliQuiz(),
 };
 
