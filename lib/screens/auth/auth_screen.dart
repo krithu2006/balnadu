@@ -1,4 +1,5 @@
 import '../../services/auth_copy.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -146,7 +147,11 @@ class _AuthScreenState extends State<AuthScreen>
                         : SystemUiOverlayStyle.dark)
                     .copyWith(
                       statusBarColor: Colors.transparent,
-                      systemNavigationBarColor: colors.background,
+                      systemNavigationBarColor:
+                          !kIsWeb &&
+                              defaultTargetPlatform == TargetPlatform.android
+                          ? Colors.transparent
+                          : colors.background,
                       systemNavigationBarDividerColor: Colors.transparent,
                       systemNavigationBarIconBrightness:
                           colors.brightness == Brightness.dark

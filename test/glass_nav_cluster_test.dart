@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,6 +67,48 @@ Widget _harness({
 
 void main() {
   tearDown(() => AppColors.palette = AppPalette.light);
+
+  testWidgets(
+    'Android dock clears gestures without adding to SafeArea padding',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.systemGestureInsets = const FakeViewPadding(bottom: 24);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetSystemGestureInsets);
+      addTearDown(tester.view.resetPadding);
+      final glass = find.byKey(const ValueKey('nav_home_profile_glass'));
+
+      Future<double> dockBottom(TargetPlatform platform) async {
+        debugDefaultTargetPlatformOverride = platform;
+        await tester.pumpWidget(
+          _harness(
+            selectedIndex: 0,
+            onSelected: (_) {},
+            palette: AppPalette.light,
+          ),
+        );
+        await tester.pumpAndSettle();
+        return tester.getBottomLeft(glass).dy;
+      }
+
+      try {
+        expect(await dockBottom(TargetPlatform.iOS), 844 - GlassNavCluster.gap);
+        expect(
+          await dockBottom(TargetPlatform.android),
+          844 - GlassNavCluster.gap - 24,
+        );
+        tester.view.padding = const FakeViewPadding(bottom: 36);
+        expect(
+          await dockBottom(TargetPlatform.android),
+          844 - GlassNavCluster.gap - 36,
+        );
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
 
   testWidgets('taps route to the right tab from every zone', (tester) async {
     final taps = <int>[];

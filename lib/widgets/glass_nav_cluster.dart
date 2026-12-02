@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
@@ -273,6 +274,11 @@ class _GlassNavClusterState extends State<GlassNavCluster>
     final search = widget.selectedIndex == 1;
     return SafeArea(
       top: false,
+      minimum: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+          ? EdgeInsets.only(
+              bottom: MediaQuery.systemGestureInsetsOf(context).bottom,
+            )
+          : EdgeInsets.zero,
       child: Align(
         alignment: Alignment.bottomCenter,
         heightFactor: 1,
