@@ -10,6 +10,7 @@ import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/data/sukumaraswami_comic.dart';
 import 'package:jain_stories_app/data/vidyucchora_comic.dart';
 import 'package:jain_stories_app/models/comic_page.dart';
+import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +24,7 @@ void main() {
     'gajakumara_muni',
     'chilataputra',
     'vidyucchora',
+    'padmavathi_hombucha',
   ];
   final comicPages = <String, List<ComicPage> Function()>{
     'bahubali': bahubaliComicPages,
@@ -33,6 +35,7 @@ void main() {
     'gajakumara_muni': gajakumaraComicPages,
     'chilataputra': chilataputraComicPages,
     'vidyucchora': vidyucchoraComicPages,
+    'padmavathi_hombucha': () => comicPagesForStory('padmavathi_hombucha'),
   };
 
   bool exactFileExists(String asset) {

@@ -140,6 +140,7 @@ class FloatingPageHeader extends StatelessWidget {
                       titleKey: titleKey,
                       style: _titleStyle(context),
                       maxHeight: storyTitleMaxHeight,
+                      fitTitle: fitTitle,
                     )
                   : fitTitle
                   ? FittedBox(fit: BoxFit.scaleDown, child: _title(context))
@@ -334,12 +335,14 @@ class _BalancedStoryHeaderTitle extends StatelessWidget {
     required this.titleKey,
     required this.style,
     required this.maxHeight,
+    required this.fitTitle,
   });
 
   final String title;
   final Key? titleKey;
   final TextStyle style;
   final double maxHeight;
+  final bool fitTitle;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -430,8 +433,10 @@ class _BalancedStoryHeaderTitle extends StatelessWidget {
                 title,
                 key: titleKey,
                 textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                maxLines: fitTitle ? null : 2,
+                overflow: fitTitle
+                    ? TextOverflow.visible
+                    : TextOverflow.ellipsis,
                 style: style.copyWith(fontSize: chosenSize),
               ),
             ),

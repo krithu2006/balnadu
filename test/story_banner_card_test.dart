@@ -19,6 +19,7 @@ const banners = {
   'gajakumara_muni': 'assets/stories/gajakumara_muni/banner.jpg',
   'chilataputra': 'assets/stories/chilataputra/banner.png',
   'vidyucchora': 'assets/stories/vidyucchora/moral.png',
+  'padmavathi_hombucha': 'assets/stories/padmavathi_hombucha/hombuja.jpg',
 };
 
 Widget app(Locale locale, AppPalette palette, Widget child) {
@@ -51,6 +52,7 @@ void main() {
         'Gajakumara Muni',
         'Chilataputra Swami',
         'Vidyucchora Muni',
+        'Padmavathi Mathe of Hombucha',
       ],
       'hi': [
         'बाहुबली स्वामी',
@@ -61,6 +63,7 @@ void main() {
         'गजकुमार मुनि',
         'चिलातपुत्र स्वामी',
         'विद्युच्चोर मुनि',
+        'होम्बुज की पद्मावती माता',
       ],
       'kn': [
         'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
@@ -71,6 +74,7 @@ void main() {
         'ಗಜಕುಮಾರ ಮುನಿ',
         'ಚಿಲಾತಪುತ್ರ ಸ್ವಾಮಿ',
         'ವಿದ್ಯುಚ್ಚೋರ ಮುನಿ',
+        'ಹೊಂಬುಜದ ಪದ್ಮಾವತಿ ಮಾತೆ',
       ],
     };
     for (final locale in LanguageService.supported) {

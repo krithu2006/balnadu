@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
 import '../data/sample_quiz.dart';
+import '../data/padmavathi_hombucha_story.dart';
 import '../models/story.dart';
 import '../models/story_page.dart';
 import '../services/language_service.dart';
@@ -161,6 +162,7 @@ class StoryReaderScreen extends StatelessWidget {
                   child: FloatingPageHeader(
                     title: storyReaderDisplayTitle(story),
                     balanceStoryTitle: true,
+                    fitTitle: story.id == padmavathiHombuchaId,
                     titleKey: const ValueKey('story_reader_header_title'),
                     trailing: const LanguageToggleButton(circular: true),
                   ),
@@ -303,6 +305,7 @@ class _BookStackState extends State<_BookStack> {
                       itemBuilder: (_, index) => _BookPageSurface(
                         page: story.pages[index],
                         pageIndex: index,
+                        showScrollIndicator: story.id == padmavathiHombuchaId,
                       ),
                     )
                   : PageFlipView(
@@ -319,6 +322,8 @@ class _BookStackState extends State<_BookStack> {
                             (entry) => _BookPageSurface(
                               page: entry.value,
                               pageIndex: entry.key,
+                              showScrollIndicator:
+                                  story.id == padmavathiHombuchaId,
                             ),
                           )
                           .toList(),
@@ -433,7 +438,12 @@ class _ReaderAtmosphere extends StatelessWidget {
 class _BookPageSurface extends StatelessWidget {
   final StoryPage page;
   final int pageIndex;
-  const _BookPageSurface({required this.page, required this.pageIndex});
+  final bool showScrollIndicator;
+  const _BookPageSurface({
+    required this.page,
+    required this.pageIndex,
+    required this.showScrollIndicator,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -455,7 +465,11 @@ class _BookPageSurface extends StatelessWidget {
               ),
             ),
           ),
-          _BookPageContent(page: page, pageIndex: pageIndex),
+          _BookPageContent(
+            page: page,
+            pageIndex: pageIndex,
+            showScrollIndicator: showScrollIndicator,
+          ),
         ],
       ),
     );
@@ -465,7 +479,12 @@ class _BookPageSurface extends StatelessWidget {
 class _BookPageContent extends StatelessWidget {
   final StoryPage page;
   final int pageIndex;
-  const _BookPageContent({required this.page, required this.pageIndex});
+  final bool showScrollIndicator;
+  const _BookPageContent({
+    required this.page,
+    required this.pageIndex,
+    required this.showScrollIndicator,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -476,19 +495,50 @@ class _BookPageContent extends StatelessWidget {
       return _ProseText(
         page: page,
         pageIndex: pageIndex,
+        showScrollIndicator: showScrollIndicator,
         centerWhenShort: true,
+      );
+    }
+    final ratio = page.imageAspectRatio;
+    if (ratio != null) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final cover = page.layoutType == StoryPageLayout.cover;
+          final coverHeight = constraints.maxHeight * .52;
+          return _ProseText(
+            page: page,
+            pageIndex: pageIndex,
+            showScrollIndicator: showScrollIndicator,
+            illustration: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: cover ? coverHeight * ratio : 580,
+              ),
+              child: AspectRatio(
+                aspectRatio: ratio,
+                child: StoryImage(
+                  imagePath: page.imagePath,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+          );
+        },
       );
     }
     return LayoutBuilder(
       builder: (context, constraints) {
         final art = _ReaderIllustration(imagePath: page.imagePath);
         final prose = _ProseText(page: page, pageIndex: pageIndex);
-        // Story artwork is authored as landscape. Bound its height as well
-        // as its width so every device retains a landscape image above a
-        // scrollable prose area, including short landscape viewports.
+        final cover = page.layoutType == StoryPageLayout.cover;
+        final aspectRatio = cover ? 2 / 3 : 16 / 9;
+        final heightFraction = cover ? .62 : .54;
+        // Keep artwork above a scrollable prose area on short viewports.
         final imageWidth = math.min(
           (constraints.maxWidth - 20).clamp(0.0, double.infinity),
-          (constraints.maxHeight * .54 * 16 / 9).clamp(0.0, double.infinity),
+          (constraints.maxHeight * heightFraction * aspectRatio).clamp(
+            0.0,
+            double.infinity,
+          ),
         );
         return Column(
           children: [
@@ -497,7 +547,7 @@ class _BookPageContent extends StatelessWidget {
               child: Center(
                 child: SizedBox(
                   width: imageWidth,
-                  height: imageWidth * 9 / 16,
+                  height: imageWidth / aspectRatio,
                   child: art,
                 ),
               ),
@@ -596,11 +646,15 @@ class _ProseText extends StatelessWidget {
   final StoryPage page;
   final int pageIndex;
   final bool centerWhenShort;
+  final Widget? illustration;
+  final bool showScrollIndicator;
 
   const _ProseText({
     required this.page,
     required this.pageIndex,
     this.centerWhenShort = false,
+    this.illustration,
+    this.showScrollIndicator = false,
   });
 
   @override
@@ -620,42 +674,79 @@ class _ProseText extends StatelessWidget {
         final scene = SceneTheme.of(page.mood);
         final scrollController = VerticalFlowProseController();
         return LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            key: ValueKey('living_story_scroll_surface_$pageIndex'),
-            controller: scrollController,
-            physics: VerticalFlowProseController.physicsOf(context),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: centerWhenShort ? constraints.maxHeight : 0,
-              ),
-              child: Align(
-                alignment: centerWhenShort
-                    ? Alignment.center
-                    : Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 580),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SceneMotif(kind: scene.motif, accent: scene.accent),
-                      const SizedBox(height: 12),
-                      GlossaryText(
-                        text: page.text,
-                        textAlign: TextAlign.start,
-                        style: _proseStyle(
-                          locale,
-                          dyslexic: settings.dyslexiaFriendlyFont.value,
-                          fontSize: size.storyBodySize * k,
-                          height:
-                              settings.lineSpacing.value.heightMultiplier + .15,
+          builder: (context, constraints) {
+            final scrollView = SingleChildScrollView(
+              key: ValueKey('living_story_scroll_surface_$pageIndex'),
+              controller: scrollController,
+              physics: VerticalFlowProseController.physicsOf(context),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: centerWhenShort ? constraints.maxHeight : 0,
+                ),
+                child: Align(
+                  alignment: centerWhenShort
+                      ? Alignment.center
+                      : Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 580),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (illustration != null) ...[
+                          illustration!,
+                          const SizedBox(height: 16),
+                        ],
+                        if (page.layoutType == StoryPageLayout.cover)
+                          Text(
+                            page.title,
+                            textAlign: TextAlign.center,
+                            style: AppFonts.display(
+                              locale,
+                              base: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(color: AppColors.ink),
+                            ),
+                          )
+                        else if (illustration == null)
+                          SceneMotif(kind: scene.motif, accent: scene.accent),
+                        if (illustration == null ||
+                            page.layoutType == StoryPageLayout.cover)
+                          const SizedBox(height: 12),
+                        GlossaryText(
+                          text: page.text,
+                          textAlign: TextAlign.start,
+                          style: _proseStyle(
+                            locale,
+                            dyslexic: settings.dyslexiaFriendlyFont.value,
+                            fontSize: size.storyBodySize * k,
+                            height:
+                                settings.lineSpacing.value.heightMultiplier +
+                                .15,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
+            );
+            if (!showScrollIndicator) return scrollView;
+            return RawScrollbar(
+              controller: scrollController,
+              thumbVisibility: true,
+              thickness: 4,
+              radius: const Radius.circular(3),
+              thumbColor: AppColors.inkSoft.withValues(alpha: .7),
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context).copyWith(
+                    scrollbars: false,
+                  ),
+                  child: scrollView,
+                ),
+              ),
+            );
+          },
         );
       }),
     );

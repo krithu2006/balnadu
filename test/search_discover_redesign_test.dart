@@ -75,6 +75,7 @@ void main() {
         'A prince who chose forgiveness and inner peace.',
         'A prince who chose renunciation and inner peace.',
         'A king learns to admit his mistakes, forgive and seek liberation.',
+        'A prince carries a sacred idol from Mathura to Hombuja.',
       ],
       LanguageService.hindi: const [
         'वैराग्य और विजय की एक कालातीत कथा।',
@@ -85,6 +86,7 @@ void main() {
         'क्षमा और मन की शांति चुनने वाले राजकुमार की कथा।',
         'एक राजकुमार जिसने त्याग और समभाव का मार्ग चुना।',
         'एक राजा गलती स्वीकारकर क्षमा, संयम और मोक्ष का मार्ग अपनाता है।',
+        'एक राजकुमार पवित्र प्रतिमा लेकर मथुरा से होम्बुज जाता है।',
       ],
       LanguageService.kannada: const [
         'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
@@ -95,6 +97,7 @@ void main() {
         'ಕ್ಷಮೆ ಮತ್ತು ಮನಶ್ಶಾಂತಿಯನ್ನು ಆರಿಸಿದ ಯುವರಾಜನ ಕಥೆ.',
         'ತ್ಯಾಗ ಮತ್ತು ಸಮಭಾವದ ಮಾರ್ಗವನ್ನು ಆರಿಸಿಕೊಂಡ ರಾಜಕುಮಾರ.',
         'ತ್ಯಾಗ, ಕ್ಷಮೆ ಮತ್ತು ಅಚಲ ಧ್ಯಾನದ ಕಥೆ.',
+        'ರಾಜಕುಮಾರನೊಬ್ಬ ಪವಿತ್ರ ಮೂರ್ತಿಯನ್ನು ಮಥುರೆಯಿಂದ ಹೊಂಬುಜಕ್ಕೆ ತರುತ್ತಾನೆ.',
       ],
     };
 

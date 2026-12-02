@@ -10,6 +10,7 @@ import '../data/parshvanath_comic.dart';
 import '../data/sukumaraswami_comic.dart';
 import '../data/chanakya_comic.dart';
 import '../data/vidyucchora_comic.dart';
+import '../data/padmavathi_hombucha_story.dart';
 import '../data/gajakumara_comic.dart';
 import '../data/chilataputra_comic.dart';
 import '../data/parshvanath_translations.dart';
@@ -175,6 +176,7 @@ List<ComicPage> comicPagesForStory(String storyId) => switch (storyId) {
   'sukumaraswami' => sukumaraswamiComicPages(),
   'chanakya_muni' => chanakyaComicPages(),
   'vidyucchora' => vidyucchoraComicPages(),
+  padmavathiHombuchaId => padmavathiHombuchaComicPages(),
   'gajakumara_muni' => gajakumaraComicPages(),
   'chilataputra' => chilataputraComicPages(),
   _ => bahubaliStoryComicPages(),
@@ -300,6 +302,7 @@ class ComicReaderScreen extends StatelessWidget {
                 key: const ValueKey('comic_floating_header'),
                 title: story.title,
                 balanceStoryTitle: true,
+                fitTitle: story.id == padmavathiHombuchaId,
                 storyTitleMaxHeight: 70,
                 titleKey: const ValueKey('comic_header_title'),
                 backKey: const ValueKey('comic_header_back'),
@@ -986,7 +989,9 @@ class _ComicBookStackState extends State<_ComicBookStack> {
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: Colors.black,
-                                  width: 4,
+                                  width: pages[realPage].integratedLettering
+                                      ? 1
+                                      : 4,
                                 ),
                               ),
                             ),
@@ -1268,7 +1273,7 @@ class ComicPageView extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: page.aspectRatio,
         child: Padding(
-          padding: const EdgeInsets.all(4),
+          padding: EdgeInsets.all(page.integratedLettering ? 0 : 4),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(11),
             child: _ComicPageArt(
@@ -1276,7 +1281,7 @@ class ComicPageView extends StatelessWidget {
               decodeWidth: decodeWidth,
               overlayBuilder: (context) =>
                   page.layout == ComicPageLayout.titleCard
-                  ? const SizedBox.shrink()
+                  ? _ComicCoverTitle(title: page.title, subtitle: page.subtitle)
                   : Column(
                       children: [
                         for (final (panelIndex, panel) in page.panels.indexed)
@@ -1289,6 +1294,7 @@ class ComicPageView extends StatelessWidget {
                                 pageId: page.imagePath,
                                 panelIndex: panelIndex,
                                 panel: panel,
+                                integratedLettering: page.integratedLettering,
                                 // Share Chanakya's existing comic lettering style.
                                 chanakyaStyle:
                                     page.imagePath.contains(
@@ -1305,6 +1311,56 @@ class ComicPageView extends StatelessWidget {
                     ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ComicCoverTitle extends StatelessWidget {
+  final String title;
+  final String subtitle;
+
+  const _ComicCoverTitle({required this.title, required this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    if (title.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xE5241C16), Color(0xFF241C16)],
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: const Color(0xFFFFE7AA),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            if (subtitle.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: const Color(0xFFFFF2E1),
+                  height: 1.25,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -1448,12 +1504,14 @@ class _PanelZone extends StatelessWidget {
   final int panelIndex;
   final ComicPanel panel;
   final bool chanakyaStyle;
+  final bool integratedLettering;
 
   const _PanelZone({
     required this.pageId,
     required this.panelIndex,
     required this.panel,
     this.chanakyaStyle = false,
+    this.integratedLettering = false,
   });
 
   /// Keeps overlays clear of the black gutters drawn into the artwork.
@@ -1471,7 +1529,10 @@ class _PanelZone extends StatelessWidget {
         final height = constraints.maxHeight;
         // Keep lettering in compact edge bands. The visual centre of each
         // panel is intentionally reserved for faces and the main action.
-        final scale = (width / _referenceWidth).clamp(0.80, 1.45);
+        final scale = (width / _referenceWidth).clamp(
+          integratedLettering ? .90 : .80,
+          1.45,
+        );
         final hasBoth =
             panel.captions.isNotEmpty && panel.speechBubbles.isNotEmpty;
         final maxOverlayHeight =
@@ -1496,7 +1557,8 @@ class _PanelZone extends StatelessWidget {
                   child: _ComicBubble(
                     bubble: bubble,
                     scale: scale * bubble.textScale,
-                    chanakyaStyle: chanakyaStyle,
+                    chanakyaStyle: chanakyaStyle || integratedLettering,
+                    integratedLettering: integratedLettering,
                   ),
                 ),
               ),
@@ -1522,7 +1584,8 @@ class _PanelZone extends StatelessWidget {
                         child: _CaptionBox(
                           text: caption,
                           scale: scale * panel.captionTextScale,
-                          chanakyaStyle: chanakyaStyle,
+                          chanakyaStyle: chanakyaStyle || integratedLettering,
+                          integratedLettering: integratedLettering,
                         ),
                       ),
                   ],
@@ -1617,11 +1680,13 @@ class _CaptionBox extends StatelessWidget {
   final String text;
   final double scale;
   final bool chanakyaStyle;
+  final bool integratedLettering;
 
   const _CaptionBox({
     required this.text,
     required this.scale,
     this.chanakyaStyle = false,
+    this.integratedLettering = false,
   });
 
   @override
@@ -1660,7 +1725,7 @@ class _CaptionBox extends StatelessWidget {
           style: chanakyaStyle
               ? (Get.locale?.languageCode == 'hi'
                     ? GoogleFonts.notoSansDevanagari(
-                        fontSize: 12 * scale,
+                        fontSize: (integratedLettering ? 13 : 12) * scale,
                         height: 1.16,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF241A14),
@@ -1668,7 +1733,7 @@ class _CaptionBox extends StatelessWidget {
                     : AppFonts.body(
                         Get.locale,
                         base: TextStyle(
-                          fontSize: 12 * scale,
+                          fontSize: (integratedLettering ? 13 : 12) * scale,
                           height: 1.16,
                           fontWeight: FontWeight.w700,
                           color: const Color(0xFF241A14),
@@ -1696,11 +1761,13 @@ class _ComicBubble extends StatelessWidget {
   final SpeechBubble bubble;
   final double scale;
   final bool chanakyaStyle;
+  final bool integratedLettering;
 
   const _ComicBubble({
     required this.bubble,
     required this.scale,
     this.chanakyaStyle = false,
+    this.integratedLettering = false,
   });
 
   bool get _tailOnBottom =>
@@ -1728,6 +1795,7 @@ class _ComicBubble extends StatelessWidget {
         tailRises: bubble.tail == BubbleTail.leftUp,
         tailTipFraction: bubble.tailTipFraction,
         chanakyaStyle: chanakyaStyle,
+        tailLength: integratedLettering ? 13 : 8,
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -1736,14 +1804,18 @@ class _ComicBubble extends StatelessWidget {
           (_lateralTail ? 6 : (_tailOnBottom ? 6 : (_isThought ? 17 : 11))) *
               scale,
           (chanakyaStyle ? 10 : 8) * scale,
-          (_lateralTail ? 6 : (_tailOnBottom ? (_isThought ? 17 : 11) : 6)) *
+          (_lateralTail
+                  ? 6
+                  : (_tailOnBottom
+                        ? (_isThought ? 17 : (integratedLettering ? 16 : 11))
+                        : 6)) *
               scale,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!_isThought) ...[
+            if (!_isThought && !integratedLettering) ...[
               Text(
                 bubble.character.toUpperCase(),
                 style: AppFonts.display(
@@ -1763,11 +1835,12 @@ class _ComicBubble extends StatelessWidget {
             ],
             Text(
               bubble.line,
+              textAlign: integratedLettering ? TextAlign.center : null,
               style: chanakyaStyle
-                  ? AppFonts.display(
+                  ? (integratedLettering ? AppFonts.body : AppFonts.display)(
                       Get.locale,
                       base: TextStyle(
-                        fontSize: 11.5 * scale,
+                        fontSize: (integratedLettering ? 14 : 11.5) * scale,
                         height: 1.12,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFF241A14),
@@ -1812,6 +1885,7 @@ class _BubbleShapePainter extends CustomPainter {
   final bool lateralTail;
   final bool tailRises;
   final double? tailTipFraction;
+  final double tailLength;
   final bool chanakyaStyle;
 
   _BubbleShapePainter({
@@ -1822,15 +1896,15 @@ class _BubbleShapePainter extends CustomPainter {
     this.lateralTail = false,
     this.tailRises = false,
     this.tailTipFraction,
+    this.tailLength = 8,
     this.chanakyaStyle = false,
   });
 
   static const _tailSpan = 15.0;
-  static const _tailDrop = 8.0;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final drop = (thought ? 16.0 : _tailDrop) * scale;
+    final drop = (thought ? 16.0 : tailLength) * scale;
     final bodyTop = lateralTail || tailOnBottom ? 0.0 : drop;
     final bodyBottom = !lateralTail && tailOnBottom
         ? size.height - drop
@@ -1933,5 +2007,6 @@ class _BubbleShapePainter extends CustomPainter {
       oldDelegate.lateralTail != lateralTail ||
       oldDelegate.tailRises != tailRises ||
       oldDelegate.tailTipFraction != tailTipFraction ||
+      oldDelegate.tailLength != tailLength ||
       oldDelegate.chanakyaStyle != chanakyaStyle;
 }

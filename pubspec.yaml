@@ -119,6 +119,9 @@ flutter:
     - assets/stories/vidyucchora/
     - assets/stories/vidyucchora/comic/
     - assets/stories/vidyucchora/story/
+    - assets/stories/padmavathi_hombucha/
+    - assets/stories/padmavathi_hombucha/story/
+    - assets/stories/padmavathi_hombucha/comic/
     - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png
     - assets/logo/google_g.png

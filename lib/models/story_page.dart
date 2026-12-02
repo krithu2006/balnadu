@@ -7,7 +7,7 @@ enum SceneMood { majestic, tense, playful, epiphany, stillness, joyful }
 /// [legacy] preserves the established full-width illustration layout for
 /// stories that predate per-page art direction. Newer stories can opt into a
 /// smaller, text-forward illustration or a completely image-free page.
-enum StoryPageLayout { legacy, illustrated, textOnly }
+enum StoryPageLayout { legacy, illustrated, textOnly, cover }
 
 class StoryPage {
   final String imagePath;
@@ -21,6 +21,7 @@ class StoryPage {
   final String sceneDescription;
   final SceneMood mood;
   final StoryPageLayout layoutType;
+  final double? imageAspectRatio;
 
   /// 1-based chapter this scene belongs to, matching [StoryChapter.number].
   /// Defaults to 1 so a story that doesn't use chapters still reads as one.
@@ -34,6 +35,7 @@ class StoryPage {
     this.mood = SceneMood.majestic,
     this.chapter = 1,
     this.layoutType = StoryPageLayout.legacy,
+    this.imageAspectRatio,
   });
 
   factory StoryPage.fromJson(Map<String, dynamic> json) {
@@ -51,6 +53,7 @@ class StoryPage {
         (layout) => layout.name == json['layoutType'],
         orElse: () => StoryPageLayout.legacy,
       ),
+      imageAspectRatio: (json['imageAspectRatio'] as num?)?.toDouble(),
     );
   }
 
@@ -63,6 +66,7 @@ class StoryPage {
       'mood': mood.name,
       'chapter': chapter,
       'layoutType': layoutType.name,
+      if (imageAspectRatio != null) 'imageAspectRatio': imageAspectRatio,
     };
   }
 }

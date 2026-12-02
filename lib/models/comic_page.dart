@@ -114,6 +114,7 @@ class ComicPanel {
 /// One page image, either a three-panel comic page or a clean title card.
 class ComicPage {
   final String title;
+  final String subtitle;
   final String imagePrompt;
   final bool screenplay;
   final String moralImagePath;
@@ -124,6 +125,7 @@ class ComicPage {
   final ComicPanel? top;
   final ComicPanel? middle;
   final ComicPanel? bottom;
+  final bool integratedLettering;
 
   const ComicPage.threePanels({
     this.title = '',
@@ -136,7 +138,9 @@ class ComicPage {
     required this.middle,
     required this.bottom,
     this.aspectRatio = comicPageAspectRatio,
-  }) : layout = ComicPageLayout.threePanels;
+  }) : layout = ComicPageLayout.threePanels,
+       subtitle = '',
+       integratedLettering = false;
 
   const ComicPage.twoPanels({
     this.title = '',
@@ -148,11 +152,14 @@ class ComicPage {
     required this.top,
     required this.bottom,
     this.aspectRatio = comicPageAspectRatio,
+    this.integratedLettering = false,
   }) : layout = ComicPageLayout.twoPanels,
+       subtitle = '',
        middle = null;
 
   const ComicPage.titleCard({
     this.title = '',
+    this.subtitle = '',
     this.imagePrompt = '',
     this.screenplay = false,
     this.moralImagePath = '',
@@ -160,6 +167,7 @@ class ComicPage {
     required this.chapter,
     this.aspectRatio = comicPageAspectRatio,
   }) : layout = ComicPageLayout.titleCard,
+       integratedLettering = false,
        top = null,
        middle = null,
        bottom = null;
