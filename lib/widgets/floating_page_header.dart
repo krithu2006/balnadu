@@ -92,20 +92,39 @@ class FloatingPageHeader extends StatelessWidget {
                       horizontal: 13,
                       vertical: 8,
                     ),
-                    child: Text(
-                      title,
-                      key: titleKey,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: (titleStyle ?? _titleStyle(context)).copyWith(
-                        fontSize: 22,
-                        height: 1.15,
-                        fontWeight: FontWeight.w600,
-                        shadows: LiquidNavigationGlass.foregroundShadows(
-                          context,
-                        ),
-                      ),
-                    ),
+                    child: balanceStoryTitle && fitTitle
+                        ? _BalancedStoryHeaderTitle(
+                            title: title,
+                            titleKey: titleKey,
+                            style: (titleStyle ?? _titleStyle(context))
+                                .copyWith(
+                                  fontSize: 22,
+                                  height: 1.15,
+                                  fontWeight: FontWeight.w600,
+                                  shadows:
+                                      LiquidNavigationGlass.foregroundShadows(
+                                        context,
+                                      ),
+                                ),
+                            maxHeight: storyTitleMaxHeight - 16,
+                            fitTitle: true,
+                          )
+                        : Text(
+                            title,
+                            key: titleKey,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: (titleStyle ?? _titleStyle(context))
+                                .copyWith(
+                                  fontSize: 22,
+                                  height: 1.15,
+                                  fontWeight: FontWeight.w600,
+                                  shadows:
+                                      LiquidNavigationGlass.foregroundShadows(
+                                        context,
+                                      ),
+                                ),
+                          ),
                   ),
                 ),
               ),

@@ -158,6 +158,7 @@ class SearchTab extends StatelessWidget {
               ),
             ),
             SafeArea(
+              bottom: false,
               child: ResponsiveContent(
                 maxWidth: 960,
                 child: Column(
@@ -172,11 +173,12 @@ class SearchTab extends StatelessWidget {
                         key: const ValueKey('discover_scroll_viewport'),
                         child: ListView(
                           key: const ValueKey('discover_scroll_view'),
-                          padding: const EdgeInsets.fromLTRB(
+                          padding: EdgeInsets.fromLTRB(
                             18,
                             10,
                             18,
-                            kGlassNavContentUnderlapPadding,
+                            kGlassNavContentUnderlapPadding +
+                                GlassNavCluster.bottomSystemClearance(context),
                           ),
                           children: [
                             _SearchField(

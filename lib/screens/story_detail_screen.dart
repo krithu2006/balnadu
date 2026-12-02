@@ -176,11 +176,18 @@ class BahubaliDetailScreen extends StatelessWidget {
           children: [
             Positioned.fill(
               child: SafeArea(
+                bottom: false,
                 child: ResponsiveContent(
                   maxWidth: 760,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final shortViewport = constraints.maxHeight < 600;
+                      final systemClearance =
+                          GlassNavCluster.bottomSystemClearance(context);
+                      final bottomClearance =
+                          kGlassNavClusterInset + systemClearance + 8;
+                      final shortViewport =
+                          constraints.maxHeight - systemClearance < 600 ||
+                          MediaQuery.textScalerOf(context).scale(16) > 20;
                       final content = _LiquidStoryDetail(
                         story: story,
                         copy: copy,
@@ -195,17 +202,26 @@ class BahubaliDetailScreen extends StatelessWidget {
                       );
                       return FloatingPageOverlay(
                         protectScrollUnder: false,
-                        collapseOnScroll: shortViewport,
                         header: header,
                         child: shortViewport
                             ? FloatingPageScrollView(
                                 underlapAtRest: true,
                                 key: const ValueKey('story_detail_scroll'),
-                                padding: EdgeInsets.fromLTRB(14, 8, 14, 100),
+                                padding: EdgeInsets.fromLTRB(
+                                  14,
+                                  8,
+                                  14,
+                                  bottomClearance,
+                                ),
                                 child: content,
                               )
                             : Padding(
-                                padding: EdgeInsets.fromLTRB(14, 8, 14, 84),
+                                padding: EdgeInsets.fromLTRB(
+                                  14,
+                                  8,
+                                  14,
+                                  bottomClearance,
+                                ),
                                 child: content,
                               ),
                       );
@@ -285,6 +301,7 @@ class _StoryDetailHeader extends StatelessWidget {
   Widget build(BuildContext context) => FloatingPageHeader(
     title: title,
     balanceStoryTitle: true,
+    fitTitle: true,
     centerTitle: false,
     onBack: onBack,
     titleKey: const ValueKey('story_detail_appbar_title'),

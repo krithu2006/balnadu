@@ -117,6 +117,7 @@ class _ProfileTabState extends State<ProfileTab> {
       return ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
         child: SafeArea(
+          bottom: false,
           child: Stack(
             children: [
               const Positioned.fill(child: GlassPageAtmosphere()),
@@ -146,11 +147,12 @@ class _ProfileTabState extends State<ProfileTab> {
                         ),
                       ),
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(
+                        padding: EdgeInsets.fromLTRB(
                           16,
                           0,
                           16,
-                          kGlassNavContentUnderlapPadding,
+                          kGlassNavContentUnderlapPadding +
+                              GlassNavCluster.bottomSystemClearance(context),
                         ),
                         sliver: SliverList.list(
                           children: [

@@ -24,6 +24,16 @@ class GlassNavCluster extends StatefulWidget {
       AppColors.creamCard.withValues(
         alpha: Theme.of(context).brightness == Brightness.dark ? .22 : .14,
       );
+  static double _gestureClearance(BuildContext context) =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+      ? math.max(0.0, MediaQuery.systemGestureInsetsOf(context).bottom - gap)
+      : 0;
+
+  static double bottomSystemClearance(BuildContext context) => math.max(
+    MediaQuery.paddingOf(context).bottom,
+    _gestureClearance(context),
+  );
+
   @override
   State<GlassNavCluster> createState() => _GlassNavClusterState();
 }
@@ -274,11 +284,9 @@ class _GlassNavClusterState extends State<GlassNavCluster>
     final search = widget.selectedIndex == 1;
     return SafeArea(
       top: false,
-      minimum: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-          ? EdgeInsets.only(
-              bottom: MediaQuery.systemGestureInsetsOf(context).bottom,
-            )
-          : EdgeInsets.zero,
+      minimum: EdgeInsets.only(
+        bottom: GlassNavCluster._gestureClearance(context),
+      ),
       child: Align(
         alignment: Alignment.bottomCenter,
         heightFactor: 1,

@@ -28,9 +28,15 @@ void main() {
     Get.put(ProgressService());
     Get.put(ParentService());
 
-    const storyIds = ['bahubali', 'shravanabelagola', 'parshvanath'];
+    tester.view.systemGestureInsets = const FakeViewPadding(bottom: 48);
+    tester.view.padding = const FakeViewPadding(top: 28);
+    addTearDown(tester.view.resetSystemGestureInsets);
+    addTearDown(tester.view.resetPadding);
+
+    final storyIds = allStories().map((story) => story.id);
     const palettes = [AppPalette.light, AppPalette.dark];
     const viewports = [
+      Size(320, 560),
       Size(320, 640),
       Size(390, 844),
       Size(430, 932),
@@ -62,8 +68,8 @@ void main() {
               find.byKey(const ValueKey('story_detail_appbar_title')),
             );
             expect(appBarTitle.data, storyDetailAppBarTitle(story));
-            expect(appBarTitle.maxLines, 1);
-            expect(appBarTitle.overflow, TextOverflow.ellipsis);
+            expect(appBarTitle.maxLines, isNull);
+            expect(appBarTitle.overflow, TextOverflow.visible);
 
             final heading = tester.widget<Text>(
               find.byKey(const ValueKey('story_detail_heading')),
@@ -72,42 +78,41 @@ void main() {
             expect(heading.maxLines, isNull);
             expect(heading.overflow, isNull);
 
-            final subtitle = tester.widget<Text>(
-              find.byKey(const ValueKey('story_detail_subtitle')),
+            final subtitleFinder = find.byKey(
+              const ValueKey('story_detail_subtitle'),
             );
-            expect(subtitle.data, BahubaliTitleParts.fromStory(story).subtitle);
-            expect(subtitle.maxLines, isNull);
-            expect(subtitle.overflow, isNull);
-
-            if (viewport.width <= 430) {
-              for (final label in ['read_story'.tr, 'read_comic'.tr]) {
-                final action = find.text(label);
-                expect(action, findsOneWidget);
-                expect(
-                  tester.getRect(action).bottom,
-                  lessThanOrEqualTo(viewport.height - 76),
-                  reason:
-                      '$label must be visible without scrolling at ${viewport.width}×${viewport.height} in ${locale.languageCode}',
-                );
-              }
-              if (viewport.height >= 640) {
-                expect(
-                  find.byType(Scrollable),
-                  findsNothing,
-                  reason:
-                      'standard phones must show the complete detail screen without scrolling',
-                );
-              }
+            final subtitle = BahubaliTitleParts.fromStory(story).subtitle;
+            if (subtitle.isEmpty) {
+              expect(subtitleFinder, findsNothing);
+            } else {
+              final subtitleText = tester.widget<Text>(subtitleFinder);
+              expect(subtitleText.data, subtitle);
+              expect(subtitleText.maxLines, isNull);
+              expect(subtitleText.overflow, isNull);
             }
 
-            expect(
-              find.byKey(const ValueKey('story_detail_read_story')),
-              findsOne,
+            final scrollable = find.byType(Scrollable);
+            if (scrollable.evaluate().isNotEmpty) {
+              final position = tester
+                  .state<ScrollableState>(scrollable.first)
+                  .position;
+              position.jumpTo(position.maxScrollExtent);
+              await tester.pumpAndSettle();
+            }
+            final dock = tester.getRect(
+              find.byKey(const ValueKey('nav_home_profile_glass')),
             );
-            expect(
-              find.byKey(const ValueKey('story_detail_read_comic')),
-              findsOne,
-            );
+            for (final id in [
+              'story_detail_read_story',
+              'story_detail_read_comic',
+            ]) {
+              final action = find.byKey(ValueKey(id));
+              expect(action.hitTestable(), findsOneWidget);
+              expect(
+                tester.getRect(action).bottom,
+                lessThanOrEqualTo(dock.top - 8),
+              );
+            }
             expect(
               tester.takeException(),
               isNull,

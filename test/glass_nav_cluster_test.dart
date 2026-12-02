@@ -95,10 +95,7 @@ void main() {
 
       try {
         expect(await dockBottom(TargetPlatform.iOS), 844 - GlassNavCluster.gap);
-        expect(
-          await dockBottom(TargetPlatform.android),
-          844 - GlassNavCluster.gap - 24,
-        );
+        expect(await dockBottom(TargetPlatform.android), 844 - 24);
         tester.view.padding = const FakeViewPadding(bottom: 36);
         expect(
           await dockBottom(TargetPlatform.android),

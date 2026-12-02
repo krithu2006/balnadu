@@ -389,6 +389,10 @@ void main() {
     await _mountHome(tester, safeTop: 24);
     final lens = _key('home_brand_lens');
     final menu = tester.getRect(_key('home_utility_menu_button'));
+    final viewport = find
+        .descendant(of: _key('home_scroll'), matching: find.byType(Viewport))
+        .first;
+    expect(tester.getTopLeft(viewport).dy, greaterThan(menu.bottom));
     await tester.dragFrom(tester.getCenter(lens), const Offset(0, -160));
     await tester.pumpAndSettle();
     expect(_homeScroll(tester).position.pixels, greaterThan(0));
