@@ -428,6 +428,7 @@ class RoundGlassBackButton extends StatelessWidget {
   final String? semanticLabel;
   final bool clearMaterial;
   final bool liquidMaterial;
+  final Color? liquidBackingColor;
 
   const RoundGlassBackButton({
     super.key,
@@ -438,6 +439,7 @@ class RoundGlassBackButton extends StatelessWidget {
     this.semanticLabel,
     this.clearMaterial = true,
     this.liquidMaterial = false,
+    this.liquidBackingColor,
   });
 
   @override
@@ -480,7 +482,11 @@ class RoundGlassBackButton extends StatelessWidget {
             ),
           );
           if (liquidMaterial) {
-            return LiquidNavigationGlass(borderRadius: radius, child: control);
+            return LiquidNavigationGlass(
+              borderRadius: radius,
+              backingColor: liquidBackingColor,
+              child: control,
+            );
           }
           return GlassSurface(
             blurSigma: clearMaterial ? 18 : AppColors.glassBlur,
@@ -517,11 +523,15 @@ class LiquidNavigationGlass extends StatelessWidget {
     this.borderRadius = const BorderRadius.all(Radius.circular(24)),
     this.padding,
     this.strength = 1,
+    this.backingColor,
   });
   final Widget child;
   final BorderRadius borderRadius;
   final EdgeInsetsGeometry? padding;
   final double strength;
+
+  /// A local backing replaces backdrop sampling for a protected lens.
+  final Color? backingColor;
 
   // A small opposing halo keeps glyph edges legible when dark artwork passes
   // under light-mode controls (and vice versa), without tinting the lens more.
@@ -539,13 +549,15 @@ class LiquidNavigationGlass extends StatelessWidget {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final materialStrength = strength.clamp(0.0, 1.0);
+    final tint = theme.colorScheme.surface.withValues(
+      alpha: (dark ? .12 : .10) * materialStrength,
+    );
+    final backing = backingColor;
     return GlassSurface(
-      blurSigma: 16 * materialStrength,
+      blurSigma: backing == null ? 16 * materialStrength : 0,
       borderRadius: borderRadius,
       padding: padding,
-      fill: theme.colorScheme.surface.withValues(
-        alpha: (dark ? .12 : .10) * materialStrength,
-      ),
+      fill: backing == null ? tint : Color.alphaBlend(tint, backing),
       sheen: false,
       border: Border.all(
         color: Colors.white.withValues(

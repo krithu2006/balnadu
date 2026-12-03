@@ -25,6 +25,7 @@ class FloatingPageHeader extends StatelessWidget {
     this.storyTitleMaxHeight = 64,
     this.centerTitle,
     this.scrollProgress,
+    this.protectLensContent = false,
   });
   final String title;
   final bool? centerTitle;
@@ -43,6 +44,9 @@ class FloatingPageHeader extends StatelessWidget {
   final Key? backKey, titleKey;
   final ValueListenable<double>? scrollProgress;
 
+  /// Keeps scroll-under lenses readable and fits wide titles in their lane.
+  final bool protectLensContent;
+
   FloatingPageHeader withScrollProgress(ValueListenable<double> progress) =>
       FloatingPageHeader(
         key: key,
@@ -60,6 +64,7 @@ class FloatingPageHeader extends StatelessWidget {
         storyTitleMaxHeight: storyTitleMaxHeight,
         centerTitle: centerTitle,
         scrollProgress: progress,
+        protectLensContent: protectLensContent,
       );
 
   @override
@@ -184,8 +189,19 @@ class FloatingPageHeader extends StatelessWidget {
   ) => ValueListenableBuilder<double>(
     valueListenable: progressListenable,
     builder: (context, progressValue, _) {
-      final reducedMotion = MediaQuery.disableAnimationsOf(context);
-      final progress = reducedMotion ? 0.0 : progressValue.clamp(0.0, 1.0);
+      final reducedMotion =
+          MediaQuery.disableAnimationsOf(context) ||
+          (protectLensContent && MediaQuery.accessibleNavigationOf(context));
+      final scroll = progressValue.clamp(0.0, 1.0);
+      final progress = reducedMotion ? 0.0 : scroll;
+      // Reach full coverage in the first 26 dp, before the body reaches the
+      // foreground. This follows scroll even when title geometry stays still.
+      final backingOpacity = (scroll * 4).clamp(0.0, 1.0);
+      final backing = protectLensContent
+          ? Theme.of(
+              context,
+            ).colorScheme.surface.withValues(alpha: backingOpacity)
+          : null;
       final textScaler = MediaQuery.textScalerOf(context);
       const expandedFontSize = 32.0;
       const collapsedFontSize = 22.0;
@@ -220,6 +236,15 @@ class FloatingPageHeader extends StatelessWidget {
         height: 1.1,
         fontWeight: FontWeight.lerp(FontWeight.w700, FontWeight.w600, progress),
         shadows: LiquidNavigationGlass.foregroundShadows(context),
+      );
+      final titleText = Text(
+        title,
+        key: titleKey,
+        textAlign: TextAlign.start,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: style,
       );
       return SizedBox(
         height: headerHeight,
@@ -270,6 +295,7 @@ class FloatingPageHeader extends StatelessWidget {
                     child: RoundGlassBackButton(
                       size: 48,
                       liquidMaterial: true,
+                      liquidBackingColor: backing,
                       onTap: onBack,
                       buttonKey: backKey,
                     ),
@@ -293,20 +319,20 @@ class FloatingPageHeader extends StatelessWidget {
                       child: Semantics(
                         header: true,
                         child: LiquidNavigationGlass(
-                          strength: progress,
+                          strength: protectLensContent
+                              ? progress.clamp(.65 * backingOpacity, 1.0)
+                              : progress,
+                          backingColor: backing,
                           padding: EdgeInsets.symmetric(
                             horizontal: lerpDouble(8, 13, progress)!,
                             vertical: lerpDouble(4, 8, progress)!,
                           ),
-                          child: Text(
-                            title,
-                            key: titleKey,
-                            textAlign: TextAlign.start,
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: style,
-                          ),
+                          child: protectLensContent
+                              ? FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: titleText,
+                                )
+                              : titleText,
                         ),
                       ),
                     ),

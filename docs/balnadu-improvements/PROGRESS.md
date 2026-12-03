@@ -50,7 +50,7 @@ Validation passed with 144 Settings and shared press tests (including 9 pilot ca
 
 Phase 6 can reuse short, interruptible opacity or state transitions for notification banners, announcements, achievements and dismissals. Use static state changes in reduced motion and leave delivery, permissions, parent preferences and haptic ownership with the relevant services. Centre entry and exit should get their own motion review.
 
-Local review bundle: `%USERPROFILE%/.balnadu-review/BALNADU_Phase_01A_Review.zip`. Phase 1B remains pending review.
+Local review bundle: `%USERPROFILE%/.balnadu-review/BALNADU_Phase_01A_Review.zip`. Phase 1B was subsequently approved.
 
 
 ## Phase 1B controlled Settings rollout
@@ -59,4 +59,15 @@ The approved Phase 1A checkpoint is `3edf7bf` on `development/balnadu-experience
 
 Static analysis passed. The focused pilot passed 17 tests, including eight App Touch Feedback cases. The Settings, press and header suite passed 154 tests, and the protected Home and haptic suite passed 169. Home and menu captures match Phase 0 byte for byte. The paired header captures and geometry also match before and after. See the separate [Settings header accessibility finding](SETTINGS_HEADER_ACCESSIBILITY.md).
 
-The local bundle is `%USERPROFILE%/.balnadu-review/BALNADU_Phase_01B_Review.zip`. Evidence comes from the Flutter widget harness. Physical Android haptics, TalkBack and frame pacing remain unverified. Any broader Settings rollout awaits approval.
+The local bundle is `%USERPROFILE%/.balnadu-review/BALNADU_Phase_01B_Review.zip`. Evidence comes from the Flutter widget harness. Physical Android haptics, TalkBack and frame pacing remain unverified. Phase 1B was subsequently approved.
+
+
+## Phase 1C Settings accessibility finalization
+
+Phase 1A is approved at `3edf7bf`. Phase 1B is approved and checkpointed at `60885c7` (Extend accessible Settings switch motion) on `development/balnadu-experience`. Phase 1C gives Settings title and Back lenses palette-matched backing during scroll. It protects the foreground without changing scroll clearance, fits localized titles in narrow lanes and preserves static expanded geometry for both Flutter reduced-motion signals. See the [header findings](SETTINGS_HEADER_ACCESSIBILITY.md).
+
+Appearance, Reader Text Size and Line Spacing retain their existing reduced-motion-aware segmented capsule. Reading Style, Language and Theme retain their established picker interactions, press feedback, preference persistence and haptic ownership. The two approved switches retain their exact existing motion.
+
+Static analysis passed. Widget validation passed 134 Settings and selector tests, including 11 new header cases and 17 approved switch cases, plus 169 protected Home/haptic tests and 159 shared-consumer tests. The Home and open-menu PNGs matched Phase 0 byte for byte. The review ZIP is `%USERPROFILE%/.balnadu-review/BALNADU_Phase_01C_Review.zip`. Physical TalkBack, Android haptic feel and device frame pacing remain unverified. At 320 dp and 200% text, some existing segmented labels wrap within their targets; the selector layout was outside this header fix.
+
+Phase 2 planning focuses on featured stories, approved illustrations, Continue Reading, discovery and readable responsive phone hierarchy for ages 6–12. It preserves the approved Home header, hamburger and glass navigation.

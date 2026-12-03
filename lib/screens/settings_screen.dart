@@ -1044,6 +1044,7 @@ class _SettingsHeader extends StatelessWidget {
       title: 'settings_title'.tr,
       backKey: const ValueKey('settings_back_button'),
       titleKey: const ValueKey('settings_header_title'),
+      protectLensContent: true,
     );
   }
 }
