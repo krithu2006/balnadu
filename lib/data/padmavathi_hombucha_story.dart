@@ -31,6 +31,7 @@ Story padmavathiHombuchaStory() {
   return Story(
     id: padmavathiHombuchaId,
     title: copy.title,
+    shortTitle: copy.shortTitle,
     subtitle: copy.subtitle,
     description: copy.subtitle,
     cardDescription: copy.cardCaption,

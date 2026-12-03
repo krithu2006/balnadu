@@ -302,11 +302,10 @@ class ComicReaderScreen extends StatelessWidget {
               protectScrollUnder: false,
               header: FloatingPageHeader(
                 key: const ValueKey('comic_floating_header'),
-                title: story.title,
+                title: story.displayTitle,
                 balanceStoryTitle: true,
-                fitTitle:
-                    story.id == padmavathiHombuchaId ||
-                    story.id == namokaraMantraMahimeId,
+                fitTitle: story.shortTitle != null,
+                preferSingleLine: story.shortTitle != null,
                 storyTitleMaxHeight: 70,
                 titleKey: const ValueKey('comic_header_title'),
                 backKey: const ValueKey('comic_header_back'),
@@ -373,7 +372,7 @@ class _ComicReadingOptionsState extends State<_ComicReadingOptions> {
         Get.find<ParentService>().languageLocked.value;
     final style = Get.find<SettingsService>().readerStyle.value;
     final page = controller.currentPage.value;
-    final title = storyForId(controller.storyId).title;
+    final title = storyForId(controller.storyId).displayTitle;
     Widget separator() =>
         Divider(height: 1, color: AppColors.inkSoft.withValues(alpha: .12));
     void select(_ComicReadingAction action) {

@@ -36,6 +36,7 @@ Story namokaraMantraMahimeStory() {
   return Story(
     id: namokaraMantraMahimeId,
     title: copy.title,
+    shortTitle: copy.shortTitle,
     subtitle: copy.subtitle,
     description: copy.subtitle,
     cardDescription: copy.cardCaption,

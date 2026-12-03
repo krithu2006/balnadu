@@ -4,6 +4,9 @@ import 'story_page.dart';
 class Story {
   final String id;
   final String title;
+
+  /// Optional localized label for cards and navigation.
+  final String? shortTitle;
   final String subtitle;
   final String description;
   final String coverImagePath;
@@ -38,6 +41,7 @@ class Story {
   const Story({
     required this.id,
     required this.title,
+    this.shortTitle,
     this.subtitle = '',
     required this.description,
     required this.coverImagePath,
@@ -78,6 +82,7 @@ class Story {
     return Story(
       id: json['id'] as String,
       title: json['title'] as String,
+      shortTitle: json['shortTitle'] as String?,
       subtitle: json['subtitle'] as String? ?? '',
       description: json['description'] as String,
       coverImagePath: json['coverImagePath'] as String,
@@ -104,6 +109,7 @@ class Story {
     return {
       'id': id,
       'title': title,
+      if (shortTitle != null) 'shortTitle': shortTitle,
       'subtitle': subtitle,
       'description': description,
       'coverImagePath': coverImagePath,
@@ -121,6 +127,8 @@ class Story {
       'location': location,
     };
   }
+
+  String get displayTitle => shortTitle ?? title;
 
   String get storyCardDescription =>
       cardDescription.isEmpty ? description : cardDescription;

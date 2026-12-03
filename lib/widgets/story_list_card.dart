@@ -41,7 +41,7 @@ class StoryListCard extends StatelessWidget {
         // and keep the full-size cover.
         final tightRow = constraints.maxWidth < 340;
         final coverSize = tightRow ? 68.0 : 76.0;
-        final titleText = story.title;
+        final titleText = story.displayTitle;
         // "Shravanabelagola" has nowhere to break, so a wrapping Text split
         // it mid-word ("Shravanabel / agola") in the narrow column left
         // beside the cover. Step the size down by length first, then let

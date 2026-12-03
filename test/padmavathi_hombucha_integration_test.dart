@@ -141,16 +141,24 @@ void main() {
         home: const Scaffold(body: SearchTab()),
       ),
     );
-    for (final alias in ['Hombuja', 'Humcha', 'Jinadatta']) {
+    for (final alias in [
+      'Hombuja',
+      'Humcha',
+      'Hombucha',
+      'Jinadatta',
+      story.title,
+      'Hombucha Padmavathi',
+    ]) {
       Get.find<SearchTabController>().query.value = alias;
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text(story.title), findsOneWidget, reason: alias);
+      expect(find.text('Hombucha Padmavathi'), findsOneWidget, reason: alias);
     }
-    await tester.tap(find.text(story.title));
+    await tester.tap(find.text('Hombucha Padmavathi'));
     await tester.pumpAndSettle();
     expect(find.text(story.subtitle), findsOneWidget);
     expect(find.byType(RawScrollbar), findsWidgets);
-    expect(find.text(story.title), findsWidgets);
+    expect(find.text(story.title), findsOneWidget);
+    expect(find.text('Hombucha Padmavathi'), findsOneWidget);
     Get.back();
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('discover_comic_$_id')));

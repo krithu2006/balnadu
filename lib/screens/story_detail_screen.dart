@@ -70,7 +70,7 @@ class BahubaliTitleParts {
 /// The localized story metadata is the single visible title source.
 String storyDetailDisplayTitle(Story story) => story.title;
 
-String storyDetailAppBarTitle(Story story) => storyDetailDisplayTitle(story);
+String storyDetailAppBarTitle(Story story) => story.displayTitle;
 
 String storyDetailHeroPath(Story story) =>
     story.heroImagePath.isNotEmpty ? story.heroImagePath : story.coverImagePath;
@@ -197,7 +197,8 @@ class BahubaliDetailScreen extends StatelessWidget {
                         comicResume: comicResume,
                       );
                       final header = _StoryDetailHeader(
-                        title: copy.title,
+                        title: storyDetailAppBarTitle(story),
+                        preferSingleLine: story.shortTitle != null,
                         onBack: Get.back,
                       );
                       return FloatingPageOverlay(
@@ -293,15 +294,21 @@ class _LiquidStoryDetail extends StatelessWidget {
 
 class _StoryDetailHeader extends StatelessWidget {
   final String title;
+  final bool preferSingleLine;
   final VoidCallback onBack;
 
-  const _StoryDetailHeader({required this.title, required this.onBack});
+  const _StoryDetailHeader({
+    required this.title,
+    required this.preferSingleLine,
+    required this.onBack,
+  });
 
   @override
   Widget build(BuildContext context) => FloatingPageHeader(
     title: title,
     balanceStoryTitle: true,
     fitTitle: true,
+    preferSingleLine: preferSingleLine,
     centerTitle: false,
     onBack: onBack,
     titleKey: const ValueKey('story_detail_appbar_title'),

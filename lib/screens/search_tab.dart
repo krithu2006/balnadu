@@ -80,6 +80,7 @@ List<Story> _filterStories(
         final matchesText =
             q.isEmpty ||
             story.title.toLowerCase().contains(q) ||
+            (story.shortTitle?.toLowerCase().contains(q) ?? false) ||
             story.description.toLowerCase().contains(q) ||
             story.location.toLowerCase().contains(q) ||
             (storySearchAliases[story.id]?.any((alias) => alias.contains(q)) ??
@@ -582,7 +583,7 @@ class _StoryRail extends StatelessWidget {
 
         final cardHeight = stories.fold<double>(208, (height, story) {
           final title = textHeight(
-            story.title,
+            story.displayTitle,
             DefaultTextStyle.of(context).style.merge(
               AppFonts.display(
                 Get.locale,
@@ -756,7 +757,7 @@ class _DiscoverStoryCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          story.title,
+                          story.displayTitle,
                           softWrap: true,
                           style: AppFonts.display(
                             Get.locale,

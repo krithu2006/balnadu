@@ -174,9 +174,8 @@ class StoryReaderScreen extends StatelessWidget {
                           )
                         : null,
                     balanceStoryTitle: true,
-                    fitTitle:
-                        story.id == padmavathiHombuchaId ||
-                        story.id == namokaraMantraMahimeId,
+                    fitTitle: story.shortTitle != null,
+                    preferSingleLine: story.shortTitle != null,
                     titleKey: const ValueKey('story_reader_header_title'),
                     trailing: const LanguageToggleButton(circular: true),
                   ),
@@ -190,8 +189,8 @@ class StoryReaderScreen extends StatelessWidget {
   }
 }
 
-/// Reader chrome uses the same localized title as every story listing.
-String storyReaderDisplayTitle(Story story) => story.title;
+/// Reader chrome uses the same localized label as the story cards.
+String storyReaderDisplayTitle(Story story) => story.displayTitle;
 
 /// One glass reading surface and a separate navigation rail. Controls stay
 /// outside the swipe target and never cover prose or illustrations.

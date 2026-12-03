@@ -207,7 +207,7 @@ class _ProfileTabState extends State<ProfileTab> {
                               wordsCount: words.length,
                               historyStatus: history.isEmpty
                                   ? 'profile_history_empty'.tr
-                                  : storyForId(history.first.storyId).title,
+                                  : _homeStoryTitle(history.first.storyId),
                               onWordsTap: () => _showWordsSheet(context, words),
                               onHistoryTap: () =>
                                   _showHistorySheet(context, history),
@@ -245,7 +245,7 @@ StoryProgress? _favoriteStory(
   return ranked.first;
 }
 
-String _homeStoryTitle(String storyId) => storyForId(storyId).title;
+String _homeStoryTitle(String storyId) => storyForId(storyId).displayTitle;
 
 class _ProfileTopBar extends StatelessWidget {
   final VoidCallback onSettings;

@@ -170,7 +170,7 @@ void main() {
           expect(text.softWrap, isTrue);
           final card = find.byKey(ValueKey('discover_story_${story.id}'));
           final titleRect = tester.getRect(
-            find.descendant(of: card, matching: find.text(story.title)),
+            find.descendant(of: card, matching: find.text(story.displayTitle)),
           );
           expect(
             titleRect.top - tester.getRect(coverFinder).bottom,
@@ -239,7 +239,7 @@ void main() {
           final cover = find.byKey(ValueKey('discover_cover_${story.id}'));
           final title = find.descendant(
             of: card,
-            matching: find.text(story.title),
+            matching: find.text(story.displayTitle),
           );
           final description = find.descendant(
             of: card,

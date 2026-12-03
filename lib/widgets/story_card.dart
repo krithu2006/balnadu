@@ -133,7 +133,7 @@ class StoryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  story.title,
+                  story.displayTitle,
                   style: homeHero
                       ? AppFonts.display(
                           Get.locale,

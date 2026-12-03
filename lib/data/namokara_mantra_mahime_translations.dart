@@ -1,5 +1,6 @@
 typedef NamokaraCopy = ({
   String title,
+  String shortTitle,
   String subtitle,
   String cardCaption,
   List<(String, String)> story,
@@ -14,6 +15,7 @@ NamokaraCopy namokaraTextFor(String language) => switch (language) {
 
 const NamokaraCopy _en = (
   title: "The Glory of the Namokara Mantra",
+  shortTitle: "Navkar Mantra",
   subtitle:
       "Sakalabhushana Kevali tells the story of King Sugriva’s past lives.",
   cardCaption: "A merchant recites the Namokara Mantra to a fallen bull.",
@@ -84,14 +86,15 @@ const NamokaraCopy _en = (
     ),
     (
       "Sugriva and the moral",
-      "In time, Vrishabhadhwaja was born as King Sugriva.",
-      "Through the power of the Namokara Mantra, even an animal attained an exalted state. Why, then, should we not be able to attain liberation?",
+      "After happy celestial and human lives, Vrishabhadhwaja was born as King Sugriva.",
+      "Through the power of the Namokara Mantra, even an animal attained an exalted state. Why, then, should we not attain liberation?",
     ),
   ],
 );
 
 const NamokaraCopy _kn = (
   title: "ಣಮೋಕಾರ ಮಂತ್ರದ ಮಹಿಮೆ",
+  shortTitle: "ಣಮೋಕಾರ ಮಂತ್ರ",
   subtitle: "ಸಕಲಭೂಷಣ ಕೇವಲಿಯವರು ಹೇಳಿದ ಸುಗ್ರೀವರಾಜನ ಪೂರ್ವಜನ್ಮಗಳ ಕಥೆ.",
   cardCaption:
       "ಪದ್ಮರುಚಿ ಶ್ರೇಷ್ಠಿಯು ಬಿದ್ದ ಎತ್ತಿನ ಕಿವಿಯಲ್ಲಿ ಣಮೋಕಾರ ಮಂತ್ರವನ್ನು ನುಡಿಯುತ್ತಾನೆ.",
@@ -162,7 +165,7 @@ const NamokaraCopy _kn = (
     ),
     (
       "ಸುಗ್ರೀವರಾಜ ಮತ್ತು ಕಥೆಯ ನೀತಿ",
-      "ಮುಂದೆ ವೃಷಭಧ್ವಜನು ಸುಗ್ರೀವರಾಜನಾಗಿ ಹುಟ್ಟಿದನು.",
+      "ದೇವ ಮತ್ತು ಮಾನವ ಜನ್ಮಗಳಲ್ಲಿ ಸುಖ ಕಂಡ ವೃಷಭಧ್ವಜನು ಮುಂದೆ ಸುಗ್ರೀವರಾಜನಾಗಿ ಹುಟ್ಟಿದನು.",
       "ಣಮೋಕಾರಮಂತ್ರದ ಪ್ರಭಾವದಿಂದ ಒಂದು ಪಶುವು ಉಚ್ಚ ಪದವಿಯನ್ನು ಹೊಂದಿತು. ಅಂದಮೇಲೆ ನಾವು ಯಾಕೆ ಮುಕ್ತರಾಗಲಿಕ್ಕಿಲ್ಲ?",
     ),
   ],
@@ -170,6 +173,7 @@ const NamokaraCopy _kn = (
 
 const NamokaraCopy _hi = (
   title: "णमोकार मंत्र की महिमा",
+  shortTitle: "णमोकार मंत्र",
   subtitle: "सकलभूषण केवली से सुनिए राजा सुग्रीव के पूर्वजन्मों की कथा।",
   cardCaption: "सेठ पद्मरुचि गिरे हुए बैल के कान में णमोकार मंत्र सुनाते हैं।",
   story: [
@@ -239,7 +243,7 @@ const NamokaraCopy _hi = (
     ),
     (
       "सुग्रीव और कथा की सीख",
-      "आगे चलकर वृषभध्वज ने राजा सुग्रीव के रूप में जन्म लिया।",
+      "वृषभध्वज देव और मनुष्य जन्मों में सुख भोगकर राजा सुग्रीव के रूप में जन्मे।",
       "णमोकार मंत्र के प्रभाव से एक पशु ने भी उच्च पद प्राप्त किया। फिर हम मुक्ति क्यों नहीं प्राप्त कर सकते?",
     ),
   ],

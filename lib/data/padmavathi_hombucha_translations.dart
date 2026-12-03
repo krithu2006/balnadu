@@ -2,6 +2,7 @@
 typedef PadmavathiScene = (String, String, String, String);
 typedef PadmavathiText = ({
   String title,
+  String shortTitle,
   String subtitle,
   String cardCaption,
   List<PadmavathiScene> scenes,
@@ -15,6 +16,7 @@ PadmavathiText padmavathiTextFor(String language) => switch (language) {
 
 const _hi = (
   title: 'होम्बुज की पद्मावती माता',
+  shortTitle: 'होम्बुज पद्मावती',
   cardCaption: 'एक राजकुमार पवित्र प्रतिमा लेकर मथुरा से होम्बुज जाता है।',
   subtitle:
       'श्रीयलादेवी की प्रार्थना से जिनदत्त राय की यात्रा और उनकी राजधानी की स्थापना तक।',
@@ -120,6 +122,7 @@ const _hi = (
 
 const _kn = (
   title: 'ಹೊಂಬುಜದ ಪದ್ಮಾವತಿ ಮಾತೆ',
+  shortTitle: 'ಹೊಂಬುಜ ಪದ್ಮಾವತಿ',
   cardCaption:
       'ರಾಜಕುಮಾರನೊಬ್ಬ ಪವಿತ್ರ ಮೂರ್ತಿಯನ್ನು ಮಥುರೆಯಿಂದ ಹೊಂಬುಜಕ್ಕೆ ತರುತ್ತಾನೆ.',
   subtitle:
@@ -226,6 +229,7 @@ const _kn = (
 
 const _en = (
   title: 'Padmavathi Mathe of Hombucha',
+  shortTitle: 'Hombucha Padmavathi',
   cardCaption: 'A prince carries a sacred idol from Mathura to Hombuja.',
   subtitle:
       'From Shriyaladevi’s prayer to Jinadatta Raya’s journey and the founding of his capital.',

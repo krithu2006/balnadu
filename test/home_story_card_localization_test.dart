@@ -328,7 +328,7 @@ void main() {
   );
 
   testWidgets(
-    'landscape cards contain the banner, portrait, full title and caption',
+    'landscape cards contain the banner, portrait, display title and caption',
     (tester) async {
       await prepare();
       await showHome(tester);
@@ -338,7 +338,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       for (final story in allStories()) {
-        final card = find.widgetWithText(HomeLandscapeStoryCard, story.title);
+        final card = find.widgetWithText(
+          HomeLandscapeStoryCard,
+          story.displayTitle,
+        );
         expect(card, findsOneWidget);
         expect(
           find.descendant(

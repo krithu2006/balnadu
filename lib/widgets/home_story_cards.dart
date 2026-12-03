@@ -246,7 +246,7 @@ class HomeSpotlightCard extends StatelessWidget {
           ),
           const SizedBox(height: 30),
           Text(
-            story.title,
+            story.displayTitle,
             style: AppFonts.display(
               Get.locale,
               base: TextStyle(
@@ -337,7 +337,7 @@ class HomeLandscapeStoryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              story.title,
+              story.displayTitle,
               style: AppFonts.display(
                 Get.locale,
                 base: TextStyle(
@@ -449,7 +449,7 @@ class HomeContinuationCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              story.title,
+              story.displayTitle,
               style: AppFonts.display(
                 Get.locale,
                 base: TextStyle(
@@ -475,7 +475,7 @@ class HomeContinuationCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(5),
                     child: LinearProgressIndicator(
                       value: (index + 1) / total,
-                      semanticsLabel: '${story.title}, $label',
+                      semanticsLabel: '${story.displayTitle}, $label',
                       minHeight: 5,
                       color: AppColors.softGreen,
                       backgroundColor: AppColors.softGreen.withValues(

@@ -36,8 +36,10 @@ const _placements = <_Placement>[
     .93,
   ),
   (ComicOverlayZone(.13, .018, .74, .24), null, null, null),
-  (ComicOverlayZone(.22, .018, .56, .23), null, null, null),
-  (ComicOverlayZone(.11, .018, .73, .24), null, null, null),
+  // The replacement ending leaves room below the rebirth trail and in the
+  // sky between the temple spires and Kevali Bhagavan.
+  (ComicOverlayZone(.018, .698, .392, .281), null, null, null),
+  (ComicOverlayZone(.286, .012, .499, .282), null, null, null),
 ];
 
 ComicPanel namokaraComicPanel(int index, String text) {
@@ -64,7 +66,8 @@ ComicPanel namokaraComicPanel(int index, String text) {
     // extra lines that the reader would have to scale down even further.
     captionTextScale: switch (index) {
       2 => .78,
-      4 || 8 || 13 => .87,
+      4 || 8 => .87,
+      12 || 13 => .78,
       _ => 1,
     },
   );

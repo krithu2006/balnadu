@@ -21,6 +21,7 @@ class FloatingPageHeader extends StatelessWidget {
     this.titleKey,
     this.fitTitle = false,
     this.balanceStoryTitle = false,
+    this.preferSingleLine = false,
     this.storyTitleMaxHeight = 64,
     this.centerTitle,
     this.scrollProgress,
@@ -32,6 +33,7 @@ class FloatingPageHeader extends StatelessWidget {
   /// Opt-in line balancing for localized story titles in narrow reader chrome.
   /// Other floating page headers use the compact leading composition.
   final bool balanceStoryTitle;
+  final bool preferSingleLine;
   final double storyTitleMaxHeight;
   final TextStyle? titleStyle;
   final bool showBack;
@@ -54,6 +56,7 @@ class FloatingPageHeader extends StatelessWidget {
         titleKey: titleKey,
         fitTitle: fitTitle,
         balanceStoryTitle: balanceStoryTitle,
+        preferSingleLine: preferSingleLine,
         storyTitleMaxHeight: storyTitleMaxHeight,
         centerTitle: centerTitle,
         scrollProgress: progress,
@@ -108,6 +111,7 @@ class FloatingPageHeader extends StatelessWidget {
                                 ),
                             maxHeight: storyTitleMaxHeight - 16,
                             fitTitle: true,
+                            preferSingleLine: preferSingleLine,
                           )
                         : Text(
                             title,
@@ -160,6 +164,7 @@ class FloatingPageHeader extends StatelessWidget {
                       style: _titleStyle(context),
                       maxHeight: storyTitleMaxHeight,
                       fitTitle: fitTitle,
+                      preferSingleLine: preferSingleLine,
                     )
                   : fitTitle
                   ? FittedBox(fit: BoxFit.scaleDown, child: _title(context))
@@ -355,6 +360,7 @@ class _BalancedStoryHeaderTitle extends StatelessWidget {
     required this.style,
     required this.maxHeight,
     required this.fitTitle,
+    required this.preferSingleLine,
   });
 
   final String title;
@@ -362,6 +368,7 @@ class _BalancedStoryHeaderTitle extends StatelessWidget {
   final TextStyle style;
   final double maxHeight;
   final bool fitTitle;
+  final bool preferSingleLine;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -384,11 +391,18 @@ class _BalancedStoryHeaderTitle extends StatelessWidget {
       );
       final fitsNaturally =
           natural.width <= laneWidth && natural.height <= maxHeight;
+      // Prefer a whole short label on one line while it can still be shown
+      // at a readable size. Longer labels and large text can wrap as before.
+      final singleLine =
+          preferSingleLine &&
+          (fitsNaturally ||
+              (scaler.scale(baseSize) * laneWidth >= 16 * natural.width &&
+                  scaler.scale(baseSize) * maxHeight >= 16 * natural.height));
 
       // Only the long-title path performs the bounded width search. At a
       // narrow accessibility viewport, reduce font size just enough to keep
       // two complete lines inside the existing fixed reader header clearance.
-      if (!fitsNaturally) {
+      if (!fitsNaturally && !singleLine) {
         for (var size = baseSize; size >= 16; size -= .5) {
           final candidateStyle = style.copyWith(fontSize: size);
           final widest = _measure(
@@ -447,11 +461,12 @@ class _BalancedStoryHeaderTitle extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: SizedBox(
-              width: chosenWidth,
+              width: singleLine ? null : chosenWidth,
               child: Text(
                 title,
                 key: titleKey,
                 textAlign: TextAlign.center,
+                softWrap: singleLine ? false : null,
                 maxLines: fitTitle ? null : 2,
                 overflow: fitTitle
                     ? TextOverflow.visible

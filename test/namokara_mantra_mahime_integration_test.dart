@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:jain_stories_app/data/sample_quiz.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/models/comic_page.dart';
+import 'package:jain_stories_app/models/story.dart';
 import 'package:jain_stories_app/models/story_page.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
@@ -22,6 +23,11 @@ const _titles = {
   'en': 'The Glory of the Namokara Mantra',
   'kn': 'ಣಮೋಕಾರ ಮಂತ್ರದ ಮಹಿಮೆ',
   'hi': 'णमोकार मंत्र की महिमा',
+};
+const _shortTitles = {
+  'en': 'Navkar Mantra',
+  'kn': 'ಣಮೋಕಾರ ಮಂತ್ರ',
+  'hi': 'णमोकार मंत्र',
 };
 const _morals = {
   'en':
@@ -47,6 +53,8 @@ void main() {
       expect(story.id, _id);
       expect(story.language, language);
       expect(story.title, _titles[language]);
+      expect(story.displayTitle, _shortTitles[language]);
+      expect(story.pages.first.title, story.title);
       expect(story.pages, hasLength(9));
       expect(story.pages.first.layoutType, StoryPageLayout.cover);
       expect(story.pages.last.text, endsWith(_morals[language]!));
@@ -55,7 +63,16 @@ void main() {
       expect(comic.first.layout, ComicPageLayout.titleCard);
       expect(comic.first.title, story.title);
       expect(comic.first.imagePath, isNot(story.coverImagePath));
-      expect(comic.last.bottom!.captions.single, _morals[language]);
+      expect(comic.last.imagePath, endsWith('/comic/page_07.jpg'));
+      expect(comic.last.top!.speechBubbles, isEmpty);
+      expect(comic.last.top!.captionSafeZone!.top, greaterThan(.65));
+      expect(comic.last.bottom!.speechBubbles, isEmpty);
+      expect(
+        comic.last.bottom!.captions.single,
+        language == 'en'
+            ? _morals['en']!.replaceFirst('be able to attain', 'attain')
+            : _morals[language],
+      );
       for (final page in comic.skip(1)) {
         expect(page.layout, ComicPageLayout.twoPanels);
         expect(page.integratedLettering, isTrue);
@@ -68,6 +85,32 @@ void main() {
         }
       }
       expect(quizForStory(_id), isEmpty);
+    });
+
+    test('${locale.languageCode} short title survives JSON and falls back', () {
+      Get.locale = locale;
+      final catalog = allStories();
+      final hombucha = storyForId('padmavathi_hombucha');
+      final expectedHombucha = {
+        'en': 'Hombucha Padmavathi',
+        'kn': 'ಹೊಂಬುಜ ಪದ್ಮಾವತಿ',
+        'hi': 'होम्बुज पद्मावती',
+      }[locale.languageCode];
+      expect(hombucha.displayTitle, expectedHombucha);
+      expect(hombucha.pages.first.title, hombucha.title);
+      expect(comicPagesForStory(hombucha.id).first.title, hombucha.title);
+      for (final story in catalog) {
+        final copy = Story.fromJson(story.toJson());
+        expect(copy.title, story.title);
+        expect(copy.displayTitle, story.displayTitle);
+        if (story.id != _id && story.id != hombucha.id) {
+          expect(copy.shortTitle, isNull);
+          expect(copy.displayTitle, copy.title);
+        }
+      }
+      final previousJson = storyForId(_id).toJson()..remove('shortTitle');
+      final previousStory = Story.fromJson(previousJson);
+      expect(previousStory.displayTitle, previousStory.title);
     });
   }
 
@@ -114,12 +157,14 @@ void main() {
       'Namokar',
       'Navkar',
       'Namokara Mantra Mahime',
+      _shortTitles['en']!,
+      _titles['en']!,
     ]) {
       Get.find<SearchTabController>().query.value = alias;
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text(_titles['en']!), findsOneWidget, reason: alias);
+      expect(find.text(_shortTitles['en']!), findsOneWidget, reason: alias);
     }
-    await tester.tap(find.text(_titles['en']!));
+    await tester.tap(find.text(_shortTitles['en']!));
     await tester.pumpAndSettle();
     expect(find.byType(StoryReaderScreen), findsOneWidget);
     Get.back();
