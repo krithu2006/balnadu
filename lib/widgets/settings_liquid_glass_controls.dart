@@ -477,6 +477,7 @@ class SettingsLiquidGlassSwitch extends StatefulWidget {
     this.semanticLabel,
     this.palette,
     this.focusNode,
+    this.gentleThumbMotion = false,
   });
 
   final bool value;
@@ -487,6 +488,9 @@ class SettingsLiquidGlassSwitch extends StatefulWidget {
   final AppPalette? palette;
   final FocusNode? focusNode;
 
+  /// Uses a shallow, bounded press and state transition for the reading-font preference.
+  final bool gentleThumbMotion;
+
   @override
   State<SettingsLiquidGlassSwitch> createState() =>
       _SettingsLiquidGlassSwitchState();
@@ -494,6 +498,11 @@ class SettingsLiquidGlassSwitch extends StatefulWidget {
 
 class _SettingsLiquidGlassSwitchState extends State<SettingsLiquidGlassSwitch>
     with TickerProviderStateMixin {
+  static const _pressDuration = Duration(milliseconds: 120);
+  static const _releaseDuration = Duration(milliseconds: 180);
+  static const _stateDuration = Duration(milliseconds: 160);
+  static const _thumbEase = Cubic(.23, 1, .32, 1);
+
   late final AnimationController _position = AnimationController.unbounded(
     vsync: this,
     value: widget.value ? 1 : 0,
@@ -523,9 +532,21 @@ class _SettingsLiquidGlassSwitchState extends State<SettingsLiquidGlassSwitch>
   void didUpdateWidget(SettingsLiquidGlassSwitch oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.value != oldWidget.value) {
-      _retarget(_position, widget.value ? 1 : 0, _reduced);
+      _animateThumb(_position, widget.value ? 1 : 0, _stateDuration);
     }
     if (widget.onChanged == null && oldWidget.onChanged != null) _release();
+  }
+
+  void _animateThumb(
+    AnimationController controller,
+    double target,
+    Duration duration,
+  ) {
+    if (_reduced || !widget.gentleThumbMotion) {
+      _retarget(controller, target, _reduced);
+      return;
+    }
+    controller.animateTo(target, duration: duration, curve: _thumbEase);
   }
 
   void _down(PointerDownEvent event) {
@@ -537,7 +558,7 @@ class _SettingsLiquidGlassSwitchState extends State<SettingsLiquidGlassSwitch>
     _pointer = event.pointer;
     _origin = event.position;
     _slop = computeHitSlop(event.kind, MediaQuery.gestureSettingsOf(context));
-    if (!_reduced) _retarget(_press, 1, false);
+    if (!_reduced) _animateThumb(_press, 1, _pressDuration);
   }
 
   void _move(PointerMoveEvent event) {
@@ -571,10 +592,10 @@ class _SettingsLiquidGlassSwitchState extends State<SettingsLiquidGlassSwitch>
     _pointer = null;
     _origin = null;
     _dragOrigin = null;
-    _retarget(_press, 0, _reduced);
+    _animateThumb(_press, 0, _releaseDuration);
     // This also returns a cancelled drag or a rejected/deferred save to the
     // owner's real value. A synchronous accepted change retargets next build.
-    _retarget(_position, widget.value ? 1 : 0, _reduced);
+    _animateThumb(_position, widget.value ? 1 : 0, _stateDuration);
   }
 
   @override
@@ -608,6 +629,12 @@ class _SettingsLiquidGlassSwitchState extends State<SettingsLiquidGlassSwitch>
                         builder: (context, child) {
                           final progress = _position.value.clamp(0.0, 1.0);
                           final press = _press.value.clamp(0.0, 1.0);
+                          final scaleX =
+                              1 +
+                              (widget.gentleThumbMotion ? -.03 : .09) * press;
+                          final scaleY =
+                              1 -
+                              (widget.gentleThumbMotion ? .03 : .035) * press;
                           final physical = rtl ? 1 - progress : progress;
                           final on = material.onTrack;
                           final track = Color.lerp(
@@ -664,8 +691,8 @@ class _SettingsLiquidGlassSwitchState extends State<SettingsLiquidGlassSwitch>
                                   child: Transform.translate(
                                     offset: Offset(20 * physical, 0),
                                     child: Transform.scale(
-                                      scaleX: 1 + .09 * press,
-                                      scaleY: 1 - .035 * press,
+                                      scaleX: scaleX,
+                                      scaleY: scaleY,
                                       child: SizedBox(
                                         key: ValueKey(
                                           '${widget.keyPrefix}_thumb',

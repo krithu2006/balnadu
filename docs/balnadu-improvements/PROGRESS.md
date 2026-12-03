@@ -1,0 +1,53 @@
+# BALNADU improvement progress
+
+## 2026-12-03 · Phase 0
+
+[Baseline](BASELINE.md) maps the checkout and [Roadmap](ROADMAP.md) describes the future phases. The starting tree at `7da4dba` was clean on `main`, aligned with the locally recorded `origin/main` (0 ahead, 0 behind). Recent overlap for future work includes `def6390` (Home header/menu), `01e0760` and `ed65ccf` (Android immersion and reader header layout), `76749dc` (profile touch feedback and narration removal), and `7da4dba` (localized story titles and comic content). Those areas merit focused regression checks when edited.
+
+### Static analysis and type check
+
+`flutter analyze --no-pub` exited 0 with no issues. It exercises Dart type checking and the repository's `flutter_lints` configuration. The repository does not define a separate app lint or type-check command.
+
+### Flutter tests
+
+`flutter test --no-pub --reporter expanded` completed with 1,676 passed, 333 skipped and 0 failed. The skips include opt-in visual/review cases that require output flags. The default suite exercises protected Home behavior, reader layout and content, localization, theme, haptics policy, notification preferences, auth/cloud with test doubles, family profiles and parent flows. These checks do not exercise real Firebase accounts or native notification delivery.
+
+### Web build
+
+`flutter build web --release --no-pub --no-web-resources-cdn` exited 0 and generated `build/web`. The default JavaScript release build also passed Flutter's Wasm compatibility dry run. A Wasm release build and browser offline behavior were outside this check.
+
+### Android build and native tests
+
+`flutter build apk --debug --no-pub` exited 0 and generated `build/app/outputs/flutter-apk/app-debug.apk` (499 MB on disk). Measure the signed app bundle separately for release. Flutter warned that `firebase_auth`, `firebase_core` and `flutter_timezone` still apply Kotlin Gradle Plugin and will need built-in Kotlin compatibility for future Flutter upgrades. Production signing, Play install/upgrade, Android haptics, notification delivery, immersive insets and frame pacing require further validation.
+
+From `android/`, `./gradlew.bat :app:testDebugUnitTest --console=plain` exited 0. The `InstalledApkTest` report recorded 4 passed, 0 failed and 0 skipped. Gradle also reported deprecated features incompatible with Gradle 10. Native instrumentation and device checks were outside the executed suite.
+
+### Screenshots
+
+Ran the existing `tool/home_menu_true_morph_review_test.dart` with the `resting` capture set and the single test named `light reduced motion actual production resting capture`. The test passed. Reviewed the Home and open hamburger menu stills at a 390 × 844 test viewport, stored locally under the workstation-local `%USERPROFILE%/.balnadu-review/phase-00/7da4dba/`. The harness uses production widgets with local test state. These stills are resting-layout references rather than motion or device evidence.
+
+### Git checkpoint after review
+
+Run locally after reviewing `git status` and the three documents. The tag points at the audited source, and the dedicated branch carries the baseline documentation commit. If the index already contains changes, stop before committing and preserve that staging. These commands were recorded for review.
+
+```powershell
+git status --short --branch
+git diff --cached --name-only
+git tag -a balnadu-phase-0-baseline 7da4dba -m "BALNADU Phase 0 audited source"
+git switch -c development/balnadu-experience
+git add -- docs/balnadu-improvements/BASELINE.md docs/balnadu-improvements/ROADMAP.md docs/balnadu-improvements/PROGRESS.md
+git diff --cached --check
+git diff --cached --name-only
+git commit -m "Document BALNADU Phase 0 baseline"
+```
+
+
+## 2026-12-03 · Phase 1A motion pilot
+
+The Dyslexia-Friendly Font switch is the single pilot. Its existing directional thumb stretch is now a uniform scale to 0.97 over 120 ms on pointer press, with a 180 ms release. Accepted state changes ease the thumb and track color to their target over 160 ms. Bounded ease-out retargets from the painted value on rapid input or cancellation. The native 60 × 48 logical pixel control owns the preference, switch semantics, keyboard input and cancellation. Both Flutter reduced-motion signals snap directly to the preference value, and the existing silent haptic policy is preserved.
+
+Validation passed with 144 Settings and shared press tests (including 9 pilot cases), 169 protected Home and haptic ownership tests, and clean static analysis. Checked light and dark, Kannada/English/Hindi, and 160% text with synthetic local profile state. Before/after and Home evidence came from widget harnesses. Native device feel, TalkBack output and frame pacing are pending device validation.
+
+Phase 6 can reuse short, interruptible opacity or state transitions for notification banners, announcements, achievements and dismissals. Use static state changes in reduced motion and leave delivery, permissions, parent preferences and haptic ownership with the relevant services. Centre entry and exit should get their own motion review.
+
+Local review bundle: `%USERPROFILE%/.balnadu-review/BALNADU_Phase_01A_Review.zip`. Phase 1B remains pending review.

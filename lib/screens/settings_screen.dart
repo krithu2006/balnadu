@@ -1025,6 +1025,7 @@ class _SwitchRow extends StatelessWidget {
         SettingsLiquidGlassSwitch(
           keyPrefix: '${labelKey}_switch',
           semanticLabel: labelKey.tr,
+          gentleThumbMotion: labelKey == 'settings_dyslexia_font',
           value: value,
           onChanged: onChanged,
         ),
