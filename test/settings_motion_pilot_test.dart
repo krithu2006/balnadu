@@ -32,12 +32,25 @@ class _Haptics implements HapticDriver {
 Future<SettingsService> _mount(
   WidgetTester tester, {
   bool dark = false,
+  HapticDriver? touchFeedbackDriver,
   Locale locale = LanguageService.english,
   double scale = 1,
   bool disableAnimations = false,
   bool accessibleNavigation = false,
 }) async {
   final theme = await initialize();
+  final settings = Get.find<SettingsService>();
+  if (touchFeedbackDriver != null) {
+    Get.put(
+      BalnaduHapticService(
+        enabled: settings.appTouchFeedbackEnabled,
+        driver: touchFeedbackDriver,
+        platform: TargetPlatform.android,
+        isWeb: false,
+        mapping: HapticEventMapping.confirmedActions,
+      ),
+    );
+  }
   theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
   Get.find<LanguageService>().currentLocale.value = locale;
   tester.view.devicePixelRatio = 1;
@@ -61,14 +74,21 @@ Future<SettingsService> _mount(
     ),
   );
   await tester.pumpAndSettle();
-  await Scrollable.ensureVisible(tester.element(_native), alignment: .52);
+  final control = touchFeedbackDriver == null
+      ? _native
+      : find.byKey(const ValueKey('settings_app_touch_feedback_switch'));
+  if (control.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(control, 140);
+  }
+  await Scrollable.ensureVisible(tester.element(control), alignment: .52);
   await tester.pumpAndSettle();
-  return Get.find<SettingsService>();
+  return settings;
 }
 
 void main() {
   setUpAll(loadFonts);
   tearDown(Get.reset);
+  _testTouchFeedbackRollout();
 
   for (final dark in [false, true]) {
     testWidgets(
@@ -218,4 +238,142 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.binding.transientCallbackCount, isZero);
   });
+}
+
+void _testTouchFeedbackRollout() {
+  final native = find.byKey(
+    const ValueKey('settings_app_touch_feedback_switch'),
+  );
+  final thumb = find.byKey(
+    const ValueKey('settings_app_touch_feedback_switch_thumb'),
+  );
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'App Touch Feedback presses, releases and persists (dark=$dark)',
+      (tester) async {
+        final haptics = _Haptics();
+        final settings = await _mount(
+          tester,
+          dark: dark,
+          touchFeedbackDriver: haptics,
+        );
+        final rest = tester.getRect(thumb);
+        expect(tester.getSize(native), const Size(60, 48));
+        final gesture = await tester.startGesture(tester.getCenter(native));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.getRect(thumb).width, lessThan(rest.width));
+        expect(settings.appTouchFeedbackEnabled.value, isFalse);
+        await tester.pump(const Duration(milliseconds: 104));
+        expect(tester.getRect(thumb).width, closeTo(rest.width * .97, .03));
+        await gesture.up();
+        await tester.pump();
+        expect(settings.appTouchFeedbackEnabled.value, isTrue);
+        await tester.pump(const Duration(milliseconds: 160));
+        expect(tester.getCenter(thumb).dx, closeTo(rest.center.dx + 20, .05));
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(tester.getRect(thumb).width, closeTo(rest.width, .01));
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getBool(SettingsService.appTouchFeedbackPreferenceKey),
+          isTrue,
+        );
+        expect(haptics.signals, isEmpty);
+      },
+    );
+  }
+
+  testWidgets('App Touch Feedback rapid taps and cancelled drag stay silent', (
+    tester,
+  ) async {
+    final haptics = _Haptics();
+    final settings = await _mount(tester, touchFeedbackDriver: haptics);
+    final off = tester.getCenter(thumb).dx;
+    final origin = tester.getCenter(native);
+    for (var tap = 0; tap < 3; tap++) {
+      final was = tester.getCenter(thumb).dx;
+      await tester.tapAt(origin);
+      await tester.pump();
+      expect(tester.getCenter(thumb).dx, closeTo(was, .05));
+      expect(settings.appTouchFeedbackEnabled.value, tap.isEven);
+      await tester.pump(const Duration(milliseconds: 36));
+      expect(tester.getCenter(thumb).dx, inInclusiveRange(off, off + 20));
+    }
+    await tester.pumpAndSettle();
+    final drag = await tester.startGesture(origin);
+    await drag.moveBy(const Offset(-19, 0));
+    await drag.moveBy(const Offset(-9, 0));
+    await tester.pump();
+    expect(tester.getCenter(thumb).dx, lessThan(off + 20));
+    await drag.cancel();
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(thumb).dx, closeTo(off + 20, .05));
+    expect(settings.appTouchFeedbackEnabled.value, isTrue);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getBool(SettingsService.appTouchFeedbackPreferenceKey),
+      isTrue,
+    );
+    expect(haptics.signals, isEmpty);
+  });
+
+  for (final accessibleNavigation in [false, true]) {
+    testWidgets(
+      'App Touch Feedback uses native keyboard and reduced motion (accessibility=$accessibleNavigation)',
+      (tester) async {
+        final haptics = _Haptics();
+        final settings = await _mount(
+          tester,
+          touchFeedbackDriver: haptics,
+          disableAnimations: !accessibleNavigation,
+          accessibleNavigation: accessibleNavigation,
+        );
+        final rest = tester.getRect(thumb);
+        final gesture = await tester.startGesture(tester.getCenter(native));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(tester.getRect(thumb), rest);
+        await gesture.cancel();
+
+        final focusContext = tester.element(
+          find
+              .descendant(of: native, matching: find.byType(GestureDetector))
+              .last,
+        );
+        Focus.of(focusContext).requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        expect(settings.appTouchFeedbackEnabled.value, isTrue);
+        expect(tester.getSemantics(native), isSemantics(isToggled: true));
+        expect(tester.getRect(thumb), rest.shift(const Offset(20, 0)));
+        expect(haptics.signals, isEmpty);
+      },
+    );
+  }
+
+  for (final locale in LanguageService.supported) {
+    testWidgets(
+      'App Touch Feedback fits ${locale.languageCode} at 160 percent',
+      (tester) async {
+        await _mount(
+          tester,
+          locale: locale,
+          scale: 1.6,
+          touchFeedbackDriver: _Haptics(),
+        );
+        final label = find.text('settings_app_touch_feedback'.tr);
+        final hint = find.text('settings_app_touch_feedback_hint'.tr);
+        final target = tester.getRect(native);
+        for (final text in [label, hint]) {
+          final rect = tester.getRect(text);
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(target.left));
+        }
+        expect(target.right, lessThanOrEqualTo(390));
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }

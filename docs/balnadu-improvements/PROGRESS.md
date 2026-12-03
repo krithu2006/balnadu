@@ -51,3 +51,12 @@ Validation passed with 144 Settings and shared press tests (including 9 pilot ca
 Phase 6 can reuse short, interruptible opacity or state transitions for notification banners, announcements, achievements and dismissals. Use static state changes in reduced motion and leave delivery, permissions, parent preferences and haptic ownership with the relevant services. Centre entry and exit should get their own motion review.
 
 Local review bundle: `%USERPROFILE%/.balnadu-review/BALNADU_Phase_01A_Review.zip`. Phase 1B remains pending review.
+
+
+## Phase 1B controlled Settings rollout
+
+The approved Phase 1A checkpoint is `3edf7bf` on `development/balnadu-experience`. App Touch Feedback is the single Phase 1B addition. It uses the existing 97% thumb compression, 120 ms press, 180 ms release, 160 ms accepted state transition and bounded ease-out. The native switch, local preference, semantic state, keyboard interaction and silent haptic policy retain their existing owners.
+
+Static analysis passed. The focused pilot passed 17 tests, including eight App Touch Feedback cases. The Settings, press and header suite passed 154 tests, and the protected Home and haptic suite passed 169. Home and menu captures match Phase 0 byte for byte. The paired header captures and geometry also match before and after. See the separate [Settings header accessibility finding](SETTINGS_HEADER_ACCESSIBILITY.md).
+
+The local bundle is `%USERPROFILE%/.balnadu-review/BALNADU_Phase_01B_Review.zip`. Evidence comes from the Flutter widget harness. Physical Android haptics, TalkBack and frame pacing remain unverified. Any broader Settings rollout awaits approval.

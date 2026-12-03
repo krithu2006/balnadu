@@ -970,6 +970,7 @@ class _AppTouchFeedbackRow extends StatelessWidget {
               SettingsLiquidGlassSwitch(
                 keyPrefix: 'settings_app_touch_feedback_switch',
                 switchKey: const ValueKey('settings_app_touch_feedback_switch'),
+                gentleThumbMotion: true,
                 value: value,
                 onChanged: supported
                     ? (value) => unawaited(_save(context, value))
