@@ -32,6 +32,8 @@ void main() {
         settings.setTextSize(ReaderTextSize.large);
         final progress = Get.find<ProgressService>();
         if (comic) {
+          // The dedicated achievement tests exercise the unlock dialog.
+          progress.earnedBadgeIds.add('first_comic');
           progress.saveComicPosition('bahubali', 2);
         } else {
           progress.saveReaderPosition('bahubali', 2);
@@ -123,6 +125,14 @@ void main() {
           controller.next();
           await settleReader(tester);
         }
+        expect(
+          find.text(
+            (comic ? 'reader_completion_comic' : 'reader_completion_story').tr,
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('take_quiz'.tr));
+        await settleReader(tester);
         expect(find.byType(QuizIntroScreen), findsOneWidget);
         expect(
           comic

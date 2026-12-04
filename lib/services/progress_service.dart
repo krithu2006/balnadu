@@ -633,7 +633,7 @@ class ProgressService extends GetxService {
   /// Records a comic being read to the end: the running completion tally
   /// (First Comic, Comic Fan) and the language it was finished in (Comic
   /// Explorer, earned once a comic is done in English, Hindi and Kannada).
-  void recordComicCompleted() {
+  Future<void>? recordComicCompleted() {
     comicsCompleted.value += 1;
     _prefs.setInt(_keyComicsCompleted, comicsCompleted.value);
 
@@ -644,7 +644,7 @@ class ProgressService extends GetxService {
         comicLanguagesCompleted.toList(),
       );
     }
-    _evaluateBadges();
+    return _evaluateBadges();
   }
 
   /// One comic page turned. Called on every page change in the Comic Reader,
@@ -1208,7 +1208,7 @@ class ProgressService extends GetxService {
     _ => false,
   };
 
-  void _evaluateBadges({bool celebrate = true}) {
+  Future<void>? _evaluateBadges({bool celebrate = true}) {
     final newlyEarned = <String>[];
     final nowIso = DateTime.now().toIso8601String();
     for (final def in allBadges) {
@@ -1218,13 +1218,13 @@ class ProgressService extends GetxService {
         newlyEarned.add(def.id);
       }
     }
-    if (newlyEarned.isEmpty) return;
+    if (newlyEarned.isEmpty) return null;
 
     _prefs.setStringList(_keyEarnedBadges, earnedBadgeIds.toList());
     _prefs.setString(_keyBadgeEarnedAt, jsonEncode(badgeEarnedAt));
 
-    if (!celebrate || Get.context == null) return;
-    _celebrateBadges(newlyEarned);
+    if (!celebrate || Get.context == null) return null;
+    return _celebrateBadges(newlyEarned);
   }
 
   /// Shows unlock dialogs one at a time (awaited) so simultaneous unlocks

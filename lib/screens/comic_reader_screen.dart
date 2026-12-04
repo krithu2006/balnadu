@@ -13,6 +13,7 @@ import '../data/sample_quiz.dart';
 import '../models/comic_page.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
+import '../services/profile_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../services/parent_service.dart';
@@ -27,6 +28,7 @@ import '../widgets/reading_options_sheet.dart';
 import 'story_detail_screen.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/reader_page_wheel.dart';
+import '../widgets/reader_completion.dart';
 import '../widgets/vertical_flow_view.dart';
 import '../widgets/story_image.dart';
 import 'quiz_intro_screen.dart';
@@ -74,6 +76,9 @@ class ComicController extends GetxController {
 
   /// Set by the screen: where to go once the last page is read.
   VoidCallback? onComicFinished;
+  late final String _profileId;
+  bool _finished = false;
+  Future<void>? _completionBadges;
 
   DateTime? _openedAt;
 
@@ -99,16 +104,23 @@ class ComicController extends GetxController {
   }
 
   void finishComic() {
+    if (isClosed || _finished || !_ownsProgress) return;
+    _finished = true;
     _toastTimer?.cancel();
     chapterCompleteToast.value = null;
-    _progress.recordComicCompleted();
     _progress.clearComicPosition(storyId);
+    _completionBadges = _progress.recordComicCompleted();
     onComicFinished?.call();
   }
+
+  bool get _ownsProgress =>
+      Get.isRegistered<ProfileService>() &&
+      Get.find<ProfileService>().activeProfileId.value == _profileId;
 
   @override
   void onInit() {
     super.onInit();
+    _profileId = Get.find<ProfileService>().activeProfileId.value;
     readerStyle = Get.isRegistered<SettingsService>()
         ? Get.find<SettingsService>().readerStyle.value
         : ReaderStyle.pageFlip;
@@ -127,7 +139,7 @@ class ComicController extends GetxController {
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Get.find<ProgressService>().recordStoryOpened();
+      if (!isClosed && _ownsProgress) _progress.recordStoryOpened();
     });
   }
 
@@ -135,7 +147,7 @@ class ComicController extends GetxController {
   void onClose() {
     _toastTimer?.cancel();
     final opened = _openedAt;
-    if (opened != null) {
+    if (opened != null && _ownsProgress) {
       Get.find<ProgressService>().addReadingTime(
         DateTime.now().difference(opened),
         storyId: storyId,
@@ -147,6 +159,8 @@ class ComicController extends GetxController {
 
   void onPageChanged(int index) {
     if (isClosed ||
+        _finished ||
+        !_ownsProgress ||
         index < 0 ||
         index >= pageCount ||
         index == currentPage.value) {
@@ -252,17 +266,6 @@ class ComicReaderScreen extends StatelessWidget {
     }
   }
 
-  void _goToQuiz() {
-    if (quizForStory(storyId, variant: QuizVariant.comic).isEmpty) {
-      // Completion may open a badge overlay; still leave the reader route.
-      Get.back(closeOverlays: true);
-      return;
-    }
-    Get.off(
-      () => QuizIntroScreen(storyId: storyId, variant: QuizVariant.comic),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Obx(() {
@@ -275,7 +278,25 @@ class ComicReaderScreen extends StatelessWidget {
           .map((p) => p.chapter)
           .toList(growable: false);
       controller.chapterCount = story.chapters.length;
-      controller.onComicFinished = _goToQuiz;
+      controller.onComicFinished ??= () async {
+        // Let the progress service finish its existing badge presentation.
+        final badges = controller._completionBadges;
+        if (badges != null) await badges;
+        if (!context.mounted ||
+            controller.isClosed ||
+            !controller._ownsProgress) {
+          return;
+        }
+        await showReaderCompletion(
+          context,
+          story: storyForId(storyId),
+          comic: true,
+          hasQuiz: quizForStory(storyId, variant: QuizVariant.comic).isNotEmpty,
+          openQuiz: () => Get.off(
+            () => QuizIntroScreen(storyId: storyId, variant: QuizVariant.comic),
+          ),
+        );
+      };
       return _ComicReaderBackdrop(
         child: Scaffold(
           backgroundColor: Colors.transparent,
@@ -292,7 +313,9 @@ class ComicReaderScreen extends StatelessWidget {
                 titleKey: const ValueKey('comic_header_title'),
                 backKey: const ValueKey('comic_header_back'),
                 onBack: () {
-                  if (!controller.textMagnifierActive) Get.back();
+                  if (!controller.textMagnifierActive) {
+                    Navigator.of(context).maybePop();
+                  }
                 },
                 titleStyle: AppFonts.display(
                   Get.locale,

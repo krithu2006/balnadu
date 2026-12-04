@@ -11,8 +11,8 @@ Start each phase with [Baseline](BASELINE.md) and [Progress](PROGRESS.md). Inspe
 | 2A. Illustrated Home and Continue Reading | Give approved covers a dedicated illustration panel and show real story/comic resume positions. Preserve the Home header, hamburger spring and glass navigation. |
 | 2B. Existing UI refinement | Fit approved illustrations and improve their fallbacks in existing Home and discovery frames. Keep Home ordering, categories, Search layout and both reader entry points. |
 | 3A. Existing reader correctness and artwork fitting | Preserve the manuscript and full-page comic. Align live page counts, resume validation, artwork geometry and reduced motion. |
-| 3B. Magnification and completion | Refine the existing dialogue magnifier. Consider opt-in guided panels and smooth focus transitions using verified boundaries or explicitly approved metadata. Preserve full-page mode and reading order, and refine completion feedback before Jain virtue rewards. |
-| 4. Narration and synchronized read-along | Establish an approved audio source and locale coverage, then verify play/pause, seek, interruption, offline behavior and text synchronization. |
+| 3B. Magnification and completion | Tap or activate existing comic lettering for a scrollable reading lens. Keep drag magnification and full-page mode. Offer a localized lotus celebration after a committed finish and let the child choose whether to take the existing quiz. Guided panels are deferred until verified, artwork-relative crops and a reading order are available. |
+| 4. Narration and synchronized read-along | Decide whether to reintroduce narration and which approved recordings and languages to use. If approved, validate play/pause, seeking, interruptions, offline behavior and synchronized highlighting before rollout. |
 | 5. Jain virtues, rewards, avatars and quizzes | Review educational intent with the content owner, then check per-child reward, avatar and quiz persistence. |
 | 6. In-app notifications, Android push/local notifications and parent preferences | Plan a premium notification centre with unread indicators, mark-as-read actions, gentle banners and destination routing. Verify local reminders on Android and assess FCM for remotely published story announcements. |
 | 7. Family and parental experience | Evaluate profile switching, trust cues and PIN recovery. Verify local and signed-in workspaces and conflict resolution with test accounts or fakes. |
@@ -22,7 +22,7 @@ Start each phase with [Baseline](BASELINE.md) and [Progress](PROGRESS.md). Inspe
 
 ## Phase 3 cover transition
 
-Phase 3A left the existing route transition in place. A future Hero trial should run only between one selected Home cover and its Story Detail route, in the same Navigator and using the same asset and fit. Give that entry a route-scoped unique tag. The same story can appear in Featured, Explore and Continue Reading, so a tag keyed by story ID alone would collide. Leave direct reader resumes on their own routes.
+The shared story-cover Hero remains deferred through Phase 3B. A future trial should run only between one selected Home cover and its Story Detail route, in the same Navigator and using the same asset and fit. Give that entry a route-scoped unique tag. The same story can appear in Featured, Explore and Continue Reading, so a tag keyed by story ID alone would collide. Leave direct reader resumes on their own routes.
 
 ## Phase 6 notification requirements
 

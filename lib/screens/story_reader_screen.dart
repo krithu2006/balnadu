@@ -10,6 +10,7 @@ import '../data/namokara_mantra_mahime_story.dart';
 import '../models/story.dart';
 import '../models/story_page.dart';
 import '../services/language_service.dart';
+import '../services/profile_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
@@ -20,6 +21,7 @@ import '../widgets/glossary_text.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/reader_page_wheel.dart';
+import '../widgets/reader_completion.dart';
 import '../widgets/vertical_flow_view.dart';
 import '../widgets/scene_decor.dart';
 import '../widgets/story_image.dart';
@@ -35,32 +37,41 @@ class ReaderController extends GetxController {
   int pageCount = 0;
   late final int initialPage;
   VoidCallback? onStoryFinished;
+  late final String _profileId;
+  bool _finished = false;
   DateTime? _openedAt;
   SettingsService get _settings => Get.find<SettingsService>();
   ProgressService get _progress => Get.find<ProgressService>();
 
   void finishStory() {
+    if (isClosed || _finished || !_ownsProgress) return;
+    _finished = true;
     _progress.clearReaderPosition(storyId);
     onStoryFinished?.call();
   }
 
+  bool get _ownsProgress =>
+      Get.isRegistered<ProfileService>() &&
+      Get.find<ProfileService>().activeProfileId.value == _profileId;
+
   @override
   void onInit() {
     super.onInit();
+    _profileId = Get.find<ProfileService>().activeProfileId.value;
     readerStyle = _settings.readerStyle.value;
     _openedAt = DateTime.now();
     pageCount = storyForId(storyId).pages.length;
     initialPage = _progress.readerPosition(storyId).clamp(0, pageCount - 1);
     currentPage.value = initialPage;
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _progress.recordStoryOpened(),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!isClosed && _ownsProgress) _progress.recordStoryOpened();
+    });
   }
 
   @override
   void onClose() {
     final opened = _openedAt;
-    if (opened != null) {
+    if (opened != null && _ownsProgress) {
       _progress.addReadingTime(
         DateTime.now().difference(opened),
         storyId: storyId,
@@ -72,6 +83,8 @@ class ReaderController extends GetxController {
 
   void onPageChanged(int index) {
     if (isClosed ||
+        _finished ||
+        !_ownsProgress ||
         index < 0 ||
         index >= pageCount ||
         index == currentPage.value) {
@@ -95,15 +108,6 @@ class StoryReaderScreen extends StatelessWidget {
     controller = Get.put(ReaderController(this.storyId));
   }
 
-  void _goToQuiz() {
-    if (quizForStory(storyId).isEmpty) {
-      // Completion may open a badge overlay; still leave the reader route.
-      Get.back(closeOverlays: true);
-      return;
-    }
-    Get.off(() => QuizIntroScreen(storyId: storyId));
-  }
-
   @override
   Widget build(BuildContext context) {
     Theme.of(
@@ -114,7 +118,12 @@ class StoryReaderScreen extends StatelessWidget {
       final story = storyForId(storyId);
       final pageCount = story.pages.length;
       controller.pageCount = pageCount;
-      controller.onStoryFinished = _goToQuiz;
+      controller.onStoryFinished ??= () => showReaderCompletion(
+        context,
+        story: storyForId(storyId),
+        hasQuiz: quizForStory(storyId).isNotEmpty,
+        openQuiz: () => Get.off(() => QuizIntroScreen(storyId: storyId)),
+      );
 
       final mood = story.pages[controller.currentPage.value].mood;
       final scene = SceneTheme.of(mood);

@@ -249,10 +249,13 @@ void main() {
         );
       }
 
-      // The last scene goes straight to the final quiz.
+      // The last scene offers the existing final quiz as an optional action.
       await tester.tap(find.byIcon(Icons.auto_awesome_rounded).hitTestable());
       await tester.pumpAndSettle();
 
+      expect(find.text('reader_completion_story'.tr), findsOneWidget);
+      await tester.tap(find.text('take_quiz'.tr));
+      await tester.pumpAndSettle();
       expect(find.byType(QuizIntroScreen), findsOneWidget);
       await tester.tap(find.byType(QuizIntroScreen));
       await tester.pumpAndSettle();

@@ -294,7 +294,7 @@ class _VerticalFlowViewState extends State<VerticalFlowView> {
     // forcing that partial sheet to identity would move text under the finger.
     final quiet = _reduced || (!widget.turnsEnabled && _suspendedPage == null);
     final colors = Theme.of(context).colorScheme;
-    return Semantics(
+    final content = Semantics(
       container: true,
       liveRegion: true,
       label: widget.pageLabel?.call(_committed),
@@ -410,6 +410,12 @@ class _VerticalFlowViewState extends State<VerticalFlowView> {
           },
         ),
       ),
+    );
+    return Listener(
+      // Scrollable can emit ScrollEnd after pointer cancellation. A cancelled
+      // pull at either reading edge must not request another page or finish.
+      onPointerCancel: (_) => _endDrag = _proseEdgeDrag = 0,
+      child: content,
     );
   }
 

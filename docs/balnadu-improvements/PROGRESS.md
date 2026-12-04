@@ -102,3 +102,17 @@ The localized comic page resolver now also drives Story Detail totals, Home resu
 Featured uses the approved wide Shravanabelagola composition and fitted square and landscape frames. Story Detail uses verified intrinsic proportions for non-Bahubali heroes. The Parshvanath 4:3 scene now fills its manuscript illustration frame without cropping. Existing discovery thumbnails and comic artwork keep their contained fitting. Either Flutter accessibility signal bypasses decorative page-curl motion. Existing spring physics, full-page aspect ratios, comic overlays, magnification and reader prefetching are preserved.
 
 Validation and dimensions are recorded in `%USERPROFILE%/.balnadu-review/BALNADU_Phase_03A_Review.zip`. The bundle includes both before-and-after comparison images. Physical Android validation remains pending. Phase 3B covers the existing magnifier, verified optional panel navigation and completion flow.
+
+## Phase 3B comic magnification and reading completion
+
+Phase 3A was matched against its approved 15-file review patch and committed as `b4263bbf03fd62576c68ccec7dc063d9c1d989ea` on `development/balnadu-experience`. This is the exact Phase 3B starting point.
+
+Existing comic dialogue and narration can be activated by tap, keyboard or accessibility action. The high-contrast lens uses the selected box's actual painted coordinates, retains localized speaker and passage text, and allows long text to scroll. It opens over 220 ms and closes over 170 ms. The existing drag lens, artwork zoom and dock remain available. Close, Back, Escape or a tap elsewhere in the viewing area dismisses the lens. Page and reader context changes clear stale selections. Either Flutter reduced-motion signal makes the tapped lens immediate.
+
+An accepted story or comic finish clears the appropriate resume position for the active child and offers a localized completion card. Its golden lotus blooms once over 1,050 ms, with an immediate static state under reduced motion. The existing quiz is optional where available. The card uses approved virtue metadata and the progress service still owns achievements and badge alerts. Repeated Finish input and cancelled vertical end pulls cannot duplicate or manufacture completion.
+
+The reader counts, approved artwork, aspect ratios, fitting, caching and prefetching are preserved. The matched full comic page and its restored view after dismissal are pixel-identical. Guided panels are deferred because the reviewed lettering and artwork-protection zones do not establish verified crops and reading order for guided navigation.
+
+Static analysis passed. The reader, progress and notification suite passed 238 tests and protected Home and haptic checks passed 240. The final magnifier and Phase 3A correctness rerun passed 78 tests. Each group reported zero failures and zero skips. The review evidence uses production Flutter widgets and synthetic child profiles. Physical Android haptics, TalkBack, notification delivery, frame pacing and the readability of heavily scaled legacy reader chrome still need device review.
+
+The local review bundle is `%USERPROFILE%/.balnadu-review/BALNADU_Phase_03B_Review.zip`. The shared cover Hero remains deferred. Phase 4 begins with a decision about narration, approved audio and synchronized read-along. The existing text-highlighting support is available for that decision.

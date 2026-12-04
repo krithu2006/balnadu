@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../models/comic_page.dart';
@@ -257,16 +258,24 @@ class _ViewingAreaBox extends RenderProxyBox {
 }
 
 class _Scope extends InheritedWidget {
-  const _Scope({required this.registry, required super.child});
+  const _Scope({
+    required this.registry,
+    required this.pageId,
+    required this.onRead,
+    required super.child,
+  });
   final _Registry registry;
+  final String pageId;
+  final ValueChanged<Object> onRead;
   static _Scope? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_Scope>();
   @override
-  bool updateShouldNotify(_Scope oldWidget) => oldWidget.registry != registry;
+  bool updateShouldNotify(_Scope oldWidget) =>
+      oldWidget.registry != registry || oldWidget.pageId != pageId;
 }
 
 /// Wrap the painted box itself, inside its existing layout constraints.
-class ComicMagnifierTarget extends SingleChildRenderObjectWidget {
+class ComicMagnifierTarget extends StatelessWidget {
   const ComicMagnifierTarget({
     super.key,
     required this.pageId,
@@ -274,20 +283,85 @@ class ComicMagnifierTarget extends SingleChildRenderObjectWidget {
     required this.text,
     required this.kind,
     this.speaker = '',
-    required super.child,
+    required this.child,
   });
   final String pageId, text, speaker;
   final Object id;
   final ComicTextKind kind;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = _Scope.of(context);
+    return _TargetRegistration(
+      data: this,
+      child: scope == null || scope.pageId != pageId || text.trim().isEmpty
+          ? child
+          : TapRegion(
+              groupId: scope.registry,
+              child: FocusableActionDetector(
+                actions: {
+                  ActivateIntent: CallbackAction<ActivateIntent>(
+                    onInvoke: (_) {
+                      scope.onRead(id);
+                      return null;
+                    },
+                  ),
+                },
+                child: Builder(
+                  builder: (context) {
+                    final focus = Focus.of(context);
+                    void read() {
+                      focus.requestFocus();
+                      scope.onRead(id);
+                    }
+
+                    return Semantics(
+                      button: true,
+                      label: speaker.isEmpty ? text : '$speaker. $text',
+                      hint: 'comic_read_enlarged'.tr,
+                      onTap: read,
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        excludeFromSemantics: true,
+                        onTap: read,
+                        child: DecoratedBox(
+                          position: DecorationPosition.foreground,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(6),
+                            border:
+                                focus.hasFocus &&
+                                    FocusManager.instance.highlightMode ==
+                                        FocusHighlightMode.traditional
+                                ? Border.all(color: AppColors.gold, width: 2)
+                                : null,
+                          ),
+                          child: child,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+class _TargetRegistration extends SingleChildRenderObjectWidget {
+  const _TargetRegistration({required this.data, required super.child});
+  final ComicMagnifierTarget data;
+
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _TargetBox(_Scope.of(context)?.registry, this);
+      _TargetBox(_Scope.of(context)?.registry, data);
   @override
   void updateRenderObject(
     BuildContext context,
     covariant RenderProxyBox renderObject,
   ) {
-    (renderObject as _TargetBox).update(_Scope.of(context)?.registry, this);
+    (renderObject as _TargetBox).update(_Scope.of(context)?.registry, data);
   }
 }
 
@@ -408,6 +482,12 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   Object? _recognizedId;
   int? _selectionFrame;
   late final AnimationController _fade;
+  late final AnimationController _readingMotion;
+  late final Animation<double> _readingOpacity;
+  late final Animation<double> _readingScale;
+  final _readingScroll = ScrollController(keepScrollOffset: false);
+  ComicTextTarget? _readingTarget;
+  bool _readingOpen = false;
   Widget? _lastLens;
   Object? _placementTargetId;
   bool _artworkFallback = false;
@@ -436,6 +516,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
   Locale? _lastLocale;
   TextScaler? _lastScaler;
   Brightness? _lastBrightness;
+  bool? _lastReduced;
   ComicLensMetrics? _metrics;
   String? _metricsText, _metricsSpeaker;
   TextStyle? _metricsStyle;
@@ -488,13 +569,28 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
             if (dockHandle && !_active) _dockAnimation.forward(from: 0);
           }
         });
+    _readingMotion =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 220),
+          reverseDuration: const Duration(milliseconds: 170),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.dismissed && _readingTarget != null) {
+            setState(() => _readingTarget = null);
+          }
+        });
+    _readingOpacity = _readingMotion.drive(
+      CurveTween(curve: Curves.easeOutCubic),
+    );
+    _readingScale = _readingOpacity.drive(Tween(begin: .96, end: 1.0));
   }
 
   @override
   void didUpdateWidget(ComicTextMagnifier oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.pageId != widget.pageId ||
-        oldWidget.locale != widget.locale) {
+        oldWidget.locale != widget.locale ||
+        oldWidget.artworkZoomEnabled != widget.artworkZoomEnabled) {
       _queueReset();
     }
   }
@@ -505,32 +601,87 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     final locale = widget.locale ?? Localizations.localeOf(context);
     final scaler = MediaQuery.textScalerOf(context);
     final brightness = Theme.of(context).brightness;
+    final reduced = _reduced;
     if (_lastLocale != null &&
         (_lastLocale != locale ||
             _lastScaler != scaler ||
             _lastBrightness != brightness ||
+            _lastReduced != reduced ||
             !TickerMode.valuesOf(context).enabled)) {
       _queueReset();
     }
     _lastLocale = locale;
     _lastScaler = scaler;
     _lastBrightness = brightness;
+    _lastReduced = reduced;
   }
 
   void _queueReset() {
-    if (_resetQueued || (!_active && _lastLens == null)) return;
+    if (_resetQueued ||
+        (!_active && _lastLens == null && _readingTarget == null)) {
+      return;
+    }
     _resetQueued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _resetQueued = false;
-      if (mounted) _finish(cancelled: true);
+      if (mounted) _reset();
     });
   }
 
   @override
-  void didChangeMetrics() => _finish(cancelled: true);
+  void didChangeMetrics() => _reset();
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) _finish(cancelled: true);
+    if (state != AppLifecycleState.resumed) _reset();
+  }
+
+  void _reset() {
+    _dismissReading(immediate: true);
+    _finish(cancelled: true);
+  }
+
+  void _readTarget(Object id) {
+    if (_active || _resetQueued || (_readingOpen && _readingTarget?.id == id)) {
+      return;
+    }
+    // An artwork transform can change without rebuilding the registered text.
+    _gestureTargets = null;
+    final target = _targets().where((target) => target.id == id).firstOrNull;
+    final area = _registry.viewingAreas
+        .where((box) => box.attached && box.hasSize)
+        .firstOrNull;
+    final viewport = Offset.zero & _stage.size;
+    final viewing = area == null ? viewport : _rect(area).intersect(viewport);
+    if (target == null ||
+        !viewing.overlaps(target.bounds) ||
+        viewing.width <= 48 ||
+        viewing.height <= 80) {
+      return;
+    }
+    setState(() {
+      _readingTarget = target;
+      _readingOpen = true;
+      _lastLens = null;
+    });
+    if (_reduced) {
+      _readingMotion.value = 1;
+    } else if (!_readingMotion.isCompleted) {
+      _readingMotion.forward();
+    }
+  }
+
+  void _dismissReading({bool immediate = false}) {
+    if (_readingTarget == null || (!_readingOpen && !immediate)) return;
+    final snap = immediate || _reduced;
+    setState(() {
+      _readingOpen = false;
+      if (snap) _readingTarget = null;
+    });
+    if (snap) {
+      _readingMotion.value = 0;
+    } else {
+      _readingMotion.reverse();
+    }
   }
 
   @override
@@ -545,6 +696,8 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     _tapGuard?.cancel();
     _cancelSelectionFrame();
     _fade.dispose();
+    _readingMotion.dispose();
+    _readingScroll.dispose();
     // No OverlayEntry, timer, image or outstanding pointer callback is retained.
     super.dispose();
   }
@@ -647,6 +800,7 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
       _quickTap = false;
       return;
     }
+    _dismissReading(immediate: true);
     _tapReady = false;
     _quickTap = true;
     _touchSlop = computeHitSlop(
@@ -861,6 +1015,8 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
     };
     return _Scope(
       registry: _registry,
+      pageId: widget.pageId,
+      onRead: _readTarget,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest;
@@ -1170,7 +1326,8 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
               ),
             );
           }
-          return Stack(
+          final reading = _resetQueued ? null : _readingTarget;
+          final stage = Stack(
             key: _stageKey,
             clipBehavior: Clip.hardEdge,
             children: [
@@ -1329,9 +1486,163 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                   ),
                 ),
               ),
+              if (reading != null && viewing.width > 48 && viewing.height > 80)
+                _readingCard(reading, viewing, size, locale),
             ],
           );
+          return PopScope(
+            canPop: !_readingOpen && !_active,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && _readingOpen) _dismissReading();
+              if (!didPop && _active) _finish(cancelled: true);
+            },
+            child: CallbackShortcuts(
+              bindings: {
+                if (_active || _readingOpen)
+                  const SingleActivator(LogicalKeyboardKey.escape): () {
+                    _dismissReading();
+                    if (_active) _finish(cancelled: true);
+                  },
+              },
+              child: stage,
+            ),
+          );
         },
+      ),
+    );
+  }
+
+  Widget _readingCard(
+    ComicTextTarget target,
+    Rect viewing,
+    Size stage,
+    Locale locale,
+  ) {
+    const gutter = 12.0;
+    final width = math.min(440.0, viewing.width - gutter * 2);
+    final above = target.bounds.center.dy > viewing.center.dy;
+    final height = (viewing.height * .47).clamp(52.0, 310.0);
+    final x = (target.bounds.center.dx - width / 2).clamp(
+      viewing.left + gutter,
+      viewing.right - gutter - width,
+    );
+    final anchor = above
+        ? (target.bounds.top - 8).clamp(
+            viewing.top + height + gutter,
+            viewing.bottom - gutter,
+          )
+        : (target.bounds.bottom + 8).clamp(
+            viewing.top + gutter,
+            viewing.bottom - height - gutter,
+          );
+    final colors = Theme.of(context).colorScheme;
+    final heading = target.speaker.isNotEmpty
+        ? target.speaker
+        : (target.kind == ComicTextKind.caption
+                  ? 'comic_read_narration'
+                  : 'comic_read_dialogue')
+              .tr;
+    return Positioned(
+      left: x,
+      width: width,
+      top: above ? null : anchor,
+      bottom: above ? stage.height - anchor : null,
+      child: IgnorePointer(
+        ignoring: !_readingOpen,
+        child: ExcludeSemantics(
+          excluding: !_readingOpen,
+          child: TapRegion(
+            groupId: _registry,
+            onTapOutside: (event) {
+              if (viewing.contains(_stage.globalToLocal(event.position))) {
+                _dismissReading();
+              }
+            },
+            child: FadeTransition(
+              opacity: _readingOpacity,
+              child: ScaleTransition(
+                scale: _readingScale,
+                alignment: above ? Alignment.bottomCenter : Alignment.topCenter,
+                child: Material(
+                  key: const ValueKey('comic_reading_passage'),
+                  elevation: 5,
+                  color: colors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    side: BorderSide(
+                      color: AppColors.gold.withValues(alpha: .65),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: height),
+                    child: Stack(
+                      alignment: Alignment.topRight,
+                      children: [
+                        Scrollbar(
+                          controller: _readingScroll,
+                          thumbVisibility: true,
+                          thickness: 4,
+                          radius: const Radius.circular(4),
+                          child: SingleChildScrollView(
+                            key: ValueKey(target.id),
+                            controller: _readingScroll,
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                            primary: false,
+                            child: MergeSemantics(
+                              child: Semantics(
+                                liveRegion: true,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 40),
+                                      child: Text(
+                                        heading,
+                                        style: AppFonts.body(
+                                          locale,
+                                          base: TextStyle(
+                                            color: colors.onSurface,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      target.text,
+                                      style: AppFonts.body(
+                                        locale,
+                                        base: TextStyle(
+                                          color: colors.onSurface,
+                                          fontSize: 21,
+                                          height: 1.4,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('comic_reading_close'),
+                          tooltip: 'close'.tr,
+                          onPressed: _dismissReading,
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
