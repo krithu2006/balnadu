@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../data/comic_catalog.dart';
 import '../data/sample_stories.dart';
 import '../services/language_service.dart';
+import '../services/in_app_notifications.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/request_accepted_haptic.dart';
@@ -15,6 +16,7 @@ import '../widgets/responsive_layout.dart';
 import '../widgets/home_story_cards.dart';
 import '../widgets/home_utility_menu_route.dart';
 import '../widgets/home_scroll_under_header.dart';
+import '../widgets/in_app_notification_banner.dart';
 import '../widgets/spring_press_feedback.dart';
 import '../widgets/glass.dart';
 import 'settings_screen.dart';
@@ -29,6 +31,7 @@ import 'comic_reader_screen.dart';
 import 'profile_tab.dart';
 import 'search_tab.dart';
 import 'story_detail_screen.dart';
+import 'notification_centre_screen.dart';
 
 class HomeController extends GetxController {
   final RxInt tabIndex = 0.obs;
@@ -225,6 +228,13 @@ class HomeScreen extends StatelessWidget {
                   homeLabel: 'home'.tr,
                   searchLabel: 'search'.tr,
                   profileLabel: 'profile'.tr,
+                ),
+              ),
+            if (InAppNotifications.maybe case final inbox?)
+              Positioned.fill(
+                child: HomeNoticeLayer(
+                  service: inbox,
+                  homeSelected: selectedTab == 0,
                 ),
               ),
           ],
@@ -617,7 +627,7 @@ class _FloatingHeading extends StatelessWidget {
   );
 }
 
-enum _HomeMenuAction { switchChild, parents, settings, about }
+enum _HomeMenuAction { switchChild, parents, settings, about, notifications }
 
 void _dismissHomeMenu(BuildContext context, [_HomeMenuAction? action]) {
   if (!context.mounted) return;
@@ -705,6 +715,16 @@ Future<void> _showHomeMenu(BuildContext context, HomeMenuAnchor anchor) async {
                         color: AppColors.ink.withValues(alpha: .1),
                       ),
                     ),
+                    if (InAppNotifications.maybe case final inbox?)
+                      Obx(() {
+                        final count = inbox.unreadCount;
+                        return _MenuEntry(
+                          action: _HomeMenuAction.notifications,
+                          icon: Icons.notifications_none_rounded,
+                          label: 'inbox_title'.tr,
+                          unreadCount: count,
+                        );
+                      }),
                     _MenuEntry(
                       action: _HomeMenuAction.settings,
                       icon: Icons.tune_rounded,
@@ -732,6 +752,8 @@ Future<void> _showHomeMenu(BuildContext context, HomeMenuAnchor anchor) async {
       Get.to(() => const SettingsScreen());
     case _HomeMenuAction.about:
       Get.to(() => const AboutPage());
+    case _HomeMenuAction.notifications:
+      await openNotificationCentre(context);
     case null:
       break;
   }
@@ -741,10 +763,12 @@ class _MenuEntry extends StatelessWidget {
   final _HomeMenuAction action;
   final IconData icon;
   final String label;
+  final int unreadCount;
   const _MenuEntry({
     required this.action,
     required this.icon,
     required this.label,
+    this.unreadCount = 0,
   });
   @override
   Widget build(BuildContext context) => InkWell(
@@ -766,6 +790,20 @@ class _MenuEntry extends StatelessWidget {
               ),
             ),
           ),
+          if (unreadCount > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Semantics(
+                label: 'inbox_unread_count'.trParams({'count': '$unreadCount'}),
+                excludeSemantics: true,
+                child: Text(
+                  unreadCount > 99 ? '99+' : '$unreadCount',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: AppColors.saffronText,
+                  ),
+                ),
+              ),
+            ),
           Icon(
             Icons.chevron_right_rounded,
             color: AppColors.inkFaint,

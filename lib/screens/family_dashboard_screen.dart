@@ -10,6 +10,7 @@ import '../data/badges.dart';
 import '../models/story.dart';
 import '../models/story_progress.dart';
 import '../services/glossary_service.dart';
+import '../services/in_app_notifications.dart';
 import '../services/language_service.dart';
 import '../services/local_notification_service.dart';
 import '../services/parent_service.dart';
@@ -18,6 +19,7 @@ import '../services/progress_service.dart';
 import '../services/settings_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/request_accepted_haptic.dart';
 import 'story_detail_screen.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/profile_avatar.dart';
@@ -35,6 +37,59 @@ import 'parent_gate_screen.dart';
 /// rather than pulled from `allStories()` so the per-story cards have a
 /// fixed, predictable order regardless of how the library is sorted.
 const List<String> _storyIds = ['bahubali', 'shravanabelagola', 'parshvanath'];
+
+class _InAppBannerPreference extends StatelessWidget {
+  const _InAppBannerPreference({required this.service});
+  final InAppNotifications service;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final owner = service.contextStamp;
+    final value = service.bannersEnabled;
+    return GlassSurface(
+      fill: AppColors.glassFillStrong,
+      padding: const EdgeInsets.all(15),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'inbox_banner_preference'.tr,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(
+                'inbox_banner_preference_help'.tr,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+          SettingsLiquidGlassSwitch(
+            switchKey: const ValueKey('inbox_banner_preference'),
+            keyPrefix: 'inbox_banner_preference',
+            semanticLabel: 'inbox_banner_preference'.tr,
+            gentleThumbMotion: true,
+            value: value,
+            onChanged: owner == null
+                ? null
+                : (enabled) async {
+                    final changed = await service.setBannersEnabled(enabled);
+                    if (changed &&
+                        context.mounted &&
+                        service.contextStamp == owner) {
+                      requestAcceptedSelectionHaptic();
+                    }
+                  },
+          ),
+        ],
+      ),
+    );
+  });
+}
 
 /// Parent-facing dashboard. Deliberately denser and more information-heavy
 /// than the child screens — tighter spacing, tabular numbers, no confetti —
@@ -224,6 +279,11 @@ class FamilyDashboardScreen extends StatelessWidget {
                         onChanged: (enabled) =>
                             _setDailyReminder(context, settings, enabled),
                       ),
+                      if (InAppNotifications.maybe case final inbox?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: _InAppBannerPreference(service: inbox),
+                        ),
                       const SizedBox(height: 18),
                       SpringPressFeedback.builder(
                         builder: (context, states) => GlassSurface(

@@ -46,7 +46,7 @@ class ReaderController extends GetxController {
   void finishStory() {
     if (isClosed || _finished || !_ownsProgress) return;
     _finished = true;
-    _progress.clearReaderPosition(storyId);
+    _progress.finishStoryReading(storyId);
     onStoryFinished?.call();
   }
 

@@ -753,115 +753,125 @@ class _BadgeTile extends StatelessWidget {
   }
 }
 
-void _showBadgeDetail(
+Future<void> _showBadgeDetail(
   BuildContext context,
   ProgressService progress,
   BadgeDef def,
-  bool earned,
-) {
-  showProfileGlassDialog<void>(
-    context: context,
-    maxWidth: 420,
-    builder: (dialogContext) => Obx(() {
-      final pinned = progress.pinnedBadgeIds.contains(def.id);
-      final hasOpenSlot =
-          progress.pinnedBadgeIds.length < ProgressService.maxPinnedBadges;
-      final showPinAction = earned && (pinned || hasOpenSlot);
+  bool earned, {
+  Widget Function(Widget)? protect,
+}) async {
+  Widget detail(BuildContext dialogContext) => Obx(() {
+    final pinned = progress.pinnedBadgeIds.contains(def.id);
+    final hasOpenSlot =
+        progress.pinnedBadgeIds.length < ProgressService.maxPinnedBadges;
+    final showPinAction = earned && (pinned || hasOpenSlot);
 
-      return Padding(
-        key: const ValueKey('badge_detail_glass'),
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                MedalBadge(
-                  badge: def,
-                  earned: earned,
-                  pinned: pinned,
-                  size: 58,
+    return Padding(
+      key: const ValueKey('badge_detail_glass'),
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              MedalBadge(badge: def, earned: earned, pinned: pinned, size: 58),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  def.titleKey.tr,
+                  style: Theme.of(dialogContext).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    def.titleKey.tr,
-                    style: Theme.of(dialogContext).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              def.descriptionKey.tr,
-              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
-                color: AppColors.inkSoft,
-                height: 1.45,
               ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            def.descriptionKey.tr,
+            style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+              color: AppColors.inkSoft,
+              height: 1.45,
             ),
-            const SizedBox(height: 22),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  SpringPressFeedback.builder(
-                    builder: (context, states) => TextButton(
-                      statesController: states,
-                      onPressed: () => Navigator.of(
-                        dialogContext,
-                        rootNavigator: true,
-                      ).pop(),
-                      child: Text('close'.tr),
-                    ),
+          ),
+          const SizedBox(height: 22),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                SpringPressFeedback.builder(
+                  builder: (context, states) => TextButton(
+                    statesController: states,
+                    onPressed: () =>
+                        Navigator.of(dialogContext, rootNavigator: true).pop(),
+                    child: Text('close'.tr),
                   ),
-                  if (showPinAction)
-                    SpringPressFeedback.builder(
-                      builder: (context, states) => FilledButton.tonalIcon(
-                        key: ValueKey(
-                          pinned ? 'badge_detail_unpin' : 'badge_detail_pin',
+                ),
+                if (showPinAction)
+                  SpringPressFeedback.builder(
+                    builder: (context, states) => FilledButton.tonalIcon(
+                      key: ValueKey(
+                        pinned ? 'badge_detail_unpin' : 'badge_detail_pin',
+                      ),
+                      statesController: states,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Color.alphaBlend(
+                          AppColors.gold.withValues(alpha: .12),
+                          AppColors.glassFillStrong,
                         ),
-                        statesController: states,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Color.alphaBlend(
-                            AppColors.gold.withValues(alpha: .12),
-                            AppColors.glassFillStrong,
-                          ),
-                          foregroundColor: AppColors.goldText,
-                          side: BorderSide(
-                            color: AppColors.goldDeep.withValues(alpha: .3),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                        foregroundColor: AppColors.goldText,
+                        side: BorderSide(
+                          color: AppColors.goldDeep.withValues(alpha: .3),
                         ),
-                        onPressed: () => progress.togglePinnedBadge(def.id),
-                        icon: Icon(
-                          pinned
-                              ? Icons.push_pin_outlined
-                              : Icons.push_pin_rounded,
-                          size: 18,
-                        ),
-                        label: Text(
-                          pinned
-                              ? 'profile_badge_unpin'.tr
-                              : 'profile_badge_pin'.tr,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
+                      onPressed: () => progress.togglePinnedBadge(def.id),
+                      icon: Icon(
+                        pinned
+                            ? Icons.push_pin_outlined
+                            : Icons.push_pin_rounded,
+                        size: 18,
+                      ),
+                      label: Text(
+                        pinned
+                            ? 'profile_badge_unpin'.tr
+                            : 'profile_badge_pin'.tr,
+                      ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-          ],
-        ),
-      );
-    }),
+          ),
+        ],
+      ),
+    );
+  });
+
+  await showProfileGlassDialog<void>(
+    context: context,
+    maxWidth: 420,
+    builder: (context) {
+      final child = detail(context);
+      return protect?.call(child) ?? child;
+    },
   );
+}
+
+/// Opens the existing earned badge detail for a validated inbox destination.
+Future<void> showInboxBadge(
+  BuildContext context,
+  BadgeDef badge,
+  Widget Function(Widget) protect,
+) {
+  final progress = Get.find<ProgressService>();
+  if (!progress.earnedBadgeIds.contains(badge.id)) return Future.value();
+  return _showBadgeDetail(context, progress, badge, true, protect: protect);
 }
 
 /// The full vocabulary list, opened from the compact "Words Learned" tile.

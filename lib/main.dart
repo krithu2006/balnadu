@@ -19,6 +19,7 @@ import 'screens/search_tab.dart';
 import 'services/glossary_service.dart';
 import 'services/language_service.dart';
 import 'services/local_notification_service.dart';
+import 'services/in_app_notifications.dart';
 import 'services/parent_service.dart';
 import 'services/profile_service.dart';
 import 'services/progress_service.dart';
@@ -67,6 +68,13 @@ void main() async {
       local: PreferencesAccountStore(await SharedPreferences.getInstance()),
       beforeSpaceSwitch: () => WidgetsBinding.instance.endOfFrame,
     ).init(),
+  );
+  Get.put(
+    InAppNotifications(
+      await SharedPreferences.getInstance(),
+      Get.find<ProfileService>(),
+    ),
+    permanent: true,
   );
   unawaited(auth.init());
   runApp(const MyApp());

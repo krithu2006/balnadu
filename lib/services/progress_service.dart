@@ -14,10 +14,13 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/badges.dart';
+import '../data/interactive_quiz_repository.dart';
+import '../models/in_app_notice.dart';
 import '../models/story_progress.dart';
 import '../models/avatar_family.dart';
 import 'local_notification_service.dart';
 import 'auth_service.dart';
+import 'in_app_notifications.dart';
 import 'profile_service.dart';
 import '../widgets/badge_unlock_dialog.dart';
 
@@ -604,12 +607,17 @@ class ProgressService extends GetxService {
 
   /// Called when the story is read through to the end, so the Home card goes
   /// back to offering a fresh read rather than a resume.
-  void clearReaderPosition(String storyId) {
-    if (readerPositions.remove(storyId) == null) return;
-    _persistReaderPositions();
+  Future<bool>? clearReaderPosition(String storyId) {
+    if (readerPositions.remove(storyId) == null) return null;
+    return _persistReaderPositions();
   }
 
-  void _persistReaderPositions() =>
+  void finishStoryReading(String storyId) {
+    final commit = clearReaderPosition(storyId);
+    _publishNotice(NoticeKind.story, storyId, commit ?? Future.value(true));
+  }
+
+  Future<bool> _persistReaderPositions() =>
       _prefs.setString(_keyReaderPositions, jsonEncode(readerPositions));
 
   /// 0-based panel to resume [storyId]'s Comic Reader at, or 0 if unstarted.
@@ -637,9 +645,10 @@ class ProgressService extends GetxService {
   /// Records a comic being read to the end: the running completion tally
   /// (First Comic, Comic Fan) and the language it was finished in (Comic
   /// Explorer, earned once a comic is done in English, Hindi and Kannada).
-  Future<void>? recordComicCompleted() {
+  Future<void>? recordComicCompleted({String? storyId}) {
     comicsCompleted.value += 1;
-    _prefs.setInt(_keyComicsCompleted, comicsCompleted.value);
+    final commit = _prefs.setInt(_keyComicsCompleted, comicsCompleted.value);
+    if (storyId != null) _publishNotice(NoticeKind.comic, storyId, commit);
 
     final code = Get.locale?.languageCode;
     if (code != null && comicLanguagesCompleted.add(code)) {
@@ -912,19 +921,45 @@ class ProgressService extends GetxService {
     final code = Get.locale?.languageCode;
     if (code != null) languagesCompleted.add(code);
 
-    _prefs.setString(
+    final commit = _prefs.setString(
       _keyResults,
       jsonEncode(_results.values.map((r) => r.toJson()).toList()),
     );
     _prefs.setInt(_keyPerfectScoreCount, perfectScoreCount.value);
     _prefs.setStringList(_keyLanguagesCompleted, languagesCompleted.toList());
+    if (quizId == null
+        ? previous == null
+        : previous?.quizVariants[quizId] == null) {
+      final kind = quizId == quizVariantId(storyId, QuizVariant.comic)
+          ? NoticeKind.quizComic
+          : NoticeKind.quizStory;
+      _publishNotice(kind, storyId, commit);
+    }
 
     _evaluateBadges();
     final nextStage = avatarStage;
     if (nextStage.index > previousStage.index &&
         nextStage.index > lastCelebratedAvatarStage.value) {
       pendingEvolutionFrom.value = previousStage.index;
-      _prefs.setInt(_keyEvolutionPendingFrom, previousStage.index);
+      final pending = _prefs.setInt(
+        _keyEvolutionPendingFrom,
+        previousStage.index,
+      );
+      _publishNotice(
+        NoticeKind.avatar,
+        nextStage.name,
+        Future.wait([
+          commit,
+          pending,
+        ]).then((saved) => saved.every((value) => value)),
+      );
+    }
+  }
+
+  void _publishNotice(NoticeKind kind, String subject, Future<bool> commit) {
+    final inbox = InAppNotifications.maybe;
+    if (inbox != null) {
+      unawaited(inbox.publishAfter(inbox.prepare(kind, subject), commit));
     }
   }
 
@@ -1226,8 +1261,31 @@ class ProgressService extends GetxService {
     }
     if (newlyEarned.isEmpty) return null;
 
-    _prefs.setStringList(_keyEarnedBadges, earnedBadgeIds.toList());
-    _prefs.setString(_keyBadgeEarnedAt, jsonEncode(badgeEarnedAt));
+    final earned = _prefs.setStringList(
+      _keyEarnedBadges,
+      earnedBadgeIds.toList(),
+    );
+    final times = _prefs.setString(
+      _keyBadgeEarnedAt,
+      jsonEncode(badgeEarnedAt),
+    );
+    final inbox = celebrate ? InAppNotifications.maybe : null;
+    PreparedNotice? banner;
+    Future<void>? savedBanner;
+    if (inbox != null) {
+      final commit = Future.wait([
+        earned,
+        times,
+      ]).then((saved) => saved.every((value) => value));
+      for (final id in newlyEarned) {
+        final item = inbox.prepare(NoticeKind.badge, id);
+        final saving = inbox.publishAfter(item, commit);
+        if (newlyEarned.length == 1 && item != null) {
+          banner = item;
+          savedBanner = saving;
+        }
+      }
+    }
 
     if (!celebrate || Get.context == null) return null;
     final owner = (
@@ -1245,6 +1303,17 @@ class ProgressService extends GetxService {
           }
         });
     _badgePresentation = presentation;
+    final reminder = banner;
+    final history = savedBanner;
+    if (inbox != null && reminder != null && history != null) {
+      final origin = inbox.contextStamp;
+      unawaited(
+        presentation.then((_) async {
+          await history;
+          if (inbox.contextStamp == origin) inbox.offerBanner(reminder);
+        }),
+      );
+    }
     return presentation;
   }
 

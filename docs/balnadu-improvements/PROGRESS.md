@@ -128,3 +128,17 @@ Classic and interactive quizzes retain their questions, explanations, scoring ru
 Static analysis reported no issues. The focused reward, Profile, avatar, quiz, workspace, notification and reader group passed 192 tests. The protected Home and haptic group passed 240. The final quiz foreground and accepted-action rerun passed 35. These groups reported zero failures and skips. Matched Flutter captures use synthetic profiles, and the Phase 5 lotus regression PNG matches the approved Phase 3B PNG byte for byte.
 
 Local review evidence is recorded in `%USERPROFILE%/.balnadu-review/BALNADU_Phase_05_Review.zip`. Phase 6A is next for the in-app notification centre and banners, followed by Phase 6B for Android delivery. The native device, TalkBack, delivery and frame pacing checks remain device follow-ups.
+
+## Phase 6A Liquid Glass notifications
+
+Phase 5 was verified against its approved 15-file patch and checkpointed at `3e826656ca0bad9326dea5c0e74fbf82df501ab2` on `development/balnadu-experience`. Phase 4 remains deferred.
+
+The Home utility menu opens a Notifications centre with persisted unread counts and individual or bulk read actions. The inbox uses a versioned, device-local SharedPreferences envelope independently scoped to the guest or signed-in account and child. It retains up to 100 complete rows, evicts older read rows first and reports older unread overflow explicitly. Stored subject IDs resolve approved catalogue names in Kannada, English and Hindi. Unknown destinations stay readable and unavailable for navigation.
+
+The existing progress owners publish committed badges, story and comic finishes, first completions of each supported quiz variant, and avatar stage crossings. First catalogue discovery is silent; later verified bundled additions are eligible. Story and comic rereads receive a distinct occurrence ID. Irregular reading milestones stay with their existing display owners. Historical restores and hydration produce no inbox notices. Progress and inbox commits are independent, so abrupt termination between them can omit a notice without replaying the progress event.
+
+Home-only glass banners enter in 300 ms and exit in 210 ms. A bounded queue shares the host, pauses during interaction, and releases when the route or scope changes. Both reduced-motion signals render a static state. The Family Dashboard banner switch follows the existing parent gate. Quiet hours suppress banners and close inbox-owned routes. All eligible history remains available when restrictions end. Existing native notification preferences and scheduling retain their original service.
+
+Static analysis reported no issues. The final inbox, reader, rewards, workspace and notification suite passed 156 checks. Protected Home and haptics passed 240. An overlapping route and reader rerun passed 33, and the capture harnesses passed eight. All final runs reported zero failures and skips. The golden lotus capture matches the approved Phase 3B PNG byte for byte. Native TalkBack, Android delivery and device performance remain hardware follow-ups. Local review bundle is `%USERPROFILE%/.balnadu-review/BALNADU_Phase_06A_Review.zip`.
+
+Phase 6B covers actual permission and channel behavior, reminders, quiet hours, background and terminated routing, reboot and timezone changes, profile-switch scheduling and lock-screen privacy. Review existing streak-risk wording for neutral optional reminders. Remote announcement feasibility follows native delivery validation.

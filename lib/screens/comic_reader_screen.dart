@@ -109,7 +109,7 @@ class ComicController extends GetxController {
     _toastTimer?.cancel();
     chapterCompleteToast.value = null;
     _progress.clearComicPosition(storyId);
-    _completionBadges = _progress.recordComicCompleted();
+    _completionBadges = _progress.recordComicCompleted(storyId: storyId);
     onComicFinished?.call();
   }
 
