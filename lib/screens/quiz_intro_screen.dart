@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../theme/app_theme.dart';
+import '../services/profile_service.dart';
+import '../widgets/achievement_reveal.dart';
 import 'quiz_screen.dart';
 
 /// Short "Quiz Time!" beat shown between the Story Reader and the Quiz —
@@ -27,10 +29,12 @@ class QuizIntroScreen extends StatefulWidget {
 class _QuizIntroScreenState extends State<QuizIntroScreen> {
   Timer? _timer;
   bool _proceeded = false;
+  late final String _profileId;
 
   @override
   void initState() {
     super.initState();
+    _profileId = Get.find<ProfileService>().activeProfileId.value;
     _timer = Timer(const Duration(milliseconds: 1800), _proceed);
   }
 
@@ -41,12 +45,21 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
   }
 
   void _proceed() {
-    if (!mounted || _proceeded) return;
+    if (!mounted ||
+        _proceeded ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        Get.find<ProfileService>().activeProfileId.value != _profileId) {
+      return;
+    }
     _proceeded = true;
     _timer?.cancel();
     Get.off(
       () => QuizScreen(storyId: widget.storyId, variant: widget.variant),
-      transition: Transition.zoom,
+      transition:
+          MediaQuery.disableAnimationsOf(context) ||
+              MediaQuery.accessibleNavigationOf(context)
+          ? Transition.noTransition
+          : Transition.zoom,
     );
   }
 
@@ -77,12 +90,8 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 650),
-                  curve: Curves.elasticOut,
-                  builder: (context, t, child) =>
-                      Transform.scale(scale: t, child: child),
+                AchievementReveal(
+                  duration: const Duration(milliseconds: 360),
                   child: Icon(
                     Icons.emoji_objects_rounded,
                     size: 84,

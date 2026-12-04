@@ -1,6 +1,6 @@
 import '../models/interactive_quiz.dart';
 import 'interactive_quiz_screen.dart';
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -16,10 +16,12 @@ import '../services/progress_service.dart';
 import '../services/share_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/verified_haptic_operation.dart';
-import '../widgets/decorations.dart';
+import '../widgets/achievement_reveal.dart';
 import '../widgets/glass.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/language_toggle_button.dart';
+import '../widgets/quiz_profile_changed.dart';
+import '../widgets/spring_press_feedback.dart';
 import 'home_screen.dart';
 
 const int pointsPerQuestion = 10;
@@ -30,6 +32,10 @@ class QuizController extends GetxController {
   QuizController(this.storyId);
 
   final ProgressService _progressService = Get.find<ProgressService>();
+  final ProfileService _profiles = Get.find<ProfileService>();
+  late final String _profileId;
+  bool get ownsRun => _profiles.activeProfileId.value == _profileId;
+  Timer? _advance;
 
   final RxInt currentIndex = 0.obs;
   final RxInt score = 0.obs; // running points, not question count
@@ -39,15 +45,23 @@ class QuizController extends GetxController {
 
   VerifiedHapticOperation? _resultFeedback;
   bool Function()? _feedbackOwnerIsCurrent;
+  bool Function()? _answerRouteIsActive;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _profileId = _profiles.activeProfileId.value;
+  }
 
   /// Called by the actual answer control; binding itself is silent.
   void bindHapticOwner(BuildContext context) {
     final route = ModalRoute.of(context);
     _feedbackOwnerIsCurrent = () => context.mounted && route?.isCurrent == true;
+    _answerRouteIsActive = () => context.mounted && route?.isActive == true;
   }
 
   void selectAnswer(int optionIndex, int correctIndex, int questionCount) {
-    if (answered.value) return;
+    if (isClosed || !ownsRun || answered.value || finished.value) return;
     final completionFeedback = currentIndex.value == questionCount - 1
         ? (_resultFeedback ??= VerifiedHapticOperation.capture(
             isCurrent: _feedbackOwnerIsCurrent ?? () => false,
@@ -57,14 +71,16 @@ class QuizController extends GetxController {
     answered.value = true;
     if (optionIndex == correctIndex) score.value += pointsPerQuestion;
 
-    Future.delayed(const Duration(milliseconds: 1100), () {
-      if (isClosed) return;
+    _advance = Timer(const Duration(milliseconds: 1100), () {
+      if (isClosed || !ownsRun || _answerRouteIsActive?.call() == false) {
+        completionFeedback?.dispose();
+        return;
+      }
       if (currentIndex.value < questionCount - 1) {
         currentIndex.value++;
         selectedIndex.value = null;
         answered.value = false;
       } else {
-        finished.value = true;
         try {
           _progressService.recordQuizResult(
             storyId: storyId,
@@ -72,6 +88,7 @@ class QuizController extends GetxController {
             score: score.value,
             total: questionCount * pointsPerQuestion,
           );
+          finished.value = true;
           completionFeedback?.confirmation();
         } finally {
           completionFeedback?.dispose();
@@ -81,9 +98,11 @@ class QuizController extends GetxController {
   }
 
   void restart() {
+    _advance?.cancel();
     _resultFeedback?.dispose();
     _resultFeedback = null;
     _feedbackOwnerIsCurrent = null;
+    _answerRouteIsActive = null;
     currentIndex.value = 0;
     score.value = 0;
     selectedIndex.value = null;
@@ -93,6 +112,7 @@ class QuizController extends GetxController {
 
   @override
   void onClose() {
+    _advance?.cancel();
     _resultFeedback?.dispose();
     _feedbackOwnerIsCurrent = null;
     super.onClose();
@@ -125,6 +145,7 @@ class QuizScreen extends StatelessWidget {
     }
     return Obx(() {
       languageService.currentLocale.value;
+      if (!controller.ownsRun) return const QuizProfileChanged();
       final questions = quizForStory(storyId);
 
       // Read ALL reactive state here, inside the Obx closure, so changes are
@@ -235,6 +256,9 @@ class _QuestionView extends StatelessWidget {
   Widget build(BuildContext context) {
     final quiz = questions[index];
     final total = questions.length * pointsPerQuestion;
+    final reduced =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -280,7 +304,9 @@ class _QuestionView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             AnimatedSwitcher(
-              duration: const Duration(milliseconds: 350),
+              duration: reduced
+                  ? Duration.zero
+                  : const Duration(milliseconds: 230),
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
@@ -313,20 +339,22 @@ class _QuestionView extends StatelessWidget {
                       quiz.correctOptionIndex,
                       answered,
                     ),
-                    onTap: () {
-                      controller.bindHapticOwner(context);
-                      controller.selectAnswer(
-                        optionIndex,
-                        quiz.correctOptionIndex,
-                        questions.length,
-                      );
-                    },
+                    onTap: answered
+                        ? null
+                        : () {
+                            controller.bindHapticOwner(context);
+                            controller.selectAnswer(
+                              optionIndex,
+                              quiz.correctOptionIndex,
+                              questions.length,
+                            );
+                          },
                   );
                 },
               ),
             ),
-            SizedBox(
-              height: 48,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
               child: answered
                   ? _FeedbackBanner(
                       correct: selected == quiz.correctOptionIndex,
@@ -390,7 +418,7 @@ class _OptionTile extends StatelessWidget {
   final String label;
   final String letter;
   final _OptionState state;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _OptionTile({
     super.key,
@@ -426,112 +454,97 @@ class _OptionTile extends StatelessWidget {
       _OptionState.dimmed => (
         AppColors.creamCard,
         AppColors.saffron.withValues(alpha: 0.18),
-        AppColors.ink.withValues(alpha: 0.38),
+        AppColors.inkSoft,
         2.0,
       ),
     };
 
     final isCorrect = state == _OptionState.correct;
 
-    Widget tile = AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      decoration: BoxDecoration(
-        color: background.withValues(alpha: .72),
-        border: Border.all(color: border, width: borderWidth),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: state == _OptionState.idle
-            ? [
-                BoxShadow(
-                  color: AppColors.shadow.withValues(
-                    alpha: AppColors.isDark ? 0.26 : 0.08,
-                  ),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+    final reduced =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    final radius = BorderRadius.circular(20);
+    return Semantics(
+      value: switch (state) {
+        _OptionState.correct => 'quiz_correct'.tr,
+        _OptionState.wrong => 'quiz_wrong'.tr,
+        _ => null,
+      },
+      child: SpringPressFeedback.builder(
+        enabled: onTap != null,
+        builder: (context, states) => TweenAnimationBuilder<double>(
+          tween: Tween(end: state == _OptionState.idle ? 0 : 1),
+          duration: reduced ? Duration.zero : const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) => GlassSurface(
+            borderRadius: radius,
+            fill: Color.lerp(
+              AppColors.creamCard,
+              background,
+              value,
+            )!.withValues(alpha: .82),
+            border: Border.all(
+              color: Color.lerp(
+                AppColors.saffron.withValues(alpha: .5),
+                border,
+                value,
+              )!,
+              width: 2 + value * (borderWidth - 2),
+            ),
+            boxShadow: AppColors.glassShadow,
+            child: child!,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              statesController: states,
+              borderRadius: radius,
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
                 ),
-              ]
-            : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            child: Row(
-              children: [
-                _LetterBadge(letter: letter, state: state),
-                const SizedBox(width: 13),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: foreground,
-                      fontWeight: isCorrect ? FontWeight.w700 : FontWeight.w500,
-                      height: 1.35,
+                child: Row(
+                  children: [
+                    _LetterBadge(letter: letter, state: state),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: foreground,
+                          fontWeight: isCorrect
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          height: 1.35,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (isCorrect)
+                      AchievementReveal(
+                        duration: const Duration(milliseconds: 240),
+                        child: Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.softGreenDeep,
+                          size: 28,
+                        ),
+                      )
+                    else if (state == _OptionState.wrong)
+                      Icon(
+                        Icons.info_outline_rounded,
+                        color: AppColors.clay,
+                        size: 26,
+                      ),
+                  ],
                 ),
-                if (isCorrect)
-                  const _BouncingCheck()
-                else if (state == _OptionState.wrong)
-                  Icon(Icons.cancel_rounded, color: AppColors.clay, size: 26),
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
-
-    if (state == _OptionState.wrong) {
-      // Gentle "try again" shake.
-      tile = TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 450),
-        builder: (context, t, child) {
-          final shake = math.sin(t * math.pi * 5) * (1 - t) * 7;
-          return Transform.translate(offset: Offset(shake, 0), child: child);
-        },
-        child: tile,
-      );
-    } else if (isCorrect) {
-      // Green glow + a little star burst radiating out of the tile.
-      tile = TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 700),
-        curve: Curves.easeOut,
-        builder: (context, t, child) {
-          final glow = Curves.easeOut.transform((t * 1.6).clamp(0.0, 1.0));
-          return Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.softGreen.withValues(alpha: 0.60 * glow),
-                      blurRadius: 26 * glow,
-                      spreadRadius: 3 * glow,
-                    ),
-                  ],
-                ),
-                child: child,
-              ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(painter: StarBurstPainter(progress: t)),
-                ),
-              ),
-            ],
-          );
-        },
-        child: tile,
-      );
-    }
-
-    return tile;
   }
 }
 
@@ -553,12 +566,16 @@ class _LetterBadge extends StatelessWidget {
       _OptionState.wrong => (AppColors.clay, AppColors.onStatusFill),
       _OptionState.dimmed => (
         AppColors.ink.withValues(alpha: 0.07),
-        AppColors.ink.withValues(alpha: 0.35),
+        AppColors.inkSoft,
       ),
     };
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
+      duration:
+          MediaQuery.disableAnimationsOf(context) ||
+              MediaQuery.accessibleNavigationOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
       width: 34,
       height: 34,
       alignment: Alignment.center,
@@ -575,27 +592,6 @@ class _LetterBadge extends StatelessWidget {
   }
 }
 
-class _BouncingCheck extends StatelessWidget {
-  const _BouncingCheck();
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.elasticOut,
-      builder: (context, t, _) => Transform.scale(
-        scale: t,
-        child: Icon(
-          Icons.check_circle_rounded,
-          color: AppColors.softGreenDeep,
-          size: 28,
-        ),
-      ),
-    );
-  }
-}
-
 class _FeedbackBanner extends StatelessWidget {
   final bool correct;
 
@@ -603,21 +599,17 @@ class _FeedbackBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 300),
-      builder: (context, t, child) => Opacity(
-        opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, 10 * (1 - t)),
-          child: child,
-        ),
-      ),
+    return Semantics(
+      liveRegion: true,
       child: Center(
-        child: Text(
-          correct ? 'quiz_correct'.tr : 'quiz_wrong'.tr,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: correct ? AppColors.correctText : AppColors.wrongText,
+        child: AchievementReveal(
+          duration: const Duration(milliseconds: 240),
+          child: Text(
+            correct ? 'quiz_correct'.tr : 'quiz_wrong'.tr,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: correct ? AppColors.correctText : AppColors.wrongText,
+            ),
           ),
         ),
       ),
@@ -642,11 +634,7 @@ class _ScoreView extends StatelessWidget {
   Widget build(BuildContext context) {
     final stars = starsForScore(score, total);
 
-    // Confetti only for a strong finish, so it stays a reward worth earning.
-    return ConfettiOverlay(
-      active: stars >= 2,
-      child: _buildBody(context, stars),
-    );
+    return _buildBody(context, stars);
   }
 
   /// Puts the most recently earned badge on the card, if there is one.
@@ -679,15 +667,36 @@ class _ScoreView extends StatelessWidget {
 
   Widget _buildBody(BuildContext context, int stars) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final resultForeground = isDark ? AppColors.ink : AppColors.cream;
+    final backdrop = isDark
+        ? const [Color(0xFF211510), Color(0xFF382219)]
+        : [AppColors.creamWarm, AppColors.parchment];
+    final surface = isDark
+        ? const Color(0xFF3B2821).withValues(alpha: .78)
+        : AppColors.maroonSurface.withValues(alpha: .88);
+    final background = Color.alphaBlend(
+      surface,
+      backdrop.first,
+    ).computeLuminance();
+    double contrast(Color color) {
+      final foreground = color.computeLuminance();
+      return foreground >= background
+          ? (foreground + .05) / (background + .05)
+          : (background + .05) / (foreground + .05);
+    }
+
+    final resultForeground =
+        contrast(AppColors.ink) >= contrast(AppColors.cream)
+        ? AppColors.ink
+        : AppColors.cream;
+    final emphasis = contrast(AppColors.gold) >= 4.5
+        ? AppColors.gold
+        : resultForeground;
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: isDark
-              ? const [Color(0xFF211510), Color(0xFF382219)]
-              : [AppColors.creamWarm, AppColors.parchment],
+          colors: backdrop,
         ),
       ),
       child: Center(
@@ -695,9 +704,7 @@ class _ScoreView extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: GlassSurface(
             borderRadius: BorderRadius.circular(32),
-            fill: isDark
-                ? const Color(0xFF3B2821).withValues(alpha: .78)
-                : AppColors.maroonSurface.withValues(alpha: .88),
+            fill: surface,
             padding: EdgeInsets.zero,
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
@@ -711,10 +718,10 @@ class _ScoreView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'STORY COMPLETE',
+                    'quiz_complete'.tr,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppColors.gold,
+                      color: emphasis,
                       letterSpacing: 4,
                       fontWeight: FontWeight.w800,
                     ),
@@ -731,12 +738,7 @@ class _ScoreView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 700),
-                    curve: Curves.elasticOut,
-                    builder: (context, t, child) =>
-                        Transform.scale(scale: t, child: child),
+                  AchievementReveal(
                     child: Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
@@ -774,38 +776,34 @@ class _ScoreView extends StatelessWidget {
                     '$score / $total',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                      color: AppColors.gold,
+                      color: emphasis,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Stars pop in one after another.
-                  Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: List.generate(3, (i) {
-                        return TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: 1),
-                          duration: Duration(milliseconds: 500 + i * 220),
-                          curve: Curves.elasticOut,
-                          builder: (context, t, child) => Transform.scale(
-                            scale: i < stars ? t : 1.0,
-                            child: child,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: Icon(
-                              i < stars
-                                  ? Icons.star_rounded
-                                  : Icons.star_outline_rounded,
-                              size: 46,
-                              color: i < stars
-                                  ? AppColors.gold
-                                  : resultForeground.withValues(alpha: 0.28),
+                  Semantics(
+                    label: '$stars / 3',
+                    child: Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < 3; i++)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
+                              child: Icon(
+                                i < stars
+                                    ? Icons.star_rounded
+                                    : Icons.star_outline_rounded,
+                                size: 46,
+                                color: i < stars
+                                    ? emphasis
+                                    : resultForeground.withValues(alpha: .58),
+                              ),
                             ),
-                          ),
-                        );
-                      }),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -828,7 +826,7 @@ class _ScoreView extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: resultForeground,
                       side: BorderSide(
-                        color: AppColors.gold.withValues(alpha: 0.58),
+                        color: resultForeground.withValues(alpha: 0.58),
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 15),
                       shape: RoundedRectangleBorder(
@@ -841,6 +839,9 @@ class _ScoreView extends StatelessWidget {
                   const SizedBox(height: 8),
                   TextButton.icon(
                     onPressed: onPlayAgain,
+                    style: TextButton.styleFrom(
+                      foregroundColor: resultForeground,
+                    ),
                     icon: const Icon(Icons.replay_rounded),
                     label: Text('quiz_play_again'.tr),
                   ),

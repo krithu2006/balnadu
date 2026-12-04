@@ -2,16 +2,47 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../models/badge_def.dart';
+import '../services/auth_service.dart';
+import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
-import 'decorations.dart';
+import 'achievement_reveal.dart';
 import 'glass.dart';
 import 'medal_badge.dart';
 
 /// Shows the celebratory "Badge Unlocked!" dialog and returns a future that
 /// resolves when it's dismissed — callers can await it to sequence multiple
 /// unlocks instead of stacking dialogs.
-Future<void> showBadgeUnlockedDialog(BadgeDef badge) {
-  return Get.dialog(_BadgeUnlockedDialog(badge: badge));
+Future<void> showBadgeUnlockedDialog(BadgeDef badge) async {
+  final context = Get.context;
+  if (context == null || !context.mounted) return;
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final reduced =
+      MediaQuery.maybeOf(context)?.disableAnimations == true ||
+      MediaQuery.maybeOf(context)?.accessibleNavigation == true;
+  final route = DialogRoute<void>(
+    context: context,
+    animationStyle: reduced
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: Duration(milliseconds: 200),
+            reverseDuration: Duration(milliseconds: 170),
+          ),
+    builder: (_) => _BadgeUnlockedDialog(badge: badge),
+  );
+  final profiles = Get.find<ProfileService>();
+  final auth = Get.isRegistered<AuthService>() ? Get.find<AuthService>() : null;
+  final worker = everAll(
+    [profiles.activeProfileId, if (auth != null) auth.account],
+    (_) {
+      if (route.isActive) navigator.removeRoute(route);
+    },
+  );
+  try {
+    await navigator.push(route);
+    await route.completed;
+  } finally {
+    worker.dispose();
+  }
 }
 
 class _BadgeUnlockedDialog extends StatelessWidget {
@@ -23,29 +54,29 @@ class _BadgeUnlockedDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
-      child: ConfettiOverlay(
-        child: GlassSurface.overlay(
+      child: GlassSurface.overlay(
+        fill: AppColors.glassFillStrong,
+        boxShadow: AppColors.glassShadowLifted,
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
-          fill: AppColors.glassFillStrong,
-          boxShadow: AppColors.glassShadowLifted,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'badge_unlocked'.tr,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: AppColors.saffronText,
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.w700,
+              Semantics(
+                namesRoute: true,
+                header: true,
+                child: Text(
+                  'badge_unlocked'.tr,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: AppColors.saffronText,
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 650),
-                curve: Curves.elasticOut,
-                builder: (context, t, child) =>
-                    Transform.scale(scale: t, child: child),
+              AchievementReveal(
                 child: MedalBadge(badge: badge, earned: true, size: 104),
               ),
               const SizedBox(height: 20),
@@ -66,7 +97,7 @@ class _BadgeUnlockedDialog extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () => Get.back(),
+                  onPressed: () => Navigator.of(context).maybePop(),
                   child: Text('close'.tr),
                 ),
               ),

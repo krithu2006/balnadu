@@ -9,6 +9,7 @@ import '../models/quiz_variant_progress.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,6 +17,7 @@ import '../data/badges.dart';
 import '../models/story_progress.dart';
 import '../models/avatar_family.dart';
 import 'local_notification_service.dart';
+import 'auth_service.dart';
 import 'profile_service.dart';
 import '../widgets/badge_unlock_dialog.dart';
 
@@ -311,17 +313,19 @@ class ProgressService extends GetxService {
 
   /// Points the profile at a photo already copied into permanent storage.
   Future<void> setAvatarPhoto(String path) async {
+    final owner = _profiles.activeProfileId.value;
     final photo = File(path);
     if (path.isEmpty || !await photo.exists() || await photo.length() == 0) {
       throw const FileSystemException('Avatar photo does not exist');
     }
-    final previous = avatarPhotoPath.value;
-    // Persist both stores before publishing the observable. This prevents a
-    // quick rebuild/restart from seeing a path that has not made it to disk.
-    await _prefs.setString(_keyAvatarPhotoPath, path);
-    await _profiles.updateActiveProfile(avatarPhotoPath: path);
-    avatarPhotoPath.value = path;
-    if (previous.isNotEmpty && previous != path) _deleteQuietly(previous);
+    await LocalMutationLock.run(() async {
+      if (_profiles.activeProfileId.value != owner) return;
+      final previous = avatarPhotoPath.value;
+      await _prefs.setString(_keyAvatarPhotoPath, path);
+      await _profiles.updateActiveProfile(avatarPhotoPath: path);
+      avatarPhotoPath.value = path;
+      if (previous.isNotEmpty && previous != path) _deleteQuietly(previous);
+    });
   }
 
   void _clearAvatarPhoto() {
@@ -644,7 +648,7 @@ class ProgressService extends GetxService {
         comicLanguagesCompleted.toList(),
       );
     }
-    return _evaluateBadges();
+    return _evaluateBadges() ?? _badgePresentation;
   }
 
   /// One comic page turned. Called on every page change in the Comic Reader,
@@ -1208,6 +1212,8 @@ class ProgressService extends GetxService {
     _ => false,
   };
 
+  Future<void>? _badgePresentation;
+
   Future<void>? _evaluateBadges({bool celebrate = true}) {
     final newlyEarned = <String>[];
     final nowIso = DateTime.now().toIso8601String();
@@ -1224,24 +1230,53 @@ class ProgressService extends GetxService {
     _prefs.setString(_keyBadgeEarnedAt, jsonEncode(badgeEarnedAt));
 
     if (!celebrate || Get.context == null) return null;
-    return _celebrateBadges(newlyEarned);
+    final owner = (
+      profileId: _profiles.activeProfileId.value,
+      accountId: Get.isRegistered<AuthService>()
+          ? Get.find<AuthService>().account.value?.uid
+          : null,
+    );
+    final pending = _badgePresentation;
+    late final Future<void> presentation;
+    presentation = _presentBadgesAfter(pending, owner, newlyEarned)
+        .whenComplete(() {
+          if (identical(_badgePresentation, presentation)) {
+            _badgePresentation = null;
+          }
+        });
+    _badgePresentation = presentation;
+    return presentation;
   }
 
-  /// Shows unlock dialogs one at a time (awaited) so simultaneous unlocks
-  /// (e.g. first-ever quiz also being a perfect score) don't stack. The
-  /// pause between them lets the previous dialog's exit transition actually
-  /// finish before the next one pushes — back-to-back with no gap looks like
-  /// a glitch and briefly overlaps two routes' hit-testing.
-  Future<void> _celebrateBadges(List<String> ids) async {
+  /// Different commits can earn rewards while an earlier dialog is still open.
+  Future<void> _presentBadgesAfter(
+    Future<void>? pending,
+    ({String profileId, String? accountId}) owner,
+    List<String> ids,
+  ) async {
+    // Start after the current synchronous progress transaction has finished.
+    await pending;
+    bool isCurrent() =>
+        !isClosed &&
+        _profiles.activeProfileId.value == owner.profileId &&
+        (Get.isRegistered<AuthService>()
+                ? Get.find<AuthService>().account.value?.uid
+                : null) ==
+            owner.accountId;
     for (final id in ids) {
+      if (!isCurrent()) return;
       final def = allBadges.firstWhere((b) => b.id == id);
-      if (Get.isRegistered<LocalNotificationService>()) {
-        await Get.find<LocalNotificationService>().notifyBadgeUnlocked(
-          def.titleKey.tr,
-        );
+      try {
+        if (Get.isRegistered<LocalNotificationService>()) {
+          await Get.find<LocalNotificationService>().notifyBadgeUnlocked(
+            def.titleKey.tr,
+          );
+        }
+      } catch (error) {
+        if (kDebugMode) debugPrint('Could not deliver badge alert: $error');
       }
+      if (!isCurrent()) return;
       await showBadgeUnlockedDialog(def);
-      await Future.delayed(const Duration(milliseconds: 300));
     }
   }
 

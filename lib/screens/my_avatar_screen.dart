@@ -3,8 +3,11 @@ import 'package:get/get.dart';
 
 import '../models/avatar_family.dart';
 import '../services/avatar_photo_service.dart';
+import '../services/profile_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/request_accepted_haptic.dart';
+import '../widgets/achievement_reveal.dart';
 import '../widgets/glass.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/profile_avatar.dart';
@@ -32,69 +35,98 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
   }
 
   Future<void> _showPendingEvolution() async {
+    if (!mounted) return;
     final progress = Get.find<ProgressService>();
+    final profiles = Get.find<ProfileService>();
+    final owner = profiles.activeProfileId.value;
     final previous = await progress.consumeAvatarEvolution();
     if (!mounted ||
+        profiles.activeProfileId.value != owner ||
         previous == null ||
         progress.avatarMode == AvatarMode.custom) {
       return;
     }
-    await showProfileGlassDialog<void>(
-      context: context,
-      maxWidth: 430,
-      builder: (context) => Padding(
-        key: const ValueKey('avatar_evolution_glass'),
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'avatar_evolved'.tr,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+    final avatar = progress.avatarId.value;
+    final stage = progress.avatarStage;
+    ModalRoute<void>? route;
+    final worker = ever(profiles.activeProfileId, (_) {
+      final dialog = route;
+      if (dialog != null && dialog.isActive) {
+        dialog.navigator?.removeRoute(dialog);
+      }
+    });
+    try {
+      await showProfileGlassDialog<void>(
+        context: context,
+        maxWidth: 430,
+        builder: (context) {
+          route = ModalRoute.of<void>(context);
+          if (profiles.activeProfileId.value != owner) {
+            return const SizedBox.shrink();
+          }
+          return Padding(
+            key: const ValueKey('avatar_evolution_glass'),
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                ProfileAvatar(
-                  avatarId: progress.avatarId.value,
-                  photoPath: '',
-                  radius: 42,
-                  stage: previous,
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Icon(
-                    Icons.arrow_forward_rounded,
-                    color: AppColors.saffronDeep,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'avatar_evolved'.tr,
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                ProfileAvatar(
-                  avatarId: progress.avatarId.value,
-                  photoPath: '',
-                  radius: 42,
-                  stage: progress.avatarStage,
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ProfileAvatar(
+                      avatarId: avatar,
+                      photoPath: '',
+                      radius: 42,
+                      stage: previous,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        color: AppColors.saffronDeep,
+                      ),
+                    ),
+                    AchievementReveal(
+                      duration: const Duration(milliseconds: 760),
+                      child: ProfileAvatar(
+                        avatarId: avatar,
+                        photoPath: '',
+                        radius: 42,
+                        stage: stage,
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 12),
+                Text(
+                  stage.labelKey.tr,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text('avatar_evolved_body'.tr, textAlign: TextAlign.center),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              progress.avatarStage.labelKey.tr,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text('avatar_evolved_body'.tr, textAlign: TextAlign.center),
-          ],
-        ),
-      ),
-    );
+          );
+        },
+      );
+    } finally {
+      worker.dispose();
+    }
   }
 
   Future<void> _uploadPhoto(ProgressService progress) async {
+    final profiles = Get.find<ProfileService>();
+    final owner = profiles.activeProfileId.value;
     final result = await AvatarPhotoService().pickFromGallery();
+    if (!mounted || profiles.activeProfileId.value != owner) return;
     if (result.path == null) {
       if (result.failure != null) {
         Get.snackbar(
@@ -239,12 +271,22 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
       body: SafeArea(
         child: GlassPageAtmosphere(
           child: Obx(() {
+            final profileId = Get.find<ProfileService>().activeProfileId.value;
             // Read every progress signal used in cards inside this reactive scope.
             final stage = progress.avatarStage;
             final selected = progress.avatarFamily;
             final photo = progress.avatarPhotoPath.value;
             final snapshot = progress.avatarProgress;
             final next = AvatarResolver.nextThreshold(snapshot.points);
+            final floor = stage == AvatarStage.curious
+                ? 0
+                : AvatarResolver.growingPoints;
+            final fill = next == null
+                ? 1.0
+                : ((snapshot.points - floor) / (next - floor)).clamp(0.0, 1.0);
+            final reduced =
+                MediaQuery.disableAnimationsOf(context) ||
+                MediaQuery.accessibleNavigationOf(context);
             return FloatingPageOverlay(
               header: FloatingPageHeader(title: 'avatar_my_avatar'.tr),
               protectScrollUnder: false,
@@ -327,30 +369,28 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                                           ],
                                         ),
                                         const SizedBox(height: 12),
-                                        LinearProgressIndicator(
-                                          value: next == null
-                                              ? 1
-                                              : (snapshot.points -
-                                                        (stage ==
-                                                                AvatarStage
-                                                                    .curious
-                                                            ? 0
-                                                            : AvatarResolver
-                                                                  .growingPoints)) /
-                                                    (next -
-                                                        (stage ==
-                                                                AvatarStage
-                                                                    .curious
-                                                            ? 0
-                                                            : AvatarResolver
-                                                                  .growingPoints)),
-                                          minHeight: 5,
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                          color: AppColors.saffronDeep,
-                                          backgroundColor: AppColors.saffron
-                                              .withValues(alpha: .14),
+                                        TweenAnimationBuilder<double>(
+                                          key: ValueKey((profileId, stage)),
+                                          tween: Tween(end: fill),
+                                          duration: reduced
+                                              ? Duration.zero
+                                              : const Duration(
+                                                  milliseconds: 420,
+                                                ),
+                                          curve: Curves.easeOutCubic,
+                                          builder: (context, value, _) =>
+                                              LinearProgressIndicator(
+                                                value: value,
+                                                semanticsValue:
+                                                    '${(fill * 100).round()}%',
+                                                minHeight: 5,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                color: AppColors.saffronDeep,
+                                                backgroundColor: AppColors
+                                                    .saffron
+                                                    .withValues(alpha: .14),
+                                              ),
                                         ),
                                       ],
                                     ),
@@ -601,6 +641,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                                           child: _avatarFamilyCard(
                                             context,
                                             family: family,
+                                            profileId: profileId,
                                             snapshot: snapshot,
                                             selected: selected,
                                             photo: photo,
@@ -631,6 +672,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
   Widget _avatarFamilyCard(
     BuildContext context, {
     required AvatarFamily family,
+    required String profileId,
     required AvatarProgressSnapshot snapshot,
     required AvatarFamily selected,
     required String photo,
@@ -640,6 +682,9 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
   }) {
     final unlocked = snapshot.unlocks(family);
     final active = selected == family && photo.isEmpty;
+    final reduced =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
     final restingFill = ProfileGlassTones.cardFill(context);
     final selectedFill = Color.alphaBlend(
       AppColors.saffron.withValues(alpha: AppColors.isDark ? .19 : .12),
@@ -659,8 +704,9 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
               : 'avatar_locked'.tr}${unlocked ? '' : '. ${family.requirementKey.tr}'}',
       child: SpringPressFeedback.builder(
         builder: (context, states) => TweenAnimationBuilder<double>(
+          key: ValueKey(profileId),
           tween: Tween(end: active ? 1 : 0),
-          duration: const Duration(milliseconds: 220),
+          duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           builder: (context, selection, child) => GlassSurface(
             borderRadius: BorderRadius.circular(18),
@@ -695,39 +741,64 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
               statesController: states,
               borderRadius: BorderRadius.circular(18),
               onTap: () {
+                if (Get.find<ProfileService>().activeProfileId.value !=
+                    profileId) {
+                  return;
+                }
                 if (!unlocked) return _showLocked(family);
-                progress.setAvatar(family.name);
+                if (progress.avatarFamily == family &&
+                    progress.avatarPhotoPath.value.isEmpty) {
+                  return;
+                }
+                if (progress.setAvatar(family.name)) {
+                  requestAcceptedSelectionHaptic();
+                }
               },
               child: ExcludeSemantics(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Opacity(
-                      opacity: unlocked ? 1 : .47,
-                      child: ProfileAvatar(
-                        avatarId: family.name,
-                        photoPath: '',
-                        radius: 33,
-                        stage: stage,
+                    if (active)
+                      PositionedDirectional(
+                        end: 8,
+                        top: 8,
+                        child: Icon(
+                          Icons.check_circle_rounded,
+                          size: 18,
+                          color: AppColors.saffronText,
+                        ),
                       ),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Opacity(
+                          opacity: unlocked ? 1 : .47,
+                          child: ProfileAvatar(
+                            avatarId: family.name,
+                            photoPath: '',
+                            radius: 33,
+                            stage: stage,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            family.labelKey.tr,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: text.labelMedium,
+                          ),
+                        ),
+                        if (!unlocked)
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            size: 15,
+                            color: AppColors.inkSoft,
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 7),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        family.labelKey.tr,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: text.labelMedium,
-                      ),
-                    ),
-                    if (!unlocked)
-                      Icon(
-                        Icons.lock_outline_rounded,
-                        size: 15,
-                        color: AppColors.inkSoft,
-                      ),
                   ],
                 ),
               ),

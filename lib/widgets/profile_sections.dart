@@ -414,6 +414,9 @@ class _StreakAvatarState extends State<_StreakAvatar>
   late final AnimationController _celebrationController;
   Set<int> _celebratedMilestones = <int>{};
   String? _loadedProfileId;
+  bool get _reduced =>
+      MediaQuery.disableAnimationsOf(context) ||
+      MediaQuery.accessibleNavigationOf(context);
 
   static String celebrationStorageKeyFor(String profileId) =>
       '${_celebrationKeyPrefix}_$profileId';
@@ -435,6 +438,7 @@ class _StreakAvatarState extends State<_StreakAvatar>
   void didUpdateWidget(covariant _StreakAvatar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.profileId != widget.profileId) {
+      _celebrationController.reset();
       _celebratedMilestones = <int>{};
       _loadedProfileId = null;
       _loadCelebrations();
@@ -467,7 +471,7 @@ class _StreakAvatarState extends State<_StreakAvatar>
     setState(
       () => _celebratedMilestones = {..._celebratedMilestones, milestone},
     );
-    _celebrationController.forward(from: 0);
+    if (!_reduced) _celebrationController.forward(from: 0);
     final prefs = await SharedPreferences.getInstance();
     if (!mounted || widget.profileId != profileId) return;
     await prefs.setStringList(
@@ -484,6 +488,7 @@ class _StreakAvatarState extends State<_StreakAvatar>
 
   @override
   Widget build(BuildContext context) {
+    final reduced = _reduced;
     final progress = StreakRingProgress.fromStreak(widget.streak);
     final label = progress.isFinalMilestoneComplete
         ? 'profile_streak_all_milestones'.tr
@@ -517,12 +522,17 @@ class _StreakAvatarState extends State<_StreakAvatar>
                     AnimatedBuilder(
                       animation: _celebrationController,
                       builder: (context, _) {
-                        final celebration = Curves.easeOut.transform(
-                          _celebrationController.value,
-                        );
+                        final celebration = reduced
+                            ? 0.0
+                            : Curves.easeOut.transform(
+                                _celebrationController.value,
+                              );
                         return TweenAnimationBuilder<double>(
+                          key: ValueKey(widget.profileId),
                           tween: Tween(end: progress.fill),
-                          duration: const Duration(milliseconds: 700),
+                          duration: reduced
+                              ? Duration.zero
+                              : const Duration(milliseconds: 420),
                           curve: Curves.easeOutCubic,
                           builder: (context, value, _) => Transform.scale(
                             scale: 1 + math.sin(celebration * math.pi) * .055,
@@ -546,12 +556,32 @@ class _StreakAvatarState extends State<_StreakAvatar>
                             BoxShadow(
                               color: AppColors.gold.withValues(
                                 alpha: AppColors.isDark
-                                    ? .05 + _celebrationController.value * .13
-                                    : .14 + _celebrationController.value * .28,
+                                    ? .05 +
+                                          (reduced
+                                                  ? 0
+                                                  : _celebrationController
+                                                        .value) *
+                                              .13
+                                    : .14 +
+                                          (reduced
+                                                  ? 0
+                                                  : _celebrationController
+                                                        .value) *
+                                              .28,
                               ),
                               blurRadius: AppColors.isDark
-                                  ? 8 + _celebrationController.value * 10
-                                  : 13 + _celebrationController.value * 18,
+                                  ? 8 +
+                                        (reduced
+                                                ? 0
+                                                : _celebrationController
+                                                      .value) *
+                                            10
+                                  : 13 +
+                                        (reduced
+                                                ? 0
+                                                : _celebrationController
+                                                      .value) *
+                                            18,
                             ),
                           ],
                         ),
@@ -564,7 +594,7 @@ class _StreakAvatarState extends State<_StreakAvatar>
                         radius: 38,
                       ),
                     ),
-                    if (_celebrationController.isAnimating)
+                    if (!reduced && _celebrationController.isAnimating)
                       Positioned(
                         top: -3,
                         child: ExcludeSemantics(

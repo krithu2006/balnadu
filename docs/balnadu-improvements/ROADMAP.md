@@ -2,6 +2,8 @@
 
 Start each phase with [Baseline](BASELINE.md) and [Progress](PROGRESS.md). Inspect the targeted files and tests for that phase. The existing production UI approved by the project owner is the authoritative design reference. Prioritize localized refinements and preserve BALNADU branding, approved Jain text/artwork, routes, all three languages, profile data and preferences. Treat a phase as a separate review and implementation decision.
 
+Apply the [BALNADU Liquid Glass design standard](LIQUID_GLASS.md) in every phase. Reuse the existing glass materials, spring controls, rendering paths and haptic ownership. Verify readability, keyboard and screen-reader access, large text and both reduced-motion signals before extending a surface.
+
 | Phase | Scope and review evidence |
 | --- | --- |
 | 0. Baseline audit | Record the current repository, motion and notification inventory, validation, and safe local Git checkpoint commands. |
@@ -12,9 +14,10 @@ Start each phase with [Baseline](BASELINE.md) and [Progress](PROGRESS.md). Inspe
 | 2B. Existing UI refinement | Fit approved illustrations and improve their fallbacks in existing Home and discovery frames. Keep Home ordering, categories, Search layout and both reader entry points. |
 | 3A. Existing reader correctness and artwork fitting | Preserve the manuscript and full-page comic. Align live page counts, resume validation, artwork geometry and reduced motion. |
 | 3B. Magnification and completion | Tap or activate existing comic lettering for a scrollable reading lens. Keep drag magnification and full-page mode. Offer a localized lotus celebration after a committed finish and let the child choose whether to take the existing quiz. Guided panels are deferred until verified, artwork-relative crops and a reading order are available. |
-| 4. Narration and synchronized read-along | Decide whether to reintroduce narration and which approved recordings and languages to use. If approved, validate play/pause, seeking, interruptions, offline behavior and synchronized highlighting before rollout. |
-| 5. Jain virtues, rewards, avatars and quizzes | Review educational intent with the content owner, then check per-child reward, avatar and quiz persistence. |
-| 6. In-app notifications, Android push/local notifications and parent preferences | Plan a premium notification centre with unread indicators, mark-as-read actions, gentle banners and destination routing. Verify local reminders on Android and assess FCM for remotely published story announcements. |
+| 4. Narration and synchronized read-along | Deferred pending explicit approval of narration restoration, recordings and locale coverage. |
+| 5. Jain virtues, rewards, avatars and quizzes | Refine existing badge, avatar, quiz and progress feedback using the approved Liquid Glass system and existing per-child rules. |
+| 6A. In-app notifications and notification centre | Next implementation phase. Design localized floating glass banners and a persistent per-child notification centre with unread, mark-as-read and destination routing. |
+| 6B. Android notification delivery | Verify native styles, permission states, channels, quiet hours, reboot and process termination. Evaluate remotely published announcements separately. |
 | 7. Family and parental experience | Evaluate profile switching, trust cues and PIN recovery. Verify local and signed-in workspaces and conflict resolution with test accounts or fakes. |
 | 8. Performance, accessibility and reliability | Measure Flutter frame timings, memory and startup on representative Android hardware. Check TalkBack, keyboard access, large text, contrast and offline behavior. Continue [physical Settings accessibility checks](SETTINGS_HEADER_ACCESSIBILITY.md) on Android. |
 | 9. Play Store release readiness | Verify app signing, release bundle, child-audience and privacy disclosures, release permissions and closed-track readiness against requirements in effect at release. |
@@ -26,7 +29,8 @@ The shared story-cover Hero remains deferred through Phase 3B. A future trial sh
 
 ## Phase 6 notification requirements
 
-- Plan an accessible entry from Home content once a real notification centre exists. Leave the fixed wordmark and hamburger lane intact. Route only to destinations the active child can access, honoring profile boundaries and quiet hours.
+- Plan an accessible entry from Home content once a real notification centre exists. Preserve the fixed wordmark, hamburger lane and existing tabs. Route only to destinations the active child can access, honoring profile boundaries and quiet hours.
+- Phase 6A uses bounded floating glass, adaptive tint, existing spring motion and a static reduced-motion fallback. Phase 6B uses supported native Android notification styles for OS surfaces.
 
 - Provide unread indicators, mark as read and mark all as read, and route taps to the corresponding destination.
 - Keep parent-approved reading reminders, new-story and festival announcements, quiet hours and profile isolation consistent across in-app alerts and Android system notifications. Test Android permission states and channels, reboot, app termination and profile switching.

@@ -3,13 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../data/interactive_quiz_repository.dart';
 import '../data/sample_stories.dart';
+import '../data/search_taxonomy.dart';
 import '../models/interactive_quiz.dart';
 import '../models/story_progress.dart';
 import '../services/language_service.dart';
+import '../services/profile_service.dart';
 import '../services/progress_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/verified_haptic_operation.dart';
 import '../widgets/comic_panel_view.dart';
+import '../widgets/achievement_reveal.dart';
+import '../widgets/glass.dart';
 import '../widgets/language_toggle_button.dart';
+import '../widgets/quiz_profile_changed.dart';
+import '../widgets/spring_press_feedback.dart';
 import 'comic_reader_screen.dart';
 import 'home_screen.dart';
 import 'story_detail_screen.dart';
@@ -30,11 +37,13 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   late final InteractiveQuizSession session;
   final scroll = ScrollController();
   String? activeLeft;
-  bool saved = false;
+  final profiles = Get.find<ProfileService>();
+  late final String _profileId;
   VerifiedHapticOperation? _resultFeedback;
   @override
   void initState() {
     super.initState();
+    _profileId = profiles.activeProfileId.value;
     session = InteractiveQuizSession(
       interactiveQuizForStory(widget.storyId, variant: widget.variant),
     );
@@ -49,32 +58,31 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   }
 
   void next() {
-    if (session.submitted &&
-        !session.finished &&
-        session.index == session.questions.length - 1) {
+    if (profiles.activeProfileId.value != _profileId ||
+        !session.submitted ||
+        session.finished) {
+      return;
+    }
+    final finishing = session.index == session.questions.length - 1;
+    if (finishing) {
       final route = ModalRoute.of(context);
       _resultFeedback ??= VerifiedHapticOperation.capture(
         isCurrent: () => mounted && route?.isCurrent == true,
       );
+      Get.find<ProgressService>().recordQuizResult(
+        storyId: widget.storyId,
+        storyTitle: storyForId(widget.storyId).title,
+        score: session.score,
+        total: session.questions.length * 10,
+        quizId: quizVariantId(widget.storyId, widget.variant),
+        answers: session.answers,
+      );
+      _resultFeedback?.confirmation();
     }
-    var resultAccepted = false;
     setState(() {
       session.next();
       activeLeft = null;
-      if (session.finished && !saved) {
-        saved = true;
-        Get.find<ProgressService>().recordQuizResult(
-          storyId: widget.storyId,
-          storyTitle: storyForId(widget.storyId).title,
-          score: session.score,
-          total: session.questions.length * 10,
-          quizId: quizVariantId(widget.storyId, widget.variant),
-          answers: session.answers,
-        );
-        resultAccepted = true;
-      }
     });
-    if (resultAccepted) _resultFeedback?.confirmation();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scroll.hasClients) scroll.jumpTo(0);
     });
@@ -83,6 +91,12 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   @override
   Widget build(BuildContext context) => Obx(() {
     Get.find<LanguageService>().currentLocale.value;
+    if (profiles.activeProfileId.value != _profileId) {
+      return const QuizProfileChanged();
+    }
+    final reduced =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
     final questions = interactiveQuizForStory(
       widget.storyId,
       variant: widget.variant,
@@ -130,7 +144,9 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                           ),
                           const SizedBox(height: 20),
                           AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 180),
+                            duration: reduced
+                                ? Duration.zero
+                                : const Duration(milliseconds: 220),
                             child: Text(
                               q.question,
                               key: ValueKey(q.id),
@@ -180,44 +196,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                               }),
                             )
                           else ...[
-                            TweenAnimationBuilder<double>(
-                              duration: const Duration(milliseconds: 180),
-                              tween: Tween(begin: 0, end: 1),
-                              builder: (context, value, child) =>
-                                  Opacity(opacity: value, child: child),
-                              child: Card(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Icon(
-                                        q.accepts(session.answer)
-                                            ? Icons.check_circle_outline
-                                            : Icons.info_outline,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        q.accepts(session.answer)
-                                            ? q.correctFeedback
-                                            : q.incorrectFeedback,
-                                      ),
-                                      if (!q.accepts(session.answer)) ...[
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          'iq_correct'.tr,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        Text(answerText(q, q.solution)),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
+                            _answerFeedback(q),
                             FilledButton(
                               key: const ValueKey('quiz_next'),
                               onPressed: next,
@@ -234,6 +213,45 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     );
   });
 
+  Widget _answerFeedback(InteractiveQuiz question) {
+    final correct = question.accepts(session.answer);
+    return Semantics(
+      liveRegion: true,
+      child: GlassSurface(
+        borderRadius: BorderRadius.circular(18),
+        fill: correct ? AppColors.softGreenTint : AppColors.glassFillStrong,
+        border: Border.all(
+          color: correct ? AppColors.softGreenDeep : AppColors.glassBorder,
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AchievementReveal(
+              duration: const Duration(milliseconds: 240),
+              child: Icon(
+                correct ? Icons.check_circle_outline : Icons.info_outline,
+                color: correct ? AppColors.softGreenDeep : AppColors.inkSoft,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              correct ? question.correctFeedback : question.incorrectFeedback,
+            ),
+            if (!correct) ...[
+              const SizedBox(height: 12),
+              Text(
+                'iq_correct'.tr,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Text(answerText(question, question.solution)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _card(
     String id,
     String text,
@@ -243,49 +261,71 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     bool? correct,
   }) {
     final colors = Theme.of(context).colorScheme;
+    final reduced =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    final radius = BorderRadius.circular(18);
+    final selectedFill = correct == true
+        ? AppColors.softGreenTint
+        : colors.primaryContainer;
+    final selectedRim = correct == true
+        ? AppColors.softGreenDeep
+        : colors.primary;
     return Semantics(
       selected: selected,
       button: true,
+      value: correct == null
+          ? null
+          : (correct ? 'quiz_correct' : 'quiz_wrong').tr,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          decoration: BoxDecoration(
-            color: selected
-                ? colors.primaryContainer.withValues(alpha: .65)
-                : colors.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: selected ? colors.primary : colors.outlineVariant,
-            ),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            borderRadius: BorderRadius.circular(18),
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              key: ValueKey('answer_$id'),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 8,
+        child: SpringPressFeedback.builder(
+          enabled: onTap != null,
+          builder: (context, states) => TweenAnimationBuilder<double>(
+            tween: Tween(end: selected || correct == true ? 1 : 0),
+            duration: reduced
+                ? Duration.zero
+                : const Duration(milliseconds: 190),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, child) => GlassSurface(
+              borderRadius: radius,
+              fill: Color.lerp(colors.surfaceContainerLow, selectedFill, value),
+              border: Border.all(
+                color: Color.lerp(colors.outlineVariant, selectedRim, value)!,
               ),
-              title: Text(text),
-              onTap: onTap,
-              trailing:
-                  trailing ??
-                  (correct == null
-                      ? Icon(
-                          selected
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
-                          size: 22,
-                        )
-                      : Icon(
-                          correct
-                              ? Icons.check_circle_outline
-                              : Icons.remove_circle_outline,
-                          size: 22,
-                        )),
+              boxShadow: const [],
+              child: child!,
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                key: ValueKey('answer_$id'),
+                statesController: states,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                title: Text(text),
+                onTap: onTap,
+                trailing:
+                    trailing ??
+                    (correct == null
+                        ? Icon(
+                            selected
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_off,
+                            size: 22,
+                          )
+                        : Icon(
+                            correct
+                                ? Icons.check_circle_outline
+                                : Icons.info_outline,
+                            size: 22,
+                            color: correct ? AppColors.softGreenDeep : null,
+                          )),
+              ),
             ),
           ),
         ),
@@ -419,7 +459,14 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
 
   Widget _results(List<InteractiveQuiz> questions) {
     final progress = Get.find<ProgressService>();
-    final record = progress.all.firstWhere((r) => r.storyId == widget.storyId);
+    final record = progress.all.firstWhereOrNull(
+      (r) => r.storyId == widget.storyId,
+    );
+    final story = storyForId(widget.storyId);
+    final virtues = [
+      for (final tag in virtueTags)
+        if (story.virtues.contains(tag.id)) tag.labelKey.tr,
+    ];
     return FloatingPageScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -433,9 +480,12 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 20),
-        Text(
-          '${session.score ~/ 10} / ${questions.length}',
-          style: Theme.of(context).textTheme.displaySmall,
+        AchievementReveal(
+          duration: const Duration(milliseconds: 420),
+          child: Text(
+            '${session.score ~/ 10} / ${questions.length}',
+            style: Theme.of(context).textTheme.displaySmall,
+          ),
         ),
         Text('${session.score} / ${questions.length * 10}'),
         Semantics(
@@ -458,9 +508,19 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
           session.score >= 80 ? 'iq_encouragement'.tr : 'iq_keep_learning'.tr,
         ),
         const SizedBox(height: 12),
-        Text('iq_points'.trParams({'points': '${record.score}'})),
+        if (virtues.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              virtues.join(' • '),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        Text(
+          'iq_points'.trParams({'points': '${record?.score ?? session.score}'}),
+        ),
         for (final variant in QuizVariant.values)
-          if (record.quizVariants[quizVariantId(widget.storyId, variant)]
+          if (record?.quizVariants[quizVariantId(widget.storyId, variant)]
               case final result?)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -492,7 +552,6 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             _resultFeedback?.dispose();
             _resultFeedback = null;
             setState(() {
-              saved = false;
               activeLeft = null;
               session.restart();
             });
