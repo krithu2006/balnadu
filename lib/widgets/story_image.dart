@@ -11,6 +11,8 @@ class StoryImage extends StatelessWidget {
   final BoxFit fit;
   final int? cacheWidth;
   final Alignment alignment;
+  final Key? imageKey;
+  final bool cardArtwork;
 
   const StoryImage({
     super.key,
@@ -19,6 +21,8 @@ class StoryImage extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.cacheWidth,
     this.alignment = Alignment.center,
+    this.imageKey,
+    this.cardArtwork = false,
   });
 
   /// Resolves the right provider for a network URL or a bundled asset.
@@ -30,10 +34,12 @@ class StoryImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isNetwork = imagePath.startsWith('http');
+    final fallback = _PlaceholderIllustration(cardArtwork: cardArtwork);
 
     final image = isNetwork
         ? Image.network(
             imagePath,
+            key: imageKey,
             fit: fit,
             alignment: alignment,
             cacheWidth: cacheWidth,
@@ -41,19 +47,22 @@ class StoryImage extends StatelessWidget {
               if (progress == null) return child;
               return const _PlaceholderIllustration(loading: true);
             },
-            errorBuilder: (context, error, stackTrace) =>
-                const _PlaceholderIllustration(),
+            errorBuilder: (context, error, stackTrace) => fallback,
           )
         : Image.asset(
             imagePath,
+            key: imageKey,
             fit: fit,
             alignment: alignment,
             cacheWidth: cacheWidth,
-            errorBuilder: (context, error, stackTrace) =>
-                const _PlaceholderIllustration(),
+            errorBuilder: (context, error, stackTrace) => fallback,
           );
 
-    final content = SizedBox.expand(child: image);
+    final content = SizedBox.expand(
+      child: cardArtwork
+          ? ColoredBox(color: AppColors.creamTint, child: image)
+          : image,
+    );
 
     if (borderRadius == null) return content;
     return ClipRRect(borderRadius: borderRadius!, child: content);
@@ -63,10 +72,24 @@ class StoryImage extends StatelessWidget {
 class _PlaceholderIllustration extends StatelessWidget {
   final bool loading;
 
-  const _PlaceholderIllustration({this.loading = false});
+  final bool cardArtwork;
+
+  const _PlaceholderIllustration({
+    this.loading = false,
+    this.cardArtwork = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (cardArtwork) {
+      return Center(
+        child: Icon(
+          Icons.auto_stories_rounded,
+          size: 30,
+          color: AppColors.maroon,
+        ),
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(

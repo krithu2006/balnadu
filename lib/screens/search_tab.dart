@@ -7,6 +7,7 @@ import '../data/sample_stories.dart';
 import '../data/search_taxonomy.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
+import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/request_accepted_haptic.dart';
 import '../widgets/decorations.dart';
@@ -17,6 +18,7 @@ import '../widgets/glass_nav_cluster.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/story_list_card.dart';
+import '../widgets/story_image.dart';
 import '../widgets/spring_press_feedback.dart';
 import 'comic_reader_screen.dart';
 import 'story_detail_screen.dart';
@@ -29,6 +31,27 @@ class SearchTabController extends GetxController {
   final RxSet<String> selectedTags = <String>{}.obs;
   final TextEditingController textController = TextEditingController();
   final FocusNode searchFocusNode = FocusNode();
+  bool _readerRouteOpen = false;
+
+  Future<void> openReader(Story story, {required bool comic}) async {
+    if (Get.isRegistered<ParentService>() &&
+        Get.find<ParentService>().quietHoursActive.value) {
+      return;
+    }
+    requestAcceptedLightHaptic();
+    if (_readerRouteOpen) return;
+    searchFocusNode.unfocus();
+    _readerRouteOpen = true;
+    try {
+      await Get.to<void>(
+        () => comic
+            ? ComicReaderScreen(story: story)
+            : StoryReaderScreen(story: story),
+      );
+    } finally {
+      _readerRouteOpen = false;
+    }
+  }
 
   /// Wait for Home's tab rebuild before focusing the field, so a repeated
   /// Search-nav tap opens a keyboard-ready search page even from another tab.
@@ -438,6 +461,7 @@ class _SearchField extends StatelessWidget {
         controller: controller,
         focusNode: focusNode,
         onChanged: onChanged,
+        onTapOutside: (_) => focusNode.unfocus(),
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
           color: AppColors.ink,
           fontWeight: FontWeight.w600,
@@ -640,6 +664,8 @@ class _DiscoverStoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(22);
     return SpringPressFeedback.builder(
+      compressionScale: .98,
+      enabled: !MediaQuery.accessibleNavigationOf(context),
       builder: (context, states) => Container(
         key: ValueKey('discover_story_${story.id}'),
         decoration: BoxDecoration(
@@ -667,10 +693,10 @@ class _DiscoverStoryCard extends StatelessWidget {
             color: AppColors.creamCard,
             child: InkWell(
               statesController: states,
-              onTap: () {
-                requestAcceptedLightHaptic();
-                Get.to(() => StoryReaderScreen(story: story));
-              },
+              onTap: () => Get.find<SearchTabController>().openReader(
+                story,
+                comic: false,
+              ),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -706,14 +732,15 @@ class _DiscoverStoryCard extends StatelessWidget {
                     left: 13,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(15),
-                      child: Image.asset(
-                        story.coverImagePath,
-                        key: ValueKey('discover_cover_${story.id}'),
-                        width: 99,
-                        height: 99,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.topCenter,
-                        cacheWidth: 240,
+                      child: SizedBox.square(
+                        dimension: 99,
+                        child: StoryImage(
+                          imagePath: story.coverImagePath,
+                          imageKey: ValueKey('discover_cover_${story.id}'),
+                          fit: BoxFit.contain,
+                          cardArtwork: true,
+                          cacheWidth: 240,
+                        ),
                       ),
                     ),
                   ),
@@ -732,10 +759,8 @@ class _DiscoverStoryCard extends StatelessWidget {
                         child: InkWell(
                           key: ValueKey('discover_comic_${story.id}'),
                           customBorder: const CircleBorder(),
-                          onTap: () {
-                            requestAcceptedLightHaptic();
-                            Get.to(() => ComicReaderScreen(story: story));
-                          },
+                          onTap: () => Get.find<SearchTabController>()
+                              .openReader(story, comic: true),
                           child: Padding(
                             padding: const EdgeInsets.all(8),
                             child: Icon(
@@ -872,6 +897,8 @@ class _DiscoverChip extends StatelessWidget {
     final isDark = AppColors.isDark;
     final radius = BorderRadius.circular(27);
     return SpringPressFeedback.builder(
+      compressionScale: .98,
+      enabled: !MediaQuery.accessibleNavigationOf(context),
       builder: (context, states) => GlassSurface(
         blurSigma: 0,
         borderRadius: radius,

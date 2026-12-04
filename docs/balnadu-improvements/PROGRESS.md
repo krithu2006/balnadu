@@ -80,3 +80,14 @@ Phase 1C is approved and checkpointed locally at `165c935` (Improve Settings flo
 The new cards use the existing spring wrapper with a 0.98 scale, remove scale for both Flutter accessibility signals and keep stable input bounds. Native activation owns the existing haptic request and a route-in-flight guard prevents duplicate story routes. Quiet hours still block activation. Explore Stories and Home chrome retain their existing layouts, assets and interaction contracts.
 
 Static analysis passed. The final focused Home suite reported 171 passed, 10 opt-in cases skipped and zero failures. The targeted total and resume rerun reported 77 passed with 10 opt-in cases skipped. Protected Home and haptic gates reported 169 passed, and menu and navigation geometry match Phase 1C. Matched widget captures and frame replays are in `%USERPROFILE%/.balnadu-review/BALNADU_Phase_02A_Review.zip`. An Android API 37 emulator clip shows Home rendering and scrolling with a first-run fullscreen prompt over the upper portion. Physical haptics, TalkBack, device frame pacing and Android inset behavior were not verified.
+
+
+## Phase 2B existing UI refinement
+
+Phase 2A is approved and checkpointed at `b56c16b` on `development/balnadu-experience`. Existing production UI approved by the project owner is the authoritative design reference. The comparison image informed artwork fitting and polish. Home, its sections, category rails, Search, and separate Storybook and Comic Book entry points retain their design and workflow.
+
+Featured uses more of the existing artwork panel. Explore, All Stories and Search fit covers to their existing frames with a palette-matched matte and a local book fallback. Continue Reading retains the live comic count, saved mode and active profile. Search results use the approved gentle press scale, respect both reduced-motion signals, and guard reader route re-entry while preserving native haptic ownership. Search filters and localized copy retain their existing behavior.
+
+The focused suite recorded 100 passed and 10 opt-in skips. The protected Home suite recorded 179 passed. Phase 3 should align the Story Detail comic summary with the actual reader count and refine existing story/comic dialogue, page transitions, guided panels, reading restoration and completion. Phase 6 retains the notification requirements. Local review bundle: `%USERPROFILE%/.balnadu-review/BALNADU_Phase_02B_Review.zip`.
+
+The Android recording attempt was interrupted before a current build and usable recording could be verified. The bundle contains a Flutter widget-frame replay. Physical Android haptics, TalkBack and frame pacing remain unverified.

@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import 'adaptive_title.dart';
 import 'glass.dart';
 import 'responsive_layout.dart';
+import 'story_image.dart';
 
 /// Compact card shared by Home, All Stories, and future story lists.
 class StoryListCard extends StatelessWidget {
@@ -92,11 +93,11 @@ class StoryListCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     child: AspectRatio(
                       aspectRatio: 1.7,
-                      child: Image.asset(
-                        story.coverImagePath,
-                        key: ValueKey('story_thumbnail_${story.id}'),
-                        fit: BoxFit.cover,
-                        alignment: Alignment.topCenter,
+                      child: StoryImage(
+                        imagePath: story.coverImagePath,
+                        imageKey: ValueKey('story_thumbnail_${story.id}'),
+                        fit: BoxFit.contain,
+                        cardArtwork: true,
                       ),
                     ),
                   ),
@@ -128,13 +129,14 @@ class StoryListCard extends StatelessWidget {
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(16),
-                        child: Image.asset(
-                          story.coverImagePath,
-                          key: ValueKey('story_thumbnail_${story.id}'),
-                          width: coverSize,
-                          height: coverSize,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.topCenter,
+                        child: SizedBox.square(
+                          dimension: coverSize,
+                          child: StoryImage(
+                            imagePath: story.coverImagePath,
+                            imageKey: ValueKey('story_thumbnail_${story.id}'),
+                            fit: BoxFit.contain,
+                            cardArtwork: true,
+                          ),
                         ),
                       ),
                       SizedBox(width: tightRow ? 11 : 14),

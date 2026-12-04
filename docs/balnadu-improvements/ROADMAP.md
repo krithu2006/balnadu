@@ -1,6 +1,6 @@
 # BALNADU improvement roadmap
 
-Start each phase with [Baseline](BASELINE.md) and [Progress](PROGRESS.md). Inspect the targeted files and tests for that phase. Preserve BALNADU branding, approved Jain text/artwork, routes, all three languages, profile data and preferences. Treat a phase as a separate review and implementation decision.
+Start each phase with [Baseline](BASELINE.md) and [Progress](PROGRESS.md). Inspect the targeted files and tests for that phase. The existing production UI approved by the project owner is the authoritative design reference. Prioritize localized refinements and preserve BALNADU branding, approved Jain text/artwork, routes, all three languages, profile data and preferences. Treat a phase as a separate review and implementation decision.
 
 | Phase | Scope and review evidence |
 | --- | --- |
@@ -9,8 +9,8 @@ Start each phase with [Baseline](BASELINE.md) and [Progress](PROGRESS.md). Inspe
 | 1B. Controlled rollout | Apply the approved convention to App Touch Feedback. Record harness evidence for keyboard, semantics, haptic ownership, interruption and reduced motion. Gate any broader rollout on approval. |
 | 1C. Settings accessibility finalization | Keep floating header content readable at normal, large and reduced-motion settings. Preserve the approved A/B switch motion and verify the existing selectors. |
 | 2A. Illustrated Home and Continue Reading | Give approved covers a dedicated illustration panel and show real story/comic resume positions. Preserve the Home header, hamburger spring and glass navigation. |
-| 2B. Explore Stories and discovery | Refine Explore cards, search, child-friendly navigation and category presentation. Make illustration treatment and missing-thumbnail fallback consistent, and keep discovery interactions gentle. |
-| 3. Premium story and comic reading experience | Tune reading comfort, mode transitions and controls. Verify restored positions, illustration fidelity and large text across all locales. |
+| 2B. Existing UI refinement | Fit approved illustrations and improve their fallbacks in existing Home and discovery frames. Keep Home ordering, categories, Search layout and both reader entry points. |
+| 3. Premium story and comic reading experience | Refine the existing story and comic readers. Review smoother page transitions, opt-in guided comic panels, dialogue legibility, actual page counts, saved-position restoration and story completion. Correct the Story Detail Bahubali comic total against the reader page list. |
 | 4. Narration and synchronized read-along | Establish an approved audio source and locale coverage, then verify play/pause, seek, interruption, offline behavior and text synchronization. |
 | 5. Jain virtues, rewards, avatars and quizzes | Review educational intent with the content owner, then check per-child reward, avatar and quiz persistence. |
 | 6. In-app notifications, Android push/local notifications and parent preferences | Plan a premium notification centre with unread indicators, mark-as-read actions, gentle banners and destination routing. Verify local reminders on Android and assess FCM for remotely published story announcements. |
@@ -28,7 +28,7 @@ Trial a Hero only between one selected Home cover and its Story Detail route, in
 - Plan an accessible entry from Home content once a real notification centre exists. Leave the fixed wordmark and hamburger lane intact. Route only to destinations the active child can access, honoring profile boundaries and quiet hours.
 
 - Provide unread indicators, mark as read and mark all as read, and route taps to the corresponding destination.
-- Keep parent-approved preferences, quiet hours and profile isolation consistent across in-app alerts and OS reminders. Test Android permission states and channels, reboot, app termination and profile switching.
+- Keep parent-approved reading reminders, new-story and festival announcements, quiet hours and profile isolation consistent across in-app alerts and Android system notifications. Test Android permission states and channels, reboot, app termination and profile switching.
 - Localize alerts in Kannada, English and Hindi. Respect reduced motion, keep lock-screen content privacy-safe, and use neutral reminders without guilt or pressure.
 - Verify existing local scheduling before deciding whether to adopt Firebase Cloud Messaging for remote story announcements.
 

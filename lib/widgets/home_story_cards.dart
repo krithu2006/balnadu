@@ -123,7 +123,7 @@ class _Portrait extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size * 1.12,
-    padding: const EdgeInsets.all(3),
+    padding: const EdgeInsets.all(1.5),
     decoration: BoxDecoration(
       color: AppColors.creamCard.withValues(alpha: .85),
       borderRadius: BorderRadius.circular(18),
@@ -141,6 +141,8 @@ class _Portrait extends StatelessWidget {
         child: StoryImage(
           key: imageKey,
           imagePath: story.coverImagePath,
+          fit: BoxFit.contain,
+          cardArtwork: true,
           cacheWidth: 240,
         ),
       ),
@@ -253,10 +255,7 @@ class HomeSpotlightCard extends StatelessWidget {
                 ),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 14,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                 child: _StorybookCover(story, featured: true),
               ),
             ),
@@ -539,6 +538,7 @@ class _StorybookCover extends StatelessWidget {
             key: key,
             imagePath: path,
             fit: BoxFit.contain,
+            cardArtwork: true,
             cacheWidth: width,
           ),
         );
