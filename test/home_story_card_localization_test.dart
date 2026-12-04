@@ -221,7 +221,7 @@ void main() {
         ),
         findsWidgets,
       );
-      expect(find.text('Page 5 of 24'), findsWidgets);
+      expect(find.text('Page 5 of 14'), findsWidgets);
       expect(progress.readerPosition('bahubali'), 3);
       expect(progress.comicPosition('bahubali'), 4);
       await tester.tap(

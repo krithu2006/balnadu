@@ -172,7 +172,7 @@ void main() {
           progressBar.value,
           (comic ? 4 : 3) /
               (comic
-                  ? bahubaliStory().comicPageCount
+                  ? comicPagesForStory('bahubali').length
                   : bahubaliStory().pages.length),
         );
         final cancelled = await _press(tester, control);

@@ -8,7 +8,8 @@ Start each phase with [Baseline](BASELINE.md) and [Progress](PROGRESS.md). Inspe
 | 1A. Motion pilot | Exercise a small motion convention on the Settings reading-font switch. Review matched captures, reduced motion and protected Home behavior. |
 | 1B. Controlled rollout | Apply the approved convention to App Touch Feedback. Record harness evidence for keyboard, semantics, haptic ownership, interruption and reduced motion. Gate any broader rollout on approval. |
 | 1C. Settings accessibility finalization | Keep floating header content readable at normal, large and reduced-motion settings. Preserve the approved A/B switch motion and verify the existing selectors. |
-| 2. Child-friendly Home and story discovery | Improve featured stories, Continue Reading, discovery and visual hierarchy for ages 6–12. Review approved illustrations and gentle story-card interactions on responsive phone layouts. Preserve the Home header, hamburger spring and glass navigation. |
+| 2A. Illustrated Home and Continue Reading | Give approved covers a dedicated illustration panel and show real story/comic resume positions. Preserve the Home header, hamburger spring and glass navigation. |
+| 2B. Explore Stories and discovery | Refine Explore cards, search, child-friendly navigation and category presentation. Make illustration treatment and missing-thumbnail fallback consistent, and keep discovery interactions gentle. |
 | 3. Premium story and comic reading experience | Tune reading comfort, mode transitions and controls. Verify restored positions, illustration fidelity and large text across all locales. |
 | 4. Narration and synchronized read-along | Establish an approved audio source and locale coverage, then verify play/pause, seek, interruption, offline behavior and text synchronization. |
 | 5. Jain virtues, rewards, avatars and quizzes | Review educational intent with the content owner, then check per-child reward, avatar and quiz persistence. |
@@ -18,7 +19,13 @@ Start each phase with [Baseline](BASELINE.md) and [Progress](PROGRESS.md). Inspe
 | 9. Play Store release readiness | Verify app signing, release bundle, child-audience and privacy disclosures, release permissions and closed-track readiness against requirements in effect at release. |
 | 10. Optional post-launch mascot and advanced storytelling effects | Proceed after release feedback and only with approved artwork and evidence of reduced-motion and performance coverage. |
 
+## Phase 3 cover transition
+
+Trial a Hero only between one selected Home cover and its Story Detail route, in the same Navigator and using the same asset and fit. Give that entry a route-scoped unique tag. The same story can appear in Featured, Explore and Continue Reading, so a tag keyed by story ID alone would collide. Leave direct reader resumes on their own routes.
+
 ## Phase 6 notification requirements
+
+- Plan an accessible entry from Home content once a real notification centre exists. Leave the fixed wordmark and hamburger lane intact. Route only to destinations the active child can access, honoring profile boundaries and quiet hours.
 
 - Provide unread indicators, mark as read and mark all as read, and route taps to the corresponding destination.
 - Keep parent-approved preferences, quiet hours and profile isolation consistent across in-app alerts and OS reminders. Test Android permission states and channels, reboot, app termination and profile switching.

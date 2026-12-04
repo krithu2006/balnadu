@@ -23,7 +23,6 @@ class _BannerSurface extends StatelessWidget {
   final Widget child;
   final VoidCallback onTap;
   final Key tapKey;
-  final bool spotlight;
   final Key? bannerKey;
 
   const _BannerSurface({
@@ -31,14 +30,13 @@ class _BannerSurface extends StatelessWidget {
     required this.child,
     required this.onTap,
     required this.tapKey,
-    this.spotlight = false,
     this.bannerKey,
   });
 
   @override
   Widget build(BuildContext context) {
     final surface = AppColors.creamCard;
-    final radius = BorderRadius.circular(spotlight ? 30 : 24);
+    final radius = BorderRadius.circular(24);
     return SpringPressFeedback.builder(
       builder: (context, states) => Container(
         decoration: BoxDecoration(
@@ -64,10 +62,7 @@ class _BannerSurface extends StatelessWidget {
                     imagePath: story.cardBannerPath.isEmpty
                         ? story.coverImagePath
                         : story.cardBannerPath,
-                    cacheWidth: spotlight ? 1000 : 800,
-                    alignment: spotlight
-                        ? Alignment.centerRight
-                        : Alignment.center,
+                    cacheWidth: 800,
                   ),
                 ),
               ),
@@ -75,33 +70,14 @@ class _BannerSurface extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: spotlight
-                          ? Alignment.topCenter
-                          : Alignment.centerLeft,
-                      end: spotlight
-                          ? Alignment.bottomCenter
-                          : Alignment.centerRight,
-                      colors: spotlight
-                          ? [
-                              surface.withValues(alpha: .04),
-                              surface.withValues(alpha: .25),
-                              surface.withValues(alpha: .95),
-                              surface,
-                            ]
-                          : [
-                              surface.withValues(
-                                alpha: AppColors.isDark ? .97 : .93,
-                              ),
-                              surface.withValues(
-                                alpha: AppColors.isDark ? .87 : .80,
-                              ),
-                              surface.withValues(
-                                alpha: AppColors.isDark ? .64 : .42,
-                              ),
-                            ],
-                      stops: spotlight
-                          ? const [0, .25, .66, 1]
-                          : const [0, .52, 1],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        surface.withValues(alpha: AppColors.isDark ? .97 : .93),
+                        surface.withValues(alpha: AppColors.isDark ? .87 : .80),
+                        surface.withValues(alpha: AppColors.isDark ? .64 : .42),
+                      ],
+                      stops: const [0, .52, 1],
                     ),
                   ),
                 ),
@@ -192,8 +168,7 @@ class _ValueLabel extends StatelessWidget {
   );
 }
 
-/// A single illustrated spotlight, with the heading and portrait sitting in
-/// the artwork instead of a separate image-above-body layout.
+/// Keeps the approved cover intact and places the action on a quiet text panel.
 class HomeSpotlightCard extends StatelessWidget {
   final Story story;
   final bool starting;
@@ -204,111 +179,103 @@ class HomeSpotlightCard extends StatelessWidget {
     required this.starting,
     required this.onTap,
   });
+
   @override
-  Widget build(BuildContext context) => _BannerSurface(
-    story: story,
-    spotlight: true,
-    onTap: onTap,
-    tapKey: ValueKey('home_featured_${story.id}'),
-    child: Padding(
-      padding: const EdgeInsets.all(20),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final value = homeStoryValue(story);
+    final description = story.storyCardDescription.trim();
+    final copy = Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 17),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.creamCard.withValues(alpha: .9),
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Text(
-                      starting ? 'home_start_journey'.tr : 'home_spotlight'.tr,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              _Portrait(story, size: 65),
-            ],
+          Text(
+            starting ? 'home_start_journey'.tr : 'home_spotlight'.tr,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: AppColors.maroon,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 5),
           Text(
             story.displayTitle,
             style: AppFonts.display(
               Get.locale,
               base: TextStyle(
                 color: AppColors.ink,
-                fontSize: 27,
+                fontSize: 28,
                 height: 1.12,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            story.storyCardDescription,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.inkSoft,
-              height: 1.35,
+          if (description.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Text(
+              description,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.inkSoft,
+                height: 1.34,
+              ),
             ),
-          ),
-          const SizedBox(height: 17),
+          ],
+          const SizedBox(height: 11),
           Wrap(
-            spacing: 12,
-            runSpacing: 10,
+            spacing: 10,
+            runSpacing: 7,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 15,
-                  vertical: 11,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryFill,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'home_explore_action'.tr,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-                  ],
-                ),
-              ),
-              if (homeStoryValue(story).isNotEmpty)
-                _ValueLabel(homeStoryValue(story)),
+              _StorybookAction('home_explore_action'.tr, featured: true),
+              if (value.isNotEmpty) _ValueLabel(value),
             ],
           ),
         ],
       ),
-    ),
-  );
+    );
+    return _StorybookCard(
+      tapKey: ValueKey('home_featured_${story.id}'),
+      onTap: onTap,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 620;
+          final art = SizedBox(
+            height: wide
+                ? 255
+                : (constraints.maxWidth * .62).clamp(170.0, 225.0),
+            width: double.infinity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.creamTint, AppColors.parchmentDeep],
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 14,
+                ),
+                child: _StorybookCover(story, featured: true),
+              ),
+            ),
+          );
+          return wide
+              ? Row(
+                  children: [
+                    Expanded(flex: 5, child: art),
+                    Expanded(flex: 6, child: copy),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [art, copy],
+                );
+        },
+      ),
+    );
+  }
 }
 
 /// Landscape catalog cards share one banner behind the title, portrait and
@@ -398,112 +365,224 @@ class HomeLandscapeStoryCard extends StatelessWidget {
   );
 }
 
+/// A profile-scoped return point with a real saved scene or page count.
 class HomeContinuationCard extends StatelessWidget {
   final Story story;
   final bool comic;
   final int index;
+  final int total;
   final VoidCallback onTap;
   const HomeContinuationCard({
     super.key,
     required this.story,
     required this.comic,
     required this.index,
+    required this.total,
     required this.onTap,
   });
+
   @override
   Widget build(BuildContext context) {
-    final total = comic ? story.comicPageCount : story.pages.length;
-    final label = (comic ? 'comic_page_progress' : 'resume_at_scene').trParams({
-      'n': '${index + 1}',
-      'total': '$total',
-    });
-    return _BannerSurface(
-      story: story,
-      onTap: onTap,
+    final theme = Theme.of(context);
+    final position = (comic ? 'comic_page_progress' : 'resume_at_scene')
+        .trParams({'n': '${index + 1}', 'total': '$total'});
+    final mode = comic ? 'comic_button'.tr : 'home_story_mode'.tr;
+    return _StorybookCard(
       tapKey: ValueKey(
         'home_continue_${comic ? 'comic' : 'story'}_${story.id}',
       ),
+      onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+        padding: const EdgeInsets.all(13),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(
-                  comic ? Icons.auto_stories_outlined : Icons.menu_book_rounded,
-                  color: AppColors.softGreen,
-                  size: 17,
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    comic ? 'comic_button'.tr : 'home_story_mode'.tr,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: AppColors.softGreen,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              story.displayTitle,
-              style: AppFonts.display(
-                Get.locale,
-                base: TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  height: 1.2,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 66,
+                height: 84,
+                child: ColoredBox(
+                  color: AppColors.creamTint,
+                  child: _StorybookCover(story),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(color: AppColors.inkSoft),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(5),
-                    child: LinearProgressIndicator(
-                      value: (index + 1) / total,
-                      semanticsLabel: '${story.displayTitle}, $label',
-                      minHeight: 5,
-                      color: AppColors.softGreen,
-                      backgroundColor: AppColors.softGreen.withValues(
-                        alpha: .12,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Flexible(
-                  child: Text(
-                    'home_continue_action'.tr,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppColors.softGreen,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    mode,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.maroon,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  color: AppColors.softGreen,
-                  size: 18,
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    story.displayTitle,
+                    style: AppFonts.display(
+                      Get.locale,
+                      base: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 21,
+                        height: 1.15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    position,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.inkSoft,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: (index + 1) / total,
+                      minHeight: 5,
+                      borderRadius: BorderRadius.circular(5),
+                      color: AppColors.softGreenDeep,
+                      backgroundColor: AppColors.softGreen.withValues(
+                        alpha: .17,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _StorybookAction('home_continue_action'.tr),
+                ],
+              ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _StorybookCard extends StatelessWidget {
+  const _StorybookCard({
+    required this.tapKey,
+    required this.onTap,
+    required this.child,
+  });
+
+  final Key tapKey;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SpringPressFeedback.builder(
+    enabled: !MediaQuery.accessibleNavigationOf(context),
+    compressionScale: .98,
+    builder: (context, states) => Material(
+      color: AppColors.creamCard,
+      elevation: 2,
+      shadowColor: AppColors.shadow.withValues(alpha: .24),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(25),
+        side: BorderSide(color: AppColors.ink.withValues(alpha: .09)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          key: tapKey,
+          statesController: states,
+          enableFeedback: false,
+          onTap: onTap,
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
+
+class _StorybookCover extends StatelessWidget {
+  const _StorybookCover(this.story, {this.featured = false});
+
+  final Story story;
+  final bool featured;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = [
+      story.coverImagePath,
+      story.heroImagePath,
+      story.cardBannerPath,
+    ].firstWhere((asset) => asset.trim().isNotEmpty, orElse: () => '');
+    final key = ValueKey(
+      'home_${featured ? 'featured' : 'continue'}_cover_${story.id}',
+    );
+    if (path.isEmpty) {
+      return Center(
+        key: key,
+        child: Icon(
+          Icons.auto_stories_rounded,
+          size: featured ? 60 : 30,
+          color: AppColors.maroon,
+        ),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width =
+            (constraints.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                .ceil()
+                .clamp(64, featured ? 768 : 240);
+        return ExcludeSemantics(
+          child: StoryImage(
+            key: key,
+            imagePath: path,
+            fit: BoxFit.contain,
+            cacheWidth: width,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _StorybookAction extends StatelessWidget {
+  const _StorybookAction(this.label, {this.featured = false});
+
+  final String label;
+  final bool featured;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ink = featured ? theme.colorScheme.onPrimary : AppColors.maroon;
+    return Container(
+      constraints: BoxConstraints(minHeight: featured ? 48 : 26),
+      padding: featured
+          ? const EdgeInsets.symmetric(horizontal: 13, vertical: 8)
+          : EdgeInsets.zero,
+      decoration: featured
+          ? BoxDecoration(
+              color: AppColors.primaryFill,
+              borderRadius: BorderRadius.circular(14),
+            )
+          : null,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: ink,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Icon(Icons.arrow_forward_rounded, size: 17, color: ink),
+        ],
       ),
     );
   }

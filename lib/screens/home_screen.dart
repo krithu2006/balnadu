@@ -33,6 +33,23 @@ class HomeController extends GetxController {
   final RxInt tabIndex = 0.obs;
   DateTime? _lastProfileTapAt;
   DateTime? _lastSearchTapAt;
+  bool _storyRouteOpen = false;
+
+  Future<void> openStoryRoute(Widget Function() page) async {
+    final quietHours =
+        Get.isRegistered<ParentService>() &&
+        Get.find<ParentService>().quietHoursActive.value;
+    if (quietHours) return;
+    requestAcceptedLightHaptic();
+    if (_storyRouteOpen) return;
+    _storyRouteOpen = true;
+    try {
+      final route = Get.to<void>(page);
+      await route;
+    } finally {
+      _storyRouteOpen = false;
+    }
+  }
 
   void changeTab(int index) {
     final now = DateTime.now();
@@ -222,9 +239,8 @@ class HomeJourney {
   final Story story;
   final bool comic;
   final int index;
-  const HomeJourney(this.story, this.comic, this.index);
-
-  int get total => comic ? story.comicPageCount : story.pages.length;
+  final int total;
+  const HomeJourney(this.story, this.comic, this.index, this.total);
 }
 
 List<HomeJourney> homeJourneys(List<Story> stories, ProgressService progress) {
@@ -234,16 +250,21 @@ List<HomeJourney> homeJourneys(List<Story> stories, ProgressService progress) {
     final page = progress.readerPosition(story.id);
     final panel = progress.comicPosition(story.id);
     if (storyJourney == null && page > 0 && page < story.pages.length) {
-      storyJourney = HomeJourney(story, false, page);
+      storyJourney = HomeJourney(story, false, page, story.pages.length);
     }
-    if (comicJourney == null && panel > 0 && panel < story.comicPageCount) {
-      comicJourney = HomeJourney(story, true, panel);
+    if (comicJourney == null && panel > 0 && story.comicPageCount > 0) {
+      final total = comicPagesForStory(story.id).length;
+      if (panel < total) comicJourney = HomeJourney(story, true, panel, total);
     }
   }
   return [?storyJourney, ?comicJourney];
 }
 
-Story? homeFeaturedStory(List<Story> stories, ProgressService progress) {
+Story? homeFeaturedStory(
+  List<Story> stories,
+  ProgressService progress, {
+  List<HomeJourney> journeys = const [],
+}) {
   if (stories.isEmpty) return null;
   for (final story in stories) {
     if (progress.readerPosition(story.id) == 0 &&
@@ -251,7 +272,10 @@ Story? homeFeaturedStory(List<Story> stories, ProgressService progress) {
       return story;
     }
   }
-  return stories.first;
+  return stories.firstWhere(
+    (story) => !journeys.any((journey) => journey.story.id == story.id),
+    orElse: () => stories.first,
+  );
 }
 
 class _HomeTab extends StatelessWidget {
@@ -260,8 +284,7 @@ class _HomeTab extends StatelessWidget {
   const _HomeTab({required this.onTabSelected, required this.storyCatalog});
 
   void _openStory(Story story) {
-    requestAcceptedLightHaptic();
-    Get.to(
+    Get.find<HomeController>().openStoryRoute(
       () => BahubaliDetailScreen(
         storyOverride: story,
         onTabSelected: onTabSelected,
@@ -275,7 +298,7 @@ class _HomeTab extends StatelessWidget {
     final progress = Get.find<ProgressService>();
     final stories = storyCatalog();
     final journeys = homeJourneys(stories, progress);
-    final featured = homeFeaturedStory(stories, progress);
+    final featured = homeFeaturedStory(stories, progress, journeys: journeys);
     final profiles = Get.find<ProfileService>();
     final name = profiles.profiles.isEmpty
         ? ''
@@ -386,19 +409,18 @@ class _HomeTab extends StatelessWidget {
                                       story: journey.story,
                                       comic: journey.comic,
                                       index: journey.index,
+                                      total: journey.total,
                                       onTap: () {
-                                        requestAcceptedLightHaptic();
-                                        journey.comic
-                                            ? Get.to(
-                                                () => ComicReaderScreen(
-                                                  story: journey.story,
-                                                ),
-                                              )
-                                            : Get.to(
-                                                () => StoryReaderScreen(
-                                                  story: journey.story,
-                                                ),
-                                              );
+                                        Get.find<HomeController>()
+                                            .openStoryRoute(
+                                              () => journey.comic
+                                                  ? ComicReaderScreen(
+                                                      story: journey.story,
+                                                    )
+                                                  : StoryReaderScreen(
+                                                      story: journey.story,
+                                                    ),
+                                            );
                                       },
                                     ),
                                   ),
