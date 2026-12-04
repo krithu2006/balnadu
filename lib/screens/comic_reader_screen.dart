@@ -5,15 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../data/sample_comic.dart';
-import '../data/parshvanath_comic.dart';
-import '../data/sukumaraswami_comic.dart';
-import '../data/chanakya_comic.dart';
-import '../data/vidyucchora_comic.dart';
+import '../data/comic_catalog.dart';
 import '../data/padmavathi_hombucha_story.dart';
-import '../data/namokara_mantra_mahime_story.dart';
-import '../data/gajakumara_comic.dart';
-import '../data/chilataputra_comic.dart';
 import '../data/parshvanath_translations.dart';
 import '../data/sample_stories.dart';
 import '../data/sample_quiz.dart';
@@ -37,6 +30,8 @@ import '../widgets/reader_page_wheel.dart';
 import '../widgets/vertical_flow_view.dart';
 import '../widgets/story_image.dart';
 import 'quiz_intro_screen.dart';
+
+export '../data/comic_catalog.dart' show comicPagesForStory;
 
 /// Drives the Comic Reader the same way `ReaderController` drives the Story
 /// Reader — chapter announcements, resume position, page-turn bookkeeping —
@@ -170,19 +165,6 @@ class ComicController extends GetxController {
     onPageChanged(index);
   }
 }
-
-List<ComicPage> comicPagesForStory(String storyId) => switch (storyId) {
-  'shravanabelagola' => shravanabelagolaComicPages(),
-  'parshvanath' => parshvanathComicPages(),
-  'sukumaraswami' => sukumaraswamiComicPages(),
-  'chanakya_muni' => chanakyaComicPages(),
-  'vidyucchora' => vidyucchoraComicPages(),
-  padmavathiHombuchaId => padmavathiHombuchaComicPages(),
-  namokaraMantraMahimeId => namokaraMantraMahimeComicPages(),
-  'gajakumara_muni' => gajakumaraComicPages(),
-  'chilataputra' => chilataputraComicPages(),
-  _ => bahubaliStoryComicPages(),
-};
 
 /// Localized title for a completed comic chapter.
 ///

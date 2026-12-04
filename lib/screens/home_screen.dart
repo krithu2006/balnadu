@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../data/comic_catalog.dart';
 import '../data/sample_stories.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
@@ -252,8 +253,8 @@ List<HomeJourney> homeJourneys(List<Story> stories, ProgressService progress) {
     if (storyJourney == null && page > 0 && page < story.pages.length) {
       storyJourney = HomeJourney(story, false, page, story.pages.length);
     }
-    if (comicJourney == null && panel > 0 && story.comicPageCount > 0) {
-      final total = comicPagesForStory(story.id).length;
+    if (comicJourney == null && panel > 0) {
+      final total = actualComicPageCount(story);
       if (panel < total) comicJourney = HomeJourney(story, true, panel, total);
     }
   }

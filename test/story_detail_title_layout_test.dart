@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:jain_stories_app/data/comic_catalog.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/screens/story_detail_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
@@ -285,7 +286,8 @@ void main() {
             final storyPercent =
                 (((storyPosition + 1) / story.pages.length) * 100).round();
             final comicPercent =
-                (((comicPosition + 1) / story.comicPageCount) * 100).round();
+                (((comicPosition + 1) / actualComicPageCount(story)) * 100)
+                    .round();
             expect(find.text('continue_reading'.tr), findsNWidgets(2));
             // Prose is chapterless, so the story line names the scene
             // reached rather than a chapter that is always 1. The comic

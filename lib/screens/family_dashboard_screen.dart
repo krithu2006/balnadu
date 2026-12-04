@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/comic_catalog.dart';
 import '../data/sample_stories.dart';
 import '../data/badges.dart';
 import '../models/story.dart';
@@ -1806,9 +1807,10 @@ class _StoryProgressCard extends StatelessWidget {
     );
     final percent = (fraction * 100).round();
     final comicPosition = progress.comicPositions[storyId] ?? 0;
-    final comicFraction = story.comicPageCount <= 0 || comicPosition <= 0
+    final comicTotal = comicPosition > 0 ? actualComicPageCount(story) : 0;
+    final comicFraction = comicTotal == 0
         ? 0.0
-        : ((comicPosition + 1) / story.comicPageCount).clamp(0.0, 0.99);
+        : ((comicPosition + 1) / comicTotal).clamp(0.0, 0.99);
     final comicPercent = (comicFraction * 100).round();
     final score = result?.score ?? 0;
     final total = result?.total ?? 100;

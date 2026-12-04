@@ -38,8 +38,8 @@ class SearchTabController extends GetxController {
         Get.find<ParentService>().quietHoursActive.value) {
       return;
     }
-    requestAcceptedLightHaptic();
     if (_readerRouteOpen) return;
+    requestAcceptedLightHaptic();
     searchFocusNode.unfocus();
     _readerRouteOpen = true;
     try {

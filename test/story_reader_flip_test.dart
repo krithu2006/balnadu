@@ -12,6 +12,7 @@ import 'package:jain_stories_app/widgets/decorations.dart';
 import 'package:jain_stories_app/widgets/page_flip_view.dart';
 import 'package:jain_stories_app/main.dart';
 import 'package:jain_stories_app/services/auth_service.dart';
+import '../tool/comic_floating_review_test.dart' show loadFonts;
 import 'auth/fake_auth_backend.dart';
 import 'package:jain_stories_app/screens/quiz_intro_screen.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
@@ -69,10 +70,13 @@ Future<void> _openReader(WidgetTester tester, {Finder? button}) async {
       260,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(card);
+    await Scrollable.ensureVisible(tester.element(card), alignment: .36);
+    await tester.pumpAndSettle();
+    await tester.tap(card.hitTestable());
     await tester.pumpAndSettle();
   }
-  final target = button ?? find.text('read_story'.tr);
+  final target =
+      button ?? find.byKey(const ValueKey('story_detail_read_story'));
   await tester.ensureVisible(target.first);
   await tester.pumpAndSettle();
   await tester.tap(target.first);
@@ -93,6 +97,7 @@ Future<void> _tapForward(WidgetTester tester) async {
 }
 
 void main() {
+  setUpAll(loadFonts);
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     Get.reset();

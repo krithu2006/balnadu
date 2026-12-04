@@ -533,6 +533,7 @@ class _BookPageContent extends StatelessWidget {
                 aspectRatio: ratio,
                 child: StoryImage(
                   imagePath: page.imagePath,
+                  fit: BoxFit.contain,
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
@@ -546,7 +547,10 @@ class _BookPageContent extends StatelessWidget {
         final art = _ReaderIllustration(imagePath: page.imagePath);
         final prose = _ProseText(page: page, pageIndex: pageIndex);
         final cover = page.layoutType == StoryPageLayout.cover;
-        final aspectRatio = cover ? 2 / 3 : 16 / 9;
+        final aspectRatio = switch (page.imagePath) {
+          'assets/stories/parshvanath/story/page_09.jpg' => 1448 / 1086,
+          _ => cover ? 2 / 3 : 16 / 9,
+        };
         final heightFraction = cover ? .62 : .54;
         // Keep artwork above a scrollable prose area on short viewports.
         final imageWidth = math.min(
@@ -615,7 +619,7 @@ class _ReaderIllustration extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(3),
+            padding: const EdgeInsets.all(2),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(15),
               // Two older illustrations are closer to 4:3. Contain keeps

@@ -241,10 +241,19 @@ class HomeSpotlightCard extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 620;
+          // The wider approved photograph shows the statue and its setting.
+          final shrine =
+              story.id == 'shravanabelagola' && story.heroImagePath.isNotEmpty;
+          final panelWidth = constraints.maxWidth * (wide ? 5 / 11 : 1);
+          final artHeight = switch (story.coverImagePath) {
+            _ when shrine => (panelWidth * 1005 / 1280).clamp(174.0, 320.0),
+            // Keep this landscape illustration within its own frame.
+            'assets/stories/sukumaraswami/story/page_06.jpg' =>
+              ((panelWidth - 8) * 941 / 1672 + 8).clamp(150.0, 275.0),
+            _ => (panelWidth * .75).clamp(174.0, wide ? 275.0 : 285.0),
+          };
           final art = SizedBox(
-            height: wide
-                ? 255
-                : (constraints.maxWidth * .62).clamp(170.0, 225.0),
+            height: artHeight,
             width: double.infinity,
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -255,8 +264,12 @@ class HomeSpotlightCard extends StatelessWidget {
                 ),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                child: _StorybookCover(story, featured: true),
+                padding: shrine ? EdgeInsets.zero : const EdgeInsets.all(4),
+                child: _StorybookCover(
+                  story,
+                  featured: true,
+                  artworkPath: shrine ? story.heroImagePath : null,
+                ),
               ),
             ),
           );
@@ -400,7 +413,12 @@ class HomeContinuationCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               child: SizedBox(
                 width: 66,
-                height: 84,
+                height: switch (story.id) {
+                  'shravanabelagola' ||
+                  'padmavathi_hombucha' ||
+                  'vidyucchora' => 84,
+                  _ => 66,
+                },
                 child: ColoredBox(
                   color: AppColors.creamTint,
                   child: _StorybookCover(story),
@@ -502,18 +520,22 @@ class _StorybookCard extends StatelessWidget {
 }
 
 class _StorybookCover extends StatelessWidget {
-  const _StorybookCover(this.story, {this.featured = false});
+  const _StorybookCover(this.story, {this.featured = false, this.artworkPath});
+
+  final String? artworkPath;
 
   final Story story;
   final bool featured;
 
   @override
   Widget build(BuildContext context) {
-    final path = [
-      story.coverImagePath,
-      story.heroImagePath,
-      story.cardBannerPath,
-    ].firstWhere((asset) => asset.trim().isNotEmpty, orElse: () => '');
+    final path =
+        artworkPath ??
+        [
+          story.coverImagePath,
+          story.heroImagePath,
+          story.cardBannerPath,
+        ].firstWhere((asset) => asset.trim().isNotEmpty, orElse: () => '');
     final key = ValueKey(
       'home_${featured ? 'featured' : 'continue'}_cover_${story.id}',
     );

@@ -91,3 +91,14 @@ Featured uses more of the existing artwork panel. Explore, All Stories and Searc
 The focused suite recorded 100 passed and 10 opt-in skips. The protected Home suite recorded 179 passed. Phase 3 should align the Story Detail comic summary with the actual reader count and refine existing story/comic dialogue, page transitions, guided panels, reading restoration and completion. Phase 6 retains the notification requirements. Local review bundle: `%USERPROFILE%/.balnadu-review/BALNADU_Phase_02B_Review.zip`.
 
 The Android recording attempt was interrupted before a current build and usable recording could be verified. The bundle contains a Flutter widget-frame replay. Physical Android haptics, TalkBack and frame pacing remain unverified.
+
+
+## Phase 3A reader correctness and image fitting
+
+Phase 2B is approved and checkpointed at `c358ea5` on `development/balnadu-experience`. The production UI remains authoritative. Phase 3A preserves the existing manuscript, full-page comic, Home ordering, page controls and magnifier.
+
+The localized comic page resolver now also drives Story Detail totals, Home resume validation and Family progress. Bahubali displays 14 actual comic pages. Historical position data remains intact, and the readers retain their existing range checks and save-on-commit behavior. Search rejects an in-flight route before asking for haptic feedback.
+
+Featured uses the approved wide Shravanabelagola composition and fitted square and landscape frames. Story Detail uses verified intrinsic proportions for non-Bahubali heroes. The Parshvanath 4:3 scene now fills its manuscript illustration frame without cropping. Existing discovery thumbnails and comic artwork keep their contained fitting. Either Flutter accessibility signal bypasses decorative page-curl motion. Existing spring physics, full-page aspect ratios, comic overlays, magnification and reader prefetching are preserved.
+
+Validation and dimensions are recorded in `%USERPROFILE%/.balnadu-review/BALNADU_Phase_03A_Review.zip`. The bundle includes both before-and-after comparison images. Physical Android validation remains pending. Phase 3B covers the existing magnifier, verified optional panel navigation and completion flow.

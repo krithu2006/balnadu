@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../data/comic_catalog.dart';
 import '../data/sample_stories.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
@@ -111,17 +112,17 @@ _ResumeState _storyResumeState(Story story, int savedPosition) {
   );
 }
 
-_ResumeState _comicResumeState(Story story, int savedPosition) {
-  if (savedPosition <= 0 || story.comicPageCount <= 0) {
+_ResumeState _comicResumeState(int pageCount, int savedPosition) {
+  if (savedPosition <= 0 || pageCount <= 0) {
     return const _ResumeState.notStarted();
   }
-  final index = savedPosition.clamp(0, story.comicPageCount - 1);
+  final index = savedPosition.clamp(0, pageCount - 1);
   return _ResumeState.inProgress(
     detail: 'comic_progress_detail'.trParams({
       'n': '${index + 1}',
-      'percent': '${(((index + 1) / story.comicPageCount) * 100).round()}',
+      'percent': '${(((index + 1) / pageCount) * 100).round()}',
     }),
-    fraction: ((index + 1) / story.comicPageCount).clamp(.01, .99),
+    fraction: ((index + 1) / pageCount).clamp(.01, .99),
   );
 }
 
@@ -165,8 +166,9 @@ class BahubaliDetailScreen extends StatelessWidget {
         story,
         progress.readerPositions[story.id] ?? 0,
       );
+      final comicTotal = actualComicPageCount(story);
       final comicResume = _comicResumeState(
-        story,
+        comicTotal,
         progress.comicPositions[story.id] ?? 0,
       );
       return Scaffold(
@@ -195,6 +197,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                         expandHero: !shortViewport,
                         storyResume: storyResume,
                         comicResume: comicResume,
+                        comicTotal: comicTotal,
                       );
                       final header = _StoryDetailHeader(
                         title: storyDetailAppBarTitle(story),
@@ -255,6 +258,7 @@ class _LiquidStoryDetail extends StatelessWidget {
   final BahubaliTitleParts copy;
   final VoidCallback onBack;
   final bool expandHero;
+  final int comicTotal;
   final _ResumeState storyResume;
   final _ResumeState comicResume;
 
@@ -263,6 +267,7 @@ class _LiquidStoryDetail extends StatelessWidget {
     required this.copy,
     required this.onBack,
     required this.expandHero,
+    required this.comicTotal,
     required this.storyResume,
     required this.comicResume,
   });
@@ -272,7 +277,7 @@ class _LiquidStoryDetail extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (expandHero)
-        Expanded(child: _DetailHero(assetPath: storyDetailHeroPath(story)))
+        Flexible(child: _DetailHero(assetPath: storyDetailHeroPath(story)))
       else
         SizedBox(
           height: 180,
@@ -281,7 +286,7 @@ class _LiquidStoryDetail extends StatelessWidget {
       const SizedBox(height: 12),
       _LiquidTitleBlock(copy: copy),
       const SizedBox(height: 12),
-      _LiquidStoryStats(story: story),
+      _LiquidStoryStats(story: story, comicTotal: comicTotal),
       const SizedBox(height: 12),
       _LiquidReadingActions(
         story: story,
@@ -376,7 +381,9 @@ class _LiquidTitleBlock extends StatelessWidget {
 class _LiquidStoryStats extends StatelessWidget {
   final Story story;
 
-  const _LiquidStoryStats({required this.story});
+  final int comicTotal;
+
+  const _LiquidStoryStats({required this.story, required this.comicTotal});
 
   @override
   Widget build(BuildContext context) => GlassSurface.chrome(
@@ -401,7 +408,7 @@ class _LiquidStoryStats extends StatelessWidget {
         _StatDivider(),
         _LiquidStat(
           icon: Icons.auto_stories_outlined,
-          value: '${story.comicPageCount}',
+          value: '$comicTotal',
           label: 'comic_pages'.tr,
         ),
       ],
@@ -632,8 +639,21 @@ class _DetailHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
+    final aspectRatio = switch (assetPath) {
+      'assets/stories/shravanabelagola/hero.jpg' => 1280 / 1005,
+      'assets/stories/chanakya_muni/hero.jpg' ||
+      'assets/stories/sukumaraswami/story/page_06.jpg' => 1672 / 941,
+      'assets/stories/gajakumara_muni/hero.jpg' ||
+      'assets/stories/vidyucchora/moral.png' => 16 / 9,
+      'assets/stories/namokara_mantra_mahime/banner.jpg' => 1020 / 680,
+      'assets/stories/padmavathi_hombucha/story/leaving_mathura.png' =>
+        1448 / 1086,
+      'assets/stories/parshvanath/hero.png' => 1.0,
+      _ => null,
+    };
+    final art = DecoratedBox(
       decoration: BoxDecoration(
+        color: AppColors.creamTint,
         borderRadius: BorderRadius.circular(26),
         border: _storyGoldBorder(strong: true),
         boxShadow: _storyGoldGlow(strong: true),
@@ -645,8 +665,14 @@ class _DetailHero extends StatelessWidget {
           assetPath,
           width: double.infinity,
           height: double.infinity,
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
+          // Keep the approved Bahubali crop. Other covers can contain sacred
+          // details near the sides, so keep their complete composition.
+          fit: assetPath == 'assets/stories/bahubali/hero.png'
+              ? BoxFit.cover
+              : BoxFit.contain,
+          alignment: assetPath == 'assets/stories/bahubali/hero.png'
+              ? Alignment.topCenter
+              : Alignment.center,
           errorBuilder: (context, error, stackTrace) => ColoredBox(
             color: AppColors.parchment,
             child: Center(
@@ -658,6 +684,17 @@ class _DetailHero extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => SizedBox(
+        height: aspectRatio == null
+            ? constraints.maxHeight
+            : (constraints.maxWidth / aspectRatio).clamp(
+                0.0,
+                constraints.maxHeight,
+              ),
+        child: art,
       ),
     );
   }
@@ -897,7 +934,7 @@ class _StoryMetadata extends StatelessWidget {
       ),
       (
         Icons.auto_stories_rounded,
-        '${story.comicPageCount}',
+        '${actualComicPageCount(story)}',
         'comic_pages'.tr,
         const ValueKey('story_detail_metadata_comic_pages'),
       ),

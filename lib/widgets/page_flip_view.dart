@@ -188,6 +188,7 @@ class PageFlipViewState extends State<PageFlipView>
   }
 
   void _captureAfterPaint() {
+    if (_reducedMotion) return;
     final generation = _generation;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
@@ -281,9 +282,13 @@ class PageFlipViewState extends State<PageFlipView>
     _settle(_motion.value + velocity * .16 > .48 ? 1 : 0, velocity);
   }
 
+  bool get _reducedMotion =>
+      MediaQuery.disableAnimationsOf(context) ||
+      MediaQuery.accessibleNavigationOf(context);
+
   Future<void> _settle(double target, double velocity) async {
     final generation = ++_settleGeneration;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (_reducedMotion) {
       _finish(target);
       return;
     }
@@ -334,7 +339,7 @@ class PageFlipViewState extends State<PageFlipView>
   @override
   Widget build(BuildContext context) {
     final paper = widget.paperColor ?? Theme.of(context).colorScheme.surface;
-    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final reducedMotion = _reducedMotion;
     return LayoutBuilder(
       builder: (context, constraints) {
         if (_size != constraints.biggest) {
