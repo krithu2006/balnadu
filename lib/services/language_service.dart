@@ -662,14 +662,26 @@ class AppTranslations extends Translations {
       'inbox_banner_preference_help':
           'Show brief notices on Home. Notification history stays available.',
       'notification_daily_title': 'Balnadu reading time',
-      'notification_daily_body': "Time for today's story! 📖",
-      'notification_streak_title': 'Keep your streak alive',
-      'notification_streak_body':
-          "Don't lose your streak! Read a story today 🔥",
+      'notification_daily_body': 'Your next story awaits.',
+      'notification_streak_body': 'Take a little time for a story.',
       'notification_badge_title': 'Achievement unlocked!',
       'notification_badge_body': 'You earned “@badge”! 🏆',
       'notification_new_story_title': 'New story available',
-      'notification_new_story_body': 'A new story is available! 📚',
+      'notification_new_story_body': 'There is a new story in the library.',
+      'native_achievement_generic':
+          'Open Balnadu to see your latest achievement.',
+      'native_reading_channel': 'Reading reminders',
+      'native_reading_channel_description':
+          'Optional reminders to read a Balnadu story.',
+      'native_updates_channel': 'Achievements and new stories',
+      'native_updates_channel_description':
+          'Optional updates about achievements and the story library.',
+      'native_notification_help':
+          'Parents can allow phone notifications for reading reminders, achievements and new stories. In-app history is separate.',
+      'native_permission_on': 'Phone notifications allowed · System settings',
+      'native_permission_off': 'Phone notifications off · System settings',
+      'native_quiet_pause':
+          'Scheduled reading reminders are paused while quiet hours are set.',
       // Settings — reading preferences
       'settings_line_spacing': 'Line Spacing',
       'line_spacing_compact': 'Compact',
@@ -1515,14 +1527,26 @@ class AppTranslations extends Translations {
       'inbox_banner_preference_help':
           'होम पर छोटी सूचनाएँ दिखाएँ। सूचना इतिहास उपलब्ध रहता है।',
       'notification_daily_title': 'बालनाडु में पढ़ने का समय',
-      'notification_daily_body': 'आज की कहानी पढ़ने का समय हो गया! 📖',
-      'notification_streak_title': 'अपनी लगातार पढ़ाई बनाए रखें',
-      'notification_streak_body':
-          'अपनी लगातार पढ़ाई न टूटने दें! आज एक कहानी पढ़ें 🔥',
+      'notification_daily_body': 'आपकी अगली कहानी आपका इंतज़ार कर रही है।',
+      'notification_streak_body': 'कहानी पढ़ने के लिए थोड़ा समय निकालें।',
       'notification_badge_title': 'उपलब्धि मिली!',
       'notification_badge_body': 'आपने “@badge” अर्जित किया! 🏆',
       'notification_new_story_title': 'नई कहानी उपलब्ध है',
-      'notification_new_story_body': 'एक नई कहानी उपलब्ध है! 📚',
+      'notification_new_story_body': 'पुस्तकालय में एक नई कहानी है।',
+      'native_achievement_generic':
+          'अपनी नई उपलब्धि देखने के लिए बालनाडु खोलें।',
+      'native_reading_channel': 'पढ़ने के रिमाइंडर',
+      'native_reading_channel_description':
+          'बालनाडु की कहानी पढ़ने के वैकल्पिक रिमाइंडर।',
+      'native_updates_channel': 'उपलब्धियाँ और नई कहानियाँ',
+      'native_updates_channel_description':
+          'उपलब्धियों और कहानी पुस्तकालय की वैकल्पिक सूचनाएँ।',
+      'native_notification_help':
+          'अभिभावक पढ़ने, उपलब्धियों और नई कहानियों के लिए फ़ोन सूचनाएँ चालू कर सकते हैं। ऐप का सूचना इतिहास अलग है।',
+      'native_permission_on': 'फ़ोन सूचनाएँ चालू · सिस्टम सेटिंग',
+      'native_permission_off': 'फ़ोन सूचनाएँ बंद · सिस्टम सेटिंग',
+      'native_quiet_pause':
+          'शांत समय तय होने पर पढ़ने के निर्धारित रिमाइंडर रुके रहते हैं।',
       // Settings — reading preferences
       'settings_line_spacing': 'लाइन स्पेसिंग',
       'line_spacing_compact': 'सघन',
@@ -2374,14 +2398,26 @@ class AppTranslations extends Translations {
       'inbox_banner_preference_help':
           'ಮುಖಪುಟದಲ್ಲಿ ಚಿಕ್ಕ ಸೂಚನೆಗಳನ್ನು ತೋರಿಸಿ. ಸೂಚನೆಗಳ ಇತಿಹಾಸ ಲಭ್ಯವಿರುತ್ತದೆ.',
       'notification_daily_title': 'ಬಾಲನಾಡು ಓದುವ ಸಮಯ',
-      'notification_daily_body': 'ಇಂದಿನ ಕಥೆಯನ್ನು ಓದುವ ಸಮಯ! 📖',
-      'notification_streak_title': 'ನಿಮ್ಮ ಸ್ಟ್ರೀಕ್ ಉಳಿಸಿಕೊಳ್ಳಿ',
-      'notification_streak_body':
-          'ನಿಮ್ಮ ಸ್ಟ್ರೀಕ್ ಕಳೆದುಕೊಳ್ಳಬೇಡಿ! ಇಂದು ಒಂದು ಕಥೆ ಓದಿ 🔥',
+      'notification_daily_body': 'ನಿಮ್ಮ ಮುಂದಿನ ಕಥೆ ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿದೆ.',
+      'notification_streak_body': 'ಕಥೆ ಓದಲು ಸ್ವಲ್ಪ ಸಮಯ ಮೀಸಲಿಡಿ.',
       'notification_badge_title': 'ಸಾಧನೆ ಅನ್‌ಲಾಕ್ ಆಗಿದೆ!',
       'notification_badge_body': 'ನೀವು “@badge” ಗಳಿಸಿದ್ದೀರಿ! 🏆',
       'notification_new_story_title': 'ಹೊಸ ಕಥೆ ಲಭ್ಯವಿದೆ',
-      'notification_new_story_body': 'ಹೊಸ ಕಥೆ ಲಭ್ಯವಿದೆ! 📚',
+      'notification_new_story_body': 'ಗ್ರಂಥಾಲಯದಲ್ಲಿ ಹೊಸ ಕಥೆಯಿದೆ.',
+      'native_achievement_generic': 'ನಿಮ್ಮ ಹೊಸ ಸಾಧನೆ ನೋಡಲು ಬಾಲನಾಡು ತೆರೆಯಿರಿ.',
+      'native_reading_channel': 'ಓದುವ ನೆನಪೋಲೆಗಳು',
+      'native_reading_channel_description':
+          'ಬಾಲನಾಡು ಕಥೆ ಓದಲು ಐಚ್ಛಿಕ ನೆನಪೋಲೆಗಳು.',
+      'native_updates_channel': 'ಸಾಧನೆಗಳು ಮತ್ತು ಹೊಸ ಕಥೆಗಳು',
+      'native_updates_channel_description':
+          'ಸಾಧನೆಗಳು ಮತ್ತು ಕಥೆಗಳ ಗ್ರಂಥಾಲಯದ ಐಚ್ಛಿಕ ಸೂಚನೆಗಳು.',
+      'native_notification_help':
+          'ಪೋಷಕರು ಓದುವ ನೆನಪೋಲೆಗಳು, ಸಾಧನೆಗಳು ಮತ್ತು ಹೊಸ ಕಥೆಗಳಿಗೆ ಫೋನ್ ಸೂಚನೆಗಳನ್ನು ಅನುಮತಿಸಬಹುದು. ಆ್ಯಪ್‌ನಲ್ಲಿನ ಸೂಚನೆಗಳ ಇತಿಹಾಸ ಪ್ರತ್ಯೇಕವಾಗಿದೆ.',
+      'native_permission_on':
+          'ಫೋನ್ ಸೂಚನೆಗಳಿಗೆ ಅನುಮತಿಯಿದೆ · ಸಿಸ್ಟಂ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
+      'native_permission_off': 'ಫೋನ್ ಸೂಚನೆಗಳು ಆಫ್ · ಸಿಸ್ಟಂ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
+      'native_quiet_pause':
+          'ಶಾಂತ ಸಮಯ ನಿಗದಿಯಾದಾಗ ಓದುವ ನೆನಪೋಲೆಗಳನ್ನು ತಡೆಹಿಡಿಯಲಾಗುತ್ತದೆ.',
       // Settings — reading preferences
       'settings_line_spacing': 'ಸಾಲಿನ ಅಂತರ',
       'line_spacing_compact': 'ಸಂಕುಚಿತ',

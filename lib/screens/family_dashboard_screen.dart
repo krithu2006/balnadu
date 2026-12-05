@@ -417,7 +417,12 @@ class FamilyDashboardScreen extends StatelessWidget {
         minute: settings.dailyReminderMinute.value,
       ),
     );
-    if (selected == null) return;
+    if (selected == null ||
+        !context.mounted ||
+        !current() ||
+        !parent.canManage) {
+      return;
+    }
     final permission = await notifications?.requestPermission(
       needsScheduling: true,
     );
@@ -429,7 +434,9 @@ class FamilyDashboardScreen extends StatelessWidget {
     settings.setDailyReminderTime(hour: selected.hour, minute: selected.minute);
     settings.setDailyReminderEnabled(true);
     final scheduled = await notifications?.scheduleDailyReminder() ?? false;
-    if (!scheduled) settings.setDailyReminderEnabled(false);
+    if (!scheduled && current() && parent.canManage) {
+      settings.setDailyReminderEnabled(false);
+    }
   }
 
   static Future<void> _resetProgress(

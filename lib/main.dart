@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/home_screen.dart';
+import 'screens/notification_centre_screen.dart';
 import 'auth/auth_gate.dart';
 import 'services/auth_service.dart';
 import 'services/balnadu_haptic_service.dart';
@@ -19,6 +20,7 @@ import 'screens/search_tab.dart';
 import 'services/glossary_service.dart';
 import 'services/language_service.dart';
 import 'services/local_notification_service.dart';
+import 'services/native_notification_policy.dart';
 import 'services/in_app_notifications.dart';
 import 'services/parent_service.dart';
 import 'services/profile_service.dart';
@@ -76,6 +78,7 @@ void main() async {
     ),
     permanent: true,
   );
+  notifications.bindContext();
   unawaited(auth.init());
   runApp(const MyApp());
   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -112,7 +115,14 @@ class MyApp extends StatelessWidget {
         translations: AppTranslations(),
         locale: locale,
         fallbackLocale: LanguageService.english,
-        home: Builder(builder: (_) => HomeScreen()),
+        home: Builder(
+          builder: (_) {
+            final home = HomeScreen();
+            return Get.isRegistered<LocalNotificationService>()
+                ? _NativeNoticeEntry(home: home)
+                : home;
+          },
+        ),
         builder: (context, child) => AuthGate(
           auth: Get.find<AuthService>(),
           child: Stack(
@@ -126,6 +136,40 @@ class MyApp extends StatelessWidget {
           ),
         ),
       );
+    });
+  }
+}
+
+class _NativeNoticeEntry extends StatelessWidget {
+  const _NativeNoticeEntry({required this.home});
+
+  final HomeScreen home;
+
+  @override
+  Widget build(BuildContext context) {
+    final service = Get.find<LocalNotificationService>();
+    final isCurrent = ModalRoute.isCurrentOf(context) == true;
+    return Obx(() {
+      if (service.pendingTap.value != null && isCurrent) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted || ModalRoute.isCurrentOf(context) != true) {
+            return;
+          }
+          unawaited(
+            service.deliverTap((kind) async {
+              if (!context.mounted || ModalRoute.isCurrentOf(context) != true) {
+                return;
+              }
+              if (kind == NativeNoticeKind.reading) {
+                home.controller.changeTab(0);
+              } else {
+                await openNotificationCentre(context);
+              }
+            }),
+          );
+        });
+      }
+      return home;
     });
   }
 }

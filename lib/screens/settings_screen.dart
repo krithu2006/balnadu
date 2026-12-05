@@ -14,6 +14,7 @@ import '../services/auth_service.dart';
 import '../services/balnadu_haptic_service.dart';
 import '../widgets/auth/account_section.dart';
 import '../services/local_notification_service.dart';
+import '../services/native_notification_policy.dart';
 import '../services/backup_service.dart';
 import '../services/parent_service.dart';
 import '../services/progress_service.dart';
@@ -636,7 +637,44 @@ class _NotificationSettingsControls extends StatelessWidget {
     required this.newStoryNotificationsOn,
   });
 
-  Future<bool> _authorize({required bool needsScheduling}) async {
+  Future<void> _asParent(
+    BuildContext context,
+    Future<void> Function(bool Function()) change,
+  ) async {
+    final parent = Get.isRegistered<ParentService>()
+        ? Get.find<ParentService>()
+        : null;
+    final owner = parent?.captureTarget(includeSession: false);
+    var unlockForAction = false;
+    try {
+      if (parent != null && !parent.canManage) {
+        if (!parent.credentialsAvailable || !parent.isPinSet) {
+          await Get.to<void>(() => const ParentGateScreen());
+          return;
+        }
+        unlockForAction = true;
+        final verified = await Get.to<bool>(
+          () => PinUnlockScreen(onUnlocked: () => Get.back(result: true)),
+        );
+        if (verified != true || owner?.call() != true) return;
+      }
+      final authorized = parent?.captureTarget();
+      bool current() =>
+          context.mounted &&
+          (authorized?.call() ?? true) &&
+          (parent?.canManage ?? true);
+      if (current()) await change(current);
+    } finally {
+      if (unlockForAction && owner?.call() == true) {
+        parent?.endDashboardSession();
+      }
+    }
+  }
+
+  Future<bool> _authorize(
+    bool Function() current, {
+    required bool needsScheduling,
+  }) async {
     final service = notifications;
     if (service == null) {
       _showPermissionMessage(NotificationPermissionResult.unsupported);
@@ -645,6 +683,7 @@ class _NotificationSettingsControls extends StatelessWidget {
     final result = await service.requestPermission(
       needsScheduling: needsScheduling,
     );
+    if (!current()) return false;
     if (result == NotificationPermissionResult.granted) return true;
     _showPermissionMessage(result);
     return false;
@@ -664,15 +703,6 @@ class _NotificationSettingsControls extends StatelessWidget {
       colorText: Colors.white,
       margin: const EdgeInsets.all(14),
       borderRadius: 18,
-      mainButton: unsupported
-          ? null
-          : TextButton(
-              onPressed: notifications?.openSystemNotificationSettings,
-              child: Text(
-                'settings_notifications_open_system'.tr,
-                style: const TextStyle(color: Colors.white),
-              ),
-            ),
     );
   }
 
@@ -688,7 +718,11 @@ class _NotificationSettingsControls extends StatelessWidget {
     );
   }
 
-  Future<void> _toggleDaily(BuildContext context, bool value) async {
+  Future<void> _toggleDaily(
+    BuildContext context,
+    bool value,
+    bool Function() current,
+  ) async {
     if (!value) {
       settings.setDailyReminderEnabled(false);
       await notifications?.cancelDailyReminder();
@@ -701,17 +735,25 @@ class _NotificationSettingsControls extends StatelessWidget {
         minute: dailyReminderMinute,
       ),
     );
-    if (selected == null || !await _authorize(needsScheduling: true)) return;
+    if (selected == null ||
+        !current() ||
+        !await _authorize(current, needsScheduling: true) ||
+        !current()) {
+      return;
+    }
     settings.setDailyReminderTime(hour: selected.hour, minute: selected.minute);
     settings.setDailyReminderEnabled(true);
     final scheduled = await notifications?.scheduleDailyReminder() ?? false;
-    if (!scheduled) {
+    if (!scheduled && current()) {
       settings.setDailyReminderEnabled(false);
       _showScheduleFailure();
     }
   }
 
-  Future<void> _changeDailyTime(BuildContext context) async {
+  Future<void> _changeDailyTime(
+    BuildContext context,
+    bool Function() current,
+  ) async {
     final selected = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
@@ -719,48 +761,54 @@ class _NotificationSettingsControls extends StatelessWidget {
         minute: dailyReminderMinute,
       ),
     );
-    if (selected == null) return;
+    if (selected == null || !current()) return;
     final oldHour = dailyReminderHour;
     final oldMinute = dailyReminderMinute;
     settings.setDailyReminderTime(hour: selected.hour, minute: selected.minute);
     final scheduled = await notifications?.scheduleDailyReminder() ?? false;
-    if (!scheduled) {
+    if (!scheduled && current()) {
       settings.setDailyReminderTime(hour: oldHour, minute: oldMinute);
       await notifications?.scheduleDailyReminder();
-      _showScheduleFailure();
+      if (current()) _showScheduleFailure();
     }
   }
 
-  Future<void> _toggleStreak(bool value) async {
+  Future<void> _toggleStreak(bool value, bool Function() current) async {
     if (!value) {
       settings.setStreakRiskWarningEnabled(false);
       await notifications?.cancelStreakWarnings();
       return;
     }
-    if (!await _authorize(needsScheduling: true)) return;
+    if (!await _authorize(current, needsScheduling: true) || !current()) return;
     settings.setStreakRiskWarningEnabled(true);
     final scheduled = await notifications?.scheduleStreakWarnings() ?? false;
-    if (!scheduled) {
+    if (!scheduled && current()) {
       settings.setStreakRiskWarningEnabled(false);
       _showScheduleFailure();
     }
   }
 
-  Future<void> _toggleBadges(bool value) async {
+  Future<void> _toggleBadges(bool value, bool Function() current) async {
     if (!value) {
       settings.setBadgeNotificationsEnabled(false);
+      await notifications?.cancelUpdate(NativeNoticeKind.achievement);
       return;
     }
-    if (!await _authorize(needsScheduling: false)) return;
+    if (!await _authorize(current, needsScheduling: false) || !current()) {
+      return;
+    }
     settings.setBadgeNotificationsEnabled(true);
   }
 
-  Future<void> _toggleNewStories(bool value) async {
+  Future<void> _toggleNewStories(bool value, bool Function() current) async {
     if (!value) {
       settings.setNewStoryNotificationsEnabled(false);
+      await notifications?.cancelUpdate(NativeNoticeKind.library);
       return;
     }
-    if (!await _authorize(needsScheduling: false)) return;
+    if (!await _authorize(current, needsScheduling: false) || !current()) {
+      return;
+    }
     settings.setNewStoryNotificationsEnabled(true);
     await notifications?.checkForNewStories();
   }
@@ -777,36 +825,81 @@ class _NotificationSettingsControls extends StatelessWidget {
         icon: Icons.calendar_month_outlined,
         label: 'settings_daily_reminder'.tr,
         value: dailyReminderOn,
-        onChanged: (value) => unawaited(_toggleDaily(context, value)),
+        onChanged: (value) => unawaited(
+          _asParent(
+            context,
+            (current) => _toggleDaily(context, value, current),
+          ),
+        ),
         detail: dailyReminderOn
             ? MaterialLocalizations.of(context).formatTimeOfDay(reminderTime)
             : null,
-        onDetailTap: () => unawaited(_changeDailyTime(context)),
+        onDetailTap: () => unawaited(
+          _asParent(context, (current) => _changeDailyTime(context, current)),
+        ),
       ),
       _NotificationCell(
         keyPrefix: 'settings_streak_warning_switch',
         icon: Icons.shield_outlined,
         label: 'settings_streak_risk_warning'.tr,
         value: streakWarningOn,
-        onChanged: (value) => unawaited(_toggleStreak(value)),
+        onChanged: (value) => unawaited(
+          _asParent(context, (current) => _toggleStreak(value, current)),
+        ),
       ),
       _NotificationCell(
         keyPrefix: 'settings_badge_alerts_switch',
         icon: Icons.emoji_events_outlined,
         label: 'settings_badge_notifications'.tr,
         value: badgeNotificationsOn,
-        onChanged: (value) => unawaited(_toggleBadges(value)),
+        onChanged: (value) => unawaited(
+          _asParent(context, (current) => _toggleBadges(value, current)),
+        ),
       ),
       _NotificationCell(
         keyPrefix: 'settings_new_story_alerts_switch',
         icon: Icons.auto_stories_outlined,
         label: 'settings_new_story_notifications'.tr,
         value: newStoryNotificationsOn,
-        onChanged: (value) => unawaited(_toggleNewStories(value)),
+        onChanged: (value) => unawaited(
+          _asParent(context, (current) => _toggleNewStories(value, current)),
+        ),
       ),
     ];
     return Column(
       children: [
+        if (notifications case final service? when service.isSupported)
+          Obx(() {
+            final permission = service.androidPermission.value;
+            final paused = service.schedulesPaused;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text('native_notification_help'.tr),
+                ),
+                if (permission != null)
+                  TextButton(
+                    key: const ValueKey('native_notification_system_settings'),
+                    onPressed: () => unawaited(
+                      _asParent(
+                        context,
+                        (_) => service.openSystemNotificationSettings(),
+                      ),
+                    ),
+                    child: Text(
+                      (permission
+                              ? 'native_permission_on'
+                              : 'native_permission_off')
+                          .tr,
+                    ),
+                  ),
+                if (paused) Text('native_quiet_pause'.tr),
+                const SizedBox(height: 8),
+              ],
+            );
+          }),
         for (var index = 0; index < cells.length; index += 2) ...[
           if (index > 0) const SizedBox(height: 8),
           IntrinsicHeight(

@@ -249,6 +249,7 @@ class _NotificationCentreScreenState extends State<NotificationCentreScreen> {
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: GlassPageAtmosphere(
+        lotusBorder: true,
         child: SafeArea(
           child: FloatingPageOverlay(
             header: FloatingPageHeader(

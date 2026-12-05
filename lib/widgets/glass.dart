@@ -61,8 +61,14 @@ class GlassIconTile extends StatelessWidget {
 
 /// Ambient color is confined to the page ground; foreground glass stays clear.
 class GlassPageAtmosphere extends StatelessWidget {
-  const GlassPageAtmosphere({super.key, this.child, this.palette});
+  const GlassPageAtmosphere({
+    super.key,
+    this.child,
+    this.palette,
+    this.lotusBorder = false,
+  });
   final Widget? child;
+  final bool lotusBorder;
 
   /// An explicit palette keeps pre-login surfaces in sync with their local Theme.
   /// Other pages continue to use the application palette.
@@ -80,6 +86,17 @@ class GlassPageAtmosphere extends StatelessWidget {
             ),
           ),
         ),
+        if (lotusBorder)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  isComplex: true,
+                  painter: _LotusBorderPainter(palette ?? AppColors.palette),
+                ),
+              ),
+            ),
+          ),
         ?child,
       ],
     );
@@ -127,6 +144,70 @@ class _AtmospherePainter extends CustomPainter {
   @override
   bool shouldRepaint(_AtmospherePainter oldDelegate) =>
       oldDelegate.palette != palette;
+}
+
+/// A pair of quiet corner ornaments that leaves the reading column clear.
+class _LotusBorderPainter extends CustomPainter {
+  const _LotusBorderPainter(this.palette);
+
+  final AppPalette palette;
+
+  static final _stem = Path()
+    ..moveTo(2, 145)
+    ..cubicTo(51, 129, 58, 91, 44, 66)
+    ..cubicTo(32, 43, 69, 33, 71, 16)
+    ..moveTo(45, 69)
+    ..quadraticBezierTo(19, 59, 18, 81)
+    ..quadraticBezierTo(32, 84, 45, 69)
+    ..moveTo(49, 96)
+    ..quadraticBezierTo(83, 76, 86, 100)
+    ..quadraticBezierTo(67, 111, 49, 96)
+    ..moveTo(2, 154)
+    ..quadraticBezierTo(59, 149, 69, 121);
+
+  static final _flower = Path()
+    ..moveTo(71, 16)
+    ..quadraticBezierTo(60, 9, 71, -4)
+    ..quadraticBezierTo(82, 9, 71, 16)
+    ..quadraticBezierTo(53, 16, 51, 2)
+    ..quadraticBezierTo(64, 3, 71, 16)
+    ..quadraticBezierTo(89, 16, 91, 2)
+    ..quadraticBezierTo(78, 3, 71, 16);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final opacity = palette.brightness == Brightness.dark ? .065 : .075;
+    final ink = Paint()
+      ..color = palette.saffronText.withValues(alpha: opacity)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.25;
+    final scale = (size.width / 390).clamp(.75, 1.2).toDouble();
+    for (final (x, y, direction) in [
+      (size.width - 1.0, size.height * .29, -1.0),
+      (1.0, size.height * .66, 1.0),
+    ]) {
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.scale(scale * direction, scale);
+      canvas.drawPath(_stem, ink);
+      canvas.drawPath(_flower, ink);
+      for (final (dx, dy) in [(12.0, 108.0), (24.0, 119.0), (11.0, 130.0)]) {
+        final diamond = Path()
+          ..moveTo(dx, dy - 3.5)
+          ..lineTo(dx + 2.5, dy)
+          ..lineTo(dx, dy + 3.5)
+          ..lineTo(dx - 2.5, dy)
+          ..close();
+        canvas.drawPath(diamond, ink);
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LotusBorderPainter oldDelegate) =>
+      palette != oldDelegate.palette;
 }
 
 /// A pane of "liquid glass": a translucent surface with an optional backdrop

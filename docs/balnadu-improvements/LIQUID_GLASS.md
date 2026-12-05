@@ -19,3 +19,10 @@ The existing production Flutter UI is the authoritative visual reference for eve
 ## Phase 6 notification surfaces
 
 Use existing-brand floating in-app glass banners with bounded material depth, adaptive tint, readable text, consistent icons, spring presentation and dismissal, and a static reduced-motion treatment. Integrate the notification centre with the current navigation. Continue to use supported Android notification styles on OS-owned surfaces.
+
+## Decorative page backgrounds
+
+- Use the existing page atmosphere and palette for sparse lotus petals, botanical vines and temple-inspired geometry. Keep sacred figures, texts and symbols out of repeated ornament.
+- Keep patterns static, vector-based and behind content. Start with 4–8% opacity in light themes and 3–7% in dark themes. Judge contrast on the rendered surface. Keep the reading column quiet and exclude the ornament from accessibility semantics and input.
+- The Notification Centre pilot uses 7.5% in light themes and 6.5% in dark themes. It reuses the existing glass surfaces and the page atmosphere. The isolated painter caches its reusable paths and adds no filters, shaders or animation.
+- Review matched light, dark, large-text, narrow and scrolling captures before extending this treatment. Consider existing empty-state and secondary page backgrounds after review. Keep the Home layout, original artwork and reader surfaces authoritative.

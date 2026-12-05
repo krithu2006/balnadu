@@ -17,10 +17,10 @@ Apply the [BALNADU Liquid Glass design standard](LIQUID_GLASS.md) in every phase
 | 4. Narration and synchronized read-along | Deferred pending explicit approval of narration restoration, recordings and locale coverage. |
 | 5. Jain virtues, rewards, avatars and quizzes | Refine existing badge, avatar, quiz and progress feedback using the approved Liquid Glass system and existing per-child rules. |
 | 6A. In-app notifications and notification centre | Localized device-only inbox scoped by workspace and child, Home utility menu entry, durable read actions, validated destinations and optional Home Liquid Glass banners. |
-| 6B. Android notification delivery | Next implementation phase. Verify native styles, runtime permissions and channels, parent preferences, quiet hours, profile switches, timezone changes, reboot recovery and background and terminated taps. Evaluate remote story announcements separately. |
-| 7. Family and parental experience | Evaluate profile switching, trust cues and PIN recovery. Verify local and signed-in workspaces and conflict resolution with test accounts or fakes. |
-| 8. Performance, accessibility and reliability | Measure Flutter frame timings, memory and startup on representative Android hardware. Check TalkBack, keyboard access, large text, contrast and offline behavior. Continue [physical Settings accessibility checks](SETTINGS_HEADER_ACCESSIBILITY.md) on Android. |
-| 9. Play Store release readiness | Verify app signing, release bundle, child-audience and privacy disclosures, release permissions and closed-track readiness against requirements in effect at release. |
+| 6B. Android notification delivery | Parent-authorized native notifications, inexact local reminders and isolated tap routing. Review API 37 evidence, remaining hardware checks and the bounded Notification Centre ornament. Remote announcements remain a feasibility assessment. |
+| 7. Family and parental experience | Review profile switching, parent trust and privacy cues, PIN ownership and recovery. Verify local and signed-in workspaces, conflict resolution and account transitions using test accounts or fakes. |
+| 8. Performance, accessibility and reliability | Measure Flutter frame timings, memory and startup on affordable physical Android hardware. Check TalkBack, keyboard access, large text, contrast and offline behavior. Continue [physical Settings accessibility checks](SETTINGS_HEADER_ACCESSIBILITY.md) and complete any open native notification device checks in the Phase 6B matrix. |
+| 9. Play Store release readiness | Verify app signing, the release bundle, child-audience and privacy disclosures, release permissions, the outstanding Phase 6B native matrix and closed-track readiness against requirements in effect at release. |
 | 10. Optional post-launch mascot and advanced storytelling effects | Proceed after release feedback and only with approved artwork and evidence of reduced-motion and performance coverage. |
 
 ## Phase 3 cover transition
@@ -36,7 +36,8 @@ The shared story-cover Hero remains deferred through Phase 3B. A future trial sh
 - Keep parent-approved reading reminders, new-story and festival announcements, quiet hours and profile isolation consistent across in-app alerts and Android system notifications. Test Android permission states and channels, reboot, app termination and profile switching.
 - Localize alerts in Kannada, English and Hindi. Respect reduced motion, keep lock-screen content privacy-safe, and use neutral reminders without guilt or pressure.
 - Verify existing local scheduling before deciding whether to adopt Firebase Cloud Messaging for remote story announcements.
-- Use neutral, optional reminder language. Review the existing streak-risk title and body, which ask children to keep a streak alive. Validate lock-screen privacy and child-safe destinations before enabling any additional native delivery.
+- Use neutral reminder language. Keep native scheduling separate from inbox history and cancel scheduled reading reminders while a quiet-hours interval is configured. Reconcile the local zone again when the app opens or resumes. Confirm lock-screen and OEM behavior on representative hardware before release.
+- Keep the lotus and vine ornament pilot within Notification Centre until its light, dark and accessible comparison has been reviewed against the [Liquid Glass design standard](LIQUID_GLASS.md).
 
 ## Phase 1 motion review gates
 
