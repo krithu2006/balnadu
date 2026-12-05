@@ -42,7 +42,7 @@ class HomeController extends GetxController {
   Future<void> openStoryRoute(Widget Function() page) async {
     final quietHours =
         Get.isRegistered<ParentService>() &&
-        Get.find<ParentService>().quietHoursActive.value;
+        Get.find<ParentService>().quietHoursBlockAccess;
     if (quietHours) return;
     requestAcceptedLightHaptic();
     if (_storyRouteOpen) return;

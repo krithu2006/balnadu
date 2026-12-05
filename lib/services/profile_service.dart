@@ -1,6 +1,8 @@
+import 'auth_service.dart';
 import 'tracked_preferences.dart';
 import 'local_mutation_lock.dart';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,8 +12,7 @@ import '../models/avatar_family.dart';
 
 /// Owns the local profile registry and which child is active.
 ///
-/// There is intentionally no account, network request, or authentication
-/// here. Every child-owned SharedPreferences value is saved through
+/// Every child-owned SharedPreferences value is saved through
 /// [scopedKey], while the parent PIN remains a single device-wide value.
 class ProfileService extends GetxService {
   static const maxProfiles = 5;
@@ -19,6 +20,7 @@ class ProfileService extends GetxService {
   static const _profilesKey = 'local_child_profiles_v1';
   static const _activeProfileKey = 'local_active_child_profile_v1';
   static const _recentProfilesKey = 'local_recent_child_profiles_v1';
+  static final _profileIdRandom = Random.secure();
 
   /// Values from the original single-profile app. On the first run after this
   /// feature ships, they are copied into Profile 1 before any child service
@@ -234,21 +236,49 @@ class ProfileService extends GetxService {
     }
   }
 
-  Future<void> switchProfile(String id) =>
-      LocalMutationLock.run(() => _switchProfile(id));
+  /// Retains the workspace that owned an action before it queued for disk.
+  bool Function() captureWorkspace() {
+    final auth = Get.isRegistered<AuthService>()
+        ? Get.find<AuthService>()
+        : null;
+    final owner = auth?.account.value;
+    final guest = auth?.guest.value;
+    final revision = auth?.workspaceSessionRevision;
+    final space = _prefs.getString('cloud_sync_active_space_v1');
+    return () =>
+        auth?.signInAgainRequired.value != true &&
+        identical(owner, auth?.account.value) &&
+        guest == auth?.guest.value &&
+        revision == auth?.workspaceSessionRevision &&
+        space == _prefs.getString('cloud_sync_active_space_v1') &&
+        _prefs.getString('cloud_sync_space_transition_v1') == null;
+  }
 
-  Future<void> _switchProfile(String id) async {
+  Future<void> switchProfile(String id) {
+    final current = captureWorkspace();
+    return LocalMutationLock.run(() => _switchProfile(id, current));
+  }
+
+  Future<void> _switchProfile(String id, bool Function() current) async {
     final previousId = activeProfileId.value;
-    if (id == previousId || !profiles.any((profile) => profile.id == id)) {
+    if (!current() ||
+        id == previousId ||
+        !profiles.any((profile) => profile.id == id)) {
       return;
     }
-    recentProfileIds.remove(id);
-    recentProfileIds.remove(previousId);
+    final recent = recentProfileIds.toList()
+      ..remove(id)
+      ..remove(previousId);
     if (profiles.any((profile) => profile.id == previousId)) {
-      recentProfileIds.insert(0, previousId);
+      recent.insert(0, previousId);
     }
-    await _prefs.setString(_activeProfileKey, id);
-    await _prefs.setStringList(_recentProfilesKey, recentProfileIds.toList());
+    if (!await _prefs.setStringList(_recentProfilesKey, recent) ||
+        !current() ||
+        !await _prefs.setString(_activeProfileKey, id) ||
+        !current()) {
+      return;
+    }
+    recentProfileIds.assignAll(recent);
     activeProfileId.value = id;
   }
 
@@ -273,6 +303,7 @@ class ProfileService extends GetxService {
   /// profile in list order only when no switch history exists yet.
   Future<LocalProfile?> quickSwitchProfile() async {
     if (profiles.length < 2) return null;
+    final current = captureWorkspace();
 
     String? targetId;
     for (final id in recentProfileIds) {
@@ -287,25 +318,41 @@ class ProfileService extends GetxService {
         .id;
 
     await switchProfile(targetId);
-    return activeProfile;
+    return current() && activeProfileId.value == targetId
+        ? activeProfile
+        : null;
   }
 
   Future<LocalProfile?> createProfile({
     required String name,
     required String avatarId,
-  }) async {
-    if (!canAddProfile || name.trim().isEmpty) return null;
-    final profile = LocalProfile(
-      id: 'profile_${DateTime.now().microsecondsSinceEpoch}',
-      name: name.trim(),
-      avatarId: AvatarFamily.fromId(avatarId).name,
-      avatarPhotoPath: '',
-      createdAt: DateTime.now().toIso8601String(),
-    );
-    profiles.add(profile);
-    await _persistProfiles();
-    await switchProfile(profile.id);
-    return profile;
+  }) {
+    final current = captureWorkspace();
+    return LocalMutationLock.run(() async {
+      if (!current() || !canAddProfile || name.trim().isEmpty) return null;
+      final now = DateTime.now();
+      final discriminator = base64Url.encode(
+        List<int>.generate(12, (_) => _profileIdRandom.nextInt(256)),
+      );
+      final profile = LocalProfile(
+        id: 'profile_$discriminator',
+        name: name.trim(),
+        avatarId: AvatarFamily.fromId(avatarId).name,
+        avatarPhotoPath: '',
+        createdAt: now.toIso8601String(),
+      );
+      final updated = [...profiles, profile];
+      if (!await _prefs.setString(
+            _profilesKey,
+            jsonEncode(updated.map((item) => item.toJson()).toList()),
+          ) ||
+          !current()) {
+        return null;
+      }
+      profiles.assignAll(updated);
+      await _switchProfile(profile.id, current);
+      return current() ? profile : null;
+    });
   }
 
   Future<void> updateActiveProfile({

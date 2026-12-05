@@ -35,7 +35,7 @@ class SearchTabController extends GetxController {
 
   Future<void> openReader(Story story, {required bool comic}) async {
     if (Get.isRegistered<ParentService>() &&
-        Get.find<ParentService>().quietHoursActive.value) {
+        Get.find<ParentService>().quietHoursBlockAccess) {
       return;
     }
     if (_readerRouteOpen) return;

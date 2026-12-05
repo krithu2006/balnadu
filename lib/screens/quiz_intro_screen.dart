@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../services/parent_service.dart';
+import '../widgets/reading_access_gate.dart';
 
 import '../theme/app_theme.dart';
 import '../services/profile_service.dart';
@@ -30,11 +32,15 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
   Timer? _timer;
   bool _proceeded = false;
   late final String _profileId;
+  late final bool Function()? _target;
 
   @override
   void initState() {
     super.initState();
     _profileId = Get.find<ProfileService>().activeProfileId.value;
+    _target = Get.isRegistered<ParentService>()
+        ? Get.find<ParentService>().captureTarget(includeSession: false)
+        : null;
     _timer = Timer(const Duration(milliseconds: 1800), _proceed);
   }
 
@@ -47,7 +53,9 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
   void _proceed() {
     if (!mounted ||
         _proceeded ||
+        quietHoursBlockReading ||
         ModalRoute.of(context)?.isCurrent != true ||
+        _target?.call() == false ||
         Get.find<ProfileService>().activeProfileId.value != _profileId) {
       return;
     }

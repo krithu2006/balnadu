@@ -5,8 +5,10 @@ import 'package:get/get.dart';
 
 import '../data/search_taxonomy.dart';
 import '../models/story.dart';
+import '../services/parent_service.dart';
 import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
+import 'reading_access_gate.dart';
 
 Future<void> showReaderCompletion(
   BuildContext context, {
@@ -15,9 +17,16 @@ Future<void> showReaderCompletion(
   required bool hasQuiz,
   required VoidCallback openQuiz,
 }) async {
-  if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+  if (!context.mounted ||
+      quietHoursBlockReading ||
+      ModalRoute.of(context)?.isCurrent != true) {
+    return;
+  }
   final profiles = Get.find<ProfileService>();
   final profileId = profiles.activeProfileId.value;
+  final target = Get.isRegistered<ParentService>()
+      ? Get.find<ParentService>().captureTarget(includeSession: false)
+      : null;
   var answered = false;
   final quiz = await showDialog<bool>(
     context: context,
@@ -25,7 +34,12 @@ Future<void> showReaderCompletion(
     animationStyle: AnimationStyle.noAnimation,
     builder: (dialogContext) {
       void close(bool quiz) {
-        if (answered || ModalRoute.of(dialogContext)?.isCurrent != true) return;
+        if (answered ||
+            quietHoursBlockReading ||
+            target?.call() == false ||
+            ModalRoute.of(dialogContext)?.isCurrent != true) {
+          return;
+        }
         answered = true;
         Navigator.of(dialogContext).pop(quiz);
       }
@@ -40,6 +54,8 @@ Future<void> showReaderCompletion(
   );
   if (!context.mounted ||
       ModalRoute.of(context)?.isCurrent != true ||
+      quietHoursBlockReading ||
+      target?.call() == false ||
       profiles.activeProfileId.value != profileId) {
     return;
   }

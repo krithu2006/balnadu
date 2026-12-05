@@ -18,6 +18,7 @@ import 'local_mutation_lock.dart';
 
 abstract class LocalAccountStore {
   String? get owner;
+  String? get activeChildId;
   int get baseRevision;
   bool get dirty;
   Future<CloudAccountSnapshot> capture();
@@ -226,6 +227,8 @@ class PreferencesAccountStore implements LocalAccountStore {
 
   @override
   String? get owner => prefs.getString(ownerKey);
+  @override
+  String? get activeChildId => prefs.getString(activeKey);
   @override
   int get baseRevision => prefs.getInt(revisionKey) ?? 0;
   @override

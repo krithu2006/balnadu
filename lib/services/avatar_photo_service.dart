@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -60,16 +59,8 @@ class AvatarPhotoService {
 
     try {
       final savedPath = await _persist(picked);
-      debugPrint(
-        '[AvatarPhotoService] saved gallery photo to $savedPath '
-        '(${await File(savedPath).length()} bytes)',
-      );
       return AvatarPickResult.saved(savedPath);
-    } on Exception catch (error, stackTrace) {
-      debugPrint(
-        '[AvatarPhotoService] could not persist gallery photo: $error',
-      );
-      debugPrintStack(stackTrace: stackTrace);
+    } on Exception {
       return const AvatarPickResult.failed(AvatarPickFailure.unreadable);
     }
   }
@@ -78,9 +69,6 @@ class AvatarPhotoService {
   /// any time — into the app's documents directory, under a fresh name so a
   /// replacement never collides with the file it is replacing.
   Future<String> _persist(XFile picked) async {
-    debugPrint(
-      '[AvatarPhotoService] gallery pick path=${picked.path} name=${picked.name}',
-    );
     final dir = await getApplicationDocumentsDirectory();
     final avatarDir = Directory('${dir.path}/avatars');
     await avatarDir.create(recursive: true);

@@ -372,32 +372,51 @@ Future<void> _clearCache(BuildContext context) async {
 /// they like. Never includes the parent PIN.
 Future<void> _exportData(BuildContext context) async {
   if (!context.mounted) return;
-  await _showDataProgress(context, 'settings_export_preparing'.tr, () async {
-    try {
-      final dir = await getTemporaryDirectory();
-      final file = await BackupService().writeTemporaryBackup(dir);
-      final filename = file.uri.pathSegments.last;
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile(file.path, mimeType: 'application/json', name: filename),
-          ],
-          fileNameOverrides: [filename],
-          subject: 'settings_export_data'.tr,
-        ),
+  final parent = Get.find<ParentService>();
+  final target = parent.captureTarget(includeSession: false);
+  final route = ModalRoute.of(context);
+  final requiresPin = parent.requiresDestructiveAuthorization;
+  final temporaryAuthorization =
+      requiresPin && !parent.dashboardSessionAuthenticated.value;
+  try {
+    if (requiresPin) {
+      final verified = await Get.to<bool>(
+        () => PinUnlockScreen(onUnlocked: () => Get.back(result: true)),
       );
-    } catch (_) {
-      Get.snackbar(
-        'settings_export_data_failed'.tr,
-        'settings_action_failed_message'.tr,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.maroonSurface,
-        colorText: Colors.white,
-        margin: const EdgeInsets.all(14),
-        borderRadius: 18,
-      );
+      if (verified != true || !context.mounted || !target()) return;
     }
-  });
+    if (!context.mounted || route?.isCurrent != true || !target()) return;
+    final authorization = parent.captureTarget();
+    bool current() =>
+        context.mounted &&
+        route?.isActive == true &&
+        target() &&
+        authorization();
+    await _showDataProgress(context, 'settings_export_preparing'.tr, () async {
+      await BackupService().shareActiveBackup(
+        temporaryDirectory: getTemporaryDirectory,
+        callerIsCurrent: current,
+        share: (file) async {
+          final filename = file.uri.pathSegments.last;
+          await SharePlus.instance.share(
+            ShareParams(
+              files: [
+                XFile(file.path, mimeType: 'application/json', name: filename),
+              ],
+              fileNameOverrides: [filename],
+              subject: 'settings_export_data'.tr,
+            ),
+          );
+        },
+      );
+    });
+  } catch (_) {
+    if (context.mounted && target()) {
+      _showDataMessage(context, 'settings_export_data_failed'.tr);
+    }
+  } finally {
+    if (temporaryAuthorization && target()) parent.endDashboardSession();
+  }
 }
 
 Future<void> _importData(BuildContext context) async {
@@ -658,7 +677,9 @@ class _NotificationSettingsControls extends StatelessWidget {
         );
         if (verified != true || owner?.call() != true) return;
       }
-      final authorized = parent?.captureTarget();
+      final authorized = parent?.captureTarget(
+        includeSession: parent.pinLockEnabled.value,
+      );
       bool current() =>
           context.mounted &&
           (authorized?.call() ?? true) &&

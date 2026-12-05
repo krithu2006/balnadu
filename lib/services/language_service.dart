@@ -618,7 +618,7 @@ class AppTranslations extends Translations {
       'settings_notifications': 'Notifications',
       'settings_daily_reminder': 'Daily Reading Reminder',
       'settings_daily_reminder_time': 'Reminder time',
-      'settings_streak_risk_warning': 'Streak Risk Warning',
+      'settings_streak_risk_warning': 'Optional Reading Reminder',
       'settings_badge_notifications': 'Badge and Achievement Alerts',
       'settings_new_story_notifications': 'New Story Alerts',
       'settings_notifications_hint':
@@ -795,6 +795,16 @@ class AppTranslations extends Translations {
       'pin_recovery_wrong': 'That answer does not match.',
       'pin_attempts_left': '@count attempts left',
       'pin_soft_lockout': 'Too many attempts. Try again in 30 seconds.',
+      'pin_guest_recovery_help':
+          'Answer the recovery question set on this device to choose a new PIN. Guest recovery can only verify the answer saved here.',
+      'pin_account_recovery_help':
+          'Verify the signed-in parent account to choose a new PIN on this device.',
+      'pin_account_recovery_unavailable':
+          'This sign-in method cannot verify a PIN reset here.',
+      'pin_account_password': 'Parent account password',
+      'pin_account_verify_error':
+          'We could not verify this parent account. Try again with the account already signed in.',
+      'pin_verify_google': 'Verify with Google',
       'pin_verify': 'Verify',
       'pin_backspace': 'Delete last digit',
       'pin_forgot_link': 'Forgot PIN?',
@@ -811,6 +821,10 @@ class AppTranslations extends Translations {
       'quiet_hours_end_picker': 'Choose quiet hours end',
       'quiet_hours_paused_title': 'Quiet hours',
       'quiet_hours_paused_until': 'Reading time is paused until @time 🌙',
+      'reading_limit_reached_title': 'Reading time is finished for today',
+      'reading_limit_reached_message': 'You can return to the reader tomorrow.',
+      'reading_profile_changed':
+          'The active profile changed. Open the story again from Home.',
       'parent_pin_lock_title': 'Require PIN to change settings',
       'parent_pin_lock_subtitle': 'Keep your child\'s experience safe',
       'parent_pin_create_title': 'Create a 4-digit PIN',
@@ -831,6 +845,9 @@ class AppTranslations extends Translations {
       'dash_controls': 'Parent controls',
       'dash_daily_limit': 'Daily Reading Target',
       'dash_daily_target_subtitle': 'Set a daily reading goal for @name',
+      'dash_daily_cap_title': 'Enforce daily reading limit',
+      'dash_daily_cap_help':
+          'Pause Storybooks and Comics when the selected reading time is used.',
       'dash_daily_limit_off': 'No daily target set.',
       'dash_daily_limit_progress': '@done of @limit minutes read today',
       'dash_limit_none': 'Off',
@@ -1483,7 +1500,7 @@ class AppTranslations extends Translations {
       'settings_notifications': 'सूचनाएं',
       'settings_daily_reminder': 'रोज़ाना पढ़ने की याद दिलाना',
       'settings_daily_reminder_time': 'याद दिलाने का समय',
-      'settings_streak_risk_warning': 'लगातार दिन टूटने की चेतावनी',
+      'settings_streak_risk_warning': 'पढ़ने का वैकल्पिक रिमाइंडर',
       'settings_badge_notifications': 'बैज और उपलब्धि की सूचनाएं',
       'settings_new_story_notifications': 'नई कहानी की सूचनाएं',
       'settings_notifications_hint':
@@ -1661,6 +1678,16 @@ class AppTranslations extends Translations {
       'pin_recovery_wrong': 'यह उत्तर मेल नहीं खाता।',
       'pin_attempts_left': '@count प्रयास बाकी',
       'pin_soft_lockout': 'बहुत अधिक प्रयास। 30 सेकंड बाद फिर कोशिश करें।',
+      'pin_guest_recovery_help':
+          'नया पिन चुनने के लिए इस डिवाइस पर सेट किए गए सवाल का जवाब दें। अतिथि मोड में केवल यहाँ सहेजा गया जवाब जाँचा जा सकता है।',
+      'pin_account_recovery_help':
+          'इस डिवाइस पर नया पिन चुनने के लिए साइन इन किए गए अभिभावक खाते की पुष्टि करें।',
+      'pin_account_recovery_unavailable':
+          'इस साइन-इन तरीके से यहाँ पिन रीसेट की पुष्टि नहीं की जा सकती।',
+      'pin_account_password': 'अभिभावक खाते का पासवर्ड',
+      'pin_account_verify_error':
+          'अभिभावक खाते की पुष्टि नहीं हो सकी। जिस खाते में साइन इन हैं, उसी से फिर कोशिश करें।',
+      'pin_verify_google': 'Google से पुष्टि करें',
       'pin_verify': 'सत्यापित करें',
       'pin_backspace': 'अंतिम अंक मिटाएँ',
       'pin_forgot_link': 'पिन भूल गए?',
@@ -1677,6 +1704,10 @@ class AppTranslations extends Translations {
       'quiet_hours_end_picker': 'शांत समय समाप्त होने का समय चुनें',
       'quiet_hours_paused_title': 'शांत समय',
       'quiet_hours_paused_until': 'पढ़ने का समय @time तक रुका है 🌙',
+      'reading_limit_reached_title': 'आज का पढ़ने का समय पूरा हुआ',
+      'reading_limit_reached_message': 'आप कल फिर से कहानी पढ़ सकते हैं।',
+      'reading_profile_changed':
+          'सक्रिय प्रोफ़ाइल बदल गई है। होम से कहानी फिर खोलें।',
       'parent_pin_lock_title': 'सेटिंग बदलने के लिए पिन चाहिए',
       'parent_pin_lock_subtitle': 'बच्चे का अनुभव सुरक्षित रखें',
       'parent_pin_create_title': '4 अंकों का पिन बनाएँ',
@@ -1696,6 +1727,9 @@ class AppTranslations extends Translations {
       'dash_no_words': 'अभी तक कोई शब्द टैप नहीं किया गया।',
       'dash_controls': 'अभिभावक नियंत्रण',
       'dash_daily_limit': 'रोज़ाना पढ़ने का लक्ष्य',
+      'dash_daily_cap_title': 'रोज़ की पढ़ने की सीमा लागू करें',
+      'dash_daily_cap_help':
+          'चुना हुआ पढ़ने का समय पूरा होने पर कहानी और कॉमिक पढ़ना रुक जाएगा।',
       'dash_daily_target_subtitle':
           '@name के लिए रोज़ाना पढ़ने का लक्ष्य तय करें',
       'dash_daily_limit_off': 'कोई रोज़ाना लक्ष्य तय नहीं है।',
@@ -2355,7 +2389,7 @@ class AppTranslations extends Translations {
       'settings_notifications': 'ಸೂಚನೆಗಳು',
       'settings_daily_reminder': 'ದೈನಂದಿನ ಓದುವ ಜ್ಞಾಪನೆ',
       'settings_daily_reminder_time': 'ಜ್ಞಾಪನೆಯ ಸಮಯ',
-      'settings_streak_risk_warning': 'ಸ್ಟ್ರೀಕ್ ಮುರಿಯುವ ಎಚ್ಚರಿಕೆ',
+      'settings_streak_risk_warning': 'ಐಚ್ಛಿಕ ಓದುವ ನೆನಪೋಲೆ',
       'settings_badge_notifications': 'ಬ್ಯಾಡ್ಜ್ ಮತ್ತು ಸಾಧನೆಯ ಸೂಚನೆಗಳು',
       'settings_new_story_notifications': 'ಹೊಸ ಕಥೆಯ ಸೂಚನೆಗಳು',
       'settings_notifications_hint':
@@ -2534,6 +2568,16 @@ class AppTranslations extends Translations {
       'pin_recovery_wrong': 'ಆ ಉತ್ತರ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.',
       'pin_attempts_left': '@count ಪ್ರಯತ್ನಗಳು ಉಳಿದಿವೆ',
       'pin_soft_lockout': 'ತುಂಬಾ ಪ್ರಯತ್ನಗಳು. 30 ಸೆಕೆಂಡುಗಳ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.',
+      'pin_guest_recovery_help':
+          'ಹೊಸ PIN ಆಯ್ಕೆ ಮಾಡಲು ಈ ಸಾಧನದಲ್ಲಿ ಹೊಂದಿಸಿದ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸಿ. ಅತಿಥಿ ಮೋಡ್‌ನಲ್ಲಿ ಇಲ್ಲಿ ಉಳಿಸಿದ ಉತ್ತರವನ್ನು ಮಾತ್ರ ಪರಿಶೀಲಿಸಬಹುದು.',
+      'pin_account_recovery_help':
+          'ಈ ಸಾಧನದಲ್ಲಿ ಹೊಸ PIN ಆಯ್ಕೆ ಮಾಡಲು ಸೈನ್ ಇನ್ ಆಗಿರುವ ಪೋಷಕರ ಖಾತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
+      'pin_account_recovery_unavailable':
+          'ಈ ಸೈನ್-ಇನ್ ವಿಧಾನದಿಂದ ಇಲ್ಲಿ PIN ಮರುಹೊಂದಿಸುವಿಕೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುವುದಿಲ್ಲ.',
+      'pin_account_password': 'ಪೋಷಕರ ಖಾತೆಯ ಪಾಸ್‌ವರ್ಡ್',
+      'pin_account_verify_error':
+          'ಪೋಷಕರ ಖಾತೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ. ಈಗಾಗಲೇ ಸೈನ್ ಇನ್ ಆಗಿರುವ ಖಾತೆಯಿಂದ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+      'pin_verify_google': 'Google ಮೂಲಕ ಪರಿಶೀಲಿಸಿ',
       'pin_verify': 'ಪರಿಶೀಲಿಸಿ',
       'pin_backspace': 'ಕೊನೆಯ ಅಂಕಿ ಅಳಿಸಿ',
       'pin_forgot_link': 'ಪಿನ್ ಮರೆತಿರಾ?',
@@ -2550,6 +2594,10 @@ class AppTranslations extends Translations {
       'quiet_hours_end_picker': 'ನಿಶ್ಯಬ್ದ ಸಮಯದ ಅಂತ್ಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ',
       'quiet_hours_paused_title': 'ನಿಶ್ಯಬ್ದ ಸಮಯ',
       'quiet_hours_paused_until': 'ಓದುವ ಸಮಯ @time ವರೆಗೆ ವಿರಾಮಗೊಂಡಿದೆ 🌙',
+      'reading_limit_reached_title': 'ಇಂದಿನ ಓದುವ ಸಮಯ ಮುಗಿದಿದೆ',
+      'reading_limit_reached_message': 'ನಾಳೆ ಮತ್ತೆ ಕಥೆಯನ್ನು ಓದಬಹುದು.',
+      'reading_profile_changed':
+          'ಸಕ್ರಿಯ ಪ್ರೊಫೈಲ್ ಬದಲಾಗಿದೆ. ಮುಖಪುಟದಿಂದ ಕಥೆಯನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ.',
       'parent_pin_lock_title': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಿಸಲು ಪಿನ್ ಅಗತ್ಯ',
       'parent_pin_lock_subtitle': 'ಮಗುವಿನ ಅನುಭವವನ್ನು ಸುರಕ್ಷಿತವಾಗಿಡಿ',
       'parent_pin_create_title': '4 ಅಂಕಿಯ ಪಿನ್ ರಚಿಸಿ',
@@ -2570,6 +2618,9 @@ class AppTranslations extends Translations {
       'dash_controls': 'ಪೋಷಕರ ನಿಯಂತ್ರಣಗಳು',
       'dash_daily_limit': 'ದೈನಂದಿನ ಓದಿನ ಗುರಿ',
       'dash_daily_target_subtitle': '@name ಗಾಗಿ ದೈನಂದಿನ ಓದುವ ಗುರಿಯನ್ನು ಹೊಂದಿಸಿ',
+      'dash_daily_cap_title': 'ದೈನಂದಿನ ಓದುವ ಮಿತಿಯನ್ನು ಜಾರಿಗೊಳಿಸಿ',
+      'dash_daily_cap_help':
+          'ಆಯ್ಕೆ ಮಾಡಿದ ಓದುವ ಸಮಯ ಮುಗಿದಾಗ ಕಥೆಪುಸ್ತಕ ಮತ್ತು ಚಿತ್ರಕಥೆ ಓದುವುದು ತಾತ್ಕಾಲಿಕವಾಗಿ ನಿಲ್ಲುತ್ತದೆ.',
       'dash_daily_limit_off': 'ಯಾವುದೇ ದೈನಂದಿನ ಗುರಿ ಇಲ್ಲ.',
       'dash_daily_limit_progress': 'ಇಂದು @limit ರಲ್ಲಿ @done ನಿಮಿಷ ಓದಲಾಗಿದೆ',
       'dash_limit_none': 'ಆಫ್',

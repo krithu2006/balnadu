@@ -29,6 +29,7 @@ import 'story_detail_screen.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/reader_page_wheel.dart';
 import '../widgets/reader_completion.dart';
+import '../widgets/reading_access_gate.dart';
 import '../widgets/vertical_flow_view.dart';
 import '../widgets/story_image.dart';
 import 'quiz_intro_screen.dart';
@@ -77,10 +78,9 @@ class ComicController extends GetxController {
   /// Set by the screen: where to go once the last page is read.
   VoidCallback? onComicFinished;
   late final String _profileId;
+  late final bool Function()? _target;
   bool _finished = false;
   Future<void>? _completionBadges;
-
-  DateTime? _openedAt;
 
   ProgressService get _progress => Get.find<ProgressService>();
 
@@ -104,7 +104,7 @@ class ComicController extends GetxController {
   }
 
   void finishComic() {
-    if (isClosed || _finished || !_ownsProgress) return;
+    if (isClosed || _finished || !_mayRead) return;
     _finished = true;
     _toastTimer?.cancel();
     chapterCompleteToast.value = null;
@@ -115,16 +115,22 @@ class ComicController extends GetxController {
 
   bool get _ownsProgress =>
       Get.isRegistered<ProfileService>() &&
-      Get.find<ProfileService>().activeProfileId.value == _profileId;
+      Get.find<ProfileService>().activeProfileId.value == _profileId &&
+      (_target?.call() ?? true);
+
+  bool get _mayRead =>
+      _ownsProgress && !quietHoursBlockReading && !reachedDailyReadingLimit;
 
   @override
   void onInit() {
     super.onInit();
     _profileId = Get.find<ProfileService>().activeProfileId.value;
+    _target = Get.isRegistered<ParentService>()
+        ? Get.find<ParentService>().captureTarget(includeSession: false)
+        : null;
     readerStyle = Get.isRegistered<SettingsService>()
         ? Get.find<SettingsService>().readerStyle.value
         : ReaderStyle.pageFlip;
-    _openedAt = DateTime.now();
     pageChapters = comicPagesForStory(
       storyId,
     ).map((p) => p.chapter).toList(growable: false);
@@ -139,28 +145,20 @@ class ComicController extends GetxController {
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!isClosed && _ownsProgress) _progress.recordStoryOpened();
+      if (!isClosed && _mayRead) _progress.recordStoryOpened();
     });
   }
 
   @override
   void onClose() {
     _toastTimer?.cancel();
-    final opened = _openedAt;
-    if (opened != null && _ownsProgress) {
-      Get.find<ProgressService>().addReadingTime(
-        DateTime.now().difference(opened),
-        storyId: storyId,
-        kind: ReadingTimeKind.comic,
-      );
-    }
     super.onClose();
   }
 
   void onPageChanged(int index) {
     if (isClosed ||
         _finished ||
-        !_ownsProgress ||
+        !_mayRead ||
         index < 0 ||
         index >= pageCount ||
         index == currentPage.value) {
@@ -215,14 +213,12 @@ String comicChapterTitleFor(Story story, int chapterNumber) {
 
 class ComicReaderScreen extends StatelessWidget {
   final String storyId;
-  late final ComicController controller;
+  late final ComicController controller = Get.put(ComicController(storyId));
 
   final LanguageService languageService = Get.find<LanguageService>();
 
   ComicReaderScreen({super.key, Story? story, String? storyId})
-    : storyId = story?.id ?? storyId ?? 'bahubali' {
-    controller = Get.put(ComicController(this.storyId));
-  }
+    : storyId = story?.id ?? storyId ?? 'bahubali';
 
   Future<void> _showReadingOptions(BuildContext context) async {
     if (controller.textMagnifierActive) return;
@@ -267,7 +263,13 @@ class ComicReaderScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ReadingAccessGate(
+    storyId: storyId,
+    kind: ReadingTimeKind.comic,
+    builder: _buildReader,
+  );
+
+  Widget _buildReader(BuildContext context) {
     return Obx(() {
       languageService.currentLocale.value;
       // Keep the existing page-driven rebuild for frame geometry and curl state.
@@ -282,9 +284,7 @@ class ComicReaderScreen extends StatelessWidget {
         // Let the progress service finish its existing badge presentation.
         final badges = controller._completionBadges;
         if (badges != null) await badges;
-        if (!context.mounted ||
-            controller.isClosed ||
-            !controller._ownsProgress) {
+        if (!context.mounted || controller.isClosed || !controller._mayRead) {
           return;
         }
         await showReaderCompletion(

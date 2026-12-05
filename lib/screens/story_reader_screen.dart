@@ -10,6 +10,7 @@ import '../data/namokara_mantra_mahime_story.dart';
 import '../models/story.dart';
 import '../models/story_page.dart';
 import '../services/language_service.dart';
+import '../services/parent_service.dart';
 import '../services/profile_service.dart';
 import '../services/progress_service.dart';
 import '../services/settings_service.dart';
@@ -22,6 +23,7 @@ import '../widgets/language_toggle_button.dart';
 import '../widgets/page_flip_view.dart';
 import '../widgets/reader_page_wheel.dart';
 import '../widgets/reader_completion.dart';
+import '../widgets/reading_access_gate.dart';
 import '../widgets/vertical_flow_view.dart';
 import '../widgets/scene_decor.dart';
 import '../widgets/story_image.dart';
@@ -38,13 +40,13 @@ class ReaderController extends GetxController {
   late final int initialPage;
   VoidCallback? onStoryFinished;
   late final String _profileId;
+  late final bool Function()? _target;
   bool _finished = false;
-  DateTime? _openedAt;
   SettingsService get _settings => Get.find<SettingsService>();
   ProgressService get _progress => Get.find<ProgressService>();
 
   void finishStory() {
-    if (isClosed || _finished || !_ownsProgress) return;
+    if (isClosed || _finished || !_mayRead) return;
     _finished = true;
     _progress.finishStoryReading(storyId);
     onStoryFinished?.call();
@@ -52,39 +54,32 @@ class ReaderController extends GetxController {
 
   bool get _ownsProgress =>
       Get.isRegistered<ProfileService>() &&
-      Get.find<ProfileService>().activeProfileId.value == _profileId;
+      Get.find<ProfileService>().activeProfileId.value == _profileId &&
+      (_target?.call() ?? true);
+
+  bool get _mayRead =>
+      _ownsProgress && !quietHoursBlockReading && !reachedDailyReadingLimit;
 
   @override
   void onInit() {
     super.onInit();
     _profileId = Get.find<ProfileService>().activeProfileId.value;
+    _target = Get.isRegistered<ParentService>()
+        ? Get.find<ParentService>().captureTarget(includeSession: false)
+        : null;
     readerStyle = _settings.readerStyle.value;
-    _openedAt = DateTime.now();
     pageCount = storyForId(storyId).pages.length;
     initialPage = _progress.readerPosition(storyId).clamp(0, pageCount - 1);
     currentPage.value = initialPage;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!isClosed && _ownsProgress) _progress.recordStoryOpened();
+      if (!isClosed && _mayRead) _progress.recordStoryOpened();
     });
-  }
-
-  @override
-  void onClose() {
-    final opened = _openedAt;
-    if (opened != null && _ownsProgress) {
-      _progress.addReadingTime(
-        DateTime.now().difference(opened),
-        storyId: storyId,
-        kind: ReadingTimeKind.story,
-      );
-    }
-    super.onClose();
   }
 
   void onPageChanged(int index) {
     if (isClosed ||
         _finished ||
-        !_ownsProgress ||
+        !_mayRead ||
         index < 0 ||
         index >= pageCount ||
         index == currentPage.value) {
@@ -99,17 +94,21 @@ class ReaderController extends GetxController {
 
 class StoryReaderScreen extends StatelessWidget {
   final String storyId;
-  late final ReaderController controller;
+  late final ReaderController controller = Get.put(ReaderController(storyId));
 
   final LanguageService languageService = Get.find<LanguageService>();
 
   StoryReaderScreen({super.key, Story? story, String? storyId})
-    : storyId = story?.id ?? storyId ?? 'bahubali' {
-    controller = Get.put(ReaderController(this.storyId));
-  }
+    : storyId = story?.id ?? storyId ?? 'bahubali';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ReadingAccessGate(
+    storyId: storyId,
+    kind: ReadingTimeKind.story,
+    builder: _buildReader,
+  );
+
+  Widget _buildReader(BuildContext context) {
     Theme.of(
       context,
     ); // Refresh reader chrome without recreating its controller.

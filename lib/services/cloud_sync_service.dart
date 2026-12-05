@@ -4,9 +4,12 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
+import '../models/cloud_account_snapshot.dart';
 import 'auth_service.dart';
 import 'cloud_local_store.dart';
 import 'cloud_progress_repository.dart';
+import 'local_mutation_lock.dart';
+import 'parent_service.dart';
 import 'tracked_preferences.dart';
 
 enum CloudSyncStatus {
@@ -268,7 +271,7 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
       }
     } else if (!same ||
         (!local.dirty && remote.revision != local.baseRevision)) {
-      await _restore(uid, epoch, remote);
+      await _restore(uid, epoch, remote, checkAgainst: snapshot);
     } else {
       await _associateAt(
         uid,
@@ -320,24 +323,65 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
   Future<void> _restore(
     String uid,
     int epoch,
-    CloudAccountRecord record,
-  ) async {
+    CloudAccountRecord? record, {
+    CloudAccountSnapshot? checkAgainst,
+  }) => LocalMutationLock.run(() async {
     if (!_current(uid, epoch)) return;
     final serial = _localSerial;
-    _applying = true;
+    final snapshot =
+        record?.snapshot ?? PreferencesAccountStore.emptySnapshot();
+    final changesChild = snapshot.activeProfileId != local.activeChildId;
+    var applying = false;
     try {
-      await local.restore(record.snapshot, uid, () => _current(uid, epoch));
+      if (changesChild) {
+        message.value = null;
+        contextReady.value = false;
+        if (Get.isRegistered<ParentService>()) {
+          Get.find<ParentService>().invalidateTarget();
+        }
+        await beforeSpaceSwitch?.call();
+        if (!_current(uid, epoch)) return;
+        if (checkAgainst != null) {
+          final current = await local.capture();
+          if (!_current(uid, epoch)) return;
+          // An outgoing reader may commit its final local position when the
+          // gate detaches it. Preserve that work behind the existing choice.
+          if (serial != _localSerial ||
+              jsonEncode(current.toJson()) !=
+                  jsonEncode(checkAgainst.toJson())) {
+            conflict.value = SyncConflict(
+              uid: uid,
+              account: record,
+              foreignOwner: false,
+            );
+            status.value = CloudSyncStatus.needsAttention;
+            message.value =
+                'Progress was found on this device and in your account. Choose which to use.';
+            return;
+          }
+        }
+      }
+      applying = true;
+      _applying = true;
+      await local.restore(snapshot, uid, () => _current(uid, epoch));
       if (!_current(uid, epoch)) return;
-      await _associateAt(uid, record.revision, serial);
+      if (record == null) {
+        await local.associate(uid, 0, dirty: true);
+      } else {
+        await _associateAt(uid, record.revision, serial);
+      }
       if (!_current(uid, epoch)) return;
       _known = record;
       _initialized = true;
-      status.value = CloudSyncStatus.synced;
+      if (record != null) status.value = CloudSyncStatus.synced;
     } finally {
-      _applying = false;
+      if (applying) _applying = false;
+      if (changesChild && _current(uid, epoch)) contextReady.value = true;
     }
-    if (_current(uid, epoch) && local.dirty) _schedule(debounce);
-  }
+    if (record != null && _current(uid, epoch) && local.dirty) {
+      _schedule(debounce);
+    }
+  });
 
   Future<void> _associateAt(
     String uid,
@@ -374,23 +418,8 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
         () => _current(choice.uid, epoch),
       );
       if (!_current(choice.uid, epoch)) return;
-      if (record != null) {
-        await _restore(choice.uid, epoch, record);
-      } else {
-        _applying = true;
-        try {
-          await local.restore(
-            PreferencesAccountStore.emptySnapshot(),
-            choice.uid,
-            () => _current(choice.uid, epoch),
-          );
-          if (!_current(choice.uid, epoch)) return;
-          await local.associate(choice.uid, 0, dirty: true);
-          _known = null;
-          _initialized = true;
-        } finally {
-          _applying = false;
-        }
+      await _restore(choice.uid, epoch, record);
+      if (record == null && _current(choice.uid, epoch)) {
         await _upload(choice.uid, epoch);
       }
       if (_current(choice.uid, epoch)) message.value = null;

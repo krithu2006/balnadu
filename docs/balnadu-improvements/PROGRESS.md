@@ -154,3 +154,15 @@ The API 37 emulator showed the native permission dialog, OS denial, grant and re
 The Notification Centre now has a bounded, static lotus and vine border behind the existing Liquid Glass. Matched captures and the native test matrix are in `%USERPROFILE%/.balnadu-review/BALNADU_Phase_06B_Review.zip`. The complete app layout and timing remain as approved. The [Liquid Glass standard](LIQUID_GLASS.md) now covers decorative backgrounds.
 
 FCM remains a separate feasibility decision. Any later pilot needs explicit parent consent, trusted sending, careful installation-token handling, versioned catalogue checks and child privacy review. Phase 7 is a separate review of family profiles, parental controls, trust, security and privacy. Phase 4 narration remains deferred.
+
+## Phase 7 family experience and child privacy
+
+Phase 6B was checkpointed at `01f92417a3e6be29b78cb9a82054521e688612b9` after matching its approved 15-file patch and allowlist. Phase 7 reuses the glass layout and introduces the approved static ornament on the Family Dashboard, PIN and recovery screens, and profile switcher. Family controls remain localized in Kannada, English and Hindi.
+
+PIN recovery grants a short-lived, single-use PIN replacement authorization. A bound parent account must freshly verify through its existing provider. Legacy and guest credentials retain their device recovery answer, with persisted attempt limits. Signed-in recovery of an unbound legacy PIN also requires the configured device answer. The replacement preserves restrictions and progress. Local PIN verification and Firebase UID authorization remain independent.
+
+Child switching and creation recheck their requesting workspace. Cloud hydration that changes the active child hides the outgoing workspace and preserves conflict handling. Parent-authorized export stages a single child under the original portable backup format and removes the app's temporary file after sharing. The current app has no production account-deletion path. The review documents local child retention, secure-storage backup configuration, and production deletion and policy requirements for release.
+
+Parents can opt into a daily foreground reading cap for Storybooks and Comics. Existing daily goals and weekly screen-time settings remain advisory. Quiet hours update while the app is visible and on resume, and block interaction and semantics underneath the existing overlay. Phase 6B continues pausing native scheduled reminders during configured quiet-hours intervals. Its progress-to-inbox durable recovery gap remains open.
+
+The review bundle is `%USERPROFILE%/.balnadu-review/BALNADU_Phase_07_Review.zip`. Keep physical Android delivery, older Android versions, OEM standby, autonomous reboot delivery, physical TalkBack, frame pacing and material consistency in Phase 8. Phase 9 retains Android release signing, production app bundle sizing, account deletion, privacy and Families requirements, and verification of deployed Firebase resources. Phase 4 narration remains deferred.

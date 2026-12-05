@@ -254,7 +254,10 @@ class LocalNotificationService extends GetxService with WidgetsBindingObserver {
     }
     final owner = _scope;
     final epoch = _scopeEpoch;
-    final authorized = _parent?.captureTarget();
+    final parent = _parent;
+    final authorized = parent?.captureTarget(
+      includeSession: parent.pinLockEnabled.value,
+    );
     bool current() =>
         owner == _scope &&
         epoch == _scopeEpoch &&

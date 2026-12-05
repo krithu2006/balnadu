@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -64,6 +65,108 @@ Future<_Services> _initialize() async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(Get.reset);
+
+  test(
+    'protected export stages only the authorized child and cleans up',
+    () async {
+      final services = await _initialize();
+      final profiles = Get.find<ProfileService>();
+      services.progress.setChildName('First child');
+      await profiles.createProfile(name: 'Second child', avatarId: 'cat');
+      await services.parent.setPin('8641');
+      services.parent.endDashboardSession();
+      final temporary = await Directory.systemTemp.createTemp('balnadu_test_');
+      addTearDown(() => temporary.delete(recursive: true));
+      final backup = BackupService();
+      var handoffs = 0;
+      Future<void> share(File file) async {
+        handoffs++;
+        final data = await file.readAsString();
+        expect(
+          BackupService.decodeAndValidate(data).progress['childName'],
+          'Second child',
+        );
+        for (final excluded in [
+          'First child',
+          '"8641"',
+          'profileIds',
+          'avatarPhotoPath',
+          'parent_pin',
+          'cloud_sync',
+          'inbox',
+        ]) {
+          expect(data, isNot(contains(excluded)));
+        }
+      }
+
+      await expectLater(
+        backup.shareActiveBackup(
+          temporaryDirectory: () async => temporary,
+          share: share,
+          callerIsCurrent: () => true,
+        ),
+        throwsStateError,
+      );
+      expect(handoffs, 0);
+      expect(await temporary.list().isEmpty, isTrue);
+      expect(await services.parent.verifyPin('8641'), isTrue);
+      await backup.shareActiveBackup(
+        temporaryDirectory: () async => temporary,
+        share: share,
+        callerIsCurrent: () => true,
+      );
+      expect(handoffs, 1);
+      expect(await temporary.list().isEmpty, isTrue);
+    },
+  );
+
+  test(
+    'a superseded export never hands off another child or leaves a file',
+    () async {
+      await _initialize();
+      final profiles = Get.find<ProfileService>();
+      final original = profiles.activeProfileId.value;
+      await profiles.createProfile(name: 'Second child', avatarId: 'cat');
+      final temporary = await Directory.systemTemp.createTemp('balnadu_test_');
+      addTearDown(() => temporary.delete(recursive: true));
+      final getDirectory = Completer<Directory>();
+      final reachedDirectory = Completer<void>();
+      final exporting = BackupService().shareActiveBackup(
+        temporaryDirectory: () {
+          reachedDirectory.complete();
+          return getDirectory.future;
+        },
+        callerIsCurrent: () => true,
+        share: (_) async => fail('a stale export was handed to the OS'),
+      );
+      await reachedDirectory.future;
+      await profiles.switchProfile(original);
+      getDirectory.complete(temporary);
+      await exporting;
+      expect(await temporary.list().isEmpty, isTrue);
+    },
+  );
+
+  test(
+    'cancelled or failed share releases the private staging directory',
+    () async {
+      await _initialize();
+      final temporary = await Directory.systemTemp.createTemp('balnadu_test_');
+      addTearDown(() => temporary.delete(recursive: true));
+      await expectLater(
+        BackupService().shareActiveBackup(
+          temporaryDirectory: () async => temporary,
+          callerIsCurrent: () => true,
+          share: (file) async {
+            expect(await file.exists(), isTrue);
+            throw const FileSystemException('Share failed');
+          },
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(await temporary.list().isEmpty, isTrue);
+    },
+  );
 
   test(
     'avatar selection, stage and unlocks restore from real progress',

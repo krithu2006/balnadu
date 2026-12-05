@@ -65,6 +65,8 @@ class ProgressService extends GetxService {
       _profiles.scopedKey('progress_daily_reading_seconds');
   String get _keyDailyReadingDate =>
       _profiles.scopedKey('progress_daily_reading_date');
+  String get _keyReadingCapCheckpoint =>
+      _profiles.scopedKey('progress_reading_cap_checkpoint_v1');
   String get _keyLanguageReadCounts =>
       _profiles.scopedKey('progress_language_read_counts');
   String get _keyWordsLearned => _profiles.scopedKey('progress_words_learned');
@@ -122,6 +124,60 @@ class ProgressService extends GetxService {
   /// Cumulative time spent inside the Story Reader, all-time and for today.
   final RxInt totalReadingSeconds = 0.obs;
   final RxInt todayReadingSeconds = 0.obs;
+
+  /// Read-time totals loaded on a previous calendar day cannot block today's
+  /// reader before another session has been recorded.
+  int get readingSecondsToday {
+    final recorded = todayReadingSeconds.value;
+    return _dailyReadingDate == _todayKey() ? recorded : 0;
+  }
+
+  ({String day, int excess})? _recoveredReadingCharge;
+  ({Object owner, bool Function() current})? _liveReadingCheckpoint;
+
+  /// An interrupted reader can only consume the slice it had reserved. Keep
+  /// the unconfirmed part for enforcing the cap without inflating statistics.
+  int get readingSecondsForLimit {
+    final recovery = _recoveredReadingCharge;
+    return readingSecondsToday +
+        (recovery?.day == _todayKey() ? recovery!.excess : 0);
+  }
+
+  void reserveReadingSeconds(
+    Object owner,
+    int seconds,
+    bool Function() current,
+  ) {
+    _liveReadingCheckpoint = (owner: owner, current: current);
+    _writeReadingCheckpoint(seconds);
+  }
+
+  void settleReadingSeconds(Object owner) {
+    final reservation = _liveReadingCheckpoint;
+    if (!identical(owner, reservation?.owner)) return;
+    _liveReadingCheckpoint = null;
+    if (reservation!.current()) _writeReadingCheckpoint(0);
+  }
+
+  void _writeReadingCheckpoint(int extra) {
+    final key = _keyReadingCapCheckpoint;
+    final value = '${_todayKey()}:${readingSecondsForLimit + extra}';
+    if (_prefs.get(key) == value) return;
+    unawaited(_prefs.preferences.setString(key, value));
+  }
+
+  void _loadReadingCheckpoint() {
+    if (_liveReadingCheckpoint?.current() == true) return;
+    _liveReadingCheckpoint = null;
+    _recoveredReadingCharge = null;
+    final day = _todayKey();
+    final stored = _prefs.get(_keyReadingCapCheckpoint);
+    if (stored is! String || !stored.startsWith('$day:')) return;
+    final seconds = int.tryParse(stored.substring(day.length + 1));
+    if (seconds == null || seconds < 0 || seconds > 86400) return;
+    final extra = seconds - readingSecondsToday;
+    if (extra > 0) _recoveredReadingCharge = (day: day, excess: extra);
+  }
 
   /// Locale code -> number of reader sessions, for "reads most in".
   final RxMap<String, int> languageReadCounts = <String, int>{}.obs;
@@ -480,6 +536,7 @@ class ProgressService extends GetxService {
     Duration elapsed, {
     String? storyId,
     ReadingTimeKind? kind,
+    bool countTowardToday = true,
   }) {
     final seconds = elapsed.inSeconds;
     // Guard against a bogus session (clock change, instant close).
@@ -487,11 +544,12 @@ class ProgressService extends GetxService {
 
     _rollDailyReadingIfNeeded();
     totalReadingSeconds.value += seconds;
-    todayReadingSeconds.value += seconds;
-
     _prefs.setInt(_keyTotalReadingSeconds, totalReadingSeconds.value);
-    _prefs.setInt(_keyDailyReadingSeconds, todayReadingSeconds.value);
-    _prefs.setString(_keyDailyReadingDate, _todayKey());
+    if (countTowardToday) {
+      todayReadingSeconds.value += seconds;
+      _prefs.setInt(_keyDailyReadingSeconds, todayReadingSeconds.value);
+      _prefs.setString(_keyDailyReadingDate, _todayKey());
+    }
 
     if (storyId != null) {
       readingSecondsByStory[storyId] =
@@ -1160,6 +1218,7 @@ class ProgressService extends GetxService {
     todayReadingSeconds.value = _dailyReadingDate == _todayKey()
         ? (_prefs.getInt(_keyDailyReadingSeconds) ?? 0)
         : 0;
+    _loadReadingCheckpoint();
     final rawCounts = _prefs.getString(_keyLanguageReadCounts);
     if (rawCounts != null) {
       languageReadCounts.addAll(

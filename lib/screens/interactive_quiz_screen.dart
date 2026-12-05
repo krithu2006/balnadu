@@ -7,6 +7,7 @@ import '../data/search_taxonomy.dart';
 import '../models/interactive_quiz.dart';
 import '../models/story_progress.dart';
 import '../services/language_service.dart';
+import '../services/parent_service.dart';
 import '../services/profile_service.dart';
 import '../services/progress_service.dart';
 import '../theme/app_theme.dart';
@@ -16,6 +17,7 @@ import '../widgets/achievement_reveal.dart';
 import '../widgets/glass.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/quiz_profile_changed.dart';
+import '../widgets/reading_access_gate.dart';
 import '../widgets/spring_press_feedback.dart';
 import 'comic_reader_screen.dart';
 import 'home_screen.dart';
@@ -39,11 +41,17 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   String? activeLeft;
   final profiles = Get.find<ProfileService>();
   late final String _profileId;
+  late final bool Function()? _target;
+  bool get _ownsRun =>
+      profiles.activeProfileId.value == _profileId && (_target?.call() ?? true);
   VerifiedHapticOperation? _resultFeedback;
   @override
   void initState() {
     super.initState();
     _profileId = profiles.activeProfileId.value;
+    _target = Get.isRegistered<ParentService>()
+        ? Get.find<ParentService>().captureTarget(includeSession: false)
+        : null;
     session = InteractiveQuizSession(
       interactiveQuizForStory(widget.storyId, variant: widget.variant),
     );
@@ -58,7 +66,8 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   }
 
   void next() {
-    if (profiles.activeProfileId.value != _profileId ||
+    if (!_ownsRun ||
+        quietHoursBlockReading ||
         !session.submitted ||
         session.finished) {
       return;
@@ -91,7 +100,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   @override
   Widget build(BuildContext context) => Obx(() {
     Get.find<LanguageService>().currentLocale.value;
-    if (profiles.activeProfileId.value != _profileId) {
+    if (!_ownsRun) {
       return const QuizProfileChanged();
     }
     final reduced =

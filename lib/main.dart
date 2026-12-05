@@ -53,7 +53,8 @@ void main() async {
   final notifications = await Get.putAsync(
     () => LocalNotificationService().init(),
   );
-  await Get.putAsync(() => ParentService().init());
+  final parent = await Get.putAsync(() => ParentService().init());
+  parent.monitorQuietHours();
   Get.put(GlossaryService());
   // Long-lived UI state that should survive tab switches and locale
   // toggles (both of which can reconstruct HomeScreen's tab widgets).
@@ -93,7 +94,6 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final languageService = Get.find<LanguageService>();
     final themeService = Get.find<AppThemeService>();
-    final parentService = Get.find<ParentService>();
 
     // Rebuilt on locale change so the theme can swap in Kannada-capable fonts
     // (Baloo 2 / Nunito have no Kannada glyphs), and on theme change so the
@@ -106,7 +106,6 @@ class MyApp extends StatelessWidget {
     return Obx(() {
       final locale = languageService.currentLocale.value;
       final palette = themeService.activePalette;
-      final quietHoursActive = parentService.quietHoursActive.value;
 
       return GetMaterialApp(
         title: 'Balnadu',
@@ -125,14 +124,15 @@ class MyApp extends StatelessWidget {
         ),
         builder: (context, child) => AuthGate(
           auth: Get.find<AuthService>(),
-          child: Stack(
-            children: [
-              ?child,
-              if (quietHoursActive) const QuietHoursBlocker(),
-              if (Get.isRegistered<CloudSyncService>())
-                const CloudSyncConflictPresenter(),
-              const AccountSetupPresenter(),
-            ],
+          child: QuietHoursAccessGate(
+            child: Stack(
+              children: [
+                ?child,
+                if (Get.isRegistered<CloudSyncService>())
+                  const CloudSyncConflictPresenter(),
+                const AccountSetupPresenter(),
+              ],
+            ),
           ),
         ),
       );

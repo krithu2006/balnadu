@@ -87,18 +87,29 @@ class GlassPageAtmosphere extends StatelessWidget {
           ),
         ),
         if (lotusBorder)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  isComplex: true,
-                  painter: _LotusBorderPainter(palette ?? AppColors.palette),
-                ),
-              ),
-            ),
-          ),
+          Positioned.fill(child: GlassLotusOrnament(palette: palette)),
         ?child,
       ],
+    );
+  }
+}
+
+/// Transparent border ornament for an existing glass background.
+class GlassLotusOrnament extends StatelessWidget {
+  const GlassLotusOrnament({super.key, this.palette});
+
+  final AppPalette? palette;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context);
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          isComplex: true,
+          painter: _LotusBorderPainter(palette ?? AppColors.palette),
+        ),
+      ),
     );
   }
 }

@@ -121,21 +121,21 @@ void main() {
       );
 
       expect(
-        parent.verifyRecoveryAnswerWithLimit('wrong'),
+        (await parent.verifyRecoveryAnswerWithLimit('wrong')).outcome,
         RecoveryVerification.incorrect,
       );
       expect(
-        parent.verifyRecoveryAnswerWithLimit('wrong'),
+        (await parent.verifyRecoveryAnswerWithLimit('wrong')).outcome,
         RecoveryVerification.incorrect,
       );
       expect(
-        parent.verifyRecoveryAnswerWithLimit('wrong'),
+        (await parent.verifyRecoveryAnswerWithLimit('wrong')).outcome,
         RecoveryVerification.locked,
       );
       expect(parent.recoveryAttemptsLeft, 0);
       expect(parent.recoveryIsLocked, isTrue);
       expect(
-        parent.verifyRecoveryAnswerWithLimit('blue lotus'),
+        (await parent.verifyRecoveryAnswerWithLimit('blue lotus')).outcome,
         RecoveryVerification.locked,
       );
     },

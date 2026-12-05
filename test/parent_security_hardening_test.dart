@@ -3,13 +3,13 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:jain_stories_app/services/auth_service.dart';
-import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart' show XFile;
 import 'package:jain_stories_app/screens/settings_screen.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,9 +25,27 @@ import 'package:jain_stories_app/services/local_mutation_lock.dart';
 import 'package:jain_stories_app/screens/family_dashboard_screen.dart';
 import 'package:jain_stories_app/screens/parent_gate_screen.dart';
 
+import 'auth/fake_auth_backend.dart';
+
+class _RecoveryBackend extends FakeAuthBackend
+    implements ParentRecoveryBackend {
+  final ownership = Completer<void>();
+  String? verifiedUid;
+
+  @override
+  Future<void> reauthenticateParent({
+    required String uid,
+    String? password,
+  }) async {
+    verifiedUid = uid;
+    await ownership.future;
+  }
+}
+
 class FaultStore implements ParentSecretStore {
   final values = <String, String>{};
   bool failRead = false, failWrite = false;
+  Completer<void>? writingPin;
   @override
   Future<String?> read(String key) async {
     if (failRead) throw StateError('synthetic read failure');
@@ -37,6 +55,11 @@ class FaultStore implements ParentSecretStore {
   @override
   Future<void> write(String key, String value) async {
     if (failWrite) throw StateError('synthetic write failure');
+    if (key == 'parent_pin_v2' && writingPin != null) {
+      final pending = writingPin!;
+      writingPin = null;
+      await pending.future;
+    }
     values[key] = value;
   }
 
@@ -306,6 +329,143 @@ void main() {
   });
 
   test(
+    'a credential write interrupted by scope change restores the previous PIN',
+    () async {
+      await boot();
+      await configure();
+      expect(await parent.verifyPin('1357'), isTrue);
+      final completion = store.writingPin = Completer<void>();
+      final replacement = parent.configurePin(
+        pin: '2468',
+        question: 'Replacement question',
+        answer: 'replacement answer',
+      );
+      final rejected = expectLater(replacement, throwsStateError);
+      await Future<void>.delayed(Duration.zero);
+      parent.invalidateTarget();
+      completion.complete();
+      await rejected;
+      expect(parent.canManage, isFalse);
+      await parent.retryCredentials();
+      expect(await parent.verifyPin('1357'), isTrue);
+      expect(parent.verifyRecoveryAnswer('synthetic answer'), isTrue);
+    },
+  );
+
+  test('recovery proof does not authorize normal parent actions', () async {
+    await boot();
+    await configure();
+    final verification = await parent.verifyRecoveryAnswerWithLimit(
+      'synthetic answer',
+    );
+    expect(verification.permit, isNotNull);
+    expect(parent.canManage, isFalse);
+    await parent.setDailyLimitMinutes(15);
+    expect(parent.dailyLimitMinutes.value, 0);
+    parent.didChangeAppLifecycleState(AppLifecycleState.inactive);
+    expect(parent.isPinRecoveryCurrent(verification.permit!), isFalse);
+  });
+
+  test(
+    'signed-in recovery uses the provider and rejects a stale account result',
+    () async {
+      await boot();
+      await configure();
+      final backend = _RecoveryBackend();
+      final auth = Get.put(AuthService(backend: backend));
+      auth.resolved.value = true;
+      auth.account.value = const ParentAccount(
+        uid: 'family-a',
+        email: 'family-a@example.test',
+        providerIds: ['password'],
+      );
+      parent.bindAccountSession(auth);
+      expect(
+        (await parent.verifyRecoveryAnswerWithLimit('synthetic answer')).permit,
+        isNull,
+      );
+      final pending = parent.verifyAccountRecovery(
+        password: 'fixture-password',
+        deviceAnswer: 'synthetic answer',
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(backend.verifiedUid, 'family-a');
+      auth.account.value = const ParentAccount(
+        uid: 'family-b',
+        email: 'family-b@example.test',
+        providerIds: ['password'],
+      );
+      backend.ownership.complete();
+      expect(await pending, isNull);
+      expect(parent.canManage, isFalse);
+      final permit = await parent.verifyAccountRecovery(
+        password: 'fixture-password',
+        deviceAnswer: 'synthetic answer',
+      );
+      expect(permit, isNotNull);
+      expect(backend.verifiedUid, 'family-b');
+      expect(parent.canManage, isFalse);
+    },
+  );
+
+  test(
+    'account-bound PIN recovery cannot fall back to a guest or a different account',
+    () async {
+      await boot();
+      final backend = _RecoveryBackend();
+      final auth = Get.put(AuthService(backend: backend));
+      auth.resolved.value = true;
+      const original = ParentAccount(
+        uid: 'owner',
+        email: 'owner@example.test',
+        providerIds: ['password'],
+      );
+      auth.account.value = original;
+      parent.bindAccountSession(auth);
+      await configure();
+      expect(parent.canRecoverPin, isTrue);
+      auth.account.value = null;
+      auth.guest.value = true;
+      expect(parent.canRecoverPin, isFalse);
+      expect(
+        (await parent.verifyRecoveryAnswerWithLimit('synthetic answer')).permit,
+        isNull,
+      );
+      auth.account.value = const ParentAccount(
+        uid: 'other',
+        email: 'other@example.test',
+        providerIds: ['password'],
+      );
+      expect(
+        await parent.verifyAccountRecovery(password: 'fixture-password'),
+        isNull,
+      );
+      expect(backend.verifiedUid, isNull);
+      auth.account.value = original;
+      backend.ownership.complete();
+      expect(
+        await parent.verifyAccountRecovery(password: 'fixture-password'),
+        isNotNull,
+      );
+      expect(backend.verifiedUid, 'owner');
+    },
+  );
+
+  test('recovery cooldown survives closing and reopening the app', () async {
+    await boot();
+    await configure();
+    for (var attempt = 0; attempt < 3; attempt++) {
+      await parent.verifyRecoveryAnswerWithLimit('incorrect');
+    }
+    expect(parent.recoveryIsLocked, isTrue);
+    await Get.delete<ParentService>(force: true);
+    parent = await Get.putAsync(
+      () => ParentService(secretStore: store, now: () => now).init(),
+    );
+    expect(parent.recoveryIsLocked, isTrue);
+  });
+
+  test(
     'recovery remains usable during PIN cooldown and replaces PIN without progress reset',
     () async {
       await boot();
@@ -315,14 +475,15 @@ void main() {
         await parent.verifyPin('0000');
       }
       expect(parent.pinIsLocked, isTrue);
-      expect(
-        parent.verifyRecoveryAnswerWithLimit('synthetic answer'),
-        RecoveryVerification.verified,
+      final recovery = await parent.verifyRecoveryAnswerWithLimit(
+        'synthetic answer',
       );
+      expect(recovery.outcome, RecoveryVerification.verified);
       await parent.configurePin(
         pin: '2468',
         question: 'Synthetic question',
         answer: 'synthetic answer',
+        recovery: recovery.permit!,
       );
       parent.endDashboardSession();
       expect(await parent.verifyPin('2468'), isTrue);
@@ -417,6 +578,47 @@ void main() {
       await mutation;
       await switching;
       expect(profiles.activeProfileId.value, other.id);
+    },
+  );
+
+  testWidgets(
+    'parent PIN accepts keyboard digits and backspace at large text',
+    (tester) async {
+      await boot();
+      await configure();
+      var unlocked = false;
+      tester.view.physicalSize = const Size(320, 620);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        GetMaterialApp(
+          translations: AppTranslations(),
+          locale: LanguageService.english,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.5),
+              disableAnimations: true,
+            ),
+            child: child!,
+          ),
+          home: PinUnlockScreen(onUnlocked: () => unlocked = true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final key in [
+        LogicalKeyboardKey.digit1,
+        LogicalKeyboardKey.digit4,
+        LogicalKeyboardKey.backspace,
+        LogicalKeyboardKey.numpad3,
+        LogicalKeyboardKey.digit5,
+        LogicalKeyboardKey.digit7,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+      }
+      expect(unlocked, isTrue);
+      expect(tester.takeException(), isNull);
     },
   );
 

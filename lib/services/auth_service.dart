@@ -55,7 +55,11 @@ abstract class AuthBackend {
   });
 }
 
-class FirebaseAuthBackend implements AuthBackend {
+abstract class ParentRecoveryBackend {
+  Future<void> reauthenticateParent({required String uid, String? password});
+}
+
+class FirebaseAuthBackend implements AuthBackend, ParentRecoveryBackend {
   FirebaseAuthBackend({FirebaseAuth? auth}) {
     _auth = auth;
   }
@@ -170,6 +174,37 @@ class FirebaseAuthBackend implements AuthBackend {
   }
 
   @override
+  Future<void> reauthenticateParent({
+    required String uid,
+    String? password,
+  }) async {
+    final user = _auth!.currentUser;
+    if (user == null || user.uid != uid) {
+      throw FirebaseAuthException(code: 'user-token-expired');
+    }
+    if (password != null && user.email != null) {
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: user.email!, password: password),
+      );
+    } else if (kIsWeb) {
+      await user.reauthenticateWithPopup(GoogleAuthProvider());
+    } else {
+      await _initializeGoogle();
+      final account = await GoogleSignIn.instance.authenticate();
+      final token = account.authentication.idToken;
+      if (token == null || _auth!.currentUser?.uid != uid) {
+        throw FirebaseAuthException(code: 'user-token-expired');
+      }
+      await user.reauthenticateWithCredential(
+        GoogleAuthProvider.credential(idToken: token),
+      );
+    }
+    if (_auth!.currentUser?.uid != uid) {
+      throw FirebaseAuthException(code: 'user-token-expired');
+    }
+  }
+
+  @override
   Future<void> signIn() async {
     if (kIsWeb) {
       await _auth!.signInWithPopup(GoogleAuthProvider());
@@ -236,6 +271,42 @@ class AuthService extends GetxService {
       resolved.value &&
       !signInAgainRequired.value &&
       (account.value != null || guest.value);
+
+  int get workspaceSessionRevision => _explicitSessionChoice;
+
+  bool get canConfirmParentRecovery {
+    final current = account.value;
+    return canEnter &&
+        backend is ParentRecoveryBackend &&
+        current?.uid != null &&
+        (current!.canChangePassword ||
+            current.providerIds.contains('google.com'));
+  }
+
+  Future<bool> confirmParentRecovery({String? password}) async {
+    final current = account.value;
+    final verifier = backend;
+    if (!canConfirmParentRecovery ||
+        current == null ||
+        verifier is! ParentRecoveryBackend ||
+        (current.canChangePassword
+            ? password?.isNotEmpty != true
+            : password != null)) {
+      return false;
+    }
+    final choice = _explicitSessionChoice;
+    try {
+      await (verifier as ParentRecoveryBackend).reauthenticateParent(
+        uid: current.uid!,
+        password: password,
+      );
+      return canEnter &&
+          account.value?.uid == current.uid &&
+          choice == _explicitSessionChoice;
+    } catch (_) {
+      return false;
+    }
+  }
 
   static bool isInvalidLogin(Object exception) =>
       exception is FirebaseAuthException &&

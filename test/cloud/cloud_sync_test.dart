@@ -75,6 +75,7 @@ class FakeCloudProgressRepository implements CloudProgressRepository {
 class SlowAssociationStore extends PreferencesAccountStore {
   SlowAssociationStore(super.prefs);
   Completer<void>? pendingAssociation;
+  Future<void> Function()? beforeRestore;
   bool failRestore = false;
   @override
   Future<void> restore(
@@ -83,6 +84,7 @@ class SlowAssociationStore extends PreferencesAccountStore {
     SessionGuard guard,
   ) async {
     if (failRestore) throw StateError('local restore unavailable');
+    await beforeRestore?.call();
     await super.restore(snapshot, uid, guard);
   }
 
@@ -145,6 +147,7 @@ class Harness {
 Future<Harness> setup({
   Duration debounce = const Duration(hours: 1),
   bool slowAssociation = false,
+  Future<void> Function()? beforeSpaceSwitch,
 }) async {
   Get.reset();
   Get.testMode = true;
@@ -169,6 +172,7 @@ Future<Harness> setup({
       local: local,
       debounce: debounce,
       retryDelay: const Duration(hours: 1),
+      beforeSpaceSwitch: beforeSpaceSwitch,
     ).init(),
   );
   final harness = Harness(prefs, local, backend, auth, repo, sync);
@@ -184,12 +188,85 @@ CloudAccountSnapshot named(String name) {
   return CloudAccountSnapshot.validate(json);
 }
 
+CloudAccountSnapshot twoChildren({String active = 'profile_2'}) {
+  final first = named('First child').children.single;
+  final second = named('Second child').children.single;
+  (second['profile'] as Map<String, dynamic>)['id'] = 'profile_2';
+  return CloudAccountSnapshot.validate({
+    'schemaVersion': 1,
+    'activeProfileId': active,
+    'children': [first, second],
+  });
+}
+
 Map progressOf(CloudAccountSnapshot snapshot) =>
     snapshot.children.first['backup']['data']['progress'] as Map;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(() async => Get.reset());
+
+  test(
+    'same-account active child restore hides the app during hydration',
+    () async {
+      final h = await setup(slowAssociation: true);
+      h.repo.accounts['A'] = CloudAccountRecord(
+        1,
+        twoChildren(active: 'profile_1'),
+      );
+      await h.login();
+      expect(h.progress.childName.value, 'First child');
+
+      final reachedRestore = Completer<void>();
+      final restore = Completer<void>();
+      final store = h.local as SlowAssociationStore;
+      store.beforeRestore = () {
+        reachedRestore.complete();
+        return restore.future;
+      };
+      h.repo.accounts['A'] = CloudAccountRecord(2, twoChildren());
+      h.sync.reviewConflict();
+      await reachedRestore.future;
+      final wasHidden = !h.sync.contextReady.value;
+      expect(h.progress.childName.value, 'First child');
+      restore.complete();
+      await h.settled();
+      expect(wasHidden, isTrue);
+      expect(h.sync.contextReady.value, isTrue);
+      expect(h.profiles.activeProfileId.value, 'profile_2');
+      expect(h.progress.childName.value, 'Second child');
+    },
+  );
+
+  test(
+    'an outgoing child save during cloud-driven switch opens a conflict',
+    () async {
+      late Harness h;
+      var saveOnUnmount = false;
+      h = await setup(
+        beforeSpaceSwitch: () async {
+          if (saveOnUnmount) {
+            h.progress.saveReaderPosition('bahubali', 4);
+            await h.flush();
+          }
+        },
+      );
+      h.repo.accounts['A'] = CloudAccountRecord(
+        1,
+        twoChildren(active: 'profile_1'),
+      );
+      await h.login();
+      h.repo.accounts['A'] = CloudAccountRecord(2, twoChildren());
+      saveOnUnmount = true;
+
+      h.sync.reviewConflict();
+      await h.settled();
+      expect(h.sync.contextReady.value, isTrue);
+      expect(h.sync.conflict.value?.account?.revision, 2);
+      expect(h.profiles.activeProfileId.value, 'profile_1');
+      expect(h.progress.readerPositions['bahubali'], 4);
+    },
+  );
 
   test(
     'new account write failure remains pending without uploading guest data',

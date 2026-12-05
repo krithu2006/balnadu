@@ -64,10 +64,43 @@ class BackupService {
     },
   };
 
+  Future<void> shareActiveBackup({
+    required Future<Directory> Function() temporaryDirectory,
+    required bool Function() callerIsCurrent,
+    required Future<void> Function(File) share,
+  }) async {
+    final parent = Get.find<ParentService>();
+    final target = parent.captureTarget();
+    bool current() => target() && callerIsCurrent();
+
+    // A workspace switch waits only for the synchronous snapshot. Native
+    // sharing can stay open indefinitely and must not hold that switch.
+    final source = await LocalMutationLock.run(() async {
+      if (!current()) return null;
+      parent.requireAuthorization(destructive: true);
+      return const JsonEncoder.withIndent('  ').convert(createBackup());
+    });
+    if (source == null || !current()) return;
+    final directory = await temporaryDirectory();
+    if (!current()) return;
+    final staging = await directory.createTemp('balnadu_share_');
+    final file = _backupFile(staging, DateTime.now());
+    try {
+      if (!current()) return;
+      await file.writeAsString(source, flush: true);
+      if (!current()) return;
+      await share(file);
+    } finally {
+      if (await file.exists()) await file.delete();
+      await staging.delete();
+    }
+  }
+
   Future<File> writeTemporaryBackup(
     Directory directory, {
     DateTime? timestamp,
   }) async {
+    final source = const JsonEncoder.withIndent('  ').convert(createBackup());
     await directory.create(recursive: true);
     for (final entity in directory.listSync()) {
       if (entity is File &&
@@ -76,18 +109,14 @@ class BackupService {
         await entity.delete();
       }
     }
-    final date = (timestamp ?? DateTime.now()).toIso8601String().substring(
-      0,
-      10,
-    );
-    final file = File.fromUri(
-      directory.uri.resolve('Balnadu_Backup_$date.json'),
-    );
-    await file.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(createBackup()),
-      flush: true,
-    );
+    final file = _backupFile(directory, timestamp ?? DateTime.now());
+    await file.writeAsString(source, flush: true);
     return file;
+  }
+
+  File _backupFile(Directory directory, DateTime timestamp) {
+    final date = timestamp.toIso8601String().substring(0, 10);
+    return File.fromUri(directory.uri.resolve('Balnadu_Backup_$date.json'));
   }
 
   static ValidatedBalnaduBackup decodeAndValidate(String source) {

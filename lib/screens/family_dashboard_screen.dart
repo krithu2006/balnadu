@@ -141,6 +141,8 @@ class FamilyDashboardScreen extends StatelessWidget {
                   collapseOnScroll: true,
                   header: FloatingPageHeader(
                     title: 'family_dashboard'.tr,
+                    fitTitle: true,
+                    protectLensContent: true,
                     backKey: const ValueKey('family_dashboard_back_button'),
                   ),
                   child: FloatingPageScrollView(
@@ -213,6 +215,8 @@ class FamilyDashboardScreen extends StatelessWidget {
                               childName: progress.displayName,
                               limit: limit,
                               onSelected: parent.setDailyLimitMinutes,
+                              enforced: parent.dailyLimitEnforced.value,
+                              onEnforced: parent.setDailyLimitEnforced,
                             ),
                             Divider(height: 28, color: _divider),
                             _WeeklyScreenTimeControl(
@@ -276,6 +280,10 @@ class FamilyDashboardScreen extends StatelessWidget {
                         enabled: dailyReminderEnabled,
                         hour: settings.dailyReminderHour.value,
                         minute: settings.dailyReminderMinute.value,
+                        schedulesPaused:
+                            Get.isRegistered<LocalNotificationService>() &&
+                            Get.find<LocalNotificationService>()
+                                .schedulesPaused,
                         onChanged: (enabled) =>
                             _setDailyReminder(context, settings, enabled),
                       ),
@@ -378,7 +386,9 @@ class FamilyDashboardScreen extends StatelessWidget {
       ),
       helpText: 'quiet_hours_start_picker'.tr,
     );
-    if (start == null || !context.mounted) return;
+    if (start == null || !context.mounted || !current() || !parent.canManage) {
+      return;
+    }
     final end = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
@@ -400,7 +410,9 @@ class FamilyDashboardScreen extends StatelessWidget {
     bool enabled,
   ) async {
     final parent = Get.find<ParentService>();
-    final current = parent.captureTarget();
+    final current = parent.captureTarget(
+      includeSession: parent.pinLockEnabled.value,
+    );
     if (!parent.canManage) return;
     final notifications = Get.isRegistered<LocalNotificationService>()
         ? Get.find<LocalNotificationService>()
@@ -703,6 +715,7 @@ class _DashboardAtmosphere extends StatelessWidget {
         left: -80,
         child: _DashboardBloom(color: AppColors.maroon, size: 330),
       ),
+      const Positioned.fill(child: GlassLotusOrnament()),
       child,
     ],
   );
@@ -1287,6 +1300,7 @@ class _StayInformedCard extends StatelessWidget {
   final bool enabled;
   final int hour;
   final int minute;
+  final bool schedulesPaused;
   final ValueChanged<bool> onChanged;
 
   const _StayInformedCard({
@@ -1294,6 +1308,7 @@ class _StayInformedCard extends StatelessWidget {
     required this.enabled,
     required this.hour,
     required this.minute,
+    required this.schedulesPaused,
     required this.onChanged,
   });
 
@@ -1322,7 +1337,9 @@ class _StayInformedCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'dash_daily_reminder_at'.trParams({'time': time}),
+                      schedulesPaused
+                          ? 'native_quiet_pause'.tr
+                          : 'dash_daily_reminder_at'.trParams({'time': time}),
                       style: TextStyle(color: AppColors.inkFaint, fontSize: 11),
                     ),
                   ],
@@ -1407,11 +1424,15 @@ class _DailyReadingTarget extends StatelessWidget {
   final String childName;
   final int limit;
   final ValueChanged<int> onSelected;
+  final bool enforced;
+  final ValueChanged<bool> onEnforced;
 
   const _DailyReadingTarget({
     required this.childName,
     required this.limit,
     required this.onSelected,
+    required this.enforced,
+    required this.onEnforced,
   });
 
   @override
@@ -1477,6 +1498,15 @@ class _DailyReadingTarget extends StatelessWidget {
             ],
           ],
         ),
+      ),
+      const SizedBox(height: 12),
+      _ParentControlRow(
+        icon: Icons.timer_outlined,
+        title: 'dash_daily_cap_title'.tr,
+        subtitle: 'dash_daily_cap_help'.tr,
+        value: enforced,
+        switchKeyPrefix: 'family_daily_reading_cap',
+        onChanged: limit > 0 ? onEnforced : null,
       ),
     ],
   );
@@ -1554,7 +1584,7 @@ class _ParentControlRow extends StatelessWidget {
   final String subtitle;
   final String switchKeyPrefix;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
   final Widget? trailingBeforeSwitch;
 
   const _ParentControlRow({

@@ -5,6 +5,31 @@ import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
 
+/// Preserves the navigator on both sides of quiet hours and removes blocked
+/// controls from pointer, keyboard, and assistive-technology input.
+class QuietHoursAccessGate extends StatelessWidget {
+  const QuietHoursAccessGate({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final blocked = Get.find<ParentService>().quietHoursActive.value;
+    return Stack(
+      children: [
+        ExcludeFocus(
+          excluding: blocked,
+          child: ExcludeSemantics(
+            excluding: blocked,
+            child: AbsorbPointer(absorbing: blocked, child: child),
+          ),
+        ),
+        if (blocked) const QuietHoursBlocker(),
+      ],
+    );
+  });
+}
+
 /// App-wide, non-dismissible overlay used while an enabled quiet-hours range
 /// is active. It deliberately has no action that can reveal app content.
 class QuietHoursBlocker extends StatelessWidget {
@@ -24,7 +49,7 @@ class QuietHoursBlocker extends StatelessWidget {
         color: AppColors.cream.withValues(alpha: AppColors.isDark ? .96 : .93),
         child: SafeArea(
           child: Center(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(28),
               child: GlassSurface.overlay(
                 borderRadius: BorderRadius.circular(28),

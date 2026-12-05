@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -21,6 +22,17 @@ abstract class ParentSecretStore {
 enum ParentCredentialState { fresh, available, unavailable, migrationRequired }
 
 enum RecoveryVerification { verified, incorrect, locked }
+
+class ParentPinRecovery {
+  const ParentPinRecovery._(this._isCurrent);
+
+  final bool Function() _isCurrent;
+}
+
+typedef PinRecoveryResult = ({
+  RecoveryVerification outcome,
+  ParentPinRecovery? permit,
+});
 
 class DeviceParentSecretStore implements ParentSecretStore {
   DeviceParentSecretStore();
@@ -80,28 +92,38 @@ class ParentService extends GetxService with WidgetsBindingObserver {
   static const _secureKeyPin = 'parent_pin_v2';
   static const _secureKeyRecoveryQuestion = 'parent_recovery_question_v2';
   static const _secureKeyRecoveryAnswer = 'parent_recovery_answer_v2';
+  static const _secureKeyRecoveryOwner = 'parent_recovery_owner_v1';
   static const _keyPinLockEnabled = 'parent_pin_lock_enabled';
   static const _keyDailyLimitMinutes = 'parent_daily_limit_minutes';
+  static const _keyDailyLimitEnforced = 'parent_daily_limit_enforced';
   static const _keyWeeklyScreenTimeHours = 'parent_weekly_screen_time_hours';
   static const _keyLanguageLocked = 'parent_language_locked';
   static const _keyQuietHoursEnabled = 'quietHoursEnabled';
   static const _keyQuietHoursStart = 'quietHoursStart';
   static const _keyQuietHoursEnd = 'quietHoursEnd';
+  static const _defaultQuietStart = 20 * 60;
+  static const _defaultQuietEnd = 7 * 60;
 
   late SharedPreferences _prefs;
   late ProfileService _profiles;
   final ParentSecretStore _secretStore;
   Worker? _profileWorker;
   Worker? _accountWorker;
+  Timer? _quietBoundary;
+  bool _monitorQuietHours = false;
   final credentialState = ParentCredentialState.unavailable.obs;
   final DateTime Function() _now;
   int _sessionEpoch = 0;
   int _targetEpoch = 0;
   bool _pinBusy = false;
+  bool _recoveryBusy = false;
+  bool _writingCredentials = false;
   int _pinFailures = 0;
   DateTime? _pinUntil;
   DateTime? _pinLast;
   static const _attemptKey = 'parent_pin_attempts_v1';
+  static const _recoveryAttemptKey = 'parent_recovery_attempts_v1';
+  ParentPinRecovery? _pinRecovery;
 
   void invalidateTarget() {
     _targetEpoch++;
@@ -110,7 +132,12 @@ class ParentService extends GetxService with WidgetsBindingObserver {
 
   void bindAccountSession(AuthService auth) {
     _accountWorker?.dispose();
-    _accountWorker = ever(auth.account, (_) => invalidateTarget());
+    _accountWorker = everAll([
+      auth.account,
+      auth.guest,
+      auth.resolved,
+      auth.signInAgainRequired,
+    ], (_) => invalidateTarget());
   }
 
   bool get credentialsAvailable =>
@@ -172,16 +199,19 @@ class ParentService extends GetxService with WidgetsBindingObserver {
   final RxString _pin = ''.obs;
   final RxString recoveryQuestion = ''.obs;
   String _recoveryAnswer = '';
+  final _recoveryOwner = RxnString();
   int _recoveryAttemptsLeft = 3;
   DateTime? _recoveryLockedUntil;
+  DateTime? _lastRecoveryAttempt;
 
   /// 0 means no limit.
   final RxInt dailyLimitMinutes = 0.obs;
+  final RxBool dailyLimitEnforced = false.obs;
   final RxInt weeklyScreenTimeHours = 0.obs;
   final RxBool languageLocked = false.obs;
   final RxBool quietHoursEnabled = false.obs;
-  final RxInt quietHoursStart = (20 * 60).obs;
-  final RxInt quietHoursEnd = (7 * 60).obs;
+  final RxInt quietHoursStart = _defaultQuietStart.obs;
+  final RxInt quietHoursEnd = _defaultQuietEnd.obs;
   final RxBool quietHoursActive = false.obs;
   final RxBool pinLockEnabled = false.obs;
   final RxBool dashboardSessionAuthenticated = false.obs;
@@ -194,6 +224,7 @@ class ParentService extends GetxService with WidgetsBindingObserver {
 
   void endDashboardSession() {
     _sessionEpoch++;
+    _pinRecovery = null;
     dashboardSessionAuthenticated.value = false;
   }
 
@@ -210,9 +241,13 @@ class ParentService extends GetxService with WidgetsBindingObserver {
     _profiles = Get.find<ProfileService>();
     await _loadSecrets();
     pinLockEnabled.value = _prefs.getBool(_keyPinLockEnabled) ?? false;
-    quietHoursEnabled.value = _prefs.getBool(_keyQuietHoursEnabled) ?? false;
-    quietHoursStart.value = _prefs.getInt(_keyQuietHoursStart) ?? (20 * 60);
-    quietHoursEnd.value = _prefs.getInt(_keyQuietHoursEnd) ?? (7 * 60);
+    quietHoursEnabled.value = _prefs.get(_keyQuietHoursEnabled) == true;
+    quietHoursStart.value = _readRange(
+      _keyQuietHoursStart,
+      _defaultQuietStart,
+      1439,
+    );
+    quietHoursEnd.value = _readRange(_keyQuietHoursEnd, _defaultQuietEnd, 1439);
     refreshQuietHours();
     WidgetsBinding.instance.addObserver(this);
     _loadActiveProfileControls();
@@ -231,8 +266,14 @@ class ParentService extends GetxService with WidgetsBindingObserver {
 
   String _key(String key) => _profiles.scopedKey(key);
 
+  int _readRange(String key, int fallback, int maximum) {
+    final value = _prefs.get(key);
+    return value is int && value >= 0 && value <= maximum ? value : fallback;
+  }
+
   void _loadActiveProfileControls() {
-    dailyLimitMinutes.value = _prefs.getInt(_key(_keyDailyLimitMinutes)) ?? 0;
+    dailyLimitMinutes.value = _readRange(_key(_keyDailyLimitMinutes), 0, 1440);
+    dailyLimitEnforced.value = _prefs.get(_key(_keyDailyLimitEnforced)) == true;
     weeklyScreenTimeHours.value =
         _prefs.getInt(_key(_keyWeeklyScreenTimeHours)) ?? 0;
     languageLocked.value = _prefs.getBool(_key(_keyLanguageLocked)) ?? false;
@@ -243,9 +284,29 @@ class ParentService extends GetxService with WidgetsBindingObserver {
   bool get isPinSet => _pin.value.length == 4;
   bool get hasRecoveryQuestion =>
       recoveryQuestion.value.trim().isNotEmpty && _recoveryAnswer.isNotEmpty;
+  AuthService? get _auth =>
+      Get.isRegistered<AuthService>() ? Get.find<AuthService>() : null;
+  bool get recoveryNeedsDeviceAnswer => _recoveryOwner.value == null;
+  bool get canRecoverPin {
+    if (!credentialsAvailable || !isPinSet) return false;
+    final auth = _auth;
+    final account = auth?.account.value;
+    if (account == null) {
+      return recoveryNeedsDeviceAnswer && hasRecoveryQuestion;
+    }
+    return auth!.canConfirmParentRecovery &&
+        (recoveryNeedsDeviceAnswer
+            ? hasRecoveryQuestion
+            : _recoveryOwner.value == account.uid);
+  }
 
-  Future<bool> verifyPin(String candidate) async {
-    if (_pinBusy || !credentialsAvailable || !isPinSet) return false;
+  Future<bool> verifyPin(
+    String candidate, {
+    bool Function()? acceptResult,
+  }) async {
+    if (_pinBusy || _writingCredentials || !credentialsAvailable || !isPinSet) {
+      return false;
+    }
     _pinBusy = true;
     final current = captureTarget();
     try {
@@ -272,11 +333,15 @@ class ParentService extends GetxService with WidgetsBindingObserver {
       }
       // Persist the charged attempt before checking the secret; failed writes deny access.
       await _saveAttempts();
-      if (!current() || candidate != _pin.value) return false;
+      if (!current() ||
+          acceptResult?.call() == false ||
+          candidate != _pin.value) {
+        return false;
+      }
       _pinFailures = 0;
       _pinUntil = null;
       await _saveAttempts();
-      if (!current()) return false;
+      if (!current() || acceptResult?.call() == false) return false;
       dashboardSessionAuthenticated.value = true;
       return true;
     } catch (_) {
@@ -324,9 +389,18 @@ class ParentService extends GetxService with WidgetsBindingObserver {
     required String pin,
     required String question,
     required String answer,
+    ParentPinRecovery? recovery,
   }) async {
-    requireAuthorization(destructive: true);
+    if (_pinBusy || _recoveryBusy || _writingCredentials) {
+      throw StateError('Parent credentials are busy');
+    }
+    if (recovery == null) {
+      requireAuthorization(destructive: true);
+    } else if (!isPinRecoveryCurrent(recovery)) {
+      throw StateError('PIN replacement authorization expired');
+    }
     final current = captureTarget();
+    final owner = _auth?.account.value?.uid;
     final cleanQuestion = question.trim();
     final cleanAnswer = _normalizeAnswer(answer);
     if (cleanQuestion.isEmpty || cleanAnswer.isEmpty) {
@@ -337,29 +411,66 @@ class ParentService extends GetxService with WidgetsBindingObserver {
     if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
       throw const FormatException('PIN must contain exactly four digits.');
     }
+    final oldPin = _pin.value;
+    final oldQuestion = recoveryQuestion.value;
+    final oldAnswer = _recoveryAnswer;
+    final oldOwner = _recoveryOwner.value;
+    if (recovery != null) _pinRecovery = null;
+    _writingCredentials = true;
     try {
       await Future.wait([
         _secretStore.write(_secureKeyRecoveryQuestion, cleanQuestion),
         _secretStore.write(_secureKeyRecoveryAnswer, cleanAnswer),
       ]);
+      if (!current()) throw StateError('Parent target changed');
+      if (owner != null) {
+        await _secretStore.write(_secureKeyRecoveryOwner, owner);
+      }
+      if (!current()) throw StateError('Parent target changed');
       await _secretStore.write(_secureKeyPin, pin);
       await _prefs.setBool('parent_credentials_configured_v1', true);
       if (!current()) throw StateError('Parent target changed');
-      credentialState.value = ParentCredentialState.available;
-      dashboardSessionAuthenticated.value = true;
       _pinFailures = 0;
       _pinUntil = null;
       await _saveAttempts();
+      if (!current()) throw StateError('Parent target changed');
       _pin.value = pin;
       recoveryQuestion.value = cleanQuestion;
       _recoveryAnswer = cleanAnswer;
+      if (owner != null) _recoveryOwner.value = owner;
+      credentialState.value = ParentCredentialState.available;
+      dashboardSessionAuthenticated.value = true;
       await _prefs.remove(_legacyKeyPin);
     } catch (_) {
-      credentialState.value = ParentCredentialState.unavailable;
+      if (!current()) {
+        try {
+          await Future.wait([
+            _restoreSecret(_secureKeyPin, oldPin),
+            _restoreSecret(_secureKeyRecoveryQuestion, oldQuestion),
+            _restoreSecret(_secureKeyRecoveryAnswer, oldAnswer),
+            _restoreSecret(_secureKeyRecoveryOwner, oldOwner),
+          ]);
+          await _prefs.setBool(
+            'parent_credentials_configured_v1',
+            oldPin.isNotEmpty,
+          );
+        } catch (_) {
+          credentialState.value = ParentCredentialState.unavailable;
+        }
+      } else {
+        credentialState.value = ParentCredentialState.unavailable;
+      }
       endDashboardSession();
       rethrow;
+    } finally {
+      _writingCredentials = false;
     }
   }
+
+  Future<void> _restoreSecret(String key, String? value) =>
+      value == null || value.isEmpty
+      ? _secretStore.delete(key)
+      : _secretStore.write(key, value);
 
   /// Explicit authenticated credential removal. Recovery replaces credentials
   /// through configurePin and never clears child progress.
@@ -370,12 +481,14 @@ class ParentService extends GetxService with WidgetsBindingObserver {
         _secretStore.delete(_secureKeyPin),
         _secretStore.delete(_secureKeyRecoveryQuestion),
         _secretStore.delete(_secureKeyRecoveryAnswer),
+        _secretStore.delete(_secureKeyRecoveryOwner),
       ]);
       await _prefs.remove(_legacyKeyPin);
       await _prefs.setBool('parent_credentials_configured_v1', false);
       _pin.value = '';
       recoveryQuestion.value = '';
       _recoveryAnswer = '';
+      _recoveryOwner.value = null;
       credentialState.value = ParentCredentialState.fresh;
     } catch (_) {
       credentialState.value = ParentCredentialState.unavailable;
@@ -400,40 +513,137 @@ class ParentService extends GetxService with WidgetsBindingObserver {
   Duration get recoveryLockoutRemaining {
     _refreshRecoveryLockout();
     final until = _recoveryLockedUntil;
-    return until == null ? Duration.zero : until.difference(DateTime.now());
+    return until == null ? Duration.zero : until.difference(_now());
   }
 
-  /// Applies the recovery flow's process-wide three-attempt soft lockout.
-  /// Keeping this state on the service prevents dismissing and reopening the
-  /// screen from immediately bypassing the cooldown.
-  RecoveryVerification verifyRecoveryAnswerWithLimit(String candidate) {
+  bool isPinRecoveryCurrent(ParentPinRecovery permit) =>
+      identical(_pinRecovery, permit) && permit._isCurrent();
+
+  void cancelPinRecovery(ParentPinRecovery permit) {
+    if (identical(_pinRecovery, permit)) _pinRecovery = null;
+  }
+
+  ParentPinRecovery _grantPinRecovery() {
+    final current = captureTarget();
+    final issued = _now();
+    return _pinRecovery = ParentPinRecovery._(() {
+      final age = _now().difference(issued);
+      return current() && !age.isNegative && age < const Duration(minutes: 5);
+    });
+  }
+
+  Future<ParentPinRecovery?> verifyAccountRecovery({
+    String? password,
+    String? deviceAnswer,
+  }) async {
+    final auth = _auth;
+    final target = captureTarget(includeSession: false);
+    if (_recoveryBusy ||
+        _writingCredentials ||
+        !canRecoverPin ||
+        auth?.account.value == null) {
+      return null;
+    }
+    _recoveryBusy = true;
+    try {
+      if (recoveryNeedsDeviceAnswer &&
+          (deviceAnswer == null ||
+              await _checkDeviceAnswer(deviceAnswer) !=
+                  RecoveryVerification.verified)) {
+        return null;
+      }
+      if (!target() ||
+          !await auth!.confirmParentRecovery(password: password) ||
+          !target()) {
+        return null;
+      }
+      return _grantPinRecovery();
+    } finally {
+      _recoveryBusy = false;
+    }
+  }
+
+  Future<PinRecoveryResult> verifyRecoveryAnswerWithLimit(
+    String candidate,
+  ) async {
+    const denied = (outcome: RecoveryVerification.locked, permit: null);
+    if (_recoveryBusy ||
+        _writingCredentials ||
+        !canRecoverPin ||
+        _auth?.account.value != null) {
+      return denied;
+    }
+    final current = captureTarget();
+    _recoveryBusy = true;
+    try {
+      final result = await _checkDeviceAnswer(candidate);
+      if (!current()) return denied;
+      return (
+        outcome: result,
+        permit: result == RecoveryVerification.verified
+            ? _grantPinRecovery()
+            : null,
+      );
+    } finally {
+      _recoveryBusy = false;
+    }
+  }
+
+  Future<RecoveryVerification> _checkDeviceAnswer(String candidate) async {
     _refreshRecoveryLockout();
     if (_recoveryLockedUntil != null) return RecoveryVerification.locked;
-    if (!credentialsAvailable) return RecoveryVerification.locked;
-    if (verifyRecoveryAnswer(candidate)) {
-      dashboardSessionAuthenticated.value = true;
-      _recoveryAttemptsLeft = 3;
-      return RecoveryVerification.verified;
-    }
-    _recoveryAttemptsLeft--;
-    if (_recoveryAttemptsLeft <= 0) {
-      _recoveryAttemptsLeft = 0;
-      _recoveryLockedUntil = DateTime.now().add(const Duration(seconds: 30));
+    final current = captureTarget();
+    try {
+      _lastRecoveryAttempt = _now();
+      _recoveryAttemptsLeft--;
+      if (_recoveryAttemptsLeft == 0) {
+        _recoveryLockedUntil = _now().add(const Duration(seconds: 30));
+      }
+      await _saveRecoveryAttempts();
+      if (!current()) return RecoveryVerification.locked;
+      if (verifyRecoveryAnswer(candidate)) {
+        _recoveryLockedUntil = null;
+        _recoveryAttemptsLeft = 3;
+        await _saveRecoveryAttempts();
+        return current()
+            ? RecoveryVerification.verified
+            : RecoveryVerification.locked;
+      }
+      return _recoveryLockedUntil == null
+          ? RecoveryVerification.incorrect
+          : RecoveryVerification.locked;
+    } catch (_) {
+      credentialState.value = ParentCredentialState.unavailable;
+      endDashboardSession();
       return RecoveryVerification.locked;
     }
-    return RecoveryVerification.incorrect;
   }
+
+  Future<void> _saveRecoveryAttempts() => _secretStore.write(
+    _recoveryAttemptKey,
+    jsonEncode({
+      'remaining': _recoveryAttemptsLeft,
+      'until': _recoveryLockedUntil?.toIso8601String(),
+      'last': _lastRecoveryAttempt?.toIso8601String(),
+    }),
+  );
 
   void _refreshRecoveryLockout() {
     final until = _recoveryLockedUntil;
-    if (until != null && !DateTime.now().isBefore(until)) {
+    final now = _now();
+    final last = _lastRecoveryAttempt;
+    if (last != null && now.isBefore(last)) {
+      _recoveryAttemptsLeft = 0;
+      _recoveryLockedUntil = now.add(const Duration(seconds: 30));
+      _lastRecoveryAttempt = now;
+    } else if (until != null && !now.isBefore(until)) {
       _recoveryLockedUntil = null;
       _recoveryAttemptsLeft = 3;
     }
   }
 
   Future<void> setPinLockEnabled(bool enabled) async {
-    if (!canManage) return;
+    if (!canManage || (enabled && !isPinSet)) return;
     pinLockEnabled.value = enabled;
     await _prefs.setBool(_keyPinLockEnabled, enabled);
   }
@@ -446,8 +656,8 @@ class ParentService extends GetxService with WidgetsBindingObserver {
   Future<void> setQuietHoursEnabled(bool enabled) async {
     if (!canManage) return;
     quietHoursEnabled.value = enabled;
-    await _prefs.setBool(_keyQuietHoursEnabled, enabled);
     refreshQuietHours();
+    await _prefs.setBool(_keyQuietHoursEnabled, enabled);
   }
 
   Future<void> setQuietHoursRange({
@@ -455,11 +665,15 @@ class ParentService extends GetxService with WidgetsBindingObserver {
     required int end,
   }) async {
     if (!canManage) return;
-    quietHoursStart.value = start.clamp(0, 1439);
-    quietHoursEnd.value = end.clamp(0, 1439);
-    await _prefs.setInt(_keyQuietHoursStart, quietHoursStart.value);
-    await _prefs.setInt(_keyQuietHoursEnd, quietHoursEnd.value);
+    final validStart = start.clamp(0, 1439);
+    final validEnd = end.clamp(0, 1439);
+    quietHoursStart.value = validStart;
+    quietHoursEnd.value = validEnd;
     refreshQuietHours();
+    await Future.wait([
+      _prefs.setInt(_keyQuietHoursStart, validStart),
+      _prefs.setInt(_keyQuietHoursEnd, validEnd),
+    ]);
   }
 
   /// Uses an inclusive start and exclusive end. The `start > end` branch is
@@ -475,8 +689,39 @@ class ParentService extends GetxService with WidgetsBindingObserver {
         : minute >= start || minute < end;
   }
 
+  bool get quietHoursBlockAccess =>
+      quietHoursActive.value || isInsideQuietHours(_now());
+
+  /// Begins monitoring in the real app, where a foreground route can stay open
+  /// across a quiet-hours boundary without any lifecycle or navigation event.
+  void monitorQuietHours() {
+    _monitorQuietHours = true;
+    refreshQuietHours();
+  }
+
   void refreshQuietHours([DateTime? now]) {
-    quietHoursActive.value = isInsideQuietHours(now ?? DateTime.now());
+    final localNow = now ?? _now();
+    quietHoursActive.value = isInsideQuietHours(localNow);
+    _quietBoundary?.cancel();
+    if (!_monitorQuietHours ||
+        !quietHoursEnabled.value ||
+        quietHoursStart.value == quietHoursEnd.value) {
+      return;
+    }
+    final minute = quietHoursActive.value
+        ? quietHoursEnd.value
+        : quietHoursStart.value;
+    final date = localNow.isUtc ? DateTime.utc : DateTime.new;
+    DateTime boundary(int offset) => date(
+      localNow.year,
+      localNow.month,
+      localNow.day + offset,
+      minute ~/ 60,
+      minute % 60,
+    );
+    final today = boundary(0);
+    final next = today.isAfter(localNow) ? today : boundary(1);
+    _quietBoundary = Timer(next.difference(localNow), refreshQuietHours);
   }
 
   @override
@@ -492,8 +737,17 @@ class ParentService extends GetxService with WidgetsBindingObserver {
 
   Future<void> setDailyLimitMinutes(int minutes) async {
     if (!canManage) return;
-    dailyLimitMinutes.value = minutes;
-    await _prefs.setInt(_key(_keyDailyLimitMinutes), minutes);
+    final target = _key(_keyDailyLimitMinutes);
+    final bounded = minutes.clamp(0, 1440);
+    dailyLimitMinutes.value = bounded;
+    await _prefs.setInt(target, bounded);
+  }
+
+  Future<void> setDailyLimitEnforced(bool enforced) async {
+    if (!canManage) return;
+    final target = _key(_keyDailyLimitEnforced);
+    dailyLimitEnforced.value = enforced;
+    await _prefs.setBool(target, enforced);
   }
 
   Future<void> setWeeklyScreenTimeHours(int hours) async {
@@ -512,7 +766,18 @@ class ParentService extends GetxService with WidgetsBindingObserver {
       final question =
           await _secretStore.read(_secureKeyRecoveryQuestion) ?? '';
       final answer = await _secretStore.read(_secureKeyRecoveryAnswer) ?? '';
+      final owner = await _secretStore.read(_secureKeyRecoveryOwner);
       final attempts = await _secretStore.read(_attemptKey);
+      final recoveryAttempts = await _secretStore.read(_recoveryAttemptKey);
+      if (recoveryAttempts != null) {
+        final data = jsonDecode(recoveryAttempts) as Map;
+        _recoveryAttemptsLeft = (data['remaining'] as int).clamp(0, 3);
+        _recoveryLockedUntil = DateTime.tryParse(
+          data['until'] as String? ?? '',
+        );
+        _lastRecoveryAttempt = DateTime.tryParse(data['last'] as String? ?? '');
+        _refreshRecoveryLockout();
+      }
       if (attempts != null) {
         final data = jsonDecode(attempts) as Map;
         _pinFailures = (data['failures'] as int).clamp(0, 1000000);
@@ -539,6 +804,7 @@ class ParentService extends GetxService with WidgetsBindingObserver {
       if (loadedPin.isEmpty &&
           (question.isNotEmpty ||
               answer.isNotEmpty ||
+              owner != null ||
               _prefs.getBool('parent_credentials_configured_v1') == true ||
               _prefs.getBool(_keyPinLockEnabled) == true)) {
         return;
@@ -546,6 +812,7 @@ class ParentService extends GetxService with WidgetsBindingObserver {
       _pin.value = loadedPin;
       recoveryQuestion.value = question;
       _recoveryAnswer = answer;
+      _recoveryOwner.value = owner;
       credentialState.value = loadedPin.isEmpty
           ? ParentCredentialState.fresh
           : ParentCredentialState.available;
@@ -566,6 +833,7 @@ class ParentService extends GetxService with WidgetsBindingObserver {
 
   @override
   void onClose() {
+    _quietBoundary?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _profileWorker?.dispose();
     _accountWorker?.dispose();

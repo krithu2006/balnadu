@@ -31,7 +31,9 @@ Future<void> showProfileSwitcherSheet(BuildContext context) async {
 
 Future<void> quickSwitchProfile() async {
   final profiles = Get.find<ProfileService>();
+  final current = profiles.captureWorkspace();
   final switchedTo = await profiles.quickSwitchProfile();
+  if (!current()) return;
   if (switchedTo == null) {
     Get.snackbar(
       'profile_switch_title'.tr,
@@ -76,7 +78,7 @@ class _ProfileSwitcherSheetState extends State<_ProfileSwitcherSheet> {
   bool _creatingDialog = false;
 
   Future<void> _openCreateProfileDialog() async {
-    if (_creatingDialog) return;
+    if (_switching || _creatingDialog) return;
     _creatingDialog = true;
     try {
       await _showCreateProfileDialog(context);
@@ -86,140 +88,165 @@ class _ProfileSwitcherSheetState extends State<_ProfileSwitcherSheet> {
   }
 
   Future<void> _switchProfile(String id) async {
-    if (_switching) return;
-    _switching = true;
+    if (_switching || _creatingDialog) return;
+    final profiles = Get.find<ProfileService>();
+    final current = profiles.captureWorkspace();
+    setState(() => _switching = true);
     try {
-      await Get.find<ProfileService>().switchProfile(id);
-      if (mounted) Navigator.of(context).pop();
-    } catch (_) {
-      _switching = false;
-      rethrow;
+      await profiles.switchProfile(id);
+      if (current() &&
+          mounted &&
+          profiles.activeProfileId.value == id &&
+          ModalRoute.isCurrentOf(context) == true) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      if (mounted) setState(() => _switching = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final profiles = Get.find<ProfileService>();
-    return Padding(
-      key: const ValueKey('profile_switcher_glass'),
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-      child: Obx(() {
-        final list = profiles.profiles.toList();
-        final wide = MediaQuery.sizeOf(context).width >= 600;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
+    return Stack(
+      children: [
+        const Positioned.fill(child: GlassLotusOrnament()),
+        Padding(
+          key: const ValueKey('profile_switcher_glass'),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+          child: Obx(() {
+            final list = profiles.profiles.toList();
+            final wide = MediaQuery.sizeOf(context).width >= 600;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.switch_account_rounded, color: AppColors.maroon),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      'profile_switch_title'.tr,
-                      style: Theme.of(context).textTheme.titleLarge,
+                Row(
+                  children: [
+                    Icon(Icons.switch_account_rounded, color: AppColors.maroon),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          'profile_switch_title'.tr,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${list.length}/${ProfileService.maxProfiles}',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: AppColors.inkSoft,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * .42,
+                  ),
+                  child: SingleChildScrollView(
+                    child: wide
+                        ? Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            children: [
+                              for (final profile in list)
+                                SizedBox(
+                                  width: 250,
+                                  child: _ProfileChoice(
+                                    profileId: profile.id,
+                                    onSwitch: _switchProfile,
+                                  ),
+                                ),
+                            ],
+                          )
+                        : Column(
+                            children: [
+                              for (final profile in list) ...[
+                                _ProfileChoice(
+                                  profileId: profile.id,
+                                  onSwitch: _switchProfile,
+                                ),
+                                if (profile != list.last)
+                                  const SizedBox(height: 10),
+                              ],
+                            ],
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: SpringPressFeedback.builder(
+                    enabled: profiles.canAddProfile,
+                    builder: (context, states) => GlassSurface(
+                      borderRadius: BorderRadius.circular(18),
+                      fill: Color.alphaBlend(
+                        AppColors.saffron.withValues(alpha: .08),
+                        AppColors.glassFillStrong,
+                      ),
+                      border: Border.all(
+                        color: AppColors.saffronDeep.withValues(alpha: .58),
+                      ),
+                      boxShadow: const [],
+                      child: OutlinedButton.icon(
+                        statesController: states,
+                        onPressed: profiles.canAddProfile && !_switching
+                            ? _openCreateProfileDialog
+                            : null,
+                        icon: const Icon(Icons.person_add_alt_1_rounded),
+                        label: Text(
+                          profiles.canAddProfile
+                              ? 'profile_add_new'.tr
+                              : 'profile_limit_reached'.tr,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: AppColors.saffronText,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                Text(
-                  '${list.length}/${ProfileService.maxProfiles}',
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.inkSoft,
-                    fontWeight: FontWeight.w700,
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: SpringPressFeedback.builder(
+                    builder: (context, states) => TextButton(
+                      statesController: states,
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      child: Text('cancel'.tr),
+                    ),
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * .42,
-              ),
-              child: SingleChildScrollView(
-                child: wide
-                    ? Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          for (final profile in list)
-                            SizedBox(
-                              width: 250,
-                              child: _ProfileChoice(
-                                profileId: profile.id,
-                                onSwitch: _switchProfile,
-                              ),
-                            ),
-                        ],
-                      )
-                    : Column(
-                        children: [
-                          for (final profile in list) ...[
-                            _ProfileChoice(
-                              profileId: profile.id,
-                              onSwitch: _switchProfile,
-                            ),
-                            if (profile != list.last)
-                              const SizedBox(height: 10),
-                          ],
-                        ],
-                      ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: SpringPressFeedback.builder(
-                enabled: profiles.canAddProfile,
-                builder: (context, states) => GlassSurface(
-                  borderRadius: BorderRadius.circular(18),
-                  fill: Color.alphaBlend(
-                    AppColors.saffron.withValues(alpha: .08),
-                    AppColors.glassFillStrong,
-                  ),
-                  border: Border.all(
-                    color: AppColors.saffronDeep.withValues(alpha: .58),
-                  ),
-                  boxShadow: const [],
-                  child: OutlinedButton.icon(
-                    statesController: states,
-                    onPressed: profiles.canAddProfile
-                        ? _openCreateProfileDialog
-                        : null,
-                    icon: const Icon(Icons.person_add_alt_1_rounded),
-                    label: Text(
-                      profiles.canAddProfile
-                          ? 'profile_add_new'.tr
-                          : 'profile_limit_reached'.tr,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      foregroundColor: AppColors.saffronText,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      side: BorderSide.none,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                  ),
+            );
+          }),
+        ),
+        if (_switching)
+          Positioned.fill(
+            child: ColoredBox(
+              color: AppColors.creamCard,
+              child: Center(
+                child: Semantics(
+                  label: 'auth_opening'.tr,
+                  child: const CircularProgressIndicator(),
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: SpringPressFeedback.builder(
-                builder: (context, states) => TextButton(
-                  statesController: states,
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-                  child: Text('cancel'.tr),
-                ),
-              ),
-            ),
-          ],
-        );
-      }),
+          ),
+      ],
     );
   }
 }
@@ -301,9 +328,12 @@ class _ProfileChoice extends StatelessWidget {
                       ),
                     ),
                     if (active)
-                      Icon(
-                        Icons.check_circle_rounded,
-                        color: AppColors.saffronDeep,
+                      Tooltip(
+                        message: 'profile_active'.tr,
+                        child: Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.saffronDeep,
+                        ),
                       ),
                   ],
                 ),

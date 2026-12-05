@@ -18,9 +18,9 @@ Apply the [BALNADU Liquid Glass design standard](LIQUID_GLASS.md) in every phase
 | 5. Jain virtues, rewards, avatars and quizzes | Refine existing badge, avatar, quiz and progress feedback using the approved Liquid Glass system and existing per-child rules. |
 | 6A. In-app notifications and notification centre | Localized device-only inbox scoped by workspace and child, Home utility menu entry, durable read actions, validated destinations and optional Home Liquid Glass banners. |
 | 6B. Android notification delivery | Parent-authorized native notifications, inexact local reminders and isolated tap routing. Review API 37 evidence, remaining hardware checks and the bounded Notification Centre ornament. Remote announcements remain a feasibility assessment. |
-| 7. Family and parental experience | Review profile switching, parent trust and privacy cues, PIN ownership and recovery. Verify local and signed-in workspaces, conflict resolution and account transitions using test accounts or fakes. |
-| 8. Performance, accessibility and reliability | Measure Flutter frame timings, memory and startup on affordable physical Android hardware. Check TalkBack, keyboard access, large text, contrast and offline behavior. Continue [physical Settings accessibility checks](SETTINGS_HEADER_ACCESSIBILITY.md) and complete any open native notification device checks in the Phase 6B matrix. |
-| 9. Play Store release readiness | Verify app signing, the release bundle, child-audience and privacy disclosures, release permissions, the outstanding Phase 6B native matrix and closed-track readiness against requirements in effect at release. |
+| 7. Family and parental experience | Review secured PIN replacement, workspace-bound switching and export, opt-in reading limits, quiet-hour access, and selective family Liquid Glass ornament. |
+| 8. Performance, accessibility and reliability | Measure frame timings, memory and startup on affordable physical Android hardware. Verify TalkBack, keyboard access, large text, contrast, offline behavior and Liquid Glass material consistency. Continue [physical Settings accessibility checks](SETTINGS_HEADER_ACCESSIBILITY.md) and the Phase 6B delivery matrix, including pre-Android 13, OEM standby, and autonomous reboot delivery. |
+| 9. Play Store release readiness | Verify release signing, production app bundle size, deployed Firebase rules and deletion functions, child-audience and Families disclosures, privacy policy, account deletion paths, permissions and closed-track readiness. |
 | 10. Optional post-launch mascot and advanced storytelling effects | Proceed after release feedback and only with approved artwork and evidence of reduced-motion and performance coverage. |
 
 ## Phase 3 cover transition
@@ -37,7 +37,7 @@ The shared story-cover Hero remains deferred through Phase 3B. A future trial sh
 - Localize alerts in Kannada, English and Hindi. Respect reduced motion, keep lock-screen content privacy-safe, and use neutral reminders without guilt or pressure.
 - Verify existing local scheduling before deciding whether to adopt Firebase Cloud Messaging for remote story announcements.
 - Use neutral reminder language. Keep native scheduling separate from inbox history and cancel scheduled reading reminders while a quiet-hours interval is configured. Reconcile the local zone again when the app opens or resumes. Confirm lock-screen and OEM behavior on representative hardware before release.
-- Keep the lotus and vine ornament pilot within Notification Centre until its light, dark and accessible comparison has been reviewed against the [Liquid Glass design standard](LIQUID_GLASS.md).
+- Reuse the approved lotus and vine ornament on the Phase 7 family surfaces specified in the [Liquid Glass design standard](LIQUID_GLASS.md). Review each new surface under large text and alternate palettes before extending it.
 
 ## Phase 1 motion review gates
 

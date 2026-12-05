@@ -11,6 +11,7 @@ import '../data/sample_stories.dart';
 import '../models/badge_def.dart';
 import '../models/story_progress.dart';
 import '../services/language_service.dart';
+import '../services/parent_service.dart';
 import '../services/profile_service.dart';
 import '../services/progress_service.dart';
 import '../services/share_service.dart';
@@ -21,6 +22,7 @@ import '../widgets/glass.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/quiz_profile_changed.dart';
+import '../widgets/reading_access_gate.dart';
 import '../widgets/spring_press_feedback.dart';
 import 'home_screen.dart';
 
@@ -34,7 +36,10 @@ class QuizController extends GetxController {
   final ProgressService _progressService = Get.find<ProgressService>();
   final ProfileService _profiles = Get.find<ProfileService>();
   late final String _profileId;
-  bool get ownsRun => _profiles.activeProfileId.value == _profileId;
+  late final bool Function()? _target;
+  bool get ownsRun =>
+      _profiles.activeProfileId.value == _profileId &&
+      (_target?.call() ?? true);
   Timer? _advance;
 
   final RxInt currentIndex = 0.obs;
@@ -51,6 +56,9 @@ class QuizController extends GetxController {
   void onInit() {
     super.onInit();
     _profileId = _profiles.activeProfileId.value;
+    _target = Get.isRegistered<ParentService>()
+        ? Get.find<ParentService>().captureTarget(includeSession: false)
+        : null;
   }
 
   /// Called by the actual answer control; binding itself is silent.
@@ -61,7 +69,13 @@ class QuizController extends GetxController {
   }
 
   void selectAnswer(int optionIndex, int correctIndex, int questionCount) {
-    if (isClosed || !ownsRun || answered.value || finished.value) return;
+    if (isClosed ||
+        !ownsRun ||
+        quietHoursBlockReading ||
+        answered.value ||
+        finished.value) {
+      return;
+    }
     final completionFeedback = currentIndex.value == questionCount - 1
         ? (_resultFeedback ??= VerifiedHapticOperation.capture(
             isCurrent: _feedbackOwnerIsCurrent ?? () => false,
@@ -74,6 +88,14 @@ class QuizController extends GetxController {
     _advance = Timer(const Duration(milliseconds: 1100), () {
       if (isClosed || !ownsRun || _answerRouteIsActive?.call() == false) {
         completionFeedback?.dispose();
+        return;
+      }
+      if (quietHoursBlockReading) {
+        if (optionIndex == correctIndex) score.value -= pointsPerQuestion;
+        selectedIndex.value = null;
+        answered.value = false;
+        completionFeedback?.dispose();
+        _resultFeedback = null;
         return;
       }
       if (currentIndex.value < questionCount - 1) {
