@@ -27,61 +27,6 @@ import 'spring_press_feedback.dart';
 BoxDecoration profileCard({Color? border, double radius = 22}) =>
     glassDecoration(radius: radius, borderColor: border);
 
-class ProfileLotusBackdrop extends StatelessWidget {
-  const ProfileLotusBackdrop({super.key});
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: CustomPaint(
-      painter: _LotusBackdropPainter(
-        color: AppColors.goldDeep.withValues(
-          alpha: AppColors.isDark ? .075 : .11,
-        ),
-      ),
-    ),
-  );
-}
-
-class _LotusBackdropPainter extends CustomPainter {
-  final Color color;
-
-  const _LotusBackdropPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-
-    void lotus(Offset center, double radius) {
-      for (var i = 0; i < 10; i++) {
-        canvas.save();
-        canvas.translate(center.dx, center.dy);
-        canvas.rotate(i * math.pi / 5);
-        canvas.drawOval(
-          Rect.fromCenter(
-            center: Offset(0, -radius * .43),
-            width: radius * .42,
-            height: radius,
-          ),
-          paint,
-        );
-        canvas.restore();
-      }
-      canvas.drawCircle(center, radius * .18, paint);
-      canvas.drawCircle(center, radius * .72, paint);
-    }
-
-    lotus(Offset(size.width - 18, 46), 92);
-    lotus(Offset(22, size.height - 120), 68);
-  }
-
-  @override
-  bool shouldRepaint(covariant _LotusBackdropPainter oldDelegate) =>
-      oldDelegate.color != color;
-}
-
 /// Premium profile hero with the existing avatar, streak ring, and stats.
 class ProfileOverview extends StatelessWidget {
   final AvatarStage avatarStage;
@@ -858,10 +803,15 @@ class _ProfileStatChip extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final media = imagePath.isEmpty
         ? Icon(icon, size: 24, color: color)
-        : Image.asset(
-            imagePath,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => Icon(icon, size: 24, color: color),
+        : Center(
+            child: SizedBox.square(
+              dimension: 30,
+              child: Image.asset(
+                imagePath,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => Icon(icon, size: 24, color: color),
+              ),
+            ),
           );
     final iconBox = Container(
       width: 43,

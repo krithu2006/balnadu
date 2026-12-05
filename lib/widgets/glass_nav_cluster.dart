@@ -99,7 +99,9 @@ class _GlassNavClusterState extends State<GlassNavCluster>
   int _liveDestination = 0, _dragOriginDestination = 0;
   double get _position => _motion.value;
   double get _selectedPosition => widget.selectedIndex == 2 ? 1 : 0;
-  bool get _reducedMotion => MediaQuery.disableAnimationsOf(context);
+  bool get _reducedMotion =>
+      MediaQuery.disableAnimationsOf(context) ||
+      MediaQuery.accessibleNavigationOf(context);
 
   @override
   void initState() {

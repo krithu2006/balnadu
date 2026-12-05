@@ -82,7 +82,10 @@ class GlassPageAtmosphere extends StatelessWidget {
         Positioned.fill(
           child: IgnorePointer(
             child: CustomPaint(
-              painter: _AtmospherePainter(palette ?? AppColors.palette),
+              painter: _AtmospherePainter(
+                palette ?? AppColors.palette,
+                showFlower: !lotusBorder,
+              ),
             ),
           ),
         ),
@@ -103,11 +106,13 @@ class GlassLotusOrnament extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
-    return IgnorePointer(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          isComplex: true,
-          painter: _LotusBorderPainter(palette ?? AppColors.palette),
+    return ExcludeSemantics(
+      child: IgnorePointer(
+        child: RepaintBoundary(
+          child: CustomPaint(
+            isComplex: true,
+            painter: _LotusBorderPainter(palette ?? AppColors.palette),
+          ),
         ),
       ),
     );
@@ -116,8 +121,9 @@ class GlassLotusOrnament extends StatelessWidget {
 
 /// Two broad washes and one quiet flower outline, never a repeated texture.
 class _AtmospherePainter extends CustomPainter {
-  const _AtmospherePainter(this.palette);
+  const _AtmospherePainter(this.palette, {required this.showFlower});
   final AppPalette palette;
+  final bool showFlower;
   @override
   void paint(Canvas canvas, Size size) {
     final dark = palette.brightness == Brightness.dark;
@@ -139,6 +145,7 @@ class _AtmospherePainter extends CustomPainter {
           ).createShader(Rect.fromCircle(center: wash.$1, radius: radius)),
       );
     }
+    if (!showFlower) return;
     canvas.save();
     canvas.translate(size.width * .88, size.height * .18);
     final ink = Paint()
@@ -154,7 +161,7 @@ class _AtmospherePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AtmospherePainter oldDelegate) =>
-      oldDelegate.palette != palette;
+      oldDelegate.palette != palette || oldDelegate.showFlower != showFlower;
 }
 
 /// A pair of quiet corner ornaments that leaves the reading column clear.
@@ -185,14 +192,47 @@ class _LotusBorderPainter extends CustomPainter {
     ..quadraticBezierTo(89, 16, 91, 2)
     ..quadraticBezierTo(78, 3, 71, 16);
 
+  static final _details = Path()
+    ..moveTo(71, 0)
+    ..quadraticBezierTo(68, 8, 71, 13)
+    ..moveTo(24, 78)
+    ..quadraticBezierTo(31, 71, 40, 70)
+    ..moveTo(54, 96)
+    ..quadraticBezierTo(68, 93, 79, 99);
+
+  static final _diamonds = Path()
+    ..addPolygon(const [
+      Offset(12, 104.5),
+      Offset(14.5, 108),
+      Offset(12, 111.5),
+      Offset(9.5, 108),
+    ], true)
+    ..addPolygon(const [
+      Offset(24, 115.5),
+      Offset(26.5, 119),
+      Offset(24, 122.5),
+      Offset(21.5, 119),
+    ], true)
+    ..addPolygon(const [
+      Offset(11, 126.5),
+      Offset(13.5, 130),
+      Offset(11, 133.5),
+      Offset(8.5, 130),
+    ], true);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final opacity = palette.brightness == Brightness.dark ? .065 : .075;
+    final opacity = palette.brightness == Brightness.dark ? .12 : .13;
     final ink = Paint()
       ..color = palette.saffronText.withValues(alpha: opacity)
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 1.25;
+      ..strokeWidth = 1.45;
+    final detailInk = Paint()
+      ..color = palette.saffronText.withValues(alpha: opacity * .62)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.1;
     final scale = (size.width / 390).clamp(.75, 1.2).toDouble();
     for (final (x, y, direction) in [
       (size.width - 1.0, size.height * .29, -1.0),
@@ -203,15 +243,8 @@ class _LotusBorderPainter extends CustomPainter {
       canvas.scale(scale * direction, scale);
       canvas.drawPath(_stem, ink);
       canvas.drawPath(_flower, ink);
-      for (final (dx, dy) in [(12.0, 108.0), (24.0, 119.0), (11.0, 130.0)]) {
-        final diamond = Path()
-          ..moveTo(dx, dy - 3.5)
-          ..lineTo(dx + 2.5, dy)
-          ..lineTo(dx, dy + 3.5)
-          ..lineTo(dx - 2.5, dy)
-          ..close();
-        canvas.drawPath(diamond, ink);
-      }
+      canvas.drawPath(_details, detailInk);
+      canvas.drawPath(_diamonds, detailInk);
       canvas.restore();
     }
   }

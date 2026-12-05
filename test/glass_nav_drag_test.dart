@@ -30,6 +30,7 @@ void main() {
     int selected = 0,
     double width = 390,
     bool reduced = false,
+    bool accessible = false,
     bool settle = true,
   }) async {
     events.clear();
@@ -42,7 +43,10 @@ void main() {
         theme: AppTheme.forLocale(null, AppPalette.light),
         home: StatefulBuilder(
           builder: (context, update) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+            data: MediaQuery.of(context).copyWith(
+              disableAnimations: reduced,
+              accessibleNavigation: accessible,
+            ),
             child: Scaffold(
               body: Align(
                 alignment: Alignment.bottomCenter,
@@ -372,6 +376,19 @@ void main() {
     expect(progress(tester), closeTo(.7, .015));
     expect(tester.getSize(lens).width, width);
     expect(events, [2]);
+    await gesture.up(timeStamp: const Duration(milliseconds: 1000));
+    await tester.pump();
+    expect(progress(tester), closeTo(1, .001));
+    expect(events, [2]);
+  });
+  testWidgets('accessibleNavigation tracks the finger and snaps on release', (
+    tester,
+  ) async {
+    await mount(tester, accessible: true);
+    final width = tester.getSize(lens).width;
+    final gesture = await move(tester, .7);
+    expect(progress(tester), closeTo(.7, .015));
+    expect(tester.getSize(lens).width, width);
     await gesture.up(timeStamp: const Duration(milliseconds: 1000));
     await tester.pump();
     expect(progress(tester), closeTo(1, .001));

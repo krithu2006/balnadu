@@ -175,7 +175,9 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _reduceMotion =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
     _tickersEnabled = TickerMode.valuesOf(context).enabled;
     if (!_canAnimate) _reset();
   }

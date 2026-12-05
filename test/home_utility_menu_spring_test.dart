@@ -83,6 +83,7 @@ Future<void> _mount(
   WidgetTester tester, {
   NavigatorObserver? observer,
   bool reduced = false,
+  bool accessible = false,
   ValueNotifier<bool>? liveReducedMotion,
   Locale locale = LanguageService.english,
 }) async {
@@ -98,7 +99,10 @@ Future<void> _mount(
       navigatorObservers: [?observer],
       builder: (context, child) => liveReducedMotion == null
           ? MediaQuery(
-              data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+              data: MediaQuery.of(context).copyWith(
+                disableAnimations: reduced,
+                accessibleNavigation: accessible,
+              ),
               child: child!,
             )
           : ValueListenableBuilder<bool>(
@@ -916,6 +920,20 @@ void main() {
     await _finishReducedDismissal(tester);
     expect(_menu, findsNothing);
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('accessibleNavigation opens and closes without a spring', (
+    tester,
+  ) async {
+    await initialize();
+    _viewport(tester);
+    await _mount(tester, accessible: true);
+    await _open(tester, settle: false);
+    expect(_progress(tester), 1);
+    await tester.tap(_close);
+    await tester.pump();
+    expect(_progress(tester), 0);
+    await _finishReducedDismissal(tester);
+    expect(_menu, findsNothing);
   });
 
   testWidgets('enabling reduced motion during closing finishes the return', (

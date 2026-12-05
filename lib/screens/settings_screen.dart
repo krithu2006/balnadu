@@ -80,7 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: Stack(
           children: [
-            Positioned(top: -62, right: -66, child: _MandalaCorner()),
+            const Positioned.fill(child: GlassLotusOrnament()),
             SafeArea(
               child: ResponsiveContent(
                 maxWidth: 760,
@@ -960,17 +960,14 @@ class _NotificationCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.creamCard.withValues(
-          alpha: AppColors.isDark ? .22 : .36,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.ink.withValues(alpha: AppColors.isDark ? .16 : .09),
-        ),
+    return GlassSurface(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      fill: AppColors.creamCard.withValues(alpha: AppColors.isDark ? .22 : .36),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(
+        color: AppColors.ink.withValues(alpha: AppColors.isDark ? .16 : .09),
       ),
+      boxShadow: const [],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1163,61 +1160,6 @@ class _SettingsHeader extends StatelessWidget {
   }
 }
 
-class _MandalaCorner extends StatelessWidget {
-  const _MandalaCorner();
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Opacity(
-        opacity: AppColors.isDark ? .11 : .16,
-        child: CustomPaint(
-          size: const Size.square(230),
-          painter: _MandalaPainter(AppColors.saffronDeep),
-        ),
-      ),
-    );
-  }
-}
-
-class _MandalaPainter extends CustomPainter {
-  final Color color;
-
-  const _MandalaPainter(this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.35;
-    for (final radius in [34.0, 58.0, 82.0, 106.0]) {
-      canvas.drawCircle(center, radius, paint);
-    }
-    for (var ring = 0; ring < 3; ring++) {
-      final petals = 12 + ring * 4;
-      final orbit = 48.0 + ring * 27;
-      final petal = 18.0 + ring * 3;
-      for (var i = 0; i < petals; i++) {
-        canvas.save();
-        canvas.translate(center.dx, center.dy);
-        canvas.rotate(i * 6.28318530718 / petals);
-        canvas.translate(0, -orbit);
-        canvas.drawOval(
-          Rect.fromCenter(center: Offset.zero, width: petal, height: petal * 2),
-          paint,
-        );
-        canvas.restore();
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _MandalaPainter oldDelegate) =>
-      oldDelegate.color != color;
-}
-
 class _SegmentedSettingRow extends StatelessWidget {
   final String keyPrefix;
   final IconData icon;
@@ -1237,6 +1179,7 @@ class _SegmentedSettingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(16) >= 25.6;
     final labelWidget = Row(
       children: [
         Icon(icon, color: AppColors.saffronDeep, size: 25),
@@ -1244,7 +1187,7 @@ class _SegmentedSettingRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            maxLines: 2,
+            maxLines: largeText ? null : 2,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
               color: AppColors.ink,
               fontWeight: FontWeight.w600,
@@ -1260,11 +1203,13 @@ class _SegmentedSettingRow extends StatelessWidget {
       labels: labels,
       selectedIndex: selectedIndex,
       onSelected: onSelected,
+      adaptToLargeText: largeText,
     );
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 330) {
+        if (constraints.maxWidth < 330 ||
+            (largeText && constraints.maxWidth < 480)) {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 11),
             child: Column(

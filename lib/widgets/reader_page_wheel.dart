@@ -12,6 +12,12 @@ import 'glass.dart';
 /// reader's committed zero-based index; only a settled intentional selection
 /// calls [onSelected]. Scrubbing rebuilds this small widget, not the book.
 class ReaderPageWheel extends StatefulWidget {
+  /// On narrow phones, the scaled title needs its own row and the visible
+  /// counter can use a short fraction with the full localized spoken label.
+  static bool usesCompactChrome(BuildContext context) =>
+      MediaQuery.sizeOf(context).width <= 430 &&
+      MediaQuery.textScalerOf(context).scale(20) >= 40;
+
   /// Extra room for a localized caption at large accessibility text sizes.
   /// Both readers reserve this space outside their page gesture surface.
   static double footerExtent(BuildContext context, {double baseHeight = 112}) =>
@@ -59,12 +65,16 @@ class _ReaderPageWheelState extends State<ReaderPageWheel> {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final compact = ReaderPageWheel.usesCompactChrome(context);
     final preview = _preview;
     final previewing = preview != null && preview != widget.currentPage;
     final label = _label(widget.currentPage);
     final caption = previewing
         ? 'reader_page_preview'.trParams({'page': _label(preview)})
         : label;
+    final visualCaption = compact
+        ? '${(previewing ? preview : widget.currentPage) + 1} / ${widget.pageCount}'
+        : caption;
     final accent = AppColors.gold;
     return Semantics(
       container: true,
@@ -159,19 +169,21 @@ class _ReaderPageWheelState extends State<ReaderPageWheel> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (constraints.maxWidth >= 184) ...[
+                          if (!compact && constraints.maxWidth >= 184) ...[
                             _CounterDash(accent),
                             const SizedBox(width: 7),
                           ],
                           Icon(
-                            Icons.menu_book_rounded,
+                            compact && previewing
+                                ? Icons.visibility_outlined
+                                : Icons.menu_book_rounded,
                             size: 12,
                             color: AppColors.inkSoft,
                           ),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              caption,
+                              visualCaption,
                               key:
                                   widget.captionKey ??
                                   const ValueKey('reader_page_wheel_caption'),
@@ -187,7 +199,7 @@ class _ReaderPageWheelState extends State<ReaderPageWheel> {
                               ),
                             ),
                           ),
-                          if (constraints.maxWidth >= 184) ...[
+                          if (!compact && constraints.maxWidth >= 184) ...[
                             const SizedBox(width: 7),
                             _CounterDash(accent),
                           ],
@@ -201,6 +213,47 @@ class _ReaderPageWheelState extends State<ReaderPageWheel> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Preserve the regular reader overlay, while letting accessibility text set
+/// its own footer height on narrow phones.
+class ReaderPageLayout extends StatelessWidget {
+  const ReaderPageLayout({
+    super.key,
+    required this.page,
+    required this.controls,
+    this.bottomInset = 0,
+  });
+
+  final Widget page;
+  final Widget controls;
+  final double bottomInset;
+
+  @override
+  Widget build(BuildContext context) {
+    if (ReaderPageWheel.usesCompactChrome(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: page),
+          const SizedBox(height: 6),
+          controls,
+          SizedBox(height: bottomInset),
+        ],
+      );
+    }
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          bottom: ReaderPageWheel.footerExtent(context),
+          child: page,
+        ),
+        Positioned(left: 0, right: 0, bottom: bottomInset, child: controls),
+      ],
     );
   }
 }

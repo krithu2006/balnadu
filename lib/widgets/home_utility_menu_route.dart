@@ -79,6 +79,10 @@ class _HomeUtilityMenuAnchorState extends State<HomeUtilityMenuAnchor> {
   );
 }
 
+bool _reduceMenuMotion(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context) ||
+    MediaQuery.accessibleNavigationOf(context);
+
 Future<T?> showHomeUtilityMenu<T>({
   required BuildContext context,
   required HomeMenuAnchor anchor,
@@ -104,7 +108,7 @@ Future<T?> showHomeUtilityMenu<T>({
     barrierColor: barrierColor,
     barrierLabel: barrierLabel,
     triggerLabel: triggerLabel,
-    reducedMotion: MediaQuery.disableAnimationsOf(context),
+    reducedMotion: _reduceMenuMotion(context),
   );
   _homeMenus[navigator] = route;
   anchor._setOpen(true);
@@ -357,7 +361,7 @@ class HomeUtilityMenuTransition extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final route = ModalRoute.of(context)! as HomeUtilityMenuRoute<dynamic>;
-    route.updateReducedMotion(MediaQuery.disableAnimationsOf(context));
+    route.updateReducedMotion(_reduceMenuMotion(context));
     final material = child as Material;
     final panel = material.child! as GlassSurface;
     final padding = MediaQuery.paddingOf(context);

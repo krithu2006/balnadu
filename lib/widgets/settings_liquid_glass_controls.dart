@@ -51,6 +51,7 @@ class SettingsGlassSegmentedControl extends StatefulWidget {
     this.icons,
     this.palette,
     this.inputLayer,
+    this.adaptToLargeText = false,
   }) : assert(labels.length > 1),
        assert(selectedIndex >= 0 && selectedIndex < labels.length),
        assert(icons == null || icons.length == labels.length);
@@ -61,6 +62,10 @@ class SettingsGlassSegmentedControl extends StatefulWidget {
   final String keyPrefix;
   final List<IconData>? icons;
   final AppPalette? palette;
+
+  /// Lets Settings rows keep all options readable at the user's text size.
+  /// The native input layer always retains its original horizontal layout.
+  final bool adaptToLargeText;
 
   /// An existing native segmented input can opt into the same moving material.
   /// It must lay out equally sized, transparent segments in the available width.
@@ -75,6 +80,13 @@ class SettingsGlassSegmentedControl extends StatefulWidget {
 class _SettingsGlassSegmentedControlState
     extends State<SettingsGlassSegmentedControl>
     with SingleTickerProviderStateMixin {
+  static const _trackInset = 4.0;
+  static const _optionPadding = EdgeInsets.symmetric(
+    horizontal: 5,
+    vertical: 9,
+  );
+  static const _minimumTarget = 48.0;
+
   late final AnimationController _position = AnimationController.unbounded(
     vsync: this,
     value: widget.selectedIndex.toDouble(),
@@ -120,17 +132,34 @@ class _SettingsGlassSegmentedControlState
     _keyboardSelection = false;
   }
 
-  KeyEventResult _key(BuildContext context, KeyEvent event, int index) {
+  KeyEventResult _key(
+    BuildContext context,
+    KeyEvent event,
+    int index, {
+    required bool vertical,
+  }) {
     if (widget.onSelected == null || event is! KeyDownEvent) {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final int destination;
-    if (key == LogicalKeyboardKey.arrowLeft) {
-      destination = (index + (rtl ? 1 : -1)).clamp(0, widget.labels.length - 1);
-    } else if (key == LogicalKeyboardKey.arrowRight) {
-      destination = (index + (rtl ? -1 : 1)).clamp(0, widget.labels.length - 1);
+    if (key ==
+        (vertical
+            ? LogicalKeyboardKey.arrowUp
+            : LogicalKeyboardKey.arrowLeft)) {
+      destination = (index + (!vertical && rtl ? 1 : -1)).clamp(
+        0,
+        widget.labels.length - 1,
+      );
+    } else if (key ==
+        (vertical
+            ? LogicalKeyboardKey.arrowDown
+            : LogicalKeyboardKey.arrowRight)) {
+      destination = (index + (!vertical && rtl ? -1 : 1)).clamp(
+        0,
+        widget.labels.length - 1,
+      );
     } else if (key == LogicalKeyboardKey.home) {
       destination = 0;
     } else if (key == LogicalKeyboardKey.end) {
@@ -144,10 +173,70 @@ class _SettingsGlassSegmentedControlState
     return KeyEventResult.handled;
   }
 
+  TextStyle? _labelStyle(BuildContext context) => Theme.of(context)
+      .textTheme
+      .labelLarge
+      ?.copyWith(fontWeight: FontWeight.w700, fontSize: 12.5, height: 1.12);
+
+  double? _verticalOptionHeight(BuildContext context, double maxWidth) {
+    final innerWidth = maxWidth - 2 * _trackInset;
+    final optionChrome =
+        _optionPadding.horizontal + (widget.icons == null ? 0 : 23);
+    final labelWidth = (innerWidth / widget.labels.length - optionChrome).clamp(
+      0.0,
+      double.infinity,
+    );
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    );
+    try {
+      final labelStyle = _labelStyle(context);
+      bool fits(String label) {
+        painter.text = TextSpan(text: label, style: labelStyle);
+        painter.layout(maxWidth: labelWidth);
+        return painter.computeLineMetrics().length <= 1;
+      }
+
+      if (innerWidth / widget.labels.length >= _minimumTarget &&
+          widget.labels.every(fits)) {
+        return null;
+      }
+      final verticalWidth = math.max(0.0, innerWidth - optionChrome);
+      var height = _minimumTarget;
+      for (final label in widget.labels) {
+        painter.text = TextSpan(text: label, style: labelStyle);
+        painter.layout(maxWidth: verticalWidth);
+        height = math.max(
+          height,
+          painter.height.ceilToDouble() + _optionPadding.vertical,
+        );
+      }
+      return height;
+    } finally {
+      painter.dispose();
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      widget.adaptToLargeText && widget.inputLayer == null
+      ? LayoutBuilder(
+          builder: (context, constraints) => _track(
+            context,
+            verticalOptionHeight: _verticalOptionHeight(
+              context,
+              constraints.maxWidth,
+            ),
+          ),
+        )
+      : _track(context);
+
+  Widget _track(BuildContext context, {double? verticalOptionHeight}) {
     final palette = widget.palette ?? AppColors.palette;
     final enabled = widget.onSelected != null;
+    final vertical = verticalOptionHeight != null;
     final duration = _reduced
         ? Duration.zero
         : const Duration(milliseconds: 160);
@@ -174,7 +263,12 @@ class _SettingsGlassSegmentedControlState
                 child: ExcludeSemantics(
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final width = constraints.maxWidth / widget.labels.length;
+                      final width = vertical
+                          ? constraints.maxWidth
+                          : constraints.maxWidth / widget.labels.length;
+                      final height = vertical
+                          ? constraints.maxHeight / widget.labels.length
+                          : constraints.maxHeight;
                       return AnimatedBuilder(
                         animation: _position,
                         builder: (context, child) {
@@ -183,17 +277,21 @@ class _SettingsGlassSegmentedControlState
                             widget.labels.length - 1.0,
                           );
                           final physicalIndex =
-                              Directionality.of(context) == TextDirection.rtl
+                              !vertical &&
+                                  Directionality.of(context) ==
+                                      TextDirection.rtl
                               ? widget.labels.length - 1 - index
                               : index;
                           return Align(
                             alignment: Alignment.topLeft,
                             child: Transform.translate(
-                              offset: Offset(physicalIndex * width, 0),
+                              offset: vertical
+                                  ? Offset(0, physicalIndex * height)
+                                  : Offset(physicalIndex * width, 0),
                               child: SizedBox(
                                 key: ValueKey('${widget.keyPrefix}_capsule'),
                                 width: width,
-                                height: constraints.maxHeight,
+                                height: height,
                                 child: child,
                               ),
                             ),
@@ -230,100 +328,82 @@ class _SettingsGlassSegmentedControlState
               ),
             ),
             widget.inputLayer ??
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var index = 0; index < widget.labels.length; index++)
-                        Expanded(
-                          child: Semantics(
-                            key: ValueKey('${widget.keyPrefix}_$index'),
-                            button: true,
-                            enabled: enabled,
-                            selected: index == widget.selectedIndex,
-                            inMutuallyExclusiveGroup: true,
-                            child: SpringPressFeedback.builder(
-                              enabled: enabled,
-                              builder: (context, states) => Focus(
-                                canRequestFocus: false,
-                                onKeyEvent: (_, event) =>
-                                    _key(context, event, index),
-                                child: Material(
-                                  color: Colors.transparent,
-                                  child: InkWell(
-                                    focusNode: _focusNodes[index],
-                                    statesController: states,
-                                    splashFactory: NoSplash.splashFactory,
-                                    splashColor: Colors.transparent,
-                                    highlightColor: Colors.transparent,
-                                    overlayColor:
-                                        WidgetStateProperty.resolveWith<Color?>(
-                                          (states) =>
-                                              states.contains(
-                                                WidgetState.pressed,
-                                              )
-                                              ? Colors.transparent
-                                              : null,
-                                        ),
-                                    borderRadius: BorderRadius.circular(12),
-                                    onTap: enabled
-                                        ? () => widget.onSelected!(index)
+                _layoutOptions(verticalOptionHeight, [
+                  for (var index = 0; index < widget.labels.length; index++)
+                    Semantics(
+                      key: ValueKey('${widget.keyPrefix}_$index'),
+                      button: true,
+                      enabled: enabled,
+                      selected: index == widget.selectedIndex,
+                      inMutuallyExclusiveGroup: true,
+                      child: SpringPressFeedback.builder(
+                        enabled: enabled,
+                        builder: (context, states) => Focus(
+                          canRequestFocus: false,
+                          onKeyEvent: (_, event) =>
+                              _key(context, event, index, vertical: vertical),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              focusNode: _focusNodes[index],
+                              statesController: states,
+                              splashFactory: NoSplash.splashFactory,
+                              splashColor: Colors.transparent,
+                              highlightColor: Colors.transparent,
+                              overlayColor:
+                                  WidgetStateProperty.resolveWith<Color?>(
+                                    (states) =>
+                                        states.contains(WidgetState.pressed)
+                                        ? Colors.transparent
                                         : null,
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        minHeight: 48,
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 5,
-                                          vertical: 9,
-                                        ),
-                                        child: Center(
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              if (widget.icons != null) ...[
-                                                Icon(
-                                                  widget.icons![index],
-                                                  size: 18,
-                                                  color: palette.primaryText,
-                                                ),
-                                                const SizedBox(width: 5),
-                                              ],
-                                              Flexible(
-                                                child: Text(
-                                                  widget.labels[index],
-                                                  textAlign: TextAlign.center,
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .labelLarge
-                                                      ?.copyWith(
-                                                        color: material
-                                                            .foreground(
-                                                              palette,
-                                                              selected:
-                                                                  index ==
-                                                                  widget
-                                                                      .selectedIndex,
-                                                            )
-                                                            .withValues(
-                                                              alpha: enabled
-                                                                  ? 1
-                                                                  : .45,
-                                                            ),
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        fontSize: 12.5,
-                                                        height: 1.12,
+                                  ),
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: enabled
+                                  ? () => widget.onSelected!(index)
+                                  : null,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: _minimumTarget,
+                                ),
+                                child: Padding(
+                                  padding: _optionPadding,
+                                  child: Center(
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        if (widget.icons != null) ...[
+                                          Icon(
+                                            widget.icons![index],
+                                            size: 18,
+                                            color: palette.primaryText,
+                                          ),
+                                          const SizedBox(width: 5),
+                                        ],
+                                        Flexible(
+                                          child: Text(
+                                            widget.labels[index],
+                                            textAlign: TextAlign.center,
+                                            style: _labelStyle(context)
+                                                ?.copyWith(
+                                                  color: material
+                                                      .foreground(
+                                                        palette,
+                                                        selected:
+                                                            index ==
+                                                            widget
+                                                                .selectedIndex,
+                                                      )
+                                                      .withValues(
+                                                        alpha: enabled
+                                                            ? 1
+                                                            : .45,
                                                       ),
                                                 ),
-                                              ),
-                                            ],
                                           ),
                                         ),
-                                      ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -331,11 +411,30 @@ class _SettingsGlassSegmentedControlState
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                ),
+                      ),
+                    ),
+                ]),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _layoutOptions(double? verticalOptionHeight, List<Widget> options) {
+    if (verticalOptionHeight != null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final option in options)
+            SizedBox(height: verticalOptionHeight, child: option),
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (final option in options) Expanded(child: option)],
       ),
     );
   }

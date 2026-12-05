@@ -23,6 +23,7 @@ class FloatingPageHeader extends StatelessWidget {
     this.balanceStoryTitle = false,
     this.preferSingleLine = false,
     this.storyTitleMaxHeight = 64,
+    this.readerTitleBelowControls = false,
     this.centerTitle,
     this.scrollProgress,
     this.protectLensContent = false,
@@ -36,6 +37,9 @@ class FloatingPageHeader extends StatelessWidget {
   final bool balanceStoryTitle;
   final bool preferSingleLine;
   final double storyTitleMaxHeight;
+
+  /// Gives a reader heading its own lane at narrow accessibility widths.
+  final bool readerTitleBelowControls;
   final TextStyle? titleStyle;
   final bool showBack;
   final VoidCallback? onBack;
@@ -62,6 +66,7 @@ class FloatingPageHeader extends StatelessWidget {
         balanceStoryTitle: balanceStoryTitle,
         preferSingleLine: preferSingleLine,
         storyTitleMaxHeight: storyTitleMaxHeight,
+        readerTitleBelowControls: readerTitleBelowControls,
         centerTitle: centerTitle,
         scrollProgress: progress,
         protectLensContent: protectLensContent,
@@ -146,17 +151,44 @@ class FloatingPageHeader extends StatelessWidget {
         ],
       );
     }
-    return Row(
-      children: [
-        if (showBack)
-          RoundGlassBackButton(
+    final readerBack = showBack
+        ? RoundGlassBackButton(
             size: 50,
             clearMaterial: true,
             liquidMaterial: true,
             onTap: onBack,
             buttonKey: backKey,
+          )
+        : const SizedBox(width: 50);
+    final readerTrailing = SizedBox(
+      width: trailingWidth,
+      height: 50,
+      child: trailing,
+    );
+    if (readerTitleBelowControls) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [readerBack, const Spacer(), readerTrailing]),
+          const SizedBox(height: 4),
+          SizedBox(
+            width: double.infinity,
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                key: titleKey,
+                textAlign: TextAlign.center,
+                style: _titleStyle(context),
+              ),
+            ),
           ),
-        if (!showBack) const SizedBox(width: 50),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        readerBack,
         const SizedBox(width: 10),
         Expanded(
           child: IgnorePointer(
@@ -178,7 +210,7 @@ class FloatingPageHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        SizedBox(width: trailingWidth, height: 50, child: trailing),
+        readerTrailing,
       ],
     );
   }

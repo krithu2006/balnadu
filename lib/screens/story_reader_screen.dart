@@ -126,6 +126,50 @@ class StoryReaderScreen extends StatelessWidget {
 
       final mood = story.pages[controller.currentPage.value].mood;
       final scene = SceneTheme.of(mood);
+      final roomyChrome = ReaderPageWheel.usesCompactChrome(context);
+      final header = FloatingPageHeader(
+        title: storyReaderDisplayTitle(story),
+        titleStyle: story.id == padmavathiHombuchaId
+            ? AppFonts.display(
+                Get.locale,
+                base: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 20,
+                  height: 1.1,
+                  fontWeight: FontWeight.w700,
+                ),
+              )
+            : null,
+        balanceStoryTitle: true,
+        fitTitle: story.shortTitle != null,
+        preferSingleLine: story.shortTitle != null,
+        readerTitleBelowControls: roomyChrome,
+        titleKey: const ValueKey('story_reader_header_title'),
+        trailing: const LanguageToggleButton(circular: true),
+      );
+      final book = Column(
+        children: [
+          Expanded(
+            child: Padding(
+              // The roomy layout reserves the header's actual height.
+              padding: EdgeInsets.fromLTRB(18, roomyChrome ? 0 : 76, 18, 8),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 820),
+                  child: _BookStack(
+                    story: story,
+                    controller: controller,
+                    pageCount: pageCount,
+                    scene: scene,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+      );
 
       return Scaffold(
         backgroundColor: AppColors.cream,
@@ -136,60 +180,22 @@ class StoryReaderScreen extends StatelessWidget {
         body: _ReaderAtmosphere(
           mood: mood,
           child: SafeArea(
-            child: Stack(
-              children: [
-                Column(
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        // Top inset clears the floating chrome above.
-                        padding: const EdgeInsets.fromLTRB(18, 76, 18, 8),
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 820),
-                            child: _BookStack(
-                              story: story,
-                              controller: controller,
-                              pageCount: pageCount,
-                              scene: scene,
-                            ),
-                          ),
-                        ),
+            child: roomyChrome
+                ? Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                        child: header,
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                ),
-                // Floating chrome. Laid out in a Stack rather than a Row so
-                // the title centres on the *screen* and stays centred no
-                // matter how wide the language pill grows in Kannada.
-                Positioned(
-                  top: 8,
-                  left: 14,
-                  right: 14,
-                  child: FloatingPageHeader(
-                    title: storyReaderDisplayTitle(story),
-                    titleStyle: story.id == padmavathiHombuchaId
-                        ? AppFonts.display(
-                            Get.locale,
-                            base: TextStyle(
-                              color: AppColors.ink,
-                              fontSize: 20,
-                              height: 1.1,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          )
-                        : null,
-                    balanceStoryTitle: true,
-                    fitTitle: story.shortTitle != null,
-                    preferSingleLine: story.shortTitle != null,
-                    titleKey: const ValueKey('story_reader_header_title'),
-                    trailing: const LanguageToggleButton(circular: true),
+                      Expanded(child: book),
+                    ],
+                  )
+                : Stack(
+                    children: [
+                      book,
+                      Positioned(top: 8, left: 14, right: 14, child: header),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       );
@@ -278,143 +284,130 @@ class _BookStackState extends State<_BookStack> {
     final pageCount = widget.pageCount;
     final scene = widget.scene;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final navBand = ReaderPageWheel.footerExtent(context);
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          bottom: navBand,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 600),
-            curve: Curves.easeInOut,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              // A whisper of the scene's accent around the card's rim, so
-              // the page itself shifts colour with the story and not just
-              // the background behind it.
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.shadow.withValues(alpha: isDark ? .12 : .06),
-                  blurRadius: 26,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+    return ReaderPageLayout(
+      bottomInset: 6,
+      page: AnimatedContainer(
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOut,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          // A whisper of the scene's accent around the card's rim, so
+          // the page itself shifts colour with the story and not just
+          // the background behind it.
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadow.withValues(alpha: isDark ? .12 : .06),
+              blurRadius: 26,
+              offset: const Offset(0, 10),
             ),
-            child: GlassSurface(
-              blurSigma: 0,
-              borderRadius: BorderRadius.circular(30),
-              fill: Color.alphaBlend(
-                scene.accent.withValues(alpha: isDark ? .10 : .07),
-                AppColors.creamCard.withValues(alpha: .88),
-              ),
-              border: Border.all(
-                color: scene.accent.withValues(alpha: isDark ? .22 : .18),
-                width: 1.4,
-              ),
-              boxShadow: const [],
-              child: controller.readerStyle == ReaderStyle.verticalFlow
-                  ? VerticalFlowView(
-                      controller: controller.verticalController,
-                      currentPage: controller.currentPage.value,
-                      itemCount: pageCount,
-                      pageLabel: (index) => 'comic_page_progress'.trParams({
-                        'n': '${index + 1}',
-                        'total': '$pageCount',
-                      }),
-                      onPageChanged: controller.onPageChanged,
-                      onPastLastPage: controller.finishStory,
-                      itemBuilder: (_, index) => _BookPageSurface(
-                        page: story.pages[index],
-                        pageIndex: index,
-                        showScrollIndicator:
-                            story.id == padmavathiHombuchaId ||
-                            story.id == namokaraMantraMahimeId,
-                      ),
-                    )
-                  : PageFlipView(
-                      paperColor: AppColors.creamCard,
-                      controller: controller.flipController,
-                      onPageChanged: controller.onPageChanged,
-                      onPastLastPage: controller.finishStory,
-                      initialPage: controller.initialPage,
-                      currentPage: controller.currentPage.value,
-                      pages: story.pages
-                          .asMap()
-                          .entries
-                          .map<Widget>(
-                            (entry) => _BookPageSurface(
-                              page: entry.value,
-                              pageIndex: entry.key,
-                              showScrollIndicator:
-                                  story.id == padmavathiHombuchaId ||
-                                  story.id == namokaraMantraMahimeId,
-                            ),
-                          )
-                          .toList(),
-                    ),
-            ),
-          ),
+          ],
         ),
-        // Page navigation is the primary control on this screen: big, warm
-        // and gradient-filled, deliberately unlike the small neutral glass
-        // back button floating at the top-left.
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 6,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Obx(
-                () => IgnorePointer(
-                  ignoring: controller.currentPage.value == 0,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 220),
-                    opacity: controller.currentPage.value == 0 ? .25 : 1,
-                    child: ReaderArrowButton(
-                      icon: Icons.chevron_left_rounded,
-                      isPrimary: false,
-                      semanticLabel: 'previous'.tr,
-                      onTap: controller.readerStyle == ReaderStyle.verticalFlow
-                          ? controller.verticalController.previous
-                          : controller.flipController.flipPrevious,
-                    ),
+        child: GlassSurface(
+          blurSigma: 0,
+          borderRadius: BorderRadius.circular(30),
+          fill: Color.alphaBlend(
+            scene.accent.withValues(alpha: isDark ? .10 : .07),
+            AppColors.creamCard.withValues(alpha: .88),
+          ),
+          border: Border.all(
+            color: scene.accent.withValues(alpha: isDark ? .22 : .18),
+            width: 1.4,
+          ),
+          boxShadow: const [],
+          child: controller.readerStyle == ReaderStyle.verticalFlow
+              ? VerticalFlowView(
+                  controller: controller.verticalController,
+                  currentPage: controller.currentPage.value,
+                  itemCount: pageCount,
+                  pageLabel: (index) => 'comic_page_progress'.trParams({
+                    'n': '${index + 1}',
+                    'total': '$pageCount',
+                  }),
+                  onPageChanged: controller.onPageChanged,
+                  onPastLastPage: controller.finishStory,
+                  itemBuilder: (_, index) => _BookPageSurface(
+                    page: story.pages[index],
+                    pageIndex: index,
+                    showScrollIndicator:
+                        story.id == padmavathiHombuchaId ||
+                        story.id == namokaraMantraMahimeId,
                   ),
+                )
+              : PageFlipView(
+                  paperColor: AppColors.creamCard,
+                  controller: controller.flipController,
+                  onPageChanged: controller.onPageChanged,
+                  onPastLastPage: controller.finishStory,
+                  initialPage: controller.initialPage,
+                  currentPage: controller.currentPage.value,
+                  pages: story.pages
+                      .asMap()
+                      .entries
+                      .map<Widget>(
+                        (entry) => _BookPageSurface(
+                          page: entry.value,
+                          pageIndex: entry.key,
+                          showScrollIndicator:
+                              story.id == padmavathiHombuchaId ||
+                              story.id == namokaraMantraMahimeId,
+                        ),
+                      )
+                      .toList(),
                 ),
-              ),
-              Expanded(
-                child: Obx(
-                  () => Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
-                    child: ReaderPageWheel(
-                      currentPage: controller.currentPage.value,
-                      pageCount: pageCount,
-                      onSelected: controller.jumpToPage,
-                    ),
-                  ),
-                ),
-              ),
-              Obx(
-                () => ReaderArrowButton(
-                  icon: controller.currentPage.value == pageCount - 1
-                      ? Icons.auto_awesome_rounded
-                      : Icons.chevron_right_rounded,
-                  isPrimary: true,
-                  semanticLabel: controller.currentPage.value == pageCount - 1
-                      ? (quizForStory(controller.storyId).isEmpty
-                            ? 'finish'.tr
-                            : 'take_quiz'.tr)
-                      : 'next'.tr,
+        ),
+      ),
+      // Page navigation remains separate from the book's gesture surface.
+      controls: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Obx(
+            () => IgnorePointer(
+              ignoring: controller.currentPage.value == 0,
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 220),
+                opacity: controller.currentPage.value == 0 ? .25 : 1,
+                child: ReaderArrowButton(
+                  icon: Icons.chevron_left_rounded,
+                  isPrimary: false,
+                  semanticLabel: 'previous'.tr,
                   onTap: controller.readerStyle == ReaderStyle.verticalFlow
-                      ? controller.verticalController.next
-                      : controller.flipController.flipNext,
+                      ? controller.verticalController.previous
+                      : controller.flipController.flipPrevious,
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-      ],
+          Expanded(
+            child: Obx(
+              () => Padding(
+                padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+                child: ReaderPageWheel(
+                  currentPage: controller.currentPage.value,
+                  pageCount: pageCount,
+                  onSelected: controller.jumpToPage,
+                ),
+              ),
+            ),
+          ),
+          Obx(
+            () => ReaderArrowButton(
+              icon: controller.currentPage.value == pageCount - 1
+                  ? Icons.auto_awesome_rounded
+                  : Icons.chevron_right_rounded,
+              isPrimary: true,
+              semanticLabel: controller.currentPage.value == pageCount - 1
+                  ? (quizForStory(controller.storyId).isEmpty
+                        ? 'finish'.tr
+                        : 'take_quiz'.tr)
+                  : 'next'.tr,
+              onTap: controller.readerStyle == ReaderStyle.verticalFlow
+                  ? controller.verticalController.next
+                  : controller.flipController.flipNext,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

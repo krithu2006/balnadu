@@ -297,56 +297,68 @@ class ComicReaderScreen extends StatelessWidget {
           ),
         );
       };
+      final roomyChrome = ReaderPageWheel.usesCompactChrome(context);
+      final header = FloatingPageHeader(
+        key: const ValueKey('comic_floating_header'),
+        title: story.displayTitle,
+        balanceStoryTitle: true,
+        fitTitle: story.shortTitle != null,
+        preferSingleLine: story.shortTitle != null,
+        readerTitleBelowControls: roomyChrome,
+        storyTitleMaxHeight: 70,
+        titleKey: const ValueKey('comic_header_title'),
+        backKey: const ValueKey('comic_header_back'),
+        onBack: () {
+          if (!controller.textMagnifierActive) {
+            Navigator.of(context).maybePop();
+          }
+        },
+        titleStyle: AppFonts.display(
+          Get.locale,
+          base: TextStyle(
+            color: AppColors.ink,
+            fontSize: story.id == padmavathiHombuchaId ? 18 : 22,
+            height: 1.1,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        trailing: RoundGlassBackButton(
+          buttonKey: const ValueKey('comic_header_more'),
+          size: 50,
+          clearMaterial: true,
+          liquidMaterial: true,
+          icon: Icons.more_vert_rounded,
+          semanticLabel: MaterialLocalizations.of(context).moreButtonTooltip,
+          onTap: () => _showReadingOptions(context),
+        ),
+      );
+      final comic = _ComicReaderZoomStage(
+        pages: pages,
+        story: story,
+        controller: controller,
+      );
       return _ComicReaderBackdrop(
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
-            child: FloatingPageOverlay(
-              protectScrollUnder: false,
-              header: FloatingPageHeader(
-                key: const ValueKey('comic_floating_header'),
-                title: story.displayTitle,
-                balanceStoryTitle: true,
-                fitTitle: story.shortTitle != null,
-                preferSingleLine: story.shortTitle != null,
-                storyTitleMaxHeight: 70,
-                titleKey: const ValueKey('comic_header_title'),
-                backKey: const ValueKey('comic_header_back'),
-                onBack: () {
-                  if (!controller.textMagnifierActive) {
-                    Navigator.of(context).maybePop();
-                  }
-                },
-                titleStyle: AppFonts.display(
-                  Get.locale,
-                  base: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: story.id == padmavathiHombuchaId ? 18 : 22,
-                    height: 1.1,
-                    fontWeight: FontWeight.w700,
+            child: roomyChrome
+                ? Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+                        child: header,
+                      ),
+                      Expanded(child: comic),
+                    ],
+                  )
+                : FloatingPageOverlay(
+                    protectScrollUnder: false,
+                    header: header,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 56),
+                      child: comic,
+                    ),
                   ),
-                ),
-                trailing: RoundGlassBackButton(
-                  buttonKey: const ValueKey('comic_header_more'),
-                  size: 50,
-                  clearMaterial: true,
-                  liquidMaterial: true,
-                  icon: Icons.more_vert_rounded,
-                  semanticLabel: MaterialLocalizations.of(
-                    context,
-                  ).moreButtonTooltip,
-                  onTap: () => _showReadingOptions(context),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 56),
-                child: _ComicReaderZoomStage(
-                  pages: pages,
-                  story: story,
-                  controller: controller,
-                ),
-              ),
-            ),
           ),
         ),
       );
@@ -958,166 +970,152 @@ class _ComicBookStackState extends State<_ComicBookStack> {
       controller.flipController.flipNext();
     }
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          // Keep the glass counter and its halo outside the artwork gestures.
-          bottom: ReaderPageWheel.footerExtent(context),
-          child: ComicMagnifierViewingArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return InteractiveViewer(
-                  transformationController: widget.transformationController,
-                  panEnabled: widget.zoomEnabled && !widget.magnifying,
-                  scaleEnabled: widget.zoomEnabled && !widget.magnifying,
-                  minScale: 1,
-                  maxScale: _ComicReaderZoomStageState._maximumZoom,
-                  // Keep the page reachable while panning; users can move to
-                  // every edge, but cannot fling the whole comic off-screen.
-                  boundaryMargin: EdgeInsets.zero,
-                  clipBehavior: Clip.none,
-                  child: Center(
-                    child: AspectRatio(
-                      aspectRatio: pages[realPage].aspectRatio,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          // The authored frame supplies the settled edge.
-                          // Manuscript depth is painted only during a turn.
-                        ),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            // Keep the outline below both captured page surfaces
-                            // and the curling sheet. Its geometry is unchanged.
-                            DecoratedBox(
-                              key: const ValueKey('comic_page_frame'),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: Colors.black,
-                                  width: pages[realPage].integratedLettering
-                                      ? 1
-                                      : 4,
-                                ),
-                              ),
+    return ReaderPageLayout(
+      page: ComicMagnifierViewingArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return InteractiveViewer(
+              transformationController: widget.transformationController,
+              panEnabled: widget.zoomEnabled && !widget.magnifying,
+              scaleEnabled: widget.zoomEnabled && !widget.magnifying,
+              minScale: 1,
+              maxScale: _ComicReaderZoomStageState._maximumZoom,
+              // Keep the page reachable while panning; users can move to
+              // every edge, but cannot fling the whole comic off-screen.
+              boundaryMargin: EdgeInsets.zero,
+              clipBehavior: Clip.none,
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: pages[realPage].aspectRatio,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      // The authored frame supplies the settled edge.
+                      // Manuscript depth is painted only during a turn.
+                    ),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // Keep the outline below both captured page surfaces
+                        // and the curling sheet. Its geometry is unchanged.
+                        DecoratedBox(
+                          key: const ValueKey('comic_page_frame'),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: Colors.black,
+                              width: pages[realPage].integratedLettering
+                                  ? 1
+                                  : 4,
                             ),
-                            if (controller.readerStyle ==
-                                ReaderStyle.verticalFlow)
-                              VerticalFlowView(
-                                controller: controller.verticalController,
-                                currentPage: realPage,
-                                itemCount: pageCount,
-                                pageLabel: (index) =>
-                                    'comic_page_progress'.trParams({
-                                      'n': '${index + 1}',
-                                      'total': '$pageCount',
-                                    }),
-                                turnsEnabled: canTurn,
-                                onPageChanged: controller.onPageChanged,
-                                onPastLastPage: controller.finishComic,
-                                itemBuilder: (_, index) => ComicPageView(
-                                  page: pages[index],
-                                  decodeWidth: width,
-                                ),
-                              )
-                            else if (showStaticCover)
-                              ComicPageView(
-                                key: const ValueKey('shravan_static_cover'),
-                                page: pages.first,
-                                decodeWidth: width,
-                              )
-                            else
-                              PageFlipView(
-                                comicSheet: true,
-                                paperColor: const Color(0xFFF5F1E8),
-                                turnsEnabled: canTurn,
-                                controller: controller.flipController,
-                                currentPage: curlPage,
-                                onPageChanged: (index) =>
-                                    controller.onPageChanged(
-                                      staticCover ? index + 1 : index,
-                                    ),
-                                onPastLastPage: controller.finishComic,
-                                initialPage: curlPage,
-                                gesturesEnabled: canTurn,
-                                pages: curlPages
-                                    .map<Widget>(
-                                      (page) => ComicPageView(
-                                        page: page,
-                                        decodeWidth: width,
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                          ],
+                          ),
                         ),
-                      ),
+                        if (controller.readerStyle == ReaderStyle.verticalFlow)
+                          VerticalFlowView(
+                            controller: controller.verticalController,
+                            currentPage: realPage,
+                            itemCount: pageCount,
+                            pageLabel: (index) =>
+                                'comic_page_progress'.trParams({
+                                  'n': '${index + 1}',
+                                  'total': '$pageCount',
+                                }),
+                            turnsEnabled: canTurn,
+                            onPageChanged: controller.onPageChanged,
+                            onPastLastPage: controller.finishComic,
+                            itemBuilder: (_, index) => ComicPageView(
+                              page: pages[index],
+                              decodeWidth: width,
+                            ),
+                          )
+                        else if (showStaticCover)
+                          ComicPageView(
+                            key: const ValueKey('shravan_static_cover'),
+                            page: pages.first,
+                            decodeWidth: width,
+                          )
+                        else
+                          PageFlipView(
+                            comicSheet: true,
+                            paperColor: const Color(0xFFF5F1E8),
+                            turnsEnabled: canTurn,
+                            controller: controller.flipController,
+                            currentPage: curlPage,
+                            onPageChanged: (index) => controller.onPageChanged(
+                              staticCover ? index + 1 : index,
+                            ),
+                            onPastLastPage: controller.finishComic,
+                            initialPage: curlPage,
+                            gesturesEnabled: canTurn,
+                            pages: curlPages
+                                .map<Widget>(
+                                  (page) => ComicPageView(
+                                    page: page,
+                                    decodeWidth: width,
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                      ],
                     ),
                   ),
-                );
-              },
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+      controls: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Obx(
+            () => AnimatedOpacity(
+              opacity: controller.currentPage.value > 0 ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: IgnorePointer(
+                ignoring: controller.currentPage.value == 0,
+                child: _ComicNavButton(
+                  icon: Icons.chevron_left_rounded,
+                  onTap: previousPage,
+                  isPrimary: false,
+                  semanticLabel: 'previous'.tr,
+                ),
+              ),
             ),
           ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Obx(
-                () => AnimatedOpacity(
-                  opacity: controller.currentPage.value > 0 ? 1 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: IgnorePointer(
-                    ignoring: controller.currentPage.value == 0,
-                    child: _ComicNavButton(
-                      icon: Icons.chevron_left_rounded,
-                      onTap: previousPage,
-                      isPrimary: false,
-                      semanticLabel: 'previous'.tr,
-                    ),
-                  ),
-                ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 5, 6, 0),
+              child: ReaderPageWheel(
+                key: const ValueKey('comic_page_number_pill'),
+                captionKey: const ValueKey('comic_page_number'),
+                currentPage: realPage,
+                pageCount: pageCount,
+                enabled: !widget.magnifying,
+                onSelected: controller.jumpToPage,
               ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 5, 6, 0),
-                  child: ReaderPageWheel(
-                    key: const ValueKey('comic_page_number_pill'),
-                    captionKey: const ValueKey('comic_page_number'),
-                    currentPage: realPage,
-                    pageCount: pageCount,
-                    enabled: !widget.magnifying,
-                    onSelected: controller.jumpToPage,
-                  ),
-                ),
-              ),
-              Obx(() {
-                final isLast = controller.currentPage.value == pageCount - 1;
-                return _ComicNavButton(
-                  icon: isLast
-                      ? Icons.auto_awesome_rounded
-                      : Icons.chevron_right_rounded,
-                  onTap: nextPage,
-                  isPrimary: true,
-                  semanticLabel: isLast
-                      ? (quizForStory(
-                              controller.storyId,
-                              variant: QuizVariant.comic,
-                            ).isEmpty
-                            ? 'finish'.tr
-                            : 'take_quiz'.tr)
-                      : 'next'.tr,
-                );
-              }),
-            ],
+            ),
           ),
-        ),
-      ],
+          Obx(() {
+            final isLast = controller.currentPage.value == pageCount - 1;
+            return _ComicNavButton(
+              icon: isLast
+                  ? Icons.auto_awesome_rounded
+                  : Icons.chevron_right_rounded,
+              onTap: nextPage,
+              isPrimary: true,
+              semanticLabel: isLast
+                  ? (quizForStory(
+                          controller.storyId,
+                          variant: QuizVariant.comic,
+                        ).isEmpty
+                        ? 'finish'.tr
+                        : 'take_quiz'.tr)
+                  : 'next'.tr,
+            );
+          }),
+        ],
+      ),
     );
   }
 }

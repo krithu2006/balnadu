@@ -8,6 +8,7 @@ import 'package:jain_stories_app/screens/search_tab.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:jain_stories_app/widgets/profile_sections.dart';
 import 'package:jain_stories_app/widgets/story_list_card.dart';
 
 import '../tool/comic_floating_review_test.dart' show loadFonts;
@@ -16,6 +17,83 @@ import 'color_theme_test.dart' show initialize;
 void main() {
   setUpAll(loadFonts);
   tearDown(Get.reset);
+
+  testWidgets('the favorite cover fits inside its round Profile medallion', (
+    tester,
+  ) async {
+    final theme = await initialize();
+    final story = storyForId('shravanabelagola');
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: AppTheme.forLocale(LanguageService.english, theme.activePalette),
+        translations: AppTranslations(),
+        locale: LanguageService.english,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ProfileOverview(
+              avatarId: 'rabbit',
+              avatarPhotoPath: '',
+              profileId: 'profile_1',
+              name: 'Review child',
+              rankKey: 'level_beginner_seeker',
+              streak: 0,
+              bestStreak: 0,
+              totalPoints: 0,
+              favoriteStory: story.displayTitle,
+              favoriteThumbnail: story.coverImagePath,
+              onAvatarTap: () {},
+              onEditAvatar: () {},
+              onAvatarDoubleTap: () {},
+              onAvatarLongPress: () {},
+              onEditName: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final cover = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).assetName == story.coverImagePath,
+    );
+    expect(tester.widget<Image>(cover).fit, BoxFit.contain);
+    expect(tester.getSize(cover), const Size.square(30));
+  });
+
+  testWidgets('an empty Search result can grow with large translated text', (
+    tester,
+  ) async {
+    final theme = await initialize();
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final locale = LanguageService.hindi;
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: AppTheme.forLocale(locale, theme.activePalette),
+        translations: AppTranslations(),
+        locale: locale,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(2.5),
+            accessibleNavigation: true,
+          ),
+          child: child!,
+        ),
+        home: const Scaffold(body: SearchTab()),
+      ),
+    );
+    final search = Get.find<SearchTabController>();
+    search.query.value = 'zxq-empty-search';
+    await tester.pumpAndSettle();
+    final message = find.text('search_no_results'.tr);
+    await tester.ensureVisible(message);
+    await tester.pumpAndSettle();
+    expect(message, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'catalog portrait keeps its frame, asset, and full illustration',
@@ -124,9 +202,9 @@ void main() {
           find.descendant(of: story, matching: find.byType(InkWell)).first,
         )
         .onTap!;
-    final comicAction = tester
-        .widget<InkWell>(find.byKey(const ValueKey('discover_comic_bahubali')))
-        .onTap!;
+    final comicControl = find.byKey(const ValueKey('discover_comic_bahubali'));
+    expect(tester.getSize(comicControl), const Size.square(48));
+    final comicAction = tester.widget<InkWell>(comicControl).onTap!;
     storyAction();
     comicAction();
     await tester.pump();

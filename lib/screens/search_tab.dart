@@ -10,7 +10,6 @@ import '../services/language_service.dart';
 import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/request_accepted_haptic.dart';
-import '../widgets/decorations.dart';
 import '../widgets/balnadu_wordmark.dart';
 import '../widgets/glass.dart';
 import '../widgets/floating_page_header.dart';
@@ -176,11 +175,7 @@ class SearchTab extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            const Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(painter: LotusWatermarkPainter()),
-              ),
-            ),
+            const Positioned.fill(child: GlassLotusOrnament()),
             SafeArea(
               bottom: false,
               child: ResponsiveContent(
@@ -306,11 +301,7 @@ class AllStoriesPage extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              const Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(painter: LotusWatermarkPainter()),
-                ),
-              ),
+              const Positioned.fill(child: GlassLotusOrnament()),
               SafeArea(
                 child: ResponsiveContent(
                   maxWidth: 560,
@@ -745,28 +736,39 @@ class _DiscoverStoryCard extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    top: 10,
-                    right: 10,
+                    top: 3,
+                    right: 3,
                     child: Tooltip(
                       message: 'read_comic'.tr,
                       child: Material(
-                        color: UiPigments.imageBadgeFill,
-                        shape: CircleBorder(
-                          side: BorderSide(
-                            color: AppColors.gold.withValues(alpha: .72),
-                          ),
-                        ),
+                        type: MaterialType.transparency,
                         child: InkWell(
                           key: ValueKey('discover_comic_${story.id}'),
                           customBorder: const CircleBorder(),
                           onTap: () => Get.find<SearchTabController>()
                               .openReader(story, comic: true),
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Icon(
-                              Icons.menu_book_rounded,
-                              size: 18,
-                              color: AppColors.gold,
+                          child: SizedBox.square(
+                            dimension: 48,
+                            child: Center(
+                              child: Ink(
+                                decoration: BoxDecoration(
+                                  color: UiPigments.imageBadgeFill,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.gold.withValues(
+                                      alpha: .72,
+                                    ),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: Icon(
+                                    Icons.menu_book_rounded,
+                                    size: 18,
+                                    color: AppColors.gold,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -896,6 +898,9 @@ class _DiscoverChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = AppColors.isDark;
     final radius = BorderRadius.circular(27);
+    final reducedMotion =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
     return SpringPressFeedback.builder(
       compressionScale: .98,
       enabled: !MediaQuery.accessibleNavigationOf(context),
@@ -928,7 +933,9 @@ class _DiscoverChip extends StatelessWidget {
             borderRadius: radius,
             onTap: onTap,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
+              duration: reducedMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
                 borderRadius: radius,
@@ -977,8 +984,9 @@ class _EmptyResults extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassSurface(
       borderRadius: BorderRadius.circular(24),
-      child: SizedBox(
-        height: 150,
+      fill: AppColors.glassFillStrong,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 150),
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(22),

@@ -281,6 +281,92 @@ class _QuestionView extends StatelessWidget {
     final reduced =
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context);
+    final compact =
+        MediaQuery.sizeOf(context).width <= 360 &&
+        MediaQuery.textScalerOf(context).scale(16) >= 25.6;
+    final questionCount = questions.length;
+    final questionLabel = Text(
+      '${'quiz_question_label'.tr} ${index + 1}/$questionCount',
+      overflow: compact ? null : TextOverflow.ellipsis,
+      style: Theme.of(
+        context,
+      ).textTheme.titleSmall?.copyWith(color: AppColors.maroon),
+    );
+    final scorePill = _ScorePill(score: score, total: total);
+    final prompt = [
+      if (compact)
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [questionLabel, scorePill],
+        )
+      else
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(child: questionLabel),
+            const SizedBox(width: 8),
+            scorePill,
+          ],
+        ),
+      const SizedBox(height: 8),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: LinearProgressIndicator(
+          value: (index + (answered ? 1 : 0)) / questionCount,
+          minHeight: 8,
+          backgroundColor: AppColors.saffron.withValues(alpha: 0.2),
+          valueColor: AlwaysStoppedAnimation<Color>(AppColors.saffronDeep),
+        ),
+      ),
+      SizedBox(height: compact ? 16 : 24),
+      AnimatedSwitcher(
+        duration: reduced ? Duration.zero : const Duration(milliseconds: 230),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.15, 0),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: Text(
+          quiz.question,
+          key: ValueKey('question_$index'),
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+      ),
+      SizedBox(height: compact ? 12 : 20),
+    ];
+
+    Widget option(int optionIndex) => _OptionTile(
+      key: ValueKey('q${index}_option$optionIndex'),
+      label: quiz.options[optionIndex],
+      letter: String.fromCharCode(65 + optionIndex),
+      state: _stateFor(
+        optionIndex,
+        selected,
+        quiz.correctOptionIndex,
+        answered,
+      ),
+      onTap: answered
+          ? null
+          : () {
+              controller.bindHapticOwner(context);
+              controller.selectAnswer(
+                optionIndex,
+                quiz.correctOptionIndex,
+                questionCount,
+              );
+            },
+    );
+    final feedback = answered
+        ? _FeedbackBanner(correct: selected == quiz.correctOptionIndex)
+        : null;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -293,98 +379,42 @@ class _QuestionView extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         fill: AppColors.creamCard.withValues(alpha: .30),
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    '${'quiz_question_label'.tr} ${index + 1}/${questions.length}',
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleSmall?.copyWith(color: AppColors.maroon),
-                  ),
+        child: compact
+            ? SingleChildScrollView(
+                key: ValueKey('quiz_question_scroll_$index'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ...prompt,
+                    for (
+                      var answer = 0;
+                      answer < quiz.options.length;
+                      answer++
+                    ) ...[
+                      if (answer > 0) const SizedBox(height: 12),
+                      option(answer),
+                    ],
+                    ?feedback,
+                  ],
                 ),
-                const SizedBox(width: 8),
-                _ScorePill(score: score, total: total),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: (index + (answered ? 1 : 0)) / questions.length,
-                minHeight: 8,
-                backgroundColor: AppColors.saffron.withValues(alpha: 0.2),
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  AppColors.saffronDeep,
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            AnimatedSwitcher(
-              duration: reduced
-                  ? Duration.zero
-                  : const Duration(milliseconds: 230),
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0.15, 0),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
-              ),
-              child: Text(
-                quiz.question,
-                key: ValueKey('question_$index'),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: ListView.separated(
-                itemCount: quiz.options.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, optionIndex) {
-                  return _OptionTile(
-                    key: ValueKey('q${index}_option$optionIndex'),
-                    label: quiz.options[optionIndex],
-                    letter: String.fromCharCode(65 + optionIndex), // A, B, C, D
-                    state: _stateFor(
-                      optionIndex,
-                      selected,
-                      quiz.correctOptionIndex,
-                      answered,
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...prompt,
+                  Expanded(
+                    child: ListView.separated(
+                      itemCount: quiz.options.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (_, optionIndex) => option(optionIndex),
                     ),
-                    onTap: answered
-                        ? null
-                        : () {
-                            controller.bindHapticOwner(context);
-                            controller.selectAnswer(
-                              optionIndex,
-                              quiz.correctOptionIndex,
-                              questions.length,
-                            );
-                          },
-                  );
-                },
+                  ),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: feedback,
+                  ),
+                ],
               ),
-            ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: answered
-                  ? _FeedbackBanner(
-                      correct: selected == quiz.correctOptionIndex,
-                    )
-                  : null,
-            ),
-          ],
-        ),
       ),
     );
   }
