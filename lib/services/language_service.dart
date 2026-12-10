@@ -738,6 +738,21 @@ class AppTranslations extends Translations {
       'settings_feedback_hint': 'Email us your thoughts or report a problem.',
       'settings_feedback_subject': 'Balnadu Feedback',
       'settings_feedback_failed': "Couldn't open your email app",
+      'delete_account': 'Delete account',
+      'delete_account_hint':
+          'Permanently delete this parent account and its linked family data.',
+      'delete_account_explanation':
+          'This deletes your BALNADU account and linked child profiles, progress and preferences. Export any progress you want to keep from My Data first. Verify your account to send the request.',
+      'delete_account_password': 'Account password',
+      'delete_account_confirm': 'Verify and request deletion',
+      'delete_account_verifying':
+          'Verifying the account and sending the request…',
+      'delete_account_pending':
+          'Deletion requested. Account and family data deletion is pending.',
+      'delete_account_completed':
+          'Account and linked cloud data deletion was confirmed.',
+      'delete_account_unconfirmed':
+          'We could not confirm the request. Check your connection or sign-in and try again.',
       'settings_action_failed_message':
           'Something went wrong. Please try again.',
       // Glossary
@@ -1622,6 +1637,21 @@ class AppTranslations extends Translations {
           'हमें अपने विचार ईमेल करें या कोई समस्या बताएं।',
       'settings_feedback_subject': 'Balnadu फ़ीडबैक',
       'settings_feedback_failed': 'आपका ईमेल ऐप नहीं खुल सका',
+      'delete_account': 'खाता हटाएँ',
+      'delete_account_hint':
+          'इस अभिभावक खाते और उससे जुड़े परिवार के डेटा को स्थायी रूप से हटाएँ।',
+      'delete_account_explanation':
+          'इससे आपका BALNADU खाता, बच्चों की प्रोफ़ाइल, प्रगति और प्राथमिकताएँ हट जाएँगी। रखने के लिए पहले मेरा डेटा से प्रगति निर्यात करें। अनुरोध भेजने के लिए अपना खाता सत्यापित करें।',
+      'delete_account_password': 'खाते का पासवर्ड',
+      'delete_account_confirm': 'सत्यापित करें और हटाने का अनुरोध भेजें',
+      'delete_account_verifying':
+          'खाता सत्यापित किया जा रहा है और अनुरोध भेजा जा रहा है…',
+      'delete_account_pending':
+          'हटाने का अनुरोध भेजा गया। खाता और परिवार का डेटा हटना बाकी है।',
+      'delete_account_completed':
+          'खाता और उससे जुड़ा क्लाउड डेटा हटाने की पुष्टि हो गई।',
+      'delete_account_unconfirmed':
+          'अनुरोध की पुष्टि नहीं हुई। कनेक्शन या साइन-इन जाँचकर फिर कोशिश करें।',
       'settings_action_failed_message': 'कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।',
       // Glossary
       'words_learned_title': 'मैंने सीखे शब्द',
@@ -2514,6 +2544,21 @@ class AppTranslations extends Translations {
           'ನಿಮ್ಮ ಆಲೋಚನೆಗಳನ್ನು ಇಮೇಲ್ ಮಾಡಿ ಅಥವಾ ಸಮಸ್ಯೆಯನ್ನು ವರದಿ ಮಾಡಿ.',
       'settings_feedback_subject': 'Balnadu ಪ್ರತಿಕ್ರಿಯೆ',
       'settings_feedback_failed': 'ನಿಮ್ಮ ಇಮೇಲ್ ಆ್ಯಪ್ ತೆರೆಯಲಾಗಲಿಲ್ಲ',
+      'delete_account': 'ಖಾತೆ ಅಳಿಸಿ',
+      'delete_account_hint':
+          'ಈ ಪೋಷಕರ ಖಾತೆ ಮತ್ತು ಅದರ ಕುಟುಂಬದ ಡೇಟಾವನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಿ.',
+      'delete_account_explanation':
+          'ಇದು ನಿಮ್ಮ BALNADU ಖಾತೆ, ಮಕ್ಕಳ ಪ್ರೊಫೈಲ್‌ಗಳು, ಪ್ರಗತಿ ಮತ್ತು ಆದ್ಯತೆಗಳನ್ನು ಅಳಿಸುತ್ತದೆ. ಉಳಿಸಬೇಕಾದ ಪ್ರಗತಿಯನ್ನು ಮೊದಲು ನನ್ನ ಡೇಟಾದಿಂದ ರಫ್ತು ಮಾಡಿ. ವಿನಂತಿ ಕಳುಹಿಸಲು ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
+      'delete_account_password': 'ಖಾತೆಯ ಪಾಸ್‌ವರ್ಡ್',
+      'delete_account_confirm': 'ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಅಳಿಸಲು ವಿನಂತಿಸಿ',
+      'delete_account_verifying':
+          'ಖಾತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ ವಿನಂತಿಯನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…',
+      'delete_account_pending':
+          'ಅಳಿಸುವ ವಿನಂತಿಯನ್ನು ಕಳುಹಿಸಲಾಗಿದೆ. ಖಾತೆ ಮತ್ತು ಕುಟುಂಬದ ಡೇಟಾ ಅಳಿಸುವಿಕೆ ಬಾಕಿಯಿದೆ.',
+      'delete_account_completed':
+          'ಖಾತೆ ಮತ್ತು ಅದರ ಕ್ಲೌಡ್ ಡೇಟಾವನ್ನು ಅಳಿಸಿರುವುದು ದೃಢಪಟ್ಟಿದೆ.',
+      'delete_account_unconfirmed':
+          'ವಿನಂತಿ ದೃಢಪಡಲಿಲ್ಲ. ಸಂಪರ್ಕ ಅಥವಾ ಸೈನ್-ಇನ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
       'settings_action_failed_message':
           'ಏನೋ ತೊಂದರೆಯಾಯಿತು. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
       // Glossary

@@ -21,9 +21,18 @@ class AboutPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final policy = Uri.tryParse(
+      const String.fromEnvironment('BALNADU_PRIVACY_POLICY_URL'),
+    );
+    final hasPublishedPolicy =
+        policy?.scheme == 'https' &&
+        policy!.host.isNotEmpty &&
+        policy.userInfo.isEmpty;
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: GlassPageAtmosphere(
+        lotusBorder: true,
+        lotusPlacement: LotusPlacement.about,
         child: SafeArea(
           child: ResponsiveContent(
             maxWidth: 760,
@@ -198,8 +207,14 @@ class AboutPage extends StatelessWidget {
                             _AboutRow(
                               icon: Icons.privacy_tip_outlined,
                               title: 'about_privacy'.tr,
-                              // TODO: Add an action only when Balnadu has a real,
-                              // published privacy-policy destination.
+                              onTap: hasPublishedPolicy
+                                  ? () => unawaited(
+                                      _openExternalUrl(
+                                        context,
+                                        policy.toString(),
+                                      ),
+                                    )
+                                  : null,
                             ),
                             const _AboutDivider(),
                             _AboutRow(

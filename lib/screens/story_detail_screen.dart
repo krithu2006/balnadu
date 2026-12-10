@@ -77,6 +77,16 @@ String storyDetailAppBarTitle(Story story) => story.displayTitle;
 String storyDetailHeroPath(Story story) =>
     story.heroImagePath.isNotEmpty ? story.heroImagePath : story.coverImagePath;
 
+/// Keeps the registered source intact while selecting a better composed
+/// bundled illustration for the compact Story Detail frame.
+String storyDetailArtworkPath(Story story) => switch (story.id) {
+  'chanakya_muni' => 'assets/stories/chanakya_muni/thumbnail.jpg',
+  'chilataputra' => 'assets/stories/chilataputra/banner.png',
+  'namokara_mantra_mahime' ||
+  'vidyucchora' when story.coverImagePath.isNotEmpty => story.coverImagePath,
+  _ => storyDetailHeroPath(story),
+};
+
 /// The detail screen deliberately has a richer, warmer glass material than
 /// resting cards elsewhere: these controls float over full-bleed story art.
 Color _storyGlassFill() => AppColors.glassFillStrong;
@@ -192,12 +202,15 @@ class BahubaliDetailScreen extends StatelessWidget {
                       final bottomClearance =
                           kGlassNavClusterInset + systemClearance + 12;
                       final shortViewport =
-                          constraints.maxHeight - systemClearance < 600 ||
+                          constraints.maxHeight - bottomClearance < 490 ||
                           MediaQuery.textScalerOf(context).scale(16) > 20;
                       final content = _LiquidStoryDetail(
                         story: story,
                         copy: copy,
-                        onBack: Get.back,
+                        heroMinimum: (constraints.maxWidth * .58).clamp(
+                          164.0,
+                          280.0,
+                        ),
                         expandHero: !shortViewport,
                         sectionGap: shortViewport
                             ? 12
@@ -272,7 +285,7 @@ class BahubaliDetailScreen extends StatelessWidget {
 class _LiquidStoryDetail extends StatelessWidget {
   final Story story;
   final BahubaliTitleParts copy;
-  final VoidCallback onBack;
+  final double heroMinimum;
   final bool expandHero;
   final double sectionGap;
   final int comicTotal;
@@ -282,7 +295,7 @@ class _LiquidStoryDetail extends StatelessWidget {
   const _LiquidStoryDetail({
     required this.story,
     required this.copy,
-    required this.onBack,
+    required this.heroMinimum,
     required this.expandHero,
     required this.sectionGap,
     required this.comicTotal,
@@ -295,17 +308,17 @@ class _LiquidStoryDetail extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (expandHero)
-        Flexible(
+        Expanded(
           child: _DetailHero(
-            assetPath: storyDetailHeroPath(story),
+            assetPath: storyDetailArtworkPath(story),
             fallbackPath: story.cardBannerPath,
           ),
         )
       else
         SizedBox(
-          height: 180,
+          height: heroMinimum,
           child: _DetailHero(
-            assetPath: storyDetailHeroPath(story),
+            assetPath: storyDetailArtworkPath(story),
             fallbackPath: story.cardBannerPath,
           ),
         ),
@@ -504,39 +517,48 @@ class _LiquidReadingActions extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: _LiquidActionButton(
-          key: const ValueKey('story_detail_read_story'),
-          icon: Icons.menu_book_rounded,
-          label: 'read_story'.tr,
-          resume: storyResume,
-          onTap: () {
-            requestAcceptedLightHaptic();
-            Get.to(() => StoryReaderScreen(story: story));
-          },
-        ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: _LiquidActionButton(
-          key: const ValueKey('story_detail_read_comic'),
-          icon: Icons.auto_stories_rounded,
-          label: 'read_comic'.tr,
-          resume: comicResume,
-          onTap: () {
-            requestAcceptedLightHaptic();
-            Get.to(() => ComicReaderScreen(story: story));
-          },
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final storyButton = _LiquidActionButton(
+      key: const ValueKey('story_detail_read_story'),
+      icon: Icons.menu_book_rounded,
+      accent: AppColors.goldText,
+      label: 'read_story'.tr,
+      resume: storyResume,
+      onTap: () {
+        requestAcceptedLightHaptic();
+        Get.to(() => StoryReaderScreen(story: story));
+      },
+    );
+    final comicButton = _LiquidActionButton(
+      key: const ValueKey('story_detail_read_comic'),
+      icon: Icons.view_quilt_rounded,
+      accent: Color.lerp(AppColors.ink, AppColors.violet, .65)!,
+      label: 'read_comic'.tr,
+      resume: comicResume,
+      onTap: () {
+        requestAcceptedLightHaptic();
+        Get.to(() => ComicReaderScreen(story: story));
+      },
+    );
+    if (MediaQuery.textScalerOf(context).scale(16) > 24) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [storyButton, const SizedBox(height: 10), comicButton],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: storyButton),
+        const SizedBox(width: 10),
+        Expanded(child: comicButton),
+      ],
+    );
+  }
 }
 
 class _LiquidActionButton extends StatelessWidget {
   final IconData icon;
+  final Color accent;
   final String label;
   final _ResumeState resume;
   final VoidCallback onTap;
@@ -544,61 +566,77 @@ class _LiquidActionButton extends StatelessWidget {
   const _LiquidActionButton({
     super.key,
     required this.icon,
+    required this.accent,
     required this.label,
     required this.resume,
     required this.onTap,
   });
 
   @override
-  Widget build(BuildContext context) => SpringPressFeedback.builder(
-    builder: (context, states) => GlassSurface.chrome(
-      borderRadius: BorderRadius.circular(22),
-      fill: _storyGlassFill(),
-      border: _storyGoldBorder(strong: true),
-      boxShadow: _storyGoldGlow(strong: true),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          statesController: states,
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: resume.started ? 72 : 58),
-            child: resume.started
-                ? _CompactResumeAction(icon: icon, resume: resume)
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(icon, size: 24, color: AppColors.goldText),
-                      const SizedBox(width: 7),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(
-                                  color: AppColors.ink,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                          ),
+  Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 20;
+    final title = Text(
+      label,
+      maxLines: largeText ? null : 1,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        color: AppColors.ink,
+        fontWeight: FontWeight.w900,
+      ),
+    );
+    return SpringPressFeedback.builder(
+      builder: (context, states) => GlassSurface.chrome(
+        borderRadius: BorderRadius.circular(22),
+        fill: _storyGlassFill(),
+        border: Border.all(color: accent.withValues(alpha: .26)),
+        boxShadow: _storyGoldGlow(strong: true),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            statesController: states,
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(22),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: resume.started ? 72 : 58),
+              child: resume.started
+                  ? _CompactResumeAction(
+                      icon: icon,
+                      accent: accent,
+                      label: label,
+                      resume: resume,
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(icon, size: 24, color: accent),
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: largeText
+                              ? title
+                              : FittedBox(fit: BoxFit.scaleDown, child: title),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _CompactResumeAction extends StatelessWidget {
   final IconData icon;
   final _ResumeState resume;
+  final Color accent;
+  final String label;
 
-  const _CompactResumeAction({required this.icon, required this.resume});
+  const _CompactResumeAction({
+    required this.icon,
+    required this.accent,
+    required this.label,
+    required this.resume,
+  });
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -610,36 +648,27 @@ class _CompactResumeAction extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, size: 17, color: AppColors.goldText),
+            Icon(icon, size: 17, color: accent),
             const SizedBox(width: 5),
             Expanded(
-              child: FittedBox(
-                alignment: Alignment.centerLeft,
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  'continue_reading'.tr,
-                  maxLines: 1,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w900,
-                  ),
+              child: Text(
+                'continue_reading'.tr,
+                semanticsLabel: '${'continue_reading'.tr}. $label',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 2),
-        FittedBox(
-          alignment: Alignment.centerLeft,
-          fit: BoxFit.scaleDown,
-          child: Text(
-            resume.detail!,
-            key: const ValueKey('story_detail_resume_detail'),
-            maxLines: 1,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.inkSoft,
-              fontWeight: FontWeight.w700,
-            ),
+        Text(
+          resume.detail!,
+          key: const ValueKey('story_detail_resume_detail'),
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: AppColors.inkSoft,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 4),
@@ -649,8 +678,8 @@ class _CompactResumeAction extends StatelessWidget {
             key: const ValueKey('story_detail_resume_progress'),
             value: resume.fraction,
             minHeight: 3,
-            backgroundColor: AppColors.gold.withValues(alpha: .18),
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.gold),
+            backgroundColor: accent.withValues(alpha: .18),
+            valueColor: AlwaysStoppedAnimation<Color>(accent),
           ),
         ),
       ],
@@ -666,21 +695,22 @@ class _DetailHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final aspectRatio = switch (assetPath) {
-      'assets/stories/shravanabelagola/hero.jpg' => 1280 / 1005,
-      'assets/stories/chanakya_muni/hero.jpg' ||
-      'assets/stories/sukumaraswami/story/page_06.jpg' => 1672 / 941,
-      'assets/stories/gajakumara_muni/hero.jpg' ||
-      'assets/stories/vidyucchora/moral.png' => 16 / 9,
-      'assets/stories/namokara_mantra_mahime/banner.jpg' => 1020 / 680,
-      'assets/stories/padmavathi_hombucha/story/leaving_mathura.png' => 1.15,
-      'assets/stories/parshvanath/hero.png' ||
-      'assets/stories/chilataputra/story/page_02.jpg' => 1.0,
+    final focalAlignment = switch (assetPath) {
+      'assets/stories/bahubali/hero.png' ||
+      'assets/stories/vidyucchora/cover.png' ||
+      'assets/stories/namokara_mantra_mahime/story_cover.jpg' =>
+        Alignment.topCenter,
+      'assets/stories/padmavathi_hombucha/story/leaving_mathura.png' =>
+        Alignment.center,
       _ => null,
     };
     final art = DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.creamTint,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.creamTint, AppColors.creamCard, AppColors.cream],
+        ),
         borderRadius: BorderRadius.circular(26),
         border: _storyGoldBorder(strong: true),
         boxShadow: _storyGoldGlow(strong: true),
@@ -692,39 +722,21 @@ class _DetailHero extends StatelessWidget {
           assetPath,
           width: double.infinity,
           height: double.infinity,
-          // Keep the approved Bahubali crop. Other covers can contain sacred
-          // details near the sides, so keep their complete composition.
-          fit:
-              assetPath == 'assets/stories/bahubali/hero.png' ||
-                  assetPath ==
-                      'assets/stories/padmavathi_hombucha/story/leaving_mathura.png'
-              ? BoxFit.cover
-              : BoxFit.contain,
-          alignment: assetPath == 'assets/stories/bahubali/hero.png'
-              ? Alignment.topCenter
-              : Alignment.center,
+          // Keep the full composition where the art has no reviewed crop.
+          fit: focalAlignment == null ? BoxFit.contain : BoxFit.cover,
+          alignment: focalAlignment ?? Alignment.center,
           errorBuilder: (context, error, stackTrace) =>
               fallbackPath.isNotEmpty && fallbackPath != assetPath
               ? Image.asset(
                   fallbackPath,
-                  fit: BoxFit.cover,
+                  fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) => _fallback(),
                 )
               : _fallback(),
         ),
       ),
     );
-    return LayoutBuilder(
-      builder: (context, constraints) => SizedBox(
-        height: aspectRatio == null
-            ? constraints.maxHeight
-            : (constraints.maxWidth / aspectRatio).clamp(
-                0.0,
-                constraints.maxHeight,
-              ),
-        child: art,
-      ),
-    );
+    return art;
   }
 
   Widget _fallback() => ColoredBox(

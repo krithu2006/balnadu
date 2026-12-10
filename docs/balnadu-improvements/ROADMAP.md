@@ -49,3 +49,9 @@ The shared story-cover Hero remains deferred through Phase 3B. A future trial sh
 ## Phase 1 motion review gates
 
 Start with one existing Settings control and reuse the current press feedback and haptic contracts. Compare rest, press, reversal and reduced-motion states before deciding whether a shared timing or motion policy should apply elsewhere. Keep the approved Home gesture, animation, header and haptic behavior out of the pilot. Use the [menu spring](../../test/home_utility_menu_spring_test.dart), [glass continuity](../../test/home_morph_glass_continuity_test.dart), [scroll-under header](../../test/home_scroll_under_header_test.dart) and [haptic event ownership](../../test/h3_event_owner_test.dart) tests as regression gates.
+
+## Phase 9A release gates
+
+The starting checkpoint is 42a20f730d1ed04884da6af8f189f7ae52acf90c. Phase 9A includes shared Story Detail composition, reading control differentiation, scoped ornamental changes, an explicit Android backup policy, and locally testable account deletion. Production activation requires owner-approved privacy and retention information, hosted policy and deletion URLs, Firebase verification, and separate release authorization.
+
+Cloudflare migration remains deferred until the owner completes the content collection and explicitly authorizes this work. Plan stable catalog and asset IDs, approved translations, integrity-checked offline packages and a content publishing workflow after that authorization. Keep Firebase for identity and private family records. No distribution or Play submission is part of Phase 9A.

@@ -112,6 +112,7 @@ enum LotusPlacement {
   family,
   detail,
   notifications,
+  about,
 }
 
 /// Transparent border ornament for an existing glass background.
@@ -250,14 +251,15 @@ class _LotusBorderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final (rightY, leftY, weight) = switch (placement) {
-      LotusPlacement.home => (.45, .72, .56),
-      LotusPlacement.search => (.18, .58, .88),
-      LotusPlacement.profile => (.35, .78, .84),
-      LotusPlacement.settings => (.29, .66, 1.0),
-      LotusPlacement.family => (.36, .64, .93),
-      LotusPlacement.detail => (.55, .77, .65),
-      LotusPlacement.notifications => (.22, .70, .84),
+    final (rightY, leftY, weight, leftScale, rightScale) = switch (placement) {
+      LotusPlacement.home => (.46, .76, .69, 1.22, .92),
+      LotusPlacement.search => (.16, .70, .83, .87, 1.08),
+      LotusPlacement.profile => (.40, .69, .98, 1.16, .80),
+      LotusPlacement.settings => (.25, .72, .90, .83, .98),
+      LotusPlacement.family => (.37, .65, .93, .92, 1.15),
+      LotusPlacement.detail => (.55, .77, .76, .92, 1.10),
+      LotusPlacement.notifications => (.22, .70, .84, 1.0, 1.0),
+      LotusPlacement.about => (.27, .77, .81, 1.08, .82),
     };
     final opacity =
         (palette.brightness == Brightness.dark ? .12 : .13) * weight;
@@ -272,13 +274,13 @@ class _LotusBorderPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 1.1;
     final scale = (size.width / 390).clamp(.75, 1.2).toDouble();
-    for (final (x, y, direction) in [
-      (size.width - 1.0, size.height * rightY, -1.0),
-      (1.0, size.height * leftY, 1.0),
+    for (final (x, y, direction, motifScale) in [
+      (size.width - 1.0, size.height * rightY, -1.0, rightScale),
+      (1.0, size.height * leftY, 1.0, leftScale),
     ]) {
       canvas.save();
       canvas.translate(x, y);
-      canvas.scale(scale * direction, scale);
+      canvas.scale(scale * motifScale * direction, scale * motifScale);
       canvas.drawPath(_stem, ink);
       canvas.drawPath(_flower, ink);
       canvas.drawPath(_details, detailInk);

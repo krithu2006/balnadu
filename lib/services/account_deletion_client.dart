@@ -1,0 +1,57 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+enum DeletionRequestState { pending, completed, unconfirmed }
+
+class AccountDeletionClient {
+  const AccountDeletionClient(this.endpoint, {this.createClient});
+  final Uri endpoint;
+  final http.Client Function()? createClient;
+
+  static Uri? get configuredEndpoint {
+    final candidate = Uri.tryParse(
+      const String.fromEnvironment('BALNADU_ACCOUNT_DELETION_URL'),
+    );
+    if (candidate == null ||
+        candidate.scheme != 'https' ||
+        candidate.host.isEmpty ||
+        candidate.userInfo.isNotEmpty) {
+      return null;
+    }
+    return candidate;
+  }
+
+  Future<DeletionRequestState> request(String token) async {
+    final client = createClient?.call() ?? http.Client();
+    try {
+      final request = http.Request('POST', endpoint)
+        ..followRedirects = false
+        ..headers.addAll({
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        })
+        ..body = '{"confirm":true}';
+      final response = await client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(const Duration(seconds: 15));
+      final payload = jsonDecode(response.body);
+      if (payload is Map &&
+          response.statusCode == 202 &&
+          payload['state'] == 'pending') {
+        return DeletionRequestState.pending;
+      }
+      if (payload is Map &&
+          response.statusCode == 200 &&
+          payload['state'] == 'completed') {
+        return DeletionRequestState.completed;
+      }
+      return DeletionRequestState.unconfirmed;
+    } on Exception {
+      return DeletionRequestState.unconfirmed;
+    } finally {
+      client.close();
+    }
+  }
+}

@@ -284,19 +284,53 @@ class ProfileService extends GetxService {
 
   Future<void> reloadFromStorage() => _loadOrMigrate();
 
-  Future<void> deleteProfile(String id) async {
-    if (profiles.length <= 1 || !profiles.any((profile) => profile.id == id)) {
-      return;
-    }
-    if (activeProfileId.value == id) {
-      await switchProfile(
-        profiles.firstWhere((profile) => profile.id != id).id,
-      );
-    }
-    profiles.removeWhere((profile) => profile.id == id);
-    recentProfileIds.remove(id);
-    await _prefs.setStringList(_recentProfilesKey, recentProfileIds.toList());
-    await _persistProfiles();
+  Future<void> deleteProfile(String id) {
+    final current = captureWorkspace();
+    return LocalMutationLock.run(() async {
+      if (!current() ||
+          profiles.length <= 1 ||
+          !profiles.any((profile) => profile.id == id)) {
+        return;
+      }
+      if (activeProfileId.value == id) {
+        await _switchProfile(
+          profiles.firstWhere((profile) => profile.id != id).id,
+          current,
+        );
+        if (!current() || activeProfileId.value == id) return;
+      }
+      final retained = profiles.where((profile) => profile.id != id).toList();
+      await TrackedPreferences.batch(() async {
+        if (!await _prefs.setString(
+          _profilesKey,
+          jsonEncode(retained.map((profile) => profile.toJson()).toList()),
+        )) {
+          throw StateError('Could not remove child profile');
+        }
+        profiles.assignAll(retained);
+        recentProfileIds.remove(id);
+        await _prefs.setStringList(
+          _recentProfilesKey,
+          recentProfileIds.toList(),
+        );
+        final prefix = scopedKeyFor(id, '');
+        final otherPrefixes = retained.map(
+          (child) => scopedKeyFor(child.id, ''),
+        );
+        for (final key in _prefs.preferences.getKeys().where(
+          (key) =>
+              key.startsWith(prefix) &&
+              !otherPrefixes.any(
+                (other) =>
+                    other.length > prefix.length && key.startsWith(other),
+              ),
+        )) {
+          if (!await _prefs.remove(key)) {
+            throw StateError('Could not clear removed child data');
+          }
+        }
+      });
+    });
   }
 
   /// Selects the most recently used other profile, falling back to another

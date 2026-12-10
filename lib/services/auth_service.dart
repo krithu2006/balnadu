@@ -59,7 +59,12 @@ abstract class ParentRecoveryBackend {
   Future<void> reauthenticateParent({required String uid, String? password});
 }
 
-class FirebaseAuthBackend implements AuthBackend, ParentRecoveryBackend {
+abstract interface class AccountDeletionAuthBackend
+    implements ParentRecoveryBackend {
+  Future<String?> freshDeletionToken(String uid);
+}
+
+class FirebaseAuthBackend implements AuthBackend, AccountDeletionAuthBackend {
   FirebaseAuthBackend({FirebaseAuth? auth}) {
     _auth = auth;
   }
@@ -202,6 +207,13 @@ class FirebaseAuthBackend implements AuthBackend, ParentRecoveryBackend {
     if (_auth!.currentUser?.uid != uid) {
       throw FirebaseAuthException(code: 'user-token-expired');
     }
+  }
+
+  @override
+  Future<String?> freshDeletionToken(String uid) async {
+    final user = _auth?.currentUser;
+    if (user?.uid != uid) return null;
+    return user!.getIdToken(true);
   }
 
   @override

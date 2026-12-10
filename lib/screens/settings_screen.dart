@@ -8,9 +8,12 @@ import 'package:file_picker/file_picker.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_info.dart';
+import '../services/account_deletion_client.dart';
 import '../services/auth_service.dart';
+import '../services/cloud_local_store.dart';
 import '../services/balnadu_haptic_service.dart';
 import '../widgets/auth/account_section.dart';
 import '../services/local_notification_service.dart';
@@ -37,7 +40,9 @@ import 'about_page.dart';
 import 'parent_gate_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.deletionClient});
+
+  final AccountDeletionClient? deletionClient;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -45,6 +50,145 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final ScrollController _mainScrollController = ScrollController();
+  bool _deletionInProgress = false;
+
+  AccountDeletionClient? get _deletionClient {
+    final endpoint = AccountDeletionClient.configuredEndpoint;
+    return widget.deletionClient ??
+        (endpoint == null ? null : AccountDeletionClient(endpoint));
+  }
+
+  Future<void> _deleteAccount(
+    BuildContext context,
+    AccountDeletionClient client,
+  ) async {
+    if (_deletionInProgress) return;
+    _deletionInProgress = true;
+    final auth = Get.find<AuthService>();
+    final account = auth.account.value;
+    final uid = account?.uid;
+    final backend = auth.backend;
+    final parent = Get.find<ParentService>();
+    final target = parent.captureTarget(includeSession: false);
+    final temporaryAuthorization =
+        parent.requiresDestructiveAuthorization &&
+        !parent.dashboardSessionAuthenticated.value;
+    try {
+      if (uid == null || backend is! AccountDeletionAuthBackend) return;
+      if (parent.requiresDestructiveAuthorization) {
+        final verified = await Get.to<bool>(
+          () => PinUnlockScreen(onUnlocked: () => Get.back(result: true)),
+        );
+        if (verified != true) return;
+      }
+      if (!mounted || !context.mounted || !target()) return;
+      final authorization = parent.captureTarget();
+      final password = TextEditingController();
+      final bool? confirmed;
+      try {
+        confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => Dialog(
+            backgroundColor: Colors.transparent,
+            child: GlassSurface.chrome(
+              padding: const EdgeInsets.all(20),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'delete_account'.tr,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    Text('delete_account_explanation'.tr),
+                    if (account!.canChangePassword) ...[
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: password,
+                        obscureText: true,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: InputDecoration(
+                          labelText: 'delete_account_password'.tr,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    OverflowBar(
+                      children: [
+                        TextButton(
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(false),
+                          child: Text('cancel'.tr),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(true),
+                          child: Text('delete_account_confirm'.tr),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        if (confirmed != true ||
+            !authorization() ||
+            auth.account.value?.uid != uid ||
+            !context.mounted) {
+          return;
+        }
+        var outcome = DeletionRequestState.unconfirmed;
+        await _showDataProgress(
+          context,
+          'delete_account_verifying'.tr,
+          () async {
+            final verified = await auth.confirmParentRecovery(
+              password: account!.canChangePassword ? password.text : null,
+            );
+            if (!verified || !authorization()) return;
+            final token = await (backend as AccountDeletionAuthBackend)
+                .freshDeletionToken(uid);
+            if (token == null || !authorization()) return;
+            outcome = await client.request(token);
+            if (outcome == DeletionRequestState.unconfirmed) return;
+            final store = PreferencesAccountStore(
+              await SharedPreferences.getInstance(),
+            );
+            await store.recordAcceptedDeletion(uid);
+          },
+        );
+        if (context.mounted) {
+          _showDataMessage(context, switch (outcome) {
+            DeletionRequestState.pending => 'delete_account_pending'.tr,
+            DeletionRequestState.completed => 'delete_account_completed'.tr,
+            DeletionRequestState.unconfirmed => 'delete_account_unconfirmed'.tr,
+          }, replace: true);
+        }
+        if (outcome != DeletionRequestState.unconfirmed &&
+            auth.account.value?.uid == uid) {
+          await auth.signOut();
+        }
+      } finally {
+        password.dispose();
+      }
+    } catch (_) {
+      if (context.mounted) {
+        _showDataMessage(
+          context,
+          'delete_account_unconfirmed'.tr,
+          replace: true,
+        );
+      }
+    } finally {
+      if (temporaryAuthorization && target()) parent.endDashboardSession();
+      _deletionInProgress = false;
+    }
+  }
 
   @override
   void dispose() {
@@ -274,6 +418,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 onPressed: () =>
                                     _confirmReset(context, progress),
                               ),
+                              if (_deletionClient
+                                  case final AccountDeletionClient client)
+                                if (Get.isRegistered<AuthService>() &&
+                                    Get.find<AuthService>().account.value !=
+                                        null) ...[
+                                  _CardDivider(),
+                                  _ActionButton(
+                                    key: const ValueKey(
+                                      'settings_delete_account',
+                                    ),
+                                    icon: Icons.person_remove_outlined,
+                                    label: 'delete_account'.tr,
+                                    hint: 'delete_account_hint'.tr,
+                                    color: AppColors.clay,
+                                    onPressed: () =>
+                                        _deleteAccount(context, client),
+                                  ),
+                                ],
                             ],
                           ),
                         ),
@@ -585,9 +747,18 @@ Future<void> _showDataProgress(
   }
 }
 
-void _showDataMessage(BuildContext context, String message) {
+void _showDataMessage(
+  BuildContext context,
+  String message, {
+  bool replace = false,
+}) {
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(
+  final messenger = ScaffoldMessenger.of(context);
+  if (replace) {
+    messenger.clearSnackBars();
+    messenger.removeCurrentSnackBar();
+  }
+  messenger.showSnackBar(
     SnackBar(
       content: Text(message),
       backgroundColor: AppColors.maroonSurface,

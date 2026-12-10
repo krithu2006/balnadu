@@ -79,9 +79,34 @@ class PreferencesAccountStore implements LocalAccountStore {
   /// Existing services continue using their working keys. Durable device-only
   /// snapshots preserve every child key (including photos/parent controls),
   /// separately for guest and each Firebase UID; none enters the cloud schema.
+  static const _deletionCleanupKey = 'account_deletion_local_cleanup_v1';
+
+  List<String> get _deletionCleanup =>
+      prefs.getStringList(_deletionCleanupKey) ?? const [];
+
+  /// Record the accepted request before signing out. A later workspace switch
+  /// can finish cleanup if the process closes before returning to guest.
+  Future<void> recordAcceptedDeletion(String uid) => LocalMutationLock.run(
+    () => _put(_deletionCleanupKey, {..._deletionCleanup, uid}.toList()),
+  );
+
   @override
-  Future<void> switchSpace(String? uid) =>
-      LocalMutationLock.run(() => _switchSpace(uid));
+  Future<void> switchSpace(String? uid) => LocalMutationLock.run(() async {
+    final pending = _deletionCleanup;
+    if (uid != null && pending.contains(uid)) {
+      throw StateError('Account deletion is pending');
+    }
+    await _switchSpace(uid);
+    for (final deletedUid in pending) {
+      if (Get.isRegistered<ParentService>()) {
+        await Get.find<ParentService>().discardDeletedAccountRecovery(
+          deletedUid,
+        );
+      }
+      await _put(cacheKey(deletedUid), null);
+    }
+    if (pending.isNotEmpty) await _put(_deletionCleanupKey, null);
+  });
 
   Future<void> _switchSpace(String? uid) async {
     if (Get.isRegistered<ParentService>()) {

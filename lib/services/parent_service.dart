@@ -497,6 +497,27 @@ class ParentService extends GetxService with WidgetsBindingObserver {
     }
   }
 
+  /// Keep the device PIN and unrelated credentials. Only recovery explicitly
+  /// associated with the deleted Firebase identity is removed.
+  Future<void> discardDeletedAccountRecovery(String uid) async {
+    if (_recoveryOwner.value != uid) return;
+    if (_writingCredentials) {
+      throw StateError('Parent credentials are changing');
+    }
+    _writingCredentials = true;
+    try {
+      await _secretStore.delete(_secureKeyRecoveryQuestion);
+      await _secretStore.delete(_secureKeyRecoveryAnswer);
+      await _secretStore.delete(_secureKeyRecoveryOwner);
+      recoveryQuestion.value = '';
+      _recoveryAnswer = '';
+      _recoveryOwner.value = null;
+      endDashboardSession();
+    } finally {
+      _writingCredentials = false;
+    }
+  }
+
   bool verifyRecoveryAnswer(String candidate) =>
       hasRecoveryQuestion && _normalizeAnswer(candidate) == _recoveryAnswer;
 

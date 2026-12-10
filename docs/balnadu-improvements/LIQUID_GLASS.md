@@ -29,3 +29,9 @@ Use existing-brand floating in-app glass banners with bounded material depth, ad
 - Phase 7 reuses the approved edge ornament inside the Family Dashboard, parent PIN and recovery surfaces, and profile switcher. Keep the foreground glass backing readable in compact and large-text layouts. The existing header protection applies where a collapsing glass lens overlaps family controls.
 - Phase 8A carries the same static ornament into Search, its catalogue, Profile, and Settings. The main strokes use 13% opacity in light palettes and 12% in dark palettes. Inner details are softer. Keep one ornamental treatment per surface, preserve Home's approved art treatment, and leave manuscript and comic artwork clear.
 - Let large controls adapt before reducing an accessibility text size. Settings can stack segments, readers can give the title a full-width row and use a compact visible counter with a complete localized semantic label, and the classic quiz can share one scroll area for its question and answers.
+
+## Phase 9A Story Detail
+
+The Bahubali composition guides the shared Story Detail viewport. Allocate remaining safe height after the title, statistics, reading controls and floating navigation. Preserve full text and use natural scrolling for short or accessibility layouts. Use a reviewed bundled portrait where available. Keep landscape art whole on a palette-aware backing when cropping would remove important content. Keep Storybook and Comic Book distinct through localized labels, icons, palette accents and independent resume states.
+
+The static lotus painter varies edge placement, scale and weight by screen. The notification treatment and approved optical header geometry remain the reference for floating chrome. Keep the surrounding area quiet so traditional ornament supports the artwork and controls.

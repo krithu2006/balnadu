@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/home_screen.dart';
+import 'screens/settings_screen.dart';
+import 'services/account_deletion_client.dart';
 import 'screens/notification_centre_screen.dart';
 import 'auth/auth_gate.dart';
 import 'services/auth_service.dart';
@@ -117,6 +120,11 @@ class MyApp extends StatelessWidget {
         fallbackLocale: LanguageService.english,
         home: Builder(
           builder: (_) {
+            if (kIsWeb &&
+                Uri.base.queryParameters['account-deletion'] == '1' &&
+                AccountDeletionClient.configuredEndpoint != null) {
+              return const SettingsScreen();
+            }
             final home = HomeScreen();
             return Get.isRegistered<LocalNotificationService>()
                 ? _NativeNoticeEntry(home: home)

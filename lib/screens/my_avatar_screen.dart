@@ -270,6 +270,8 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
       backgroundColor: AppColors.cream,
       body: SafeArea(
         child: GlassPageAtmosphere(
+          lotusBorder: true,
+          lotusPlacement: LotusPlacement.profile,
           child: Obx(() {
             final profileId = Get.find<ProfileService>().activeProfileId.value;
             // Read every progress signal used in cards inside this reactive scope.

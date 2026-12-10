@@ -104,3 +104,8 @@ screenshots/
 
 /tmp/
 /docs/review_exports/bahubali_shravanabelagola/*.pdf
+
+/functions/account-deletion/node_modules/
+/firebase-debug.log
+/firestore-debug.log
+/ui-debug.log

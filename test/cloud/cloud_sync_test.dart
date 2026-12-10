@@ -791,6 +791,20 @@ void main() {
     },
   );
 
+  test('accepted deletion clears only the deleted local workspace', () async {
+    final h = await setup();
+    await h.login('B');
+    await h.profiles.updateActiveProfile(name: 'Other family');
+    await h.login('A');
+    await h.profiles.updateActiveProfile(name: 'Deleted family');
+    await h.local.recordAcceptedDeletion('A');
+    await expectLater(h.local.switchSpace('A'), throwsStateError);
+    await h.login('B');
+    expect(h.profiles.activeProfile.name, 'Other family');
+    expect(h.prefs.containsKey(PreferencesAccountStore.cacheKey('A')), isFalse);
+    expect(h.prefs.containsKey(PreferencesAccountStore.cacheKey(null)), isTrue);
+  });
+
   test('profile deletion removes only current UID child', () async {
     final h = await setup();
     await h.login();
@@ -800,7 +814,19 @@ void main() {
     );
     await h.push();
     h.repo.accounts['B'] = CloudAccountRecord(1, await h.local.capture());
-    await h.profiles.deleteProfile(child!.id);
+    final deletedKey = ProfileService.scopedKeyFor(
+      child!.id,
+      'progress_reader_positions',
+    );
+    final retainedKey = ProfileService.scopedKeyFor(
+      'profile_1',
+      'progress_reader_positions',
+    );
+    await h.prefs.setString(deletedKey, '{"bahubali":5}');
+    await h.prefs.setString(retainedKey, '{"bahubali":2}');
+    await h.profiles.deleteProfile(child.id);
+    expect(h.prefs.containsKey(deletedKey), isFalse);
+    expect(h.prefs.getString(retainedKey), '{"bahubali":2}');
     await h.push();
     expect(h.repo.deleted, ['A/${child.id}']);
     expect(h.repo.accounts['B']!.snapshot.profiles.length, 2);

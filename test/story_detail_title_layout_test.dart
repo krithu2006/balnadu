@@ -41,6 +41,8 @@ void main() {
       Size(320, 640),
       Size(390, 844),
       Size(430, 932),
+      Size(768, 1024),
+      Size(430, 932),
       Size(600, 960),
       Size(800, 1280),
       Size(768, 1024),
@@ -221,9 +223,9 @@ void main() {
   testWidgets('every story-detail hero resolves from the asset bundle', (
     tester,
   ) async {
-    for (final storyId in ['bahubali', 'shravanabelagola', 'parshvanath']) {
+    for (final storyId in allStories().map((story) => story.id)) {
       final bytes = await rootBundle.load(
-        storyDetailHeroPath(storyForId(storyId)),
+        storyDetailArtworkPath(storyForId(storyId)),
       );
       expect(bytes.lengthInBytes, greaterThan(0), reason: storyId);
     }
