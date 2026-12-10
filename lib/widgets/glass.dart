@@ -66,9 +66,11 @@ class GlassPageAtmosphere extends StatelessWidget {
     this.child,
     this.palette,
     this.lotusBorder = false,
+    this.lotusPlacement = LotusPlacement.settings,
   });
   final Widget? child;
   final bool lotusBorder;
+  final LotusPlacement lotusPlacement;
 
   /// An explicit palette keeps pre-login surfaces in sync with their local Theme.
   /// Other pages continue to use the application palette.
@@ -90,16 +92,37 @@ class GlassPageAtmosphere extends StatelessWidget {
           ),
         ),
         if (lotusBorder)
-          Positioned.fill(child: GlassLotusOrnament(palette: palette)),
+          Positioned.fill(
+            child: GlassLotusOrnament(
+              palette: palette,
+              placement: lotusPlacement,
+            ),
+          ),
         ?child,
       ],
     );
   }
 }
 
+enum LotusPlacement {
+  home,
+  search,
+  profile,
+  settings,
+  family,
+  detail,
+  notifications,
+}
+
 /// Transparent border ornament for an existing glass background.
 class GlassLotusOrnament extends StatelessWidget {
-  const GlassLotusOrnament({super.key, this.palette});
+  const GlassLotusOrnament({
+    super.key,
+    this.palette,
+    this.placement = LotusPlacement.settings,
+  });
+
+  final LotusPlacement placement;
 
   final AppPalette? palette;
 
@@ -111,7 +134,10 @@ class GlassLotusOrnament extends StatelessWidget {
         child: RepaintBoundary(
           child: CustomPaint(
             isComplex: true,
-            painter: _LotusBorderPainter(palette ?? AppColors.palette),
+            painter: _LotusBorderPainter(
+              palette ?? AppColors.palette,
+              placement,
+            ),
           ),
         ),
       ),
@@ -166,7 +192,9 @@ class _AtmospherePainter extends CustomPainter {
 
 /// A pair of quiet corner ornaments that leaves the reading column clear.
 class _LotusBorderPainter extends CustomPainter {
-  const _LotusBorderPainter(this.palette);
+  const _LotusBorderPainter(this.palette, this.placement);
+
+  final LotusPlacement placement;
 
   final AppPalette palette;
 
@@ -222,7 +250,17 @@ class _LotusBorderPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final opacity = palette.brightness == Brightness.dark ? .12 : .13;
+    final (rightY, leftY, weight) = switch (placement) {
+      LotusPlacement.home => (.45, .72, .56),
+      LotusPlacement.search => (.18, .58, .88),
+      LotusPlacement.profile => (.35, .78, .84),
+      LotusPlacement.settings => (.29, .66, 1.0),
+      LotusPlacement.family => (.36, .64, .93),
+      LotusPlacement.detail => (.55, .77, .65),
+      LotusPlacement.notifications => (.22, .70, .84),
+    };
+    final opacity =
+        (palette.brightness == Brightness.dark ? .12 : .13) * weight;
     final ink = Paint()
       ..color = palette.saffronText.withValues(alpha: opacity)
       ..style = PaintingStyle.stroke
@@ -235,8 +273,8 @@ class _LotusBorderPainter extends CustomPainter {
       ..strokeWidth = 1.1;
     final scale = (size.width / 390).clamp(.75, 1.2).toDouble();
     for (final (x, y, direction) in [
-      (size.width - 1.0, size.height * .29, -1.0),
-      (1.0, size.height * .66, 1.0),
+      (size.width - 1.0, size.height * rightY, -1.0),
+      (1.0, size.height * leftY, 1.0),
     ]) {
       canvas.save();
       canvas.translate(x, y);
@@ -251,7 +289,7 @@ class _LotusBorderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LotusBorderPainter oldDelegate) =>
-      palette != oldDelegate.palette;
+      palette != oldDelegate.palette || placement != oldDelegate.placement;
 }
 
 /// A pane of "liquid glass": a translucent surface with an optional backdrop
@@ -554,6 +592,7 @@ class RoundGlassBackButton extends StatelessWidget {
   final bool clearMaterial;
   final bool liquidMaterial;
   final Color? liquidBackingColor;
+  final double liquidForegroundProtection;
 
   const RoundGlassBackButton({
     super.key,
@@ -565,6 +604,7 @@ class RoundGlassBackButton extends StatelessWidget {
     this.clearMaterial = true,
     this.liquidMaterial = false,
     this.liquidBackingColor,
+    this.liquidForegroundProtection = 0,
   });
 
   @override
@@ -610,6 +650,7 @@ class RoundGlassBackButton extends StatelessWidget {
             return LiquidNavigationGlass(
               borderRadius: radius,
               backingColor: liquidBackingColor,
+              foregroundProtection: liquidForegroundProtection,
               child: control,
             );
           }
@@ -649,6 +690,7 @@ class LiquidNavigationGlass extends StatelessWidget {
     this.padding,
     this.strength = 1,
     this.backingColor,
+    this.foregroundProtection = 0,
   });
   final Widget child;
   final BorderRadius borderRadius;
@@ -657,6 +699,7 @@ class LiquidNavigationGlass extends StatelessWidget {
 
   /// A local backing replaces backdrop sampling for a protected lens.
   final Color? backingColor;
+  final double foregroundProtection;
 
   // A small opposing halo keeps glyph edges legible when dark artwork passes
   // under light-mode controls (and vice versa), without tinting the lens more.
@@ -683,7 +726,7 @@ class LiquidNavigationGlass extends StatelessWidget {
       borderRadius: borderRadius,
       padding: padding,
       fill: backing == null ? tint : Color.alphaBlend(tint, backing),
-      sheen: false,
+      sheen: foregroundProtection > 0,
       border: Border.all(
         color: Colors.white.withValues(
           alpha: (dark ? .22 : .48) * materialStrength,
@@ -699,9 +742,44 @@ class LiquidNavigationGlass extends StatelessWidget {
           offset: Offset(0, 2 * materialStrength),
         ),
       ],
-      child: child,
+      child: foregroundProtection > 0
+          ? CustomPaint(
+              painter: _GlassForegroundProtection(
+                color: theme.scaffoldBackgroundColor.withValues(
+                  alpha: foregroundProtection,
+                ),
+                round: padding == null,
+              ),
+              child: child,
+            )
+          : child,
     );
   }
+}
+
+/// Keeps moving text out of the foreground ink area while the outer lens
+/// continues to sample the live page. A soft edge avoids a second hard rim.
+class _GlassForegroundProtection extends CustomPainter {
+  const _GlassForegroundProtection({required this.color, required this.round});
+
+  final Color color;
+  final bool round;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = (Offset.zero & size).deflate(round ? 6 : 0);
+    final radius = Radius.circular(round ? bounds.shortestSide / 2 : 7);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bounds, radius),
+      Paint()
+        ..color = color
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.25),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlassForegroundProtection oldDelegate) =>
+      color != oldDelegate.color || round != oldDelegate.round;
 }
 
 /// The single navigation-bar material shared by Home and Story Detail. The

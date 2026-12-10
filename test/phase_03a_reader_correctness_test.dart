@@ -108,19 +108,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final cover = find.byKey(
-        const ValueKey('home_featured_cover_shravanabelagola'),
+      final backdrop = find.byKey(
+        const ValueKey('home_featured_banner_shravanabelagola'),
       );
-      final image = tester.widget<StoryImage>(cover);
+      final image = tester.widget<StoryImage>(backdrop);
       expect(image.imagePath, storyForId('shravanabelagola').heroImagePath);
-      expect(image.fit, BoxFit.contain);
-      final area = tester.getSize(cover);
-      final painted = applyBoxFit(
-        BoxFit.contain,
-        const Size(1280, 1005),
-        area,
-      ).destination;
-      expect(painted.width / area.width, greaterThan(.96));
+      expect(image.fit, BoxFit.cover);
+      expect(image.alignment, Alignment.topCenter);
+      expect(
+        tester.getRect(backdrop),
+        tester.getRect(
+          find.byKey(const ValueKey('home_featured_shravanabelagola')),
+        ),
+      );
     },
   );
 

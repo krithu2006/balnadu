@@ -921,18 +921,9 @@ class _NotificationSettingsControls extends StatelessWidget {
               ],
             );
           }),
-        for (var index = 0; index < cells.length; index += 2) ...[
-          if (index > 0) const SizedBox(height: 8),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: cells[index]),
-                const SizedBox(width: 8),
-                Expanded(child: cells[index + 1]),
-              ],
-            ),
-          ),
+        for (final (index, cell) in cells.indexed) ...[
+          if (index > 0) const SizedBox(height: 6),
+          cell,
         ],
       ],
     );
@@ -961,56 +952,59 @@ class _NotificationCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassSurface(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
       fill: AppColors.creamCard.withValues(alpha: AppColors.isDark ? .22 : .36),
       borderRadius: BorderRadius.circular(16),
       border: Border.all(
         color: AppColors.ink.withValues(alpha: AppColors.isDark ? .16 : .09),
       ),
       boxShadow: const [],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, color: AppColors.saffronDeep, size: 25),
-              SettingsLiquidGlassSwitch(
-                keyPrefix: keyPrefix,
-                semanticLabel: label,
-                value: value,
-                onChanged: onChanged,
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.ink,
-              fontWeight: FontWeight.w600,
-              height: 1.18,
-            ),
-          ),
-          if (detail != null)
-            SpringPressFeedback.builder(
-              enabled: onDetailTap != null,
-              builder: (context, states) => InkWell(
-                key: const ValueKey('settings_daily_reminder_time'),
-                statesController: states,
-                onTap: onDetailTap,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 2, bottom: 2),
-                  child: Text(
-                    detail!,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.saffronText,
-                      fontWeight: FontWeight.w800,
-                    ),
+          Icon(icon, color: AppColors.saffronDeep, size: 21),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                    height: 1.18,
                   ),
                 ),
-              ),
+                if (detail != null)
+                  SpringPressFeedback.builder(
+                    enabled: onDetailTap != null,
+                    builder: (context, states) => InkWell(
+                      key: const ValueKey('settings_daily_reminder_time'),
+                      statesController: states,
+                      onTap: onDetailTap,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 2, bottom: 2),
+                        child: Text(
+                          detail!,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: AppColors.saffronText,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
+          ),
+          const SizedBox(width: 8),
+          SettingsLiquidGlassSwitch(
+            keyPrefix: keyPrefix,
+            semanticLabel: label,
+            value: value,
+            onChanged: onChanged,
+          ),
         ],
       ),
     );
@@ -1156,6 +1150,7 @@ class _SettingsHeader extends StatelessWidget {
       backKey: const ValueKey('settings_back_button'),
       titleKey: const ValueKey('settings_header_title'),
       protectLensContent: true,
+      translucentOnScroll: true,
     );
   }
 }
@@ -1313,6 +1308,9 @@ class _Section extends StatelessWidget {
         GlassSurface(
           borderRadius: BorderRadius.circular(20),
           padding: padding,
+          fill: AppColors.glassFill.withValues(
+            alpha: AppColors.glassFill.a * .91,
+          ),
           child: SizedBox(width: double.infinity, child: child),
         ),
       ],
@@ -1374,7 +1372,11 @@ class _ActionButton extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: AppColors.inkSoft),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: AppColors.inkSoft,
+                ),
               ],
             ),
           ),

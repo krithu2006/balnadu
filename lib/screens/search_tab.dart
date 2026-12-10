@@ -175,7 +175,9 @@ class SearchTab extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            const Positioned.fill(child: GlassLotusOrnament()),
+            const Positioned.fill(
+              child: GlassLotusOrnament(placement: LotusPlacement.search),
+            ),
             SafeArea(
               bottom: false,
               child: ResponsiveContent(
@@ -301,7 +303,9 @@ class AllStoriesPage extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              const Positioned.fill(child: GlassLotusOrnament()),
+              const Positioned.fill(
+                child: GlassLotusOrnament(placement: LotusPlacement.search),
+              ),
               SafeArea(
                 child: ResponsiveContent(
                   maxWidth: 560,

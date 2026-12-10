@@ -3,7 +3,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../data/comic_catalog.dart';
 import '../data/padmavathi_hombucha_story.dart';
@@ -1729,22 +1728,15 @@ class _CaptionBox extends StatelessWidget {
         child: Text(
           text,
           style: chanakyaStyle
-              ? (Get.locale?.languageCode == 'hi'
-                    ? GoogleFonts.notoSansDevanagari(
-                        fontSize: (integratedLettering ? 13 : 12) * scale,
-                        height: 1.16,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF241A14),
-                      )
-                    : AppFonts.body(
-                        Get.locale,
-                        base: TextStyle(
-                          fontSize: (integratedLettering ? 13 : 12) * scale,
-                          height: 1.16,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF241A14),
-                        ),
-                      ))
+              ? AppFonts.body(
+                  Get.locale,
+                  base: TextStyle(
+                    fontSize: (integratedLettering ? 13 : 12) * scale,
+                    height: 1.16,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF241A14),
+                  ),
+                )
               : AppFonts.quote(
                   Get.locale,
                   base: TextStyle(
@@ -1853,7 +1845,8 @@ class _ComicBubble extends StatelessWidget {
                       ),
                     )
                   : Get.locale?.languageCode == 'en'
-                  ? GoogleFonts.bangers(
+                  ? TextStyle(
+                      fontFamily: 'Bangers',
                       fontSize: 11 * scale,
                       height: 1,
                       color: Colors.black,

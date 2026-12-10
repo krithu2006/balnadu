@@ -21,8 +21,10 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/page_flip_view.dart';
+import 'package:jain_stories_app/widgets/reader_completion.dart';
 
 import 'color_theme_test.dart' show initialize;
+import 'comic_artwork_loading_test.dart' show artworkReady;
 
 const id = 'sukumaraswami';
 
@@ -306,6 +308,7 @@ void main() {
         expect(flip.pages, hasLength(comic ? 10 : 11));
         expect(flip.initialPage, comic ? 9 : 10);
         expect(find.bySemanticsLabel('Take the Quiz'), findsOneWidget);
+        if (comic) await artworkReady(tester);
         for (final locale in LanguageService.supported) {
           Get.locale = locale;
           Get.find<LanguageService>().currentLocale.value = locale;
@@ -326,6 +329,14 @@ void main() {
         await tester.tap(find.bySemanticsLabel('take_quiz'.tr));
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pump(const Duration(milliseconds: 500));
+        final takeQuiz = find.descendant(
+          of: find.byType(ReaderCompletion),
+          matching: find.text('take_quiz'.tr),
+        );
+        expect(takeQuiz, findsOneWidget);
+        await tester.ensureVisible(takeQuiz);
+        await tester.tap(takeQuiz);
+        await tester.pumpAndSettle();
         expect(find.byType(QuizIntroScreen), findsOneWidget);
         expect(
           tester

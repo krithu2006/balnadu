@@ -94,7 +94,10 @@ void main() {
         final image = tester.widget<StoryImage>(cover);
         expect(image.fit, BoxFit.contain);
         expect(image.imagePath, storyForId('bahubali').coverImagePath);
-        expect(tester.getSize(cover).height, greaterThan(150));
+        expect(tester.getSize(cover), const Size.square(65));
+        final backdrop = _key('home_featured_banner_bahubali');
+        expect(tester.getRect(backdrop), tester.getRect(_feature));
+        expect(tester.widget<StoryImage>(backdrop).fit, BoxFit.cover);
         expect(tester.getRect(cover).right, lessThanOrEqualTo(width));
         final action = find.descendant(
           of: _feature,
@@ -127,6 +130,43 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('featured artwork frame stays fixed across palette rebuilds', (
+    tester,
+  ) async {
+    final theme = await initialize();
+    for (final story in allStories()) {
+      for (final width in [320.0, 760.0]) {
+        await _mount(
+          tester,
+          theme: theme,
+          width: width,
+          catalog: () => [story],
+        );
+        final cover = _key('home_featured_cover_${story.id}');
+        final image = tester.widget<StoryImage>(cover);
+        final frame = tester.getRect(cover);
+        expect(image.fit, BoxFit.contain);
+        expect(frame.width, greaterThan(0));
+        expect(frame.height, greaterThan(0));
+        expect(frame.right, lessThanOrEqualTo(width));
+        if (story.id == 'bahubali') {
+          expect(tester.getSize(cover).aspectRatio, 1);
+          expect(image.borderRadius, isNotNull);
+        }
+        await _mount(
+          tester,
+          theme: theme,
+          width: width,
+          dark: true,
+          palette: AppColorTheme.peacock,
+          catalog: () => [story],
+        );
+        expect(tester.getRect(cover), frame, reason: story.id);
+        expect(tester.takeException(), isNull);
+      }
+    }
   });
 
   testWidgets(

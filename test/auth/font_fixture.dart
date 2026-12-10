@@ -20,6 +20,7 @@ Future<void> installAccountFontFixture() async {
     final bytes = ByteData.sublistView(
       await File('test/fixtures/auth_fonts/$family.ttf').readAsBytes(),
     );
+    await (FontLoader(family)..addFont(Future.value(bytes))).load();
     for (final variant in [
       'Regular',
       'Medium',

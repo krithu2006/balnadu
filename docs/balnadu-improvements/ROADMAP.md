@@ -24,6 +24,12 @@ Apply the [BALNADU Liquid Glass design standard](LIQUID_GLASS.md) in every phase
 | 9. Play Store release readiness | Verify release signing, production AAB and download size, Kotlin/Gradle compatibility, deployed Firebase authorization, Android backup and secure-storage restoration, account deletion and retained child-data cleanup, privacy and Families disclosures, permissions and closed-track readiness. |
 | 10. Optional post-launch mascot and advanced storytelling effects | Proceed after release feedback and only with approved artwork and evidence of reduced-motion and performance coverage. |
 
+## Android release verification
+
+Keep physical-device frame pacing, startup, memory, TalkBack, vibration, insets and offline validation open until measured on representative Android hardware. Keep older Android delivery, manufacturer standby and autonomous reboot delivery separate from emulator smoke tests. Use an authorized Flutter toolchain for profile-mode builds.
+
+Phase 9 must establish and verify end-to-end account deletion, its external request path and retained child-data cleanup. Verify Android backup and secure-storage restore, deployed Firebase authorization, production signing and distribution size, Kotlin/Gradle compatibility, privacy, Data safety, target audience, Families and testing requirements before release.
+
 ## Phase 3 cover transition
 
 The shared story-cover Hero remains deferred through Phase 3B. A future trial should run only between one selected Home cover and its Story Detail route, in the same Navigator and using the same asset and fit. Give that entry a route-scoped unique tag. The same story can appear in Featured, Explore and Continue Reading, so a tag keyed by story ID alone would collide. Leave direct reader resumes on their own routes.

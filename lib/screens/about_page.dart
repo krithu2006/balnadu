@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -31,197 +30,203 @@ class AboutPage extends StatelessWidget {
             child: FloatingPageOverlay(
               header: const _AboutHeader(),
               collapseOnScroll: true,
-              child: FloatingPageScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  FloatingPageOverlay.bodyTopPadding,
-                  20,
-                  36,
+              protectScrollUnder: false,
+              child: ClipRect(
+                clipper: _AboutContentClip(
+                  10 + FloatingPageOverlay.collapsedHeaderHeight(context),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _AboutIdentityCard(),
-                    const SizedBox(height: 24),
-                    _AboutSection(
-                      title: 'about_members_section'.tr,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 8,
+                child: FloatingPageScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    FloatingPageOverlay.bodyTopPadding,
+                    20,
+                    36,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _AboutIdentityCard(),
+                      const SizedBox(height: 24),
+                      _AboutSection(
+                        title: 'about_members_section'.tr,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 8,
+                        ),
+                        child: const Column(
+                          children: [
+                            _ContributorRow(
+                              initials: 'K',
+                              name: 'Kritharth Jain',
+                              imageAsset:
+                                  'assets/images/contributors/kritharth_jain.jpg',
+                              portraitAlignment: Alignment.topCenter,
+                              profileUrl:
+                                  'https://www.linkedin.com/in/kritharthjain?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+                              roleKey: 'about_kritharth_role',
+                              detailKey: 'about_kritharth_detail',
+                              accentKind: _ContributorAccent.secondary,
+                            ),
+                            _AboutDivider(),
+                            _ContributorRow(
+                              initials: 'P',
+                              name: 'Pranith D Jain',
+                              imageAsset:
+                                  'assets/images/contributors/pranith_d_jain.jpg',
+                              portraitAlignment: Alignment(0, -.04),
+                              profileUrl:
+                                  'https://www.linkedin.com/in/pranith-d-jain-33742132b?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+                              roleKey: 'about_pranith_role',
+                              detailKey: 'about_pranith_detail',
+                              accentKind: _ContributorAccent.tertiary,
+                            ),
+                            _AboutDivider(),
+                            _ContributorRow(
+                              initials: 'AJ',
+                              name: 'Akarsha B. Jain',
+                              imageAsset:
+                                  'assets/images/contributors/akarsha_b_jain.jpg',
+                              portraitAlignment: Alignment.center,
+                              profileUrl:
+                                  'https://www.linkedin.com/in/dr-akarsha-b-2aa756126?utm_source=share_via&utm_content=profile&utm_medium=member_ios',
+                              roleKey: 'about_akarsha_role',
+                              detailKey: 'about_akarsha_detail',
+                              accentKind: _ContributorAccent.primary,
+                            ),
+                          ],
+                        ),
                       ),
-                      child: const Column(
-                        children: [
-                          _ContributorRow(
-                            initials: 'K',
-                            name: 'Kritharth Jain',
-                            imageAsset:
-                                'assets/images/contributors/kritharth_jain.jpg',
-                            portraitAlignment: Alignment.topCenter,
-                            profileUrl:
-                                'https://www.linkedin.com/in/kritharthjain?utm_source=share_via&utm_content=profile&utm_medium=member_android',
-                            roleKey: 'about_kritharth_role',
-                            detailKey: 'about_kritharth_detail',
-                            accentKind: _ContributorAccent.secondary,
-                          ),
-                          _AboutDivider(),
-                          _ContributorRow(
-                            initials: 'P',
-                            name: 'Pranith D Jain',
-                            imageAsset:
-                                'assets/images/contributors/pranith_d_jain.jpg',
-                            portraitAlignment: Alignment(0, -.04),
-                            profileUrl:
-                                'https://www.linkedin.com/in/pranith-d-jain-33742132b?utm_source=share_via&utm_content=profile&utm_medium=member_android',
-                            roleKey: 'about_pranith_role',
-                            detailKey: 'about_pranith_detail',
-                            accentKind: _ContributorAccent.tertiary,
-                          ),
-                          _AboutDivider(),
-                          _ContributorRow(
-                            initials: 'AJ',
-                            name: 'Akarsha B. Jain',
-                            imageAsset:
-                                'assets/images/contributors/akarsha_b_jain.jpg',
-                            portraitAlignment: Alignment.center,
-                            profileUrl:
-                                'https://www.linkedin.com/in/dr-akarsha-b-2aa756126?utm_source=share_via&utm_content=profile&utm_medium=member_ios',
-                            roleKey: 'about_akarsha_role',
-                            detailKey: 'about_akarsha_detail',
-                            accentKind: _ContributorAccent.primary,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    _AboutSection(
-                      title: 'about_help_section'.tr,
-                      child: Column(
-                        children: [
-                          _AboutRow(
-                            key: const ValueKey('about_faq'),
-                            icon: Icons.help_outline_rounded,
-                            title: 'about_faq'.tr,
-                            subtitle: 'about_faq_hint'.tr,
-                            onTap: () {
-                              requestAcceptedLightHaptic();
-                              _showFaq(context);
-                            },
-                          ),
-                          const _AboutDivider(),
-                          _AboutRow(
-                            key: const ValueKey('about_contact'),
-                            icon: Icons.mail_outline_rounded,
-                            title: 'about_contact'.tr,
-                            subtitle: 'about_contact_hint'.tr,
-                            onTap: () {
-                              requestAcceptedLightHaptic();
-                              unawaited(
-                                _openSupportEmail(
-                                  subject: 'about_contact_subject'.tr,
-                                ),
-                              );
-                            },
-                          ),
-                          const _AboutDivider(),
-                          _AboutRow(
-                            key: const ValueKey('about_report'),
-                            icon: Icons.bug_report_outlined,
-                            title: 'about_report'.tr,
-                            subtitle: 'about_report_hint'.tr,
-                            onTap: () {
-                              requestAcceptedLightHaptic();
-                              unawaited(
-                                _openSupportEmail(
-                                  subject: 'about_report_subject'.tr,
-                                ),
-                              );
-                            },
-                          ),
-                          const _AboutDivider(),
-                          _AboutRow(
-                            key: const ValueKey('about_share'),
-                            icon: Icons.share_outlined,
-                            title: 'about_share'.tr,
-                            subtitle: 'about_share_hint'.tr,
-                            onTap: () {
-                              if (!_sharingBalnadu) {
+                      const SizedBox(height: 24),
+                      _AboutSection(
+                        title: 'about_help_section'.tr,
+                        child: Column(
+                          children: [
+                            _AboutRow(
+                              key: const ValueKey('about_faq'),
+                              icon: Icons.help_outline_rounded,
+                              title: 'about_faq'.tr,
+                              subtitle: 'about_faq_hint'.tr,
+                              onTap: () {
                                 requestAcceptedLightHaptic();
-                              }
-                              unawaited(_shareBalnadu(context));
-                            },
-                          ),
-                          const _AboutDivider(),
-                          _AboutRow(
-                            icon: Icons.star_outline_rounded,
-                            title: 'about_rate'.tr,
-                            subtitle: 'about_rate_hint'.tr,
-                            // TODO: Wire this when Balnadu has a real store listing
-                            // or the project adopts an in-app review integration.
-                          ),
-                        ],
+                                _showFaq(context);
+                              },
+                            ),
+                            const _AboutDivider(),
+                            _AboutRow(
+                              key: const ValueKey('about_contact'),
+                              icon: Icons.mail_outline_rounded,
+                              title: 'about_contact'.tr,
+                              subtitle: 'about_contact_hint'.tr,
+                              onTap: () {
+                                requestAcceptedLightHaptic();
+                                unawaited(
+                                  _openSupportEmail(
+                                    subject: 'about_contact_subject'.tr,
+                                  ),
+                                );
+                              },
+                            ),
+                            const _AboutDivider(),
+                            _AboutRow(
+                              key: const ValueKey('about_report'),
+                              icon: Icons.bug_report_outlined,
+                              title: 'about_report'.tr,
+                              subtitle: 'about_report_hint'.tr,
+                              onTap: () {
+                                requestAcceptedLightHaptic();
+                                unawaited(
+                                  _openSupportEmail(
+                                    subject: 'about_report_subject'.tr,
+                                  ),
+                                );
+                              },
+                            ),
+                            const _AboutDivider(),
+                            _AboutRow(
+                              key: const ValueKey('about_share'),
+                              icon: Icons.share_outlined,
+                              title: 'about_share'.tr,
+                              subtitle: 'about_share_hint'.tr,
+                              onTap: () {
+                                if (!_sharingBalnadu) {
+                                  requestAcceptedLightHaptic();
+                                }
+                                unawaited(_shareBalnadu(context));
+                              },
+                            ),
+                            const _AboutDivider(),
+                            _AboutRow(
+                              icon: Icons.star_outline_rounded,
+                              title: 'about_rate'.tr,
+                              subtitle: 'about_rate_hint'.tr,
+                              // TODO: Wire this when Balnadu has a real store listing
+                              // or the project adopts an in-app review integration.
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    _AboutSection(
-                      title: 'about_balnadu_section'.tr,
-                      child: Column(
-                        children: [
-                          _AboutRow(
-                            icon: Icons.volunteer_activism_outlined,
-                            title: 'about_mission'.tr,
-                            subtitle: 'about_mission_hint'.tr,
-                          ),
-                          const _AboutDivider(),
-                          _AboutRow(
-                            icon: Icons.auto_stories_outlined,
-                            title: 'about_stories'.tr,
-                            subtitle: 'about_stories_hint'.tr,
-                          ),
-                          const _AboutDivider(),
-                          _AboutRow(
-                            icon: Icons.language_rounded,
-                            title: 'about_languages'.tr,
-                            subtitle: 'English • Hindi • Kannada',
-                          ),
-                        ],
+                      const SizedBox(height: 24),
+                      _AboutSection(
+                        title: 'about_balnadu_section'.tr,
+                        child: Column(
+                          children: [
+                            _AboutRow(
+                              icon: Icons.volunteer_activism_outlined,
+                              title: 'about_mission'.tr,
+                              subtitle: 'about_mission_hint'.tr,
+                            ),
+                            const _AboutDivider(),
+                            _AboutRow(
+                              icon: Icons.auto_stories_outlined,
+                              title: 'about_stories'.tr,
+                              subtitle: 'about_stories_hint'.tr,
+                            ),
+                            const _AboutDivider(),
+                            _AboutRow(
+                              icon: Icons.language_rounded,
+                              title: 'about_languages'.tr,
+                              subtitle: 'English • Hindi • Kannada',
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    _AboutSection(
-                      title: 'about_legal_section'.tr,
-                      child: Column(
-                        children: [
-                          _AboutRow(
-                            icon: Icons.privacy_tip_outlined,
-                            title: 'about_privacy'.tr,
-                            // TODO: Add an action only when Balnadu has a real,
-                            // published privacy-policy destination.
-                          ),
-                          const _AboutDivider(),
-                          _AboutRow(
-                            key: const ValueKey('about_licenses'),
-                            icon: Icons.code_rounded,
-                            title: 'about_licenses'.tr,
-                            subtitle: 'about_licenses_hint'.tr,
-                            onTap: () {
-                              requestAcceptedLightHaptic();
-                              Navigator.of(context).push<void>(
-                                MaterialPageRoute(
-                                  builder: (_) => const BalnaduLicensesPage(),
-                                ),
-                              );
-                            },
-                          ),
-                          const _AboutDivider(),
-                          _AboutRow(
-                            icon: Icons.info_outline_rounded,
-                            title: 'settings_version'.tr,
-                            trailingText: appVersion,
-                          ),
-                        ],
+                      const SizedBox(height: 24),
+                      _AboutSection(
+                        title: 'about_legal_section'.tr,
+                        child: Column(
+                          children: [
+                            _AboutRow(
+                              icon: Icons.privacy_tip_outlined,
+                              title: 'about_privacy'.tr,
+                              // TODO: Add an action only when Balnadu has a real,
+                              // published privacy-policy destination.
+                            ),
+                            const _AboutDivider(),
+                            _AboutRow(
+                              key: const ValueKey('about_licenses'),
+                              icon: Icons.code_rounded,
+                              title: 'about_licenses'.tr,
+                              subtitle: 'about_licenses_hint'.tr,
+                              onTap: () {
+                                requestAcceptedLightHaptic();
+                                Navigator.of(context).push<void>(
+                                  MaterialPageRoute(
+                                    builder: (_) => const BalnaduLicensesPage(),
+                                  ),
+                                );
+                              },
+                            ),
+                            const _AboutDivider(),
+                            _AboutRow(
+                              icon: Icons.info_outline_rounded,
+                              title: 'settings_version'.tr,
+                              trailingText: appVersion,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -406,6 +411,18 @@ class AboutBrandIcon extends StatelessWidget {
   }
 }
 
+class _AboutContentClip extends CustomClipper<Rect> {
+  const _AboutContentClip(this.top);
+  final double top;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, top.clamp(0.0, size.height), size.width, size.height);
+
+  @override
+  bool shouldReclip(_AboutContentClip oldClipper) => oldClipper.top != top;
+}
+
 class _AboutHeader extends StatelessWidget {
   const _AboutHeader();
 
@@ -414,6 +431,8 @@ class _AboutHeader extends StatelessWidget {
     return FloatingPageHeader(
       title: 'about_title'.tr,
       fitTitle: true,
+      protectLensContent: true,
+      translucentOnScroll: true,
       titleStyle: _titleStyle(),
       backKey: const ValueKey('about_back_button'),
       titleKey: const ValueKey('about_page_title'),
@@ -428,7 +447,7 @@ class _AboutHeader extends StatelessWidget {
       fontWeight: FontWeight.w600,
     );
     return Get.locale == null || Get.locale?.languageCode == 'en'
-        ? GoogleFonts.lora(textStyle: base)
+        ? AppFonts.serif(base)
         : AppFonts.body(Get.locale, base: base);
   }
 }

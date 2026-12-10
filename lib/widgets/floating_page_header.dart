@@ -27,6 +27,7 @@ class FloatingPageHeader extends StatelessWidget {
     this.centerTitle,
     this.scrollProgress,
     this.protectLensContent = false,
+    this.translucentOnScroll = false,
   });
   final String title;
   final bool? centerTitle;
@@ -50,6 +51,7 @@ class FloatingPageHeader extends StatelessWidget {
 
   /// Keeps scroll-under lenses readable and fits wide titles in their lane.
   final bool protectLensContent;
+  final bool translucentOnScroll;
 
   FloatingPageHeader withScrollProgress(ValueListenable<double> progress) =>
       FloatingPageHeader(
@@ -70,6 +72,7 @@ class FloatingPageHeader extends StatelessWidget {
         centerTitle: centerTitle,
         scrollProgress: progress,
         protectLensContent: protectLensContent,
+        translucentOnScroll: translucentOnScroll,
       );
 
   @override
@@ -229,7 +232,7 @@ class FloatingPageHeader extends StatelessWidget {
       // Reach full coverage in the first 26 dp, before the body reaches the
       // foreground. This follows scroll even when title geometry stays still.
       final backingOpacity = (scroll * 4).clamp(0.0, 1.0);
-      final backing = protectLensContent
+      final backing = protectLensContent && !translucentOnScroll
           ? Theme.of(
               context,
             ).colorScheme.surface.withValues(alpha: backingOpacity)
@@ -328,6 +331,9 @@ class FloatingPageHeader extends StatelessWidget {
                       size: 48,
                       liquidMaterial: true,
                       liquidBackingColor: backing,
+                      liquidForegroundProtection: translucentOnScroll
+                          ? backingOpacity
+                          : 0,
                       onTap: onBack,
                       buttonKey: backKey,
                     ),
@@ -355,6 +361,9 @@ class FloatingPageHeader extends StatelessWidget {
                               ? progress.clamp(.65 * backingOpacity, 1.0)
                               : progress,
                           backingColor: backing,
+                          foregroundProtection: translucentOnScroll
+                              ? backingOpacity
+                              : 0,
                           padding: EdgeInsets.symmetric(
                             horizontal: lerpDouble(8, 13, progress)!,
                             vertical: lerpDouble(4, 8, progress)!,

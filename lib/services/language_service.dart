@@ -563,6 +563,7 @@ class AppTranslations extends Translations {
       'text_size_small': 'Small',
       'text_size_medium': 'Medium',
       'text_size_large': 'Large',
+      'settings_reset_progress': 'Reset progress',
       'settings_reset_progress_hint': 'Clear reading and achievement progress',
       'settings_reset_confirm_title': 'Reset all progress?',
       'settings_reset_confirm_message':
@@ -677,7 +678,7 @@ class AppTranslations extends Translations {
       'native_updates_channel_description':
           'Optional updates about achievements and the story library.',
       'native_notification_help':
-          'Parents can allow phone notifications for reading reminders, achievements and new stories. In-app history is separate.',
+          'Parents can manage phone alerts here. In-app history is separate.',
       'native_permission_on': 'Phone notifications allowed · System settings',
       'native_permission_off': 'Phone notifications off · System settings',
       'native_quiet_pause':
@@ -858,6 +859,7 @@ class AppTranslations extends Translations {
       'dash_this_week': 'This week',
       'dash_recorded_reading_time': 'recorded reading time',
       'dash_days': 'days',
+      'dash_day': 'day',
       'dash_finished_stories': '@count stories finished',
       'dash_finished_comics': '@count comics finished',
       'dash_favorite_story': 'Favourite: @story',
@@ -1443,6 +1445,7 @@ class AppTranslations extends Translations {
       'text_size_small': 'छोटा',
       'text_size_medium': 'मध्यम',
       'text_size_large': 'बड़ा',
+      'settings_reset_progress': 'प्रगति रीसेट करें',
       'settings_reset_progress_hint': 'पठन और उपलब्धि की प्रगति मिटाएँ',
       'settings_reset_confirm_title': 'सारी प्रगति रीसेट करें?',
       'settings_reset_confirm_message':
@@ -1559,7 +1562,7 @@ class AppTranslations extends Translations {
       'native_updates_channel_description':
           'उपलब्धियों और कहानी पुस्तकालय की वैकल्पिक सूचनाएँ।',
       'native_notification_help':
-          'अभिभावक पढ़ने, उपलब्धियों और नई कहानियों के लिए फ़ोन सूचनाएँ चालू कर सकते हैं। ऐप का सूचना इतिहास अलग है।',
+          'अभिभावक यहाँ फ़ोन सूचनाएँ बदल सकते हैं। ऐप का सूचना इतिहास अलग है।',
       'native_permission_on': 'फ़ोन सूचनाएँ चालू · सिस्टम सेटिंग',
       'native_permission_off': 'फ़ोन सूचनाएँ बंद · सिस्टम सेटिंग',
       'native_quiet_pause':
@@ -1741,6 +1744,7 @@ class AppTranslations extends Translations {
       'dash_this_week': 'इस सप्ताह',
       'dash_recorded_reading_time': 'दर्ज पढ़ने का समय',
       'dash_days': 'दिन',
+      'dash_day': 'दिन',
       'dash_finished_stories': '@count कहानियाँ पूरी',
       'dash_finished_comics': '@count कॉमिक पूरी',
       'dash_favorite_story': 'पसंदीदा: @story',
@@ -2332,6 +2336,7 @@ class AppTranslations extends Translations {
       'text_size_small': 'ಚಿಕ್ಕದು',
       'text_size_medium': 'ಮಧ್ಯಮ',
       'text_size_large': 'ದೊಡ್ಡದು',
+      'settings_reset_progress': 'ಪ್ರಗತಿಯನ್ನು ಮರುಹೊಂದಿಸಿ',
       'settings_reset_progress_hint': 'ಓದುವಿಕೆ ಮತ್ತು ಸಾಧನೆಗಳ ಪ್ರಗತಿಯನ್ನು ಅಳಿಸಿ',
       'settings_reset_confirm_title': 'ಎಲ್ಲಾ ಪ್ರಗತಿಯನ್ನು ಮರುಹೊಂದಿಸುವುದೇ?',
       'settings_reset_confirm_message':
@@ -2446,7 +2451,7 @@ class AppTranslations extends Translations {
       'native_updates_channel_description':
           'ಸಾಧನೆಗಳು ಮತ್ತು ಕಥೆಗಳ ಗ್ರಂಥಾಲಯದ ಐಚ್ಛಿಕ ಸೂಚನೆಗಳು.',
       'native_notification_help':
-          'ಪೋಷಕರು ಓದುವ ನೆನಪೋಲೆಗಳು, ಸಾಧನೆಗಳು ಮತ್ತು ಹೊಸ ಕಥೆಗಳಿಗೆ ಫೋನ್ ಸೂಚನೆಗಳನ್ನು ಅನುಮತಿಸಬಹುದು. ಆ್ಯಪ್‌ನಲ್ಲಿನ ಸೂಚನೆಗಳ ಇತಿಹಾಸ ಪ್ರತ್ಯೇಕವಾಗಿದೆ.',
+          'ಪೋಷಕರು ಫೋನ್ ಸೂಚನೆಗಳನ್ನು ಇಲ್ಲಿ ನಿರ್ವಹಿಸಬಹುದು. ಆ್ಯಪ್‌ನ ಸೂಚನೆಗಳ ಇತಿಹಾಸ ಪ್ರತ್ಯೇಕವಾಗಿದೆ.',
       'native_permission_on':
           'ಫೋನ್ ಸೂಚನೆಗಳಿಗೆ ಅನುಮತಿಯಿದೆ · ಸಿಸ್ಟಂ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
       'native_permission_off': 'ಫೋನ್ ಸೂಚನೆಗಳು ಆಫ್ · ಸಿಸ್ಟಂ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
@@ -2630,6 +2635,7 @@ class AppTranslations extends Translations {
       'dash_this_week': 'ಈ ವಾರ',
       'dash_recorded_reading_time': 'ದಾಖಲಾದ ಓದುವ ಸಮಯ',
       'dash_days': 'ದಿನಗಳು',
+      'dash_day': 'ದಿನ',
       'dash_finished_stories': '@count ಕಥೆಗಳು ಪೂರ್ಣ',
       'dash_finished_comics': '@count ಕಾಮಿಕ್‌ಗಳು ಪೂರ್ಣ',
       'dash_favorite_story': 'ಮೆಚ್ಚಿನದು: @story',

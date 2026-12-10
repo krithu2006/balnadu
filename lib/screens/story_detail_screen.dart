@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../data/comic_catalog.dart';
+import '../data/padmavathi_hombucha_story.dart';
 import '../data/sample_stories.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
@@ -176,6 +177,9 @@ class BahubaliDetailScreen extends StatelessWidget {
         extendBody: true,
         body: Stack(
           children: [
+            const Positioned.fill(
+              child: GlassLotusOrnament(placement: LotusPlacement.detail),
+            ),
             Positioned.fill(
               child: SafeArea(
                 bottom: false,
@@ -186,7 +190,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                       final systemClearance =
                           GlassNavCluster.bottomSystemClearance(context);
                       final bottomClearance =
-                          kGlassNavClusterInset + systemClearance + 8;
+                          kGlassNavClusterInset + systemClearance + 12;
                       final shortViewport =
                           constraints.maxHeight - systemClearance < 600 ||
                           MediaQuery.textScalerOf(context).scale(16) > 20;
@@ -195,6 +199,13 @@ class BahubaliDetailScreen extends StatelessWidget {
                         copy: copy,
                         onBack: Get.back,
                         expandHero: !shortViewport,
+                        sectionGap: shortViewport
+                            ? 12
+                            : 12 +
+                                  ((constraints.maxHeight - 650) * .09).clamp(
+                                    0.0,
+                                    20.0,
+                                  ),
                         storyResume: storyResume,
                         comicResume: comicResume,
                         comicTotal: comicTotal,
@@ -204,6 +215,11 @@ class BahubaliDetailScreen extends StatelessWidget {
                         preferSingleLine: story.shortTitle != null,
                         onBack: Get.back,
                       );
+                      // The rider and sacred image occupy the upper part of
+                      // this illustration. Give them a clear frame below chrome.
+                      final heroTop = story.id == padmavathiHombuchaId
+                          ? 68.0
+                          : 8.0;
                       return FloatingPageOverlay(
                         protectScrollUnder: false,
                         header: header,
@@ -213,7 +229,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                                 key: const ValueKey('story_detail_scroll'),
                                 padding: EdgeInsets.fromLTRB(
                                   14,
-                                  8,
+                                  heroTop,
                                   14,
                                   bottomClearance,
                                 ),
@@ -222,7 +238,7 @@ class BahubaliDetailScreen extends StatelessWidget {
                             : Padding(
                                 padding: EdgeInsets.fromLTRB(
                                   14,
-                                  8,
+                                  heroTop,
                                   14,
                                   bottomClearance,
                                 ),
@@ -258,6 +274,7 @@ class _LiquidStoryDetail extends StatelessWidget {
   final BahubaliTitleParts copy;
   final VoidCallback onBack;
   final bool expandHero;
+  final double sectionGap;
   final int comicTotal;
   final _ResumeState storyResume;
   final _ResumeState comicResume;
@@ -267,6 +284,7 @@ class _LiquidStoryDetail extends StatelessWidget {
     required this.copy,
     required this.onBack,
     required this.expandHero,
+    required this.sectionGap,
     required this.comicTotal,
     required this.storyResume,
     required this.comicResume,
@@ -277,17 +295,25 @@ class _LiquidStoryDetail extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (expandHero)
-        Flexible(child: _DetailHero(assetPath: storyDetailHeroPath(story)))
+        Flexible(
+          child: _DetailHero(
+            assetPath: storyDetailHeroPath(story),
+            fallbackPath: story.cardBannerPath,
+          ),
+        )
       else
         SizedBox(
           height: 180,
-          child: _DetailHero(assetPath: storyDetailHeroPath(story)),
+          child: _DetailHero(
+            assetPath: storyDetailHeroPath(story),
+            fallbackPath: story.cardBannerPath,
+          ),
         ),
-      const SizedBox(height: 12),
+      SizedBox(height: sectionGap),
       _LiquidTitleBlock(copy: copy),
-      const SizedBox(height: 12),
+      SizedBox(height: sectionGap),
       _LiquidStoryStats(story: story, comicTotal: comicTotal),
-      const SizedBox(height: 12),
+      SizedBox(height: sectionGap),
       _LiquidReadingActions(
         story: story,
         storyResume: storyResume,
@@ -634,8 +660,9 @@ class _CompactResumeAction extends StatelessWidget {
 
 class _DetailHero extends StatelessWidget {
   final String assetPath;
+  final String fallbackPath;
 
-  const _DetailHero({required this.assetPath});
+  const _DetailHero({required this.assetPath, required this.fallbackPath});
 
   @override
   Widget build(BuildContext context) {
@@ -646,9 +673,9 @@ class _DetailHero extends StatelessWidget {
       'assets/stories/gajakumara_muni/hero.jpg' ||
       'assets/stories/vidyucchora/moral.png' => 16 / 9,
       'assets/stories/namokara_mantra_mahime/banner.jpg' => 1020 / 680,
-      'assets/stories/padmavathi_hombucha/story/leaving_mathura.png' =>
-        1448 / 1086,
-      'assets/stories/parshvanath/hero.png' => 1.0,
+      'assets/stories/padmavathi_hombucha/story/leaving_mathura.png' => 1.15,
+      'assets/stories/parshvanath/hero.png' ||
+      'assets/stories/chilataputra/story/page_02.jpg' => 1.0,
       _ => null,
     };
     final art = DecoratedBox(
@@ -667,22 +694,23 @@ class _DetailHero extends StatelessWidget {
           height: double.infinity,
           // Keep the approved Bahubali crop. Other covers can contain sacred
           // details near the sides, so keep their complete composition.
-          fit: assetPath == 'assets/stories/bahubali/hero.png'
+          fit:
+              assetPath == 'assets/stories/bahubali/hero.png' ||
+                  assetPath ==
+                      'assets/stories/padmavathi_hombucha/story/leaving_mathura.png'
               ? BoxFit.cover
               : BoxFit.contain,
           alignment: assetPath == 'assets/stories/bahubali/hero.png'
               ? Alignment.topCenter
               : Alignment.center,
-          errorBuilder: (context, error, stackTrace) => ColoredBox(
-            color: AppColors.parchment,
-            child: Center(
-              child: Icon(
-                Icons.auto_stories_rounded,
-                color: AppColors.maroon,
-                size: 48,
-              ),
-            ),
-          ),
+          errorBuilder: (context, error, stackTrace) =>
+              fallbackPath.isNotEmpty && fallbackPath != assetPath
+              ? Image.asset(
+                  fallbackPath,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => _fallback(),
+                )
+              : _fallback(),
         ),
       ),
     );
@@ -698,6 +726,17 @@ class _DetailHero extends StatelessWidget {
       ),
     );
   }
+
+  Widget _fallback() => ColoredBox(
+    color: AppColors.parchment,
+    child: Center(
+      child: Icon(
+        Icons.auto_stories_rounded,
+        color: AppColors.maroon,
+        size: 48,
+      ),
+    ),
+  );
 }
 
 // ignore: unused_element

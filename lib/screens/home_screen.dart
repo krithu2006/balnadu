@@ -351,6 +351,9 @@ class _HomeTab extends StatelessWidget {
               child: CustomPaint(painter: LotusWatermarkPainter()),
             ),
           ),
+          const Positioned.fill(
+            child: GlassLotusOrnament(placement: LotusPlacement.home),
+          ),
           SafeArea(
             bottom: false,
             child: ResponsiveContent(

@@ -1,5 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
 /// Stable theme identities. Legacy persisted names are resolved on load.
 enum AppColorTheme {
@@ -723,54 +724,71 @@ class ComicInk {
 /// Locale-aware typography: Baloo 2 / Nunito for English, Baloo 2 / Noto Sans
 /// Devanagari for Hindi and Baloo Tamma 2 / Noto Sans Kannada for Kannada.
 class AppFonts {
+  static void registerFontLicenses() {
+    const families = {
+      'AtkinsonHyperlegible': 'Atkinson Hyperlegible',
+      'Baloo2': 'Baloo 2',
+      'BalooTamma2': 'Baloo Tamma 2',
+      'Bangers': 'Bangers',
+      'Lora': 'Lora',
+      'NotoSansDevanagari': 'Noto Sans Devanagari',
+      'NotoSansKannada': 'Noto Sans Kannada',
+      'Nunito': 'Nunito',
+    };
+    LicenseRegistry.addLicense(() async* {
+      for (final family in families.entries) {
+        final license = await rootBundle.loadString(
+          'assets/fonts/${family.key}-OFL.txt',
+        );
+        yield LicenseEntryWithLineBreaks([family.value], license);
+      }
+    });
+  }
+
   static bool isKannada(Locale? locale) => locale?.languageCode == 'kn';
 
-  static TextStyle display(Locale? locale, {TextStyle? base}) =>
-      isKannada(locale)
-      ? GoogleFonts.balooTamma2(textStyle: base)
-      : GoogleFonts.baloo2(textStyle: base);
+  static String _displayFamily(Locale? locale) =>
+      isKannada(locale) ? 'BalooTamma2' : 'Baloo2';
 
-  /// [dyslexic] swaps in Atkinson Hyperlegible — a typeface designed by the
-  /// Braille Institute for readers with low vision and dyslexia, with wide,
-  /// distinct letterforms. It has no Devanagari or Kannada glyphs, so
-  /// Kannada text ignores the flag and keeps Noto Sans Kannada; Hindi keeps
-  /// Noto Sans Devanagari rather than Atkinson too, since
-  /// Atkinson only covers Latin script.
+  static String _bodyFamily(Locale? locale, {bool dyslexic = false}) =>
+      switch (locale?.languageCode) {
+        'kn' => 'NotoSansKannada',
+        'hi' => 'NotoSansDevanagari',
+        'en' || null when dyslexic => 'AtkinsonHyperlegible',
+        _ => 'Nunito',
+      };
+
+  static TextStyle display(Locale? locale, {TextStyle? base}) =>
+      (base ?? const TextStyle()).copyWith(fontFamily: _displayFamily(locale));
+
+  /// Atkinson Hyperlegible is used only for English. Kannada and Hindi keep
+  /// their full native-script glyph sets when this preference is enabled.
   static TextStyle body(
     Locale? locale, {
     TextStyle? base,
     bool dyslexic = false,
-  }) {
-    if (isKannada(locale)) return GoogleFonts.notoSansKannada(textStyle: base);
-    if (locale?.languageCode == 'hi') {
-      return GoogleFonts.notoSansDevanagari(textStyle: base);
-    }
-    if (dyslexic && (locale == null || locale.languageCode == 'en')) {
-      return GoogleFonts.atkinsonHyperlegible(textStyle: base);
-    }
-    return GoogleFonts.nunito(textStyle: base);
-  }
+  }) => (base ?? const TextStyle()).copyWith(
+    fontFamily: _bodyFamily(locale, dyslexic: dyslexic),
+  );
 
-  /// Elegant italic serif for quotes. Lora carries no Devanagari or Kannada
-  /// glyphs, so those locales fall back to the italicised body font.
+  static TextStyle serif(TextStyle base) => base.copyWith(fontFamily: 'Lora');
+
+  /// Lora has no Kannada or Devanagari glyphs. Those locales use their body
+  /// family with the same italic styling.
   static TextStyle quote(Locale? locale, {TextStyle? base}) {
     final italic = (base ?? const TextStyle()).copyWith(
       fontStyle: FontStyle.italic,
     );
     return locale == null || locale.languageCode == 'en'
-        ? GoogleFonts.lora(textStyle: italic)
+        ? serif(italic)
         : body(locale, base: italic);
   }
 
-  static TextTheme _displayTheme(Locale? locale) => isKannada(locale)
-      ? GoogleFonts.balooTamma2TextTheme()
-      : GoogleFonts.baloo2TextTheme();
+  static TextTheme _displayTheme(Locale? locale) =>
+      ThemeData.light().textTheme.apply(fontFamily: _displayFamily(locale));
 
-  static TextTheme _bodyTheme(Locale? locale) => isKannada(locale)
-      ? GoogleFonts.notoSansKannadaTextTheme()
-      : locale?.languageCode == 'hi'
-      ? GoogleFonts.notoSansDevanagariTextTheme()
-      : GoogleFonts.nunitoTextTheme();
+  static TextTheme _bodyTheme(Locale? locale) =>
+      ThemeData.light().textTheme.apply(fontFamily: _bodyFamily(locale));
 }
 
 class AppTheme {

@@ -2,7 +2,6 @@ import '../../services/auth_copy.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../theme/app_theme.dart';
 import 'auth_feedback_banner.dart';
 import 'auth_gateway.dart';
@@ -28,7 +27,7 @@ class AuthHeading extends StatelessWidget {
             text,
             textAlign: centered ? TextAlign.center : TextAlign.start,
             style: Get.locale == null || Get.locale?.languageCode == 'en'
-                ? GoogleFonts.lora(textStyle: base)
+                ? AppFonts.serif(base)
                 : AppFonts.body(Get.locale, base: base),
           ),
         );

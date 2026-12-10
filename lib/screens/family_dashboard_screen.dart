@@ -143,6 +143,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                     title: 'family_dashboard'.tr,
                     fitTitle: true,
                     protectLensContent: true,
+                    translucentOnScroll: true,
                     backKey: const ValueKey('family_dashboard_back_button'),
                   ),
                   child: FloatingPageScrollView(
@@ -715,7 +716,9 @@ class _DashboardAtmosphere extends StatelessWidget {
         left: -80,
         child: _DashboardBloom(color: AppColors.maroon, size: 330),
       ),
-      const Positioned.fill(child: GlassLotusOrnament()),
+      const Positioned.fill(
+        child: GlassLotusOrnament(placement: LotusPlacement.family),
+      ),
       child,
     ],
   );
@@ -782,7 +785,8 @@ class _WeeklySummary extends StatelessWidget {
               ),
               Expanded(
                 child: _BigMetric(
-                  value: '${progress.currentStreak.value} ${'dash_days'.tr}',
+                  value:
+                      '${progress.currentStreak.value} ${(progress.currentStreak.value == 1 ? 'dash_day' : 'dash_days').tr}',
                   label: 'dash_current_streak'.tr,
                 ),
               ),
@@ -1412,7 +1416,10 @@ class _Panel extends StatelessWidget {
     return GlassSurface(
       borderRadius: BorderRadius.circular(28),
       padding: padding,
-      fill: ProfileGlassTones.cardFill(context, prominent: true),
+      fill: ProfileGlassTones.cardFill(
+        context,
+        prominent: true,
+      ).withValues(alpha: AppColors.isDark ? .42 : .36),
       border: Border.all(color: AppColors.glassBorder, width: 1.1),
       boxShadow: AppColors.glassShadow,
       child: SizedBox(width: double.infinity, child: child),

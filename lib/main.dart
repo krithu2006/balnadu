@@ -32,6 +32,7 @@ import 'widgets/quiet_hours_blocker.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppFonts.registerFontLicenses();
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,

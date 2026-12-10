@@ -383,6 +383,12 @@ void main() {
         await tester.tap(find.bySemanticsLabel('finish'.tr));
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pump(const Duration(milliseconds: 500));
+        await dismissBadgeDialogs(tester);
+        final returnToDetail = find.text('reader_completion_return'.tr);
+        expect(returnToDetail, findsOneWidget);
+        await tester.ensureVisible(returnToDetail);
+        await tester.tap(returnToDetail);
+        await tester.pumpAndSettle();
         expect(find.byType(BahubaliDetailScreen), findsOneWidget);
         expect(find.byType(QuizIntroScreen), findsNothing);
         expect(

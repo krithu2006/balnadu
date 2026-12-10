@@ -250,6 +250,7 @@ class _NotificationCentreScreenState extends State<NotificationCentreScreen> {
       backgroundColor: AppColors.cream,
       body: GlassPageAtmosphere(
         lotusBorder: true,
+        lotusPlacement: LotusPlacement.notifications,
         child: SafeArea(
           child: FloatingPageOverlay(
             header: FloatingPageHeader(

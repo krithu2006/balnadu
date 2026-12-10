@@ -121,7 +121,10 @@ class _ProfileTabState extends State<ProfileTab> {
           child: Stack(
             children: [
               const Positioned.fill(
-                child: GlassPageAtmosphere(lotusBorder: true),
+                child: GlassPageAtmosphere(
+                  lotusBorder: true,
+                  lotusPlacement: LotusPlacement.profile,
+                ),
               ),
               ResponsiveContent(
                 maxWidth: 900,
