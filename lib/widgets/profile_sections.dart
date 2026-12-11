@@ -806,10 +806,13 @@ class _ProfileStatChip extends StatelessWidget {
         : Center(
             child: SizedBox.square(
               dimension: 30,
-              child: Image.asset(
-                imagePath,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => Icon(icon, size: 24, color: color),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: Image.asset(
+                  imagePath,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => Icon(icon, size: 24, color: color),
+                ),
               ),
             ),
           );

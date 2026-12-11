@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
+import '../data/story_artwork_dimensions.dart';
 import '../data/sample_quiz.dart';
 import '../data/padmavathi_hombucha_story.dart';
 import '../data/namokara_mantra_mahime_story.dart';
@@ -516,8 +517,10 @@ class _BookPageContent extends StatelessWidget {
         centerWhenShort: true,
       );
     }
-    final ratio = page.imageAspectRatio;
-    if (ratio != null) {
+    final nativeRatio = storyArtworkAspectRatio(page.imagePath);
+    final declaredRatio = page.imageAspectRatio;
+    if (declaredRatio != null) {
+      final ratio = nativeRatio ?? declaredRatio;
       return LayoutBuilder(
         builder: (context, constraints) {
           final cover = page.layoutType == StoryPageLayout.cover;
@@ -548,10 +551,7 @@ class _BookPageContent extends StatelessWidget {
         final art = _ReaderIllustration(imagePath: page.imagePath);
         final prose = _ProseText(page: page, pageIndex: pageIndex);
         final cover = page.layoutType == StoryPageLayout.cover;
-        final aspectRatio = switch (page.imagePath) {
-          'assets/stories/parshvanath/story/page_09.jpg' => 1448 / 1086,
-          _ => cover ? 2 / 3 : 16 / 9,
-        };
+        final aspectRatio = nativeRatio ?? (cover ? 2 / 3 : 16 / 9);
         final heightFraction = cover ? .62 : .54;
         // Keep artwork above a scrollable prose area on short viewports.
         final imageWidth = math.min(

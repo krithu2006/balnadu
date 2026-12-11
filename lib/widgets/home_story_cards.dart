@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../data/search_taxonomy.dart';
+import '../data/story_artwork_dimensions.dart';
 import '../models/story.dart';
 import '../theme/app_theme.dart';
 import 'story_image.dart';
@@ -148,31 +149,21 @@ class _Portrait extends StatelessWidget {
   final Key? imageKey;
   const _Portrait(this.story, {this.size = 62, this.imageKey});
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => SizedBox(
     width: size,
     height: size * 1.12,
-    padding: const EdgeInsets.all(1.5),
-    decoration: BoxDecoration(
-      color: AppColors.creamCard.withValues(alpha: .85),
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.shadow.withValues(alpha: .12),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(15),
-      child: ExcludeSemantics(
-        child: StoryImage(
-          key: imageKey,
-          imagePath: story.coverImagePath,
-          fit: story.id == 'sukumaraswami' ? BoxFit.cover : BoxFit.contain,
-          alignment: Alignment.topCenter,
-          cardArtwork: true,
-          cacheWidth: 240,
+    child: Center(
+      child: AspectRatio(
+        aspectRatio: storyArtworkAspectRatio(story.coverImagePath) ?? 1 / 1.12,
+        child: ExcludeSemantics(
+          child: StoryImage(
+            key: imageKey,
+            imagePath: story.coverImagePath,
+            borderRadius: BorderRadius.circular(size * .20),
+            fit: BoxFit.contain,
+            cardArtwork: true,
+            cacheWidth: 240,
+          ),
         ),
       ),
     ),

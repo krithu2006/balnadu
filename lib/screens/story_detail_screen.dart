@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../data/comic_catalog.dart';
 import '../data/padmavathi_hombucha_story.dart';
 import '../data/sample_stories.dart';
+import '../data/story_artwork_dimensions.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
 import '../services/progress_service.dart';
@@ -83,6 +84,7 @@ String storyDetailArtworkPath(Story story) => switch (story.id) {
   'chanakya_muni' => 'assets/stories/chanakya_muni/thumbnail.jpg',
   'chilataputra' => 'assets/stories/chilataputra/banner.png',
   'namokara_mantra_mahime' ||
+  'shravanabelagola' ||
   'vidyucchora' when story.coverImagePath.isNotEmpty => story.coverImagePath,
   _ => storyDetailHeroPath(story),
 };
@@ -306,9 +308,10 @@ class _LiquidStoryDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
     children: [
       if (expandHero)
-        Expanded(
+        Flexible(
           child: _DetailHero(
             assetPath: storyDetailArtworkPath(story),
             fallbackPath: story.cardBannerPath,
@@ -325,8 +328,10 @@ class _LiquidStoryDetail extends StatelessWidget {
       SizedBox(height: sectionGap),
       _LiquidTitleBlock(copy: copy),
       SizedBox(height: sectionGap),
+      if (expandHero) const SizedBox.shrink(),
       _LiquidStoryStats(story: story, comicTotal: comicTotal),
       SizedBox(height: sectionGap),
+      if (expandHero) const SizedBox.shrink(),
       _LiquidReadingActions(
         story: story,
         storyResume: storyResume,
@@ -695,22 +700,21 @@ class _DetailHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final focalAlignment = switch (assetPath) {
-      'assets/stories/bahubali/hero.png' ||
-      'assets/stories/vidyucchora/cover.png' ||
-      'assets/stories/namokara_mantra_mahime/story_cover.jpg' =>
-        Alignment.topCenter,
-      'assets/stories/padmavathi_hombucha/story/leaving_mathura.png' =>
-        Alignment.center,
-      _ => null,
-    };
+    final approvedCrop = assetPath == 'assets/stories/bahubali/hero.png';
+    final aspectRatio = storyArtworkAspectRatio(assetPath);
     final art = DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.creamTint, AppColors.creamCard, AppColors.cream],
-        ),
+        gradient: approvedCrop
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppColors.creamTint,
+                  AppColors.creamCard,
+                  AppColors.cream,
+                ],
+              )
+            : null,
         borderRadius: BorderRadius.circular(26),
         border: _storyGoldBorder(strong: true),
         boxShadow: _storyGoldGlow(strong: true),
@@ -723,8 +727,8 @@ class _DetailHero extends StatelessWidget {
           width: double.infinity,
           height: double.infinity,
           // Keep the full composition where the art has no reviewed crop.
-          fit: focalAlignment == null ? BoxFit.contain : BoxFit.cover,
-          alignment: focalAlignment ?? Alignment.center,
+          fit: approvedCrop ? BoxFit.cover : BoxFit.contain,
+          alignment: approvedCrop ? Alignment.topCenter : Alignment.center,
           errorBuilder: (context, error, stackTrace) =>
               fallbackPath.isNotEmpty && fallbackPath != assetPath
               ? Image.asset(
@@ -736,7 +740,14 @@ class _DetailHero extends StatelessWidget {
         ),
       ),
     );
-    return art;
+    if (approvedCrop || aspectRatio == null) return art;
+    // The Detail column is full width. Loosen its constraints so the frame
+    // can shrink in either dimension without putting a matte around the art.
+    return Align(
+      heightFactor: 1,
+      alignment: Alignment.bottomCenter,
+      child: AspectRatio(aspectRatio: aspectRatio, child: art),
+    );
   }
 
   Widget _fallback() => ColoredBox(

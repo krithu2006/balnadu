@@ -94,9 +94,13 @@ class StoryListCard extends StatelessWidget {
                     child: AspectRatio(
                       aspectRatio: 1.7,
                       child: StoryImage(
-                        imagePath: story.coverImagePath,
+                        imagePath: story.cardBannerPath.isEmpty
+                            ? story.coverImagePath
+                            : story.cardBannerPath,
                         imageKey: ValueKey('story_thumbnail_${story.id}'),
-                        fit: BoxFit.contain,
+                        fit: story.cardBannerPath.isEmpty
+                            ? BoxFit.contain
+                            : BoxFit.cover,
                         cardArtwork: true,
                       ),
                     ),

@@ -10,9 +10,70 @@ import 'package:jain_stories_app/services/parent_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
+import 'package:jain_stories_app/widgets/glass_nav_cluster.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('visible artwork spacing and action clearance on phones', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Get.testMode = true;
+    SharedPreferences.setMockInitialValues({});
+    Get.reset();
+    addTearDown(Get.reset);
+    await Get.putAsync(() => ProfileService().init());
+    await Get.putAsync(() => LanguageService().init());
+    Get.put(ProgressService());
+    Get.put(ParentService());
+    for (final viewport in [
+      const Size(320, 740),
+      const Size(360, 780),
+      const Size(390, 844),
+      const Size(430, 932),
+    ]) {
+      tester.view.physicalSize = viewport;
+      for (final story in allStories()) {
+        await tester.pumpWidget(
+          GetMaterialApp(
+            translations: AppTranslations(),
+            locale: LanguageService.english,
+            theme: AppTheme.forLocale(
+              LanguageService.english,
+              AppPalette.light,
+            ),
+            home: BahubaliDetailScreen(storyOverride: story),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final artwork = tester.getRect(
+          find.byKey(const ValueKey('story_detail_hero_image')),
+        );
+        final title = tester.getRect(
+          find.byKey(const ValueKey('story_detail_heading')),
+        );
+        final action = tester.getRect(
+          find.byKey(const ValueKey('story_detail_read_story')),
+        );
+        final comic = tester.getRect(
+          find.byKey(const ValueKey('story_detail_read_comic')),
+        );
+        final nav = tester.getRect(find.byType(GlassNavCluster));
+        expect(artwork.height, greaterThan(0), reason: story.id);
+        expect(
+          title.top - artwork.bottom,
+          inInclusiveRange(0, 100),
+          reason: '${story.id} at $viewport',
+        );
+        expect(action.bottom, lessThanOrEqualTo(nav.top), reason: story.id);
+        expect(comic.bottom, lessThanOrEqualTo(nav.top), reason: story.id);
+        expect(tester.takeException(), isNull, reason: story.id);
+      }
+    }
+  });
+
   testWidgets('story detail fits every story, locale, and theme', (
     tester,
   ) async {

@@ -2088,6 +2088,8 @@ class _StoryThumbnail extends StatelessWidget {
       child: StoryImage(
         imagePath: imagePath,
         borderRadius: BorderRadius.circular(14),
+        fit: BoxFit.contain,
+        cardArtwork: true,
       ),
     );
   }

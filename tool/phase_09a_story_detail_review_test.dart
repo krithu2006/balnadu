@@ -16,6 +16,7 @@ void main() {
   for (final (id, width, locale, dark, scale) in [
     ('vidyucchora', 390.0, 'en', false, 1.0),
     ('parshvanath', 390.0, 'en', false, 1.0),
+    ('parshvanath', 360.0, 'en', false, 1.0),
     ('bahubali', 390.0, 'en', false, 1.0),
     ('chanakya_muni', 430.0, 'kn', true, 1.0),
     ('shravanabelagola', 320.0, 'hi', false, 1.0),

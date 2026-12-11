@@ -181,8 +181,10 @@ void main() {
       await tester.pumpAndSettle();
       final offset = scroll.pixels;
       final initialPushes = observer.pushes;
+      final featuredCenter = tester.getCenter(_feature);
       await tester.tap(_feature);
-      await tester.tap(_feature);
+      // Repeat the physical tap after the first tap installs the new route.
+      await tester.tapAt(featuredCenter);
       await tester.pumpAndSettle();
       expect(find.byType(BahubaliDetailScreen), findsOneWidget);
       expect(observer.pushes, initialPushes + 1);

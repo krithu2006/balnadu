@@ -58,11 +58,9 @@ class StoryImage extends StatelessWidget {
             errorBuilder: (context, error, stackTrace) => fallback,
           );
 
-    final content = SizedBox.expand(
-      child: cardArtwork
-          ? ColoredBox(color: AppColors.creamTint, child: image)
-          : image,
-    );
+    // Let the surrounding card glass show around a contained illustration.
+    // The viewport stays fixed for loading, decoded art and error states.
+    final content = SizedBox.expand(child: image);
 
     if (borderRadius == null) return content;
     return ClipRRect(borderRadius: borderRadius!, child: content);

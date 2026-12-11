@@ -35,3 +35,5 @@ Use existing-brand floating in-app glass banners with bounded material depth, ad
 The Bahubali composition guides the shared Story Detail viewport. Allocate remaining safe height after the title, statistics, reading controls and floating navigation. Preserve full text and use natural scrolling for short or accessibility layouts. Use a reviewed bundled portrait where available. Keep landscape art whole on a palette-aware backing when cropping would remove important content. Keep Storybook and Comic Book distinct through localized labels, icons, palette accents and independent resume states.
 
 The static lotus painter varies edge placement, scale and weight by screen. The notification treatment and approved optical header geometry remain the reference for floating chrome. Keep the surrounding area quiet so traditional ornament supports the artwork and controls.
+
+Follow the [BALNADU artwork standard](ARTWORK_STANDARD.md) for story artwork fitted within Liquid Glass surfaces.
