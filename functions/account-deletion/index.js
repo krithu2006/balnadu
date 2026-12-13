@@ -5,12 +5,16 @@ const {getAuth} = require('firebase-admin/auth');
 const {FieldValue, Timestamp, getFirestore} = require('firebase-admin/firestore');
 const {onRequest} = require('firebase-functions/v2/https');
 const {onDocumentCreated} = require('firebase-functions/v2/firestore');
-const {requestOwner, completeDeletion} = require('./workflow');
+const {onSchedule} = require('firebase-functions/v2/scheduler');
+const {requestOwner, completeDeletion, receiptKey, receiptState, receiptLifetimeMs} = require('./workflow');
 
 initializeApp();
 const jobs = () => getFirestore().collection('accountDeletionJobs');
+const receipts = () => getFirestore().collection('accountDeletionReceipts');
+let budgetSince = 0;
+let lookupCount = 0;
 
-exports.requestAccountDeletion = onRequest({cors: false}, async (req, res) => {
+exports.requestAccountDeletion = onRequest({cors: false, maxInstances: 5}, async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const origin = req.get('Origin');
   if (origin) {
@@ -26,6 +30,22 @@ exports.requestAccountDeletion = onRequest({cors: false}, async (req, res) => {
   if (req.method !== 'POST' || !req.is('application/json')) {
     return res.status(405).json({state: 'invalid-request'});
   }
+  if (req.body && Object.keys(req.body).length === 1 && Object.hasOwn(req.body, 'receipt')) {
+    const now = Date.now();
+    if (now - budgetSince >= 60000) {
+      budgetSince = now;
+      lookupCount = 0;
+    }
+    if (++lookupCount > 300) return res.status(429).json({state: 'unavailable'});
+    const key = receiptKey(req.body.receipt);
+    try {
+      const state = key ? receiptState((await receipts().doc(key).get()).data(), now) : null;
+      return res.status(state === 'completed' ? 200 : state ? 202 : 404)
+        .json({state: state || 'unavailable'});
+    } catch {
+      return res.status(503).json({state: 'unavailable'});
+    }
+  }
   const credential = /^Bearer (\S+)$/.exec(req.get('Authorization') || '');
   let identity;
   try {
@@ -37,34 +57,64 @@ exports.requestAccountDeletion = onRequest({cors: false}, async (req, res) => {
   if (!uid) return res.status(403).json({state: 'verification-required'});
 
   const job = jobs().doc(uid);
+  const key = receiptKey(req.body.receipt);
   try {
     const state = await getFirestore().runTransaction(async transaction => {
       const current = await transaction.get(job);
-      if (current.exists) return current.get('state');
-      transaction.create(job, {state: 'pending', requestedAt: FieldValue.serverTimestamp()});
+      if (current.exists) return (current.get('receiptKey') || null) === key
+        ? current.get('state') : 'conflict';
+      if (key) transaction.create(receipts().doc(key), {
+        state: 'pending',
+        expireAt: Timestamp.fromMillis(Date.now() + receiptLifetimeMs),
+      });
+      transaction.create(job, {state: 'pending', receiptKey: key, requestedAt: FieldValue.serverTimestamp()});
       return 'pending';
     });
-    return res.status(state === 'completed' ? 200 : 202).json({state});
+    return res.status(state === 'completed' ? 200 : state === 'conflict' ? 409 : 202).json({state});
   } catch {
     return res.status(503).json({state: 'unavailable'});
   }
 });
 
-exports.processAccountDeletion = onDocumentCreated({
-  document: 'accountDeletionJobs/{uid}',
-  retry: true,
-}, async event => {
-  const uid = event.params.uid;
+async function processDeletion(uid) {
   const job = jobs().doc(uid);
   if ((await job.get()).get('state') !== 'pending') return;
   await completeDeletion(uid, {
     deleteWorkspace: uid => getFirestore().recursiveDelete(getFirestore().collection('users').doc(uid)),
     deleteIdentity: uid => getAuth().deleteUser(uid),
-    markComplete: uid => jobs().doc(uid).update({
-      state: 'completed',
-      completedAt: FieldValue.serverTimestamp(),
-      // Keep the write lock past the lifetime of any already-issued ID token.
-      expireAt: Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000),
+    markComplete: () => getFirestore().runTransaction(async transaction => {
+      const current = await transaction.get(job);
+      if (current.get('state') !== 'pending') return;
+      const key = current.get('receiptKey');
+      const receipt = key ? receipts().doc(key) : null;
+      const receiptSnapshot = receipt ? await transaction.get(receipt) : null;
+      if (receiptSnapshot?.exists) transaction.update(receipt, {state: 'completed'});
+      transaction.update(job, {
+        state: 'completed',
+        completedAt: FieldValue.serverTimestamp(),
+        // Keep the write lock past the lifetime of any already-issued ID token.
+        expireAt: Timestamp.fromMillis(Date.now() + receiptLifetimeMs),
+      });
     }),
   });
+}
+
+exports.processAccountDeletion = onDocumentCreated({
+  document: 'accountDeletionJobs/{uid}',
+  retry: true,
+}, event => processDeletion(event.params.uid));
+
+exports.retryAccountDeletions = onSchedule({
+  schedule: 'every 30 minutes',
+  maxInstances: 1,
+  timeoutSeconds: 540,
+}, async () => {
+  // Stream pending work so that an individual failing job never blocks later jobs.
+  for await (const job of jobs().where('state', '==', 'pending').stream()) {
+    try {
+      await processDeletion(job.id);
+    } catch {
+      console.error('Account deletion retry failed');
+    }
+  }
 });

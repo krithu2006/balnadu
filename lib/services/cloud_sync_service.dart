@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 
 import '../models/cloud_account_snapshot.dart';
+import 'account_deletion_client.dart';
+import 'account_deletion_journal.dart';
 import 'auth_service.dart';
 import 'cloud_local_store.dart';
 import 'cloud_progress_repository.dart';
@@ -44,6 +46,8 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
     this.debounce = const Duration(seconds: 2),
     this.retryDelay = const Duration(seconds: 30),
     this.beforeSpaceSwitch,
+    this.deletionJournal,
+    this.deletionClient,
   });
   final AuthService auth;
   final CloudProgressRepository repository;
@@ -51,6 +55,8 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
   final Duration debounce;
   final Duration retryDelay;
   final Future<void> Function()? beforeSpaceSwitch;
+  final AccountDeletionJournal? deletionJournal;
+  final AccountDeletionClient? deletionClient;
   final status = CloudSyncStatus.localOnly.obs;
   final conflict = Rxn<SyncConflict>();
   final message = RxnString();
@@ -128,6 +134,8 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
           // must save final reader state into the outgoing workspace.
           await beforeSpaceSwitch?.call();
           if (!_currentNullable(uid, epoch)) return;
+          if (uid != null && await _recoverDeletion(uid)) return;
+          if (!_currentNullable(uid, epoch)) return;
           _applying = true;
           try {
             await local.switchSpace(uid);
@@ -159,7 +167,40 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
       _epoch == epoch && _uid == uid && auth.account.value?.uid == uid;
 
   bool _current(String uid, int epoch) =>
-      _epoch == epoch && _uid == uid && auth.account.value?.uid == uid;
+      _currentNullable(uid, epoch) && deletionJournal?.blocksSync(uid) != true;
+
+  Future<bool> _recoverDeletion(String uid) async {
+    final journal = deletionJournal;
+    final client = deletionClient;
+    if (journal == null || client == null || !journal.blocksSync(uid)) {
+      return false;
+    }
+    final state = await journal.check(uid, client);
+    if (auth.account.value?.uid != uid) return true;
+    if (state != DeletionRequestState.unconfirmed ||
+        journal.phase(uid) == DeletionPhase.accepted) {
+      await auth.signOut();
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> recoverInactiveDeletionRequests() async {
+    final journal = deletionJournal;
+    final client = deletionClient;
+    if (journal == null || client == null) return;
+    for (final uid in journal.accounts) {
+      if (uid == auth.account.value?.uid) continue;
+      try {
+        await journal.check(uid, client);
+      } on Exception {
+        // A later foreground session or receipt lookup can retry.
+      } on StateError {
+        // Leave the durable journal available after a failed local write.
+      }
+    }
+  }
+
   void _schedule(Duration delay) {
     _timer?.cancel();
     _timer = Timer(delay, () => unawaited(syncNow()));
@@ -167,6 +208,9 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(recoverInactiveDeletionRequests());
+    }
     if (state == AppLifecycleState.resumed &&
         _uid != null &&
         !_paused &&
@@ -184,6 +228,11 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
         _running.contains(epoch) ||
         _paused ||
         conflict.value != null) {
+      return;
+    }
+    if (deletionJournal?.blocksSync(uid) == true) {
+      status.value = CloudSyncStatus.needsAttention;
+      await _recoverDeletion(uid);
       return;
     }
     // A canceled restore must finish rollback before a new account can apply.
@@ -205,7 +254,8 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
       } else if (local.dirty) {
         await _upload(uid, epoch);
       } else {
-        status.value = CloudSyncStatus.synced;
+        // A clean device still needs to see remote removals on reconnect.
+        await _reconcile(uid, epoch);
       }
     } on CloudRevisionConflict {
       if (_current(uid, epoch)) {
@@ -245,6 +295,14 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
     final foreign = local.owner != null && local.owner != uid;
     final same = local.owner == uid;
     _known = remote;
+    if (same &&
+        remote != null &&
+        snapshot.profiles.any(
+          (child) => remote.removedChildIds.contains(child.id),
+        )) {
+      await _restore(uid, epoch, remote, pruneRemoved: local.dirty);
+      return;
+    }
     if (foreign ||
         (!same && remote != null && snapshot.hasMeaningfulData) ||
         (same &&
@@ -325,11 +383,35 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
     int epoch,
     CloudAccountRecord? record, {
     CloudAccountSnapshot? checkAgainst,
+    bool pruneRemoved = false,
   }) => LocalMutationLock.run(() async {
     if (!_current(uid, epoch)) return;
     final serial = _localSerial;
-    final snapshot =
-        record?.snapshot ?? PreferencesAccountStore.emptySnapshot();
+    var snapshot = record?.snapshot ?? PreferencesAccountStore.emptySnapshot();
+    var preserveConflict = false;
+    Future<void> pruneLocalChildren() async {
+      final current = await local.capture();
+      final remaining = current.children
+          .where(
+            (child) => !record!.removedChildIds.contains(
+              (child['profile'] as Map)['id'],
+            ),
+          )
+          .toList();
+      if (remaining.isEmpty) return;
+      final ids = remaining.map((child) => (child['profile'] as Map)['id']);
+      snapshot = CloudAccountSnapshot.validate({
+        ...current.toJson(),
+        'children': remaining,
+        'activeProfileId': ids.contains(current.activeProfileId)
+            ? current.activeProfileId
+            : ids.first,
+      });
+      preserveConflict = true;
+    }
+
+    if (pruneRemoved) await pruneLocalChildren();
+    if (!_current(uid, epoch)) return;
     final changesChild = snapshot.activeProfileId != local.activeChildId;
     var applying = false;
     try {
@@ -341,6 +423,7 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
         }
         await beforeSpaceSwitch?.call();
         if (!_current(uid, epoch)) return;
+        if (pruneRemoved) await pruneLocalChildren();
         if (checkAgainst != null) {
           final current = await local.capture();
           if (!_current(uid, epoch)) return;
@@ -365,6 +448,17 @@ class CloudSyncService extends GetxService with WidgetsBindingObserver {
       _applying = true;
       await local.restore(snapshot, uid, () => _current(uid, epoch));
       if (!_current(uid, epoch)) return;
+      if (preserveConflict) {
+        conflict.value = SyncConflict(
+          uid: uid,
+          account: record,
+          foreignOwner: false,
+        );
+        status.value = CloudSyncStatus.needsAttention;
+        message.value =
+            'Progress was found on this device and in your account. Choose which to use.';
+        return;
+      }
       if (record == null) {
         await local.associate(uid, 0, dirty: true);
       } else {

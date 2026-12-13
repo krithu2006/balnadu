@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'cloud_local_store.dart';
 
 import '../firebase_options.dart';
 import 'auth_validation.dart';
@@ -138,6 +139,7 @@ class FirebaseAuthBackend implements AuthBackend, AccountDeletionAuthBackend {
     final user = _auth!.currentUser;
     if (user == null || user.uid != uid) return;
     // Only called after a server authorization failure, never on a Sync tap.
+    await user.reload();
     await user.getIdToken(true);
   }
 
@@ -338,6 +340,15 @@ class AuthService extends GetxService {
       await backend.verifyCurrentLogin(uid);
     } catch (exception) {
       if (choice != _explicitSessionChoice) return false;
+      if (exception is FirebaseAuthException &&
+          exception.code == 'user-not-found' &&
+          (account.value?.uid == uid ||
+              (account.value == null && _lastAccountUid == uid))) {
+        final prefs = _prefs ?? await SharedPreferences.getInstance();
+        final store = PreferencesAccountStore(prefs);
+        await store.recordAcceptedDeletion(uid);
+        await store.finishInactiveDeletionCleanup();
+      }
       // The Firebase SDK can publish null before throwing the refresh error.
       return handleInvalidLogin(
         exception,

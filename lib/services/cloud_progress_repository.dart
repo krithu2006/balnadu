@@ -4,9 +4,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/cloud_account_snapshot.dart';
 
 class CloudAccountRecord {
-  const CloudAccountRecord(this.revision, this.snapshot);
+  const CloudAccountRecord(
+    this.revision,
+    this.snapshot, {
+    this.removedChildIds = const {},
+  });
   final int revision;
   final CloudAccountSnapshot snapshot;
+  final Set<String> removedChildIds;
 }
 
 class CloudRevisionConflict implements Exception {}
@@ -85,6 +90,9 @@ class FirestoreCloudProgressRepository implements CloudProgressRepository {
             'activeProfileId': data['activeProfileId'],
             'children': children,
           }),
+          removedChildIds: (data['removedChildIds'] as List? ?? const [])
+              .cast<String>()
+              .toSet(),
         );
       },
       timeout: const Duration(seconds: 15),
@@ -115,6 +123,12 @@ class FirestoreCloudProgressRepository implements CloudProgressRepository {
         final ids = snapshot.children
             .map((child) => (child['profile'] as Map)['id'] as String)
             .toList();
+        final removed = <String>{
+          ...(previous.data()?['removedChildIds'] as List? ?? const [])
+              .cast<String>(),
+          ...oldIds.where((id) => !ids.contains(id)),
+        };
+        if (ids.any(removed.contains)) throw CloudRevisionConflict();
         for (final id in oldIds.where((id) => !ids.contains(id))) {
           transaction.delete(_db.doc('users/$uid/children/$id'));
         }
@@ -128,6 +142,7 @@ class FirestoreCloudProgressRepository implements CloudProgressRepository {
           'updatedAt': FieldValue.serverTimestamp(),
           'activeProfileId': snapshot.activeProfileId,
           'profileIds': ids,
+          'removedChildIds': removed.toList(),
         });
         _check(uid, guard);
         return revision + 1;

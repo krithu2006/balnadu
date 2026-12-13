@@ -207,6 +207,39 @@ void main() {
   tearDown(() async => Get.reset());
 
   test(
+    'reconnect removes a tombstoned child without uploading its stale progress',
+    () async {
+      final h = await setup();
+      h.repo.accounts['A'] = CloudAccountRecord(
+        1,
+        twoChildren(active: 'profile_1'),
+      );
+      await h.login();
+      final removedKey = ProfileService.scopedKeyFor(
+        'profile_2',
+        'notifications_notified_story_ids',
+      );
+      await h.prefs.setStringList(removedKey, ['bahubali']);
+      h.progress.saveReaderPosition('bahubali', 4);
+      await h.flush();
+      expect(h.local.dirty, isTrue);
+      h.repo.accounts['A'] = CloudAccountRecord(
+        2,
+        named('First child'),
+        removedChildIds: {'profile_2'},
+      );
+      // The first attempt sees a revision conflict; the next reads server state.
+      await h.push();
+      await h.push();
+      expect(h.profiles.profiles.map((child) => child.id), ['profile_1']);
+      expect(h.prefs.containsKey(removedKey), isFalse);
+      expect(h.progress.readerPositions['bahubali'], 4);
+      expect(h.sync.conflict.value, isNotNull);
+      expect(h.repo.accounts['A']!.revision, 2);
+    },
+  );
+
+  test(
     'same-account active child restore hides the app during hydration',
     () async {
       final h = await setup(slowAssociation: true);

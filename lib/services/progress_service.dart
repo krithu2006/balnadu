@@ -20,6 +20,7 @@ import '../models/story_progress.dart';
 import '../models/avatar_family.dart';
 import 'local_notification_service.dart';
 import 'auth_service.dart';
+import 'avatar_photo_service.dart';
 import 'in_app_notifications.dart';
 import 'profile_service.dart';
 import '../widgets/badge_unlock_dialog.dart';
@@ -397,12 +398,9 @@ class ProgressService extends GetxService {
 
   /// Best-effort cleanup: a leftover avatar file is not worth an error path.
   void _deleteQuietly(String path) {
-    try {
-      final file = File(path);
-      if (file.existsSync()) file.deleteSync();
-    } on FileSystemException {
-      // Ignore — the file is unreachable, which is the outcome we wanted.
-    }
+    unawaited(
+      AvatarPhotoService.deleteOwnedPhoto(path).catchError((Object _) {}),
+    );
   }
 
   /// Call once per cold start, after the first frame (badge unlocks show a

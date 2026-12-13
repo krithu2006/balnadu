@@ -3,7 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../services/account_deletion_client.dart';
+import '../../services/account_deletion_journal.dart';
 import '../../services/auth_service.dart';
 import '../../services/auth_validation.dart';
 import '../../services/theme_service.dart';
@@ -401,6 +404,57 @@ class _WelcomePage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          if (AccountDeletionClient.configuredEndpoint case final Uri endpoint)
+            FutureBuilder<SharedPreferences>(
+              future: SharedPreferences.getInstance(),
+              builder: (context, snapshot) {
+                final prefs = snapshot.data;
+                if (prefs == null) return const SizedBox.shrink();
+                final journal = AccountDeletionJournal(prefs);
+                final uid = journal.accounts.lastOrNull;
+                if (uid == null) return const SizedBox.shrink();
+                return TextButton(
+                  key: const ValueKey('signed_out_deletion_receipt'),
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (context) => Dialog(
+                      backgroundColor: Colors.transparent,
+                      child: GlassSurface.chrome(
+                        padding: const EdgeInsets.all(20),
+                        child: FutureBuilder<DeletionRequestState>(
+                          future: journal.check(
+                            uid,
+                            AccountDeletionClient(endpoint),
+                          ),
+                          builder: (context, receipt) {
+                            final server = switch (receipt.data) {
+                              DeletionRequestState.completed =>
+                                'delete_account_completed'.tr,
+                              DeletionRequestState.pending =>
+                                'delete_account_pending'.tr,
+                              DeletionRequestState.unconfirmed =>
+                                'delete_account_unconfirmed'.tr,
+                              null when receipt.hasError =>
+                                'delete_account_unconfirmed'.tr,
+                              null => 'deletion_receipt_check'.tr,
+                            };
+                            final known =
+                                receipt.hasData &&
+                                receipt.data !=
+                                    DeletionRequestState.unconfirmed;
+                            final local = journal.localCleanupPending(uid)
+                                ? 'deletion_local_pending'.tr
+                                : 'deletion_local_complete'.tr;
+                            return Text(known ? '$server\n\n$local' : server);
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: Text('deletion_receipt_check'.tr),
+                );
+              },
+            ),
         ],
       );
       return SingleChildScrollView(

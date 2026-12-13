@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
 import 'services/account_deletion_client.dart';
+import 'services/account_deletion_journal.dart';
+import 'services/backup_service.dart';
 import 'screens/notification_centre_screen.dart';
 import 'auth/auth_gate.dart';
 import 'services/auth_service.dart';
@@ -65,6 +67,10 @@ void main() async {
   Get.put(SearchTabController());
   final auth = Get.put(AuthService(backend: FirebaseAuthBackend()));
   Get.find<ParentService>().bindAccountSession(auth);
+  final accountPrefs = await SharedPreferences.getInstance();
+  final accountStore = PreferencesAccountStore(accountPrefs);
+  final deletionJournal = AccountDeletionJournal(accountPrefs);
+  final deletionUrl = AccountDeletionClient.configuredEndpoint;
   Get.put(
     CloudSyncService(
       auth: auth,
@@ -72,7 +78,11 @@ void main() async {
         auth: auth,
         repository: FirestoreCloudProgressRepository(),
       ),
-      local: PreferencesAccountStore(await SharedPreferences.getInstance()),
+      local: accountStore,
+      deletionJournal: deletionJournal,
+      deletionClient: deletionUrl == null
+          ? null
+          : AccountDeletionClient(deletionUrl),
       beforeSpaceSwitch: () => WidgetsBinding.instance.endOfFrame,
     ).init(),
   );
@@ -88,6 +98,12 @@ void main() async {
   runApp(const MyApp());
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(notifications.syncOnLaunch());
+    unawaited(cleanAbandonedBackupShares().catchError((Object _) {}));
+    unawaited(accountStore.cleanOrphanedPhotos().catchError((Object _) {}));
+    unawaited(
+      deletionJournal.pruneExpiredCredentials().catchError((Object _) {}),
+    );
+    unawaited(Get.find<CloudSyncService>().recoverInactiveDeletionRequests());
   });
 }
 

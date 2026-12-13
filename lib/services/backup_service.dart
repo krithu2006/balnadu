@@ -4,6 +4,8 @@ import '../models/quiz_variant_progress.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:get/get.dart';
 
 import '../app_info.dart';
@@ -21,6 +23,40 @@ import 'theme_service.dart';
 import 'tracked_preferences.dart';
 import 'parent_service.dart';
 import 'local_mutation_lock.dart';
+
+/// Remove abandoned app share staging files after the share sheet's lifetime.
+Future<void> cleanAbandonedBackupShares({
+  Directory? temporaryDirectory,
+  DateTime? now,
+}) async {
+  if (kIsWeb) return;
+  final root = temporaryDirectory ?? await getTemporaryDirectory();
+  final cutoff = (now ?? DateTime.now()).subtract(const Duration(days: 1));
+  await for (final staging in root.list(followLinks: false)) {
+    if (staging is! Directory ||
+        !staging.uri.pathSegments
+            .where((part) => part.isNotEmpty)
+            .last
+            .startsWith('balnadu_share_') ||
+        !(await staging.stat()).modified.isBefore(cutoff)) {
+      continue;
+    }
+    final entries = await staging.list(followLinks: false).toList();
+    if (entries.any(
+      (file) =>
+          file is! File ||
+          !RegExp(
+            r'^Balnadu_Backup_\d{4}-\d{2}-\d{2}\.json$',
+          ).hasMatch(file.uri.pathSegments.last),
+    )) {
+      continue;
+    }
+    for (final file in entries) {
+      await file.delete();
+    }
+    await staging.delete();
+  }
+}
 
 class ValidatedBalnaduBackup {
   final String appVersion;

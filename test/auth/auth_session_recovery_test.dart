@@ -189,6 +189,38 @@ void main() {
     expect(auth.account.value, isNull);
   });
   test(
+    'verified missing identity discards only its disconnected workspace',
+    () async {
+      final h = await setup();
+      h.progress.setChildName('Guest child');
+      await h.flush();
+      await h.login('B');
+      h.progress.setChildName('Account B child');
+      await h.flush();
+      await h.login('A');
+      h.progress.setChildName('Account A child');
+      await h.flush();
+
+      h.backend.verifyFailure = FirebaseAuthException(
+        code: 'network-request-failed',
+      );
+      expect(await h.auth.confirmCurrentLogin('A'), isFalse);
+      expect(h.progress.childName.value, 'Account A child');
+      h.backend.verifyFailure = FirebaseAuthException(code: 'user-not-found');
+      expect(await h.auth.confirmCurrentLogin('A'), isTrue);
+      await h.settled();
+      expect(h.progress.childName.value, 'Guest child');
+      expect(
+        h.prefs.containsKey(PreferencesAccountStore.cacheKey('A')),
+        isFalse,
+      );
+      expect(
+        h.prefs.containsKey(PreferencesAccountStore.cacheKey('B')),
+        isTrue,
+      );
+    },
+  );
+  test(
     'revoked login preserves guest and A caches and never mixes B',
     () async {
       final h = await setup();

@@ -745,6 +745,12 @@ class AppTranslations extends Translations {
           'This deletes your BALNADU account and linked child profiles, progress and preferences. Export any progress you want to keep from My Data first. Verify your account to send the request.',
       'delete_account_password': 'Account password',
       'delete_account_confirm': 'Verify and request deletion',
+      'deletion_recovering': 'Recovering the deletion request…',
+      'deletion_receipt_check': 'Check deletion receipt',
+      'deletion_local_pending': 'Device cleanup is pending.',
+      'deletion_local_complete': 'This device’s account cleanup is complete.',
+      'deletion_receipt_hint':
+          'Check server status for a request saved on this device.',
       'delete_account_verifying':
           'Verifying the account and sending the request…',
       'delete_account_pending':
@@ -1644,6 +1650,12 @@ class AppTranslations extends Translations {
           'इससे आपका BALNADU खाता, बच्चों की प्रोफ़ाइल, प्रगति और प्राथमिकताएँ हट जाएँगी। रखने के लिए पहले मेरा डेटा से प्रगति निर्यात करें। अनुरोध भेजने के लिए अपना खाता सत्यापित करें।',
       'delete_account_password': 'खाते का पासवर्ड',
       'delete_account_confirm': 'सत्यापित करें और हटाने का अनुरोध भेजें',
+      'deletion_recovering': 'ಅಳಿಸುವಿಕೆಯ ವಿನಂತಿಯನ್ನು ಮರುಪಡೆಯಲಾಗುತ್ತಿದೆ…',
+      'deletion_receipt_check': 'ಅಳಿಸುವಿಕೆಯ ರಸೀದಿಯನ್ನು ಪರಿಶೀಲಿಸಿ',
+      'deletion_local_pending': 'ಸಾಧನದ ದತ್ತಾಂಶ ತೆರವು ಬಾಕಿಯಿದೆ.',
+      'deletion_local_complete': 'ಈ ಸಾಧನದ ಖಾತೆಯ ದತ್ತಾಂಶ ತೆರವು ಪೂರ್ಣಗೊಂಡಿದೆ.',
+      'deletion_receipt_hint':
+          'ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಿದ ವಿನಂತಿಯ ಸರ್ವರ್ ಸ್ಥಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
       'delete_account_verifying':
           'खाता सत्यापित किया जा रहा है और अनुरोध भेजा जा रहा है…',
       'delete_account_pending':
@@ -2551,6 +2563,12 @@ class AppTranslations extends Translations {
           'ಇದು ನಿಮ್ಮ BALNADU ಖಾತೆ, ಮಕ್ಕಳ ಪ್ರೊಫೈಲ್‌ಗಳು, ಪ್ರಗತಿ ಮತ್ತು ಆದ್ಯತೆಗಳನ್ನು ಅಳಿಸುತ್ತದೆ. ಉಳಿಸಬೇಕಾದ ಪ್ರಗತಿಯನ್ನು ಮೊದಲು ನನ್ನ ಡೇಟಾದಿಂದ ರಫ್ತು ಮಾಡಿ. ವಿನಂತಿ ಕಳುಹಿಸಲು ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.',
       'delete_account_password': 'ಖಾತೆಯ ಪಾಸ್‌ವರ್ಡ್',
       'delete_account_confirm': 'ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಅಳಿಸಲು ವಿನಂತಿಸಿ',
+      'deletion_recovering': 'हटाने का अनुरोध फिर से जाँचा जा रहा है…',
+      'deletion_receipt_check': 'हटाने की रसीद जाँचें',
+      'deletion_local_pending': 'डिवाइस की सफ़ाई बाकी है।',
+      'deletion_local_complete': 'इस डिवाइस पर खाते की सफ़ाई पूरी हो गई है।',
+      'deletion_receipt_hint':
+          'इस डिवाइस पर सहेजे गए अनुरोध की सर्वर स्थिति जाँचें।',
       'delete_account_verifying':
           'ಖಾತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ ವಿನಂತಿಯನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…',
       'delete_account_pending':

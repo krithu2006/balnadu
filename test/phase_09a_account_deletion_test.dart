@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -37,6 +39,7 @@ class _ReviewOwner extends FakeAuthBackend
 
 void main() {
   setUp(loadFonts);
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   tearDown(Get.reset);
 
   testWidgets(
@@ -62,12 +65,21 @@ void main() {
       );
       Completer<http.Response>? pending;
       var requests = 0;
+      String? receipt;
       final client = AccountDeletionClient(
         Uri.https('example.test', '/deletion'),
         createClient: () => MockClient((request) async {
+          final payload = jsonDecode(request.body) as Map;
+          if (payload['confirm'] != true) {
+            expect(request.headers['Authorization'], isNull);
+            expect(payload['receipt'], receipt);
+            return http.Response('{"state":"completed"}', 200);
+          }
           requests++;
           expect(request.headers['Authorization'], 'Bearer synthetic-id-token');
-          expect(request.body, '{"confirm":true}');
+          expect(payload['receipt'], matches(r'^[A-Za-z0-9_-]{43}$'));
+          receipt ??= payload['receipt'] as String;
+          expect(payload['receipt'], receipt);
           return pending == null
               ? http.Response('{"state":"unavailable"}', 503)
               : await pending.future;
@@ -120,13 +132,17 @@ void main() {
       expect(requests, 1);
       expect(auth.account.value?.uid, 'synthetic-account');
       expect(find.textContaining('could not confirm'), findsOneWidget);
+      await still('retryable-failure');
       await frames(tester, 4500);
 
       pending = Completer<http.Response>();
       await confirm();
       expect(requests, 2);
-      expect(find.textContaining('Verifying the account'), findsOneWidget);
-      await still('submitting');
+      expect(
+        find.textContaining('Recovering the deletion request'),
+        findsOneWidget,
+      );
+      await still('recovery');
       pending.complete(http.Response('{"state":"pending"}', 202));
       await tester.pump();
       await tester.pumpAndSettle();
@@ -136,10 +152,24 @@ void main() {
         (await SharedPreferences.getInstance()).getStringList(
           'account_deletion_local_cleanup_v1',
         ),
-        ['synthetic-account'],
+        isNull,
       );
       expect(find.textContaining('Deletion requested'), findsOneWidget);
       await still('accepted-pending');
+      await frames(tester, 4500);
+      final receiptAction = find.byKey(
+        const ValueKey('settings_deletion_receipt'),
+      );
+      await tester.ensureVisible(receiptAction);
+      await tester.tap(receiptAction);
+      await frames(tester);
+      await tester.pumpAndSettle();
+      expect(auth.account.value, isNull);
+      expect(
+        find.textContaining('linked cloud data deletion was confirmed'),
+        findsOneWidget,
+      );
+      await still('signed-out-receipt-completed');
       expect(tester.takeException(), isNull);
     },
   );

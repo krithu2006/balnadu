@@ -12,8 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_info.dart';
 import '../services/account_deletion_client.dart';
+import '../services/account_deletion_journal.dart';
 import '../services/auth_service.dart';
-import '../services/cloud_local_store.dart';
 import '../services/balnadu_haptic_service.dart';
 import '../widgets/auth/account_section.dart';
 import '../services/local_notification_service.dart';
@@ -142,10 +142,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             !context.mounted) {
           return;
         }
+        final journal = AccountDeletionJournal(
+          await SharedPreferences.getInstance(),
+        );
+        if (!context.mounted) return;
         var outcome = DeletionRequestState.unconfirmed;
         await _showDataProgress(
           context,
-          'delete_account_verifying'.tr,
+          (journal.blocksSync(uid)
+                  ? 'deletion_recovering'
+                  : 'delete_account_verifying')
+              .tr,
           () async {
             final verified = await auth.confirmParentRecovery(
               password: account!.canChangePassword ? password.text : null,
@@ -154,12 +161,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             final token = await (backend as AccountDeletionAuthBackend)
                 .freshDeletionToken(uid);
             if (token == null || !authorization()) return;
-            outcome = await client.request(token);
-            if (outcome == DeletionRequestState.unconfirmed) return;
-            final store = PreferencesAccountStore(
-              await SharedPreferences.getInstance(),
-            );
-            await store.recordAcceptedDeletion(uid);
+            if (!authorization() || auth.account.value?.uid != uid) return;
+            outcome = await journal.submit(uid, token, client);
           },
         );
         if (context.mounted) {
@@ -188,6 +191,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (temporaryAuthorization && target()) parent.endDashboardSession();
       _deletionInProgress = false;
     }
+  }
+
+  Future<void> _checkDeletionReceipt(
+    BuildContext context,
+    AccountDeletionClient client,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!context.mounted) return;
+    final account = Get.find<AuthService>().account.value;
+    final journal = AccountDeletionJournal(prefs);
+    final uid = account?.uid ?? journal.accounts.lastOrNull;
+    var outcome = DeletionRequestState.unconfirmed;
+    if (uid != null) {
+      await _showDataProgress(context, 'deletion_receipt_check'.tr, () async {
+        outcome = await journal.check(uid, client);
+        if (outcome != DeletionRequestState.unconfirmed &&
+            Get.find<AuthService>().account.value?.uid == uid) {
+          await Get.find<AuthService>().signOut();
+        }
+      });
+    }
+    if (!context.mounted) return;
+    final state = switch (outcome) {
+      DeletionRequestState.pending => 'delete_account_pending',
+      DeletionRequestState.completed => 'delete_account_completed',
+      DeletionRequestState.unconfirmed => 'delete_account_unconfirmed',
+    };
+    final local = uid == null || outcome == DeletionRequestState.unconfirmed
+        ? ''
+        : journal.localCleanupPending(uid)
+        ? 'deletion_local_pending'.tr
+        : 'deletion_local_complete'.tr;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: GlassSurface.chrome(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(local.isEmpty ? state.tr : '${state.tr}\n\n$local'),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text('close'.tr),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -418,6 +476,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 onPressed: () =>
                                     _confirmReset(context, progress),
                               ),
+                              if (_deletionClient
+                                  case final AccountDeletionClient client)
+                                if (Get.isRegistered<AuthService>()) ...[
+                                  _CardDivider(),
+                                  _ActionButton(
+                                    key: const ValueKey(
+                                      'settings_deletion_receipt',
+                                    ),
+                                    icon: Icons.receipt_long_outlined,
+                                    label: 'deletion_receipt_check'.tr,
+                                    hint: 'deletion_receipt_hint'.tr,
+                                    onPressed: () =>
+                                        _checkDeletionReceipt(context, client),
+                                  ),
+                                ],
                               if (_deletionClient
                                   case final AccountDeletionClient client)
                                 if (Get.isRegistered<AuthService>() &&

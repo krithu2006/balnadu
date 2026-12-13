@@ -2,10 +2,38 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == uid
+    function ownsActiveWorkspace(uid) {
+      return request.auth != null && request.auth.uid == uid
         && !exists(/databases/$(database)/documents/accountDeletionJobs/$(uid));
+    }
+    function metadata(uid) {
+      return /databases/$(database)/documents/users/$(uid)/metadata/main;
+    }
+    match /users/{uid} {
+      allow read, write: if ownsActiveWorkspace(uid);
+    }
+    match /users/{uid}/metadata/main {
+      allow read: if ownsActiveWorkspace(uid);
+      allow create: if ownsActiveWorkspace(uid)
+        && request.resource.data.get('removedChildIds', []).size() == 0;
+      allow update: if ownsActiveWorkspace(uid)
+        && request.resource.data.get('removedChildIds', []).toSet()
+          .hasAll(resource.data.get('removedChildIds', []).toSet())
+        && request.resource.data.get('removedChildIds', []).toSet()
+          .hasAll(resource.data.profileIds.toSet().difference(request.resource.data.profileIds.toSet()))
+        && !request.resource.data.profileIds.toSet()
+          .hasAny(request.resource.data.get('removedChildIds', []).toSet());
+    }
+    match /users/{uid}/children/{child}/{nested=**} {
+      allow read, delete: if ownsActiveWorkspace(uid);
+      allow create, update: if ownsActiveWorkspace(uid)
+        && (!existsAfter(metadata(uid)) ||
+          !(child in getAfter(metadata(uid)).data.get('removedChildIds', [])));
+    }
+    match /users/{uid}/{collection}/{document}/{nested=**} {
+      allow read, write: if ownsActiveWorkspace(uid)
+        && collection != 'children'
+        && !(collection == 'metadata' && document == 'main');
     }
   }
 }

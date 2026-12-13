@@ -22,16 +22,25 @@ class AccountDeletionClient {
     return candidate;
   }
 
-  Future<DeletionRequestState> request(String token) async {
+  Future<DeletionRequestState> request(String token, {String? receipt}) =>
+      _send({'confirm': true, 'receipt': ?receipt}, token: token);
+
+  Future<DeletionRequestState> status(String receipt) =>
+      _send({'receipt': receipt});
+
+  Future<DeletionRequestState> _send(
+    Map<String, Object> body, {
+    String? token,
+  }) async {
     final client = createClient?.call() ?? http.Client();
     try {
       final request = http.Request('POST', endpoint)
         ..followRedirects = false
         ..headers.addAll({
-          'Authorization': 'Bearer $token',
+          if (token != null) 'Authorization': 'Bearer $token',
           'Content-Type': 'application/json',
         })
-        ..body = '{"confirm":true}';
+        ..body = jsonEncode(body);
       final response = await client
           .send(request)
           .then(http.Response.fromStream)
