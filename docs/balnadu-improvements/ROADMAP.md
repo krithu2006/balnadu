@@ -61,3 +61,14 @@ Cloudflare migration remains deferred until the owner completes the content coll
 The approved Phase 9A.2 checkpoint is `9f171d9898af0a80a0fb6c4d408118c24753cd78`. Release requires owner approval of operator identity, privacy and support contacts, website domain, policy and deletion pages, actual retention, Google Play Data Safety and Families declarations. Verify the production Firebase project, IAM, Cloud Scheduler, event retries, Firestore TTL, ingress limits, monitoring and exact HTTPS origin and endpoint. The recovery fence collection also needs TTL on `expireAt`.
 
 Verify Android and browser deletion with isolated synthetic accounts on a release candidate. Physical TalkBack, haptics, Liquid Glass timing and reminder delivery after reboot remain release gates. Cloudflare stays deferred until the owner completes the approved story collection.
+
+## Phase 9C story quizzes
+
+Follow the [interactive quiz standard](INTERACTIVE_QUIZ_STANDARD.md) for new
+stories and have the owner review each story and comic variant before
+activation.
+
+## Future standalone games
+
+For a future memory-card game, show every card face first, then shuffle the
+cards before matching starts. Standalone games remain a future phase.

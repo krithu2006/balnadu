@@ -1,6 +1,24 @@
 import 'package:get/get.dart';
 import '../models/interactive_quiz.dart';
+import 'review_quiz_question.dart';
+import 'phase_09c_quiz_content.dart';
 import 'sukumaraswami_quiz_data.dart';
+
+/// The local owner-review build exposes drafts through the real reader flow.
+/// The default build only includes existing approved quizzes in its routes.
+const phase09cQuizReview = bool.fromEnvironment(
+  'BALNADU_PHASE_09C_QUIZ_REVIEW',
+);
+
+List<InteractiveQuiz> phase09cReviewQuizForStory(
+  String storyId, {
+  required QuizVariant variant,
+  required String language,
+}) => [
+  for (final question in phase09cQuizContent[storyId] ?? <ReviewQuizQuestion>[])
+    if (variant == QuizVariant.story || question.comicSource != null)
+      question.localize(storyId, language),
+];
 
 String quizVariantId(String storyId, QuizVariant variant) =>
     '${storyId}_${variant.name}_quiz';
@@ -9,8 +27,16 @@ List<InteractiveQuiz> interactiveQuizForStory(
   String storyId, {
   QuizVariant variant = QuizVariant.story,
 }) {
-  if (storyId != 'sukumaraswami') return const [];
   final language = Get.locale?.languageCode ?? 'en';
+  if (storyId != 'sukumaraswami') {
+    return phase09cQuizReview
+        ? phase09cReviewQuizForStory(
+            storyId,
+            variant: variant,
+            language: language,
+          )
+        : const [];
+  }
   String text(dynamic value) => value == null
       ? ''
       : (value as Map)[language] as String? ?? value['en'] as String;

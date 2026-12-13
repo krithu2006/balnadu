@@ -153,16 +153,22 @@ class QuizScreen extends StatelessWidget {
     this.storyId = 'bahubali',
     this.variant = QuizVariant.story,
   }) {
-    if (quizForStory(storyId, variant: variant).firstOrNull
-        is! InteractiveQuiz) {
+    final entry = quizForStory(storyId, variant: variant).firstOrNull;
+    if (entry != null && entry is! InteractiveQuiz) {
       controller = Get.put(QuizController(storyId));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (quizForStory(storyId, variant: variant).firstOrNull
-        is InteractiveQuiz) {
+    final entry = quizForStory(storyId, variant: variant).firstOrNull;
+    if (entry == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text('quiz_title'.tr)),
+        body: Center(child: Text('iq_unavailable'.tr)),
+      );
+    }
+    if (entry is InteractiveQuiz) {
       return InteractiveQuizScreen(storyId: storyId, variant: variant);
     }
     return Obx(() {

@@ -1,4 +1,5 @@
 const interactiveQuizEN = {
+  "iq_header": "Quiz",
   "iq_story": "Story Quiz",
   "iq_comic": "Comic Quiz",
   "iq_progress": "Question @current of @total",
@@ -21,12 +22,18 @@ const interactiveQuizEN = {
       "Choose an item, then its partner. Tap again to change a pair.",
   "iq_order_help": "Drag cards or use the arrows to put events in order.",
   "iq_up": "Move up",
+  "iq_order_hold_help": "Hold a handle and drag, or use the arrows.",
   "iq_down": "Move down",
   "iq_true": "True",
   "iq_false": "False",
   "iq_scene": "Comic scene",
+  "iq_full_scene": "Story illustration",
+  "iq_unavailable": "A quiz is not available for this story yet.",
+  "iq_content_review": "Content review · practice score only",
+  "iq_matched_with": "Matched with @item",
 };
 const interactiveQuizKN = {
+  "iq_header": "ರಸಪ್ರಶ್ನೆ",
   "iq_story": "ಕಥೆಯ ರಸಪ್ರಶ್ನೆ",
   "iq_comic": "ಚಿತ್ರಕಥೆಯ ರಸಪ್ರಶ್ನೆ",
   "iq_progress": "ಪ್ರಶ್ನೆ @current / @total",
@@ -51,12 +58,18 @@ const interactiveQuizKN = {
   "iq_order_help":
       "ಘಟನೆಗಳನ್ನು ಕ್ರಮದಲ್ಲಿ ಜೋಡಿಸಲು ಕಾರ್ಡ್‌ಗಳನ್ನು ಎಳೆಯಿರಿ ಅಥವಾ ಬಾಣಗಳನ್ನು ಬಳಸಿ.",
   "iq_up": "ಮೇಲೆ ಸರಿಸಿ",
+  "iq_order_hold_help": "ಹಿಡಿಕೆಯನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಎಳೆಯಿರಿ ಅಥವಾ ಬಾಣಗಳನ್ನು ಬಳಸಿ.",
   "iq_down": "ಕೆಳಗೆ ಸರಿಸಿ",
   "iq_true": "ಸರಿ",
   "iq_false": "ತಪ್ಪು",
   "iq_scene": "ಚಿತ್ರಕಥೆಯ ದೃಶ್ಯ",
+  "iq_full_scene": "ಕಥೆಯ ಚಿತ್ರ",
+  "iq_unavailable": "ಈ ಕಥೆಗೆ ಇನ್ನೂ ರಸಪ್ರಶ್ನೆ ಲಭ್ಯವಿಲ್ಲ.",
+  "iq_content_review": "ವಿಷಯ ಪರಿಶೀಲನೆ · ಅಭ್ಯಾಸದ ಅಂಕ ಮಾತ್ರ",
+  "iq_matched_with": "ಜೋಡಿ: @item",
 };
 const interactiveQuizHI = {
+  "iq_header": "प्रश्नोत्तरी",
   "iq_story": "कहानी प्रश्नोत्तरी",
   "iq_comic": "चित्रकथा प्रश्नोत्तरी",
   "iq_progress": "प्रश्न @current / @total",
@@ -81,8 +94,13 @@ const interactiveQuizHI = {
   "iq_order_help":
       "घटनाओं को क्रम में लगाने के लिए कार्ड खींचें या तीरों का उपयोग करें।",
   "iq_up": "ऊपर ले जाएँ",
+  "iq_order_hold_help": "हैंडल दबाकर कार्ड खींचो या तीरों का उपयोग करो।",
   "iq_down": "नीचे ले जाएँ",
   "iq_true": "सही",
   "iq_false": "गलत",
   "iq_scene": "चित्रकथा का दृश्य",
+  "iq_full_scene": "कहानी का चित्र",
+  "iq_unavailable": "इस कहानी की प्रश्नोत्तरी अभी उपलब्ध नहीं है।",
+  "iq_content_review": "सामग्री समीक्षा · केवल अभ्यास के अंक",
+  "iq_matched_with": "जोड़ी: @item",
 };

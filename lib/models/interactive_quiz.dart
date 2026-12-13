@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'quiz.dart';
 
@@ -23,7 +25,10 @@ class InteractiveQuiz extends Quiz {
   final Map<String, String> correctPairs;
   final String hint, correctFeedback, incorrectFeedback, instruction;
   final String? imagePath;
+  final String? sceneLabel;
   final bool bottomPanel;
+  final bool fullScene, shuffleItems, isPreview;
+  final Map<String, String> itemArtwork;
 
   InteractiveQuiz({
     required super.id,
@@ -39,7 +44,12 @@ class InteractiveQuiz extends Quiz {
     required this.incorrectFeedback,
     this.instruction = '',
     this.imagePath,
+    this.sceneLabel,
     this.bottomPanel = false,
+    this.fullScene = false,
+    this.shuffleItems = false,
+    this.isPreview = false,
+    this.itemArtwork = const {},
   }) : super(
          options: items.values.toList(),
          correctOptionIndex: items.keys.toList().indexOf(
@@ -75,12 +85,16 @@ class QuizAnswer {
 /// actions. This class never writes progress; the screen saves one finished run.
 class InteractiveQuizSession extends ChangeNotifier {
   final List<InteractiveQuiz> questions;
-  InteractiveQuizSession(this.questions) {
-    _prepare();
+  final Random _random;
+  InteractiveQuizSession(this.questions, {Random? random})
+    : _random = random ?? Random() {
+    if (questions.isNotEmpty) _prepare();
   }
   int index = 0;
   bool submitted = false, hintVisible = false, finished = false;
   QuizAnswer answer = QuizAnswer();
+  List<String> itemOrder = const [];
+  List<String> rightItemOrder = const [];
   final Map<String, QuizAnswer> answers = {};
   InteractiveQuiz get question => questions[index];
   int get score =>
@@ -88,21 +102,49 @@ class InteractiveQuizSession extends ChangeNotifier {
           .where((q) => answers.containsKey(q.id) && q.accepts(answers[q.id]!))
           .length *
       10;
-  bool get canSubmit => question.type == QuizQuestionType.matching
-      ? answer.pairs.length == question.items.length
-      : answer.ids.isNotEmpty;
+  bool get canSubmit =>
+      questions.isNotEmpty &&
+      (question.type == QuizQuestionType.matching
+          ? answer.pairs.length == question.items.length
+          : answer.ids.isNotEmpty);
   void _prepare() {
+    final items = question.items.keys.toList();
+    final right = question.rightItems.keys.toList();
+    if (question.shuffleItems) {
+      items.shuffle(_random);
+      right.shuffle(_random);
+      if (question.type == QuizQuestionType.ordering &&
+          items.length > 1 &&
+          listEquals(items, question.correctIds)) {
+        items.add(items.removeAt(0));
+      }
+      if (question.type == QuizQuestionType.matching &&
+          right.length > 1 &&
+          listEquals(
+            right,
+            items.map((id) => question.correctPairs[id]).toList(),
+          )) {
+        right.add(right.removeAt(0));
+      }
+    }
+    itemOrder = List.unmodifiable(items);
+    rightItemOrder = List.unmodifiable(right);
     answer = QuizAnswer(
-      ids: question.type == QuizQuestionType.ordering
-          ? question.items.keys.toList()
-          : [],
+      ids: question.type == QuizQuestionType.ordering ? itemOrder : [],
     );
     submitted = false;
     hintVisible = false;
   }
 
   void choose(String id) {
-    if (submitted || finished || !question.items.containsKey(id)) return;
+    if (submitted ||
+        finished ||
+        questions.isEmpty ||
+        question.type == QuizQuestionType.ordering ||
+        question.type == QuizQuestionType.matching ||
+        !question.items.containsKey(id)) {
+      return;
+    }
     final ids = question.type == QuizQuestionType.multiSelect
         ? [...answer.ids]
         : <String>[];
@@ -116,7 +158,10 @@ class InteractiveQuizSession extends ChangeNotifier {
   }
 
   void reorder(int from, int to) {
-    if (submitted || finished || question.type != QuizQuestionType.ordering) {
+    if (submitted ||
+        finished ||
+        questions.isEmpty ||
+        question.type != QuizQuestionType.ordering) {
       return;
     }
     if (from < 0 ||
@@ -134,6 +179,8 @@ class InteractiveQuizSession extends ChangeNotifier {
   void match(String left, String right) {
     if (submitted ||
         finished ||
+        questions.isEmpty ||
+        question.type != QuizQuestionType.matching ||
         !question.items.containsKey(left) ||
         !question.rightItems.containsKey(right)) {
       return;
@@ -172,7 +219,7 @@ class InteractiveQuizSession extends ChangeNotifier {
     index = 0;
     finished = false;
     answers.clear();
-    _prepare();
+    if (questions.isNotEmpty) _prepare();
     notifyListeners();
   }
 }
