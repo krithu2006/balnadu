@@ -127,6 +127,9 @@ flutter:
     - assets/stories/namokara_mantra_mahime/
     - assets/stories/namokara_mantra_mahime/story/
     - assets/stories/namokara_mantra_mahime/comic/
+    - assets/stories/bhaktamara_stotra/
+    - assets/stories/bhaktamara_stotra/story/
+    - assets/stories/bhaktamara_stotra/comic/
     - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png
     - assets/logo/google_g.png

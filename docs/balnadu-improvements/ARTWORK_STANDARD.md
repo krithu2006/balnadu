@@ -66,3 +66,5 @@ source crop, painted rectangle, action clearance and screenshots for review.
 When artwork is pending, identify the missing asset by path in the existing
 integrity test and track it with its content. A fallback is for incomplete
 content and load failure.
+
+Apply the [comic lettering standard](COMIC_LETTERING_STANDARD.md) to all new comic pages.

@@ -21,6 +21,7 @@ const banners = {
   'vidyucchora': 'assets/stories/vidyucchora/moral.png',
   'padmavathi_hombucha': 'assets/stories/padmavathi_hombucha/hombuja.jpg',
   'namokara_mantra_mahime': 'assets/stories/namokara_mantra_mahime/banner.jpg',
+  'bhaktamara_stotra': 'assets/stories/bhaktamara_stotra/story/06.jpg',
 };
 
 Widget app(Locale locale, AppPalette palette, Widget child) {
@@ -55,6 +56,7 @@ void main() {
         'Vidyucchora Muni',
         'Padmavathi Mathe of Hombucha',
         'The Glory of the Namokara Mantra',
+        'The Glory of the Bhaktamara Stotra',
       ],
       'hi': [
         'बाहुबली स्वामी',
@@ -67,6 +69,7 @@ void main() {
         'विद्युच्चोर मुनि',
         'होम्बुज की पद्मावती माता',
         'णमोकार मंत्र की महिमा',
+        'भक्तामर स्तोत्र की महिमा',
       ],
       'kn': [
         'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
@@ -79,6 +82,7 @@ void main() {
         'ವಿದ್ಯುಚ್ಚೋರ ಮುನಿ',
         'ಹೊಂಬುಜದ ಪದ್ಮಾವತಿ ಮಾತೆ',
         'ಣಮೋಕಾರ ಮಂತ್ರದ ಮಹಿಮೆ',
+        'ಭಕ್ತಾಮರ ಸ್ತೋತ್ರದ ಮಹಿಮೆ',
       ],
     };
     for (final locale in LanguageService.supported) {

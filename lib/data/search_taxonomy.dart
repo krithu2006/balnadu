@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 const storySearchAliases = <String, List<String>>{
+  'bhaktamara_stotra': ['bhaktamara', 'bhakthamara', 'manatunga', 'ujjayini'],
   'namokara_mantra_mahime': [
     'namokara',
     'namokar',
@@ -115,6 +116,12 @@ const List<SearchTag> virtueTags = [
 ];
 
 const List<SearchTag> characterTags = [
+  SearchTag(id: 'Manatunga', labelKey: 'char_bhakta_0'),
+  SearchTag(id: 'Raja Bhoja', labelKey: 'char_bhakta_1'),
+  SearchTag(id: 'Kalidasa', labelKey: 'char_bhakta_2'),
+  SearchTag(id: 'Dhananjaya', labelKey: 'char_bhakta_3'),
+  SearchTag(id: 'Chakreshwari Mathe', labelKey: 'char_bhakta_4'),
+  SearchTag(id: 'Mahakali', labelKey: 'char_bhakta_5'),
   SearchTag(id: 'Vidyucchora', labelKey: 'char_vidyucchora'),
   SearchTag(id: 'Yamadanda', labelKey: 'char_yamadanda'),
   SearchTag(id: 'Vamaratha', labelKey: 'char_vamaratha'),
