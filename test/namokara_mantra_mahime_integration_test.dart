@@ -107,6 +107,11 @@ void main() {
           'hi': 'भक्तामर स्तोत्र',
           'kn': 'ಭಕ್ತಾಮರ ಸ್ತೋತ್ರ',
         }[locale.languageCode],
+        'maharakshasa_vidyadhara': {
+          'en': 'Maharakshasa',
+          'hi': 'महाराक्षस',
+          'kn': 'ಮಹಾರಾಕ್ಷಸ',
+        }[locale.languageCode],
         'danthikumara': {
           'en': 'Danthikumara',
           'hi': 'दंतिकुमार',

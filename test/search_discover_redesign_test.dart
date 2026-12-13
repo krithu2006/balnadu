@@ -77,6 +77,9 @@ void main() {
         'A king learns to admit his mistakes, forgive and seek liberation.',
         'A prince carries a sacred idol from Mathura to Hombuja.',
         'A merchant recites the Namokara Mantra to a fallen bull.',
+        'Acharya Shri Manatunga’s devotion to the Jinas and the glory of Chakreshwari Mathe',
+        'A story of remorse and Dharma across several lives',
+        'Rejoicing in others’ worship',
       ],
       LanguageService.hindi: const [
         'वैराग्य और विजय की एक कालातीत कथा।',
@@ -89,6 +92,9 @@ void main() {
         'एक राजा गलती स्वीकारकर क्षमा, संयम और मोक्ष का मार्ग अपनाता है।',
         'एक राजकुमार पवित्र प्रतिमा लेकर मथुरा से होम्बुज जाता है।',
         'सेठ पद्मरुचि गिरे हुए बैल के कान में णमोकार मंत्र सुनाते हैं।',
+        'आचार्य श्री मानतुंग की जिनभक्ति और चक्रेश्वरी माता की महिमा',
+        'कई जन्मों में पश्चात्ताप और धर्म की कहानी',
+        'दूसरों की पूजा की अनुमोदना',
       ],
       LanguageService.kannada: const [
         'ವೈರಾಗ್ಯ ಮತ್ತು ವಿಜಯದ ಕಾಲಾತೀತ ಕಥೆ.',
@@ -101,6 +107,9 @@ void main() {
         'ತ್ಯಾಗ, ಕ್ಷಮೆ ಮತ್ತು ಅಚಲ ಧ್ಯಾನದ ಕಥೆ.',
         'ರಾಜಕುಮಾರನೊಬ್ಬ ಪವಿತ್ರ ಮೂರ್ತಿಯನ್ನು ಮಥುರೆಯಿಂದ ಹೊಂಬುಜಕ್ಕೆ ತರುತ್ತಾನೆ.',
         'ಪದ್ಮರುಚಿ ಶ್ರೇಷ್ಠಿಯು ಬಿದ್ದ ಎತ್ತಿನ ಕಿವಿಯಲ್ಲಿ ಣಮೋಕಾರ ಮಂತ್ರವನ್ನು ನುಡಿಯುತ್ತಾನೆ.',
+        'ಆಚಾರ್ಯ ಶ್ರೀ ಮಾನತುಂಗರ ಜಿನಭಕ್ತಿ ಮತ್ತು ಚಕ್ರೇಶ್ವರಿ ಮಾತೆಯ ಮಹಿಮೆ',
+        'ಹಿಂದಿನ ಜನ್ಮಗಳ ಮೂಲಕ ಪಶ್ಚಾತ್ತಾಪ ಮತ್ತು ಧರ್ಮದ ಕಥೆ',
+        'ಪೂಜೆಯ ಕೆಲಸಕ್ಕೆ ಅನುಮೋದನವು',
       ],
     };
 

@@ -28,6 +28,7 @@ void main() {
     'namokara_mantra_mahime',
     'bhaktamara_stotra',
     'danthikumara',
+    'maharakshasa_vidyadhara',
   ];
   final comicPages = <String, List<ComicPage> Function()>{
     'bahubali': bahubaliComicPages,
@@ -43,6 +44,8 @@ void main() {
         comicPagesForStory('namokara_mantra_mahime'),
     'bhaktamara_stotra': () => comicPagesForStory('bhaktamara_stotra'),
     'danthikumara': () => comicPagesForStory('danthikumara'),
+    'maharakshasa_vidyadhara': () =>
+        comicPagesForStory('maharakshasa_vidyadhara'),
   };
 
   bool exactFileExists(String asset) {

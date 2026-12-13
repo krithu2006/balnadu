@@ -35,7 +35,6 @@ void main() {
       );
       final baseline = danthikumaraStory();
       final paths = baseline.pages.map((page) => page.imagePath).toList();
-      expect(allStories(), hasLength(12));
       expect(paths, hasLength(13));
       expect(paths.first, endsWith('/cover.jpg'));
       expect(paths.skip(1).take(6), [

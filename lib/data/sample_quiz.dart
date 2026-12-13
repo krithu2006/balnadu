@@ -6,6 +6,7 @@ import '../models/interactive_quiz.dart';
 import 'interactive_quiz_repository.dart';
 import 'bhaktamara_story.dart' show bhaktamaraId;
 import 'danthikumara_story.dart' show danthikumaraId;
+import 'maharakshasa_story.dart' show maharakshasaId;
 
 /// Builds the ten-question final quiz for Bahubali. The first eight entries
 /// retain the existing questions; the last two are chapter questions from
@@ -58,7 +59,7 @@ List<Quiz> quizForStory(
   'vidyucchora' => const [],
   'padmavathi_hombucha' => const [],
   'namokara_mantra_mahime' => const [],
-  bhaktamaraId || danthikumaraId => const [],
+  bhaktamaraId || danthikumaraId || maharakshasaId => const [],
   _ => bahubaliQuiz(),
 };
 

@@ -291,6 +291,10 @@ class AppTranslations extends Translations {
       'reader_page_preview': 'Preview: @page',
       'comic_art_unavailable':
           'This illustration could not be loaded. Please reopen the page.',
+      'char_maharakshasa': 'Maharakshasa',
+      'char_mudita': 'Mudita',
+      'char_sanatkumara': 'Sanatkumara',
+      'virtue_anumodana': 'Rejoicing in devotion',
       'char_danthikumara': 'Danthikumara',
       'char_sudharma': 'Muni Sudharma',
       'char_darunavila': 'Darunavila',
@@ -1214,6 +1218,10 @@ class AppTranslations extends Translations {
       'reader_page_preview': 'पूर्वावलोकन: @page',
       'comic_art_unavailable':
           'यह चित्र लोड नहीं हो सका। कृपया पृष्ठ फिर से खोलें।',
+      'char_maharakshasa': 'महाराक्षस',
+      'char_mudita': 'मुदित',
+      'char_sanatkumara': 'सनत्कुमार',
+      'virtue_anumodana': 'अनुमोदना',
       'char_danthikumara': 'दंतिकुमार',
       'char_sudharma': 'मुनि सुधर्म',
       'char_darunavila': 'दारुणविल',
@@ -2135,6 +2143,10 @@ class AppTranslations extends Translations {
       'reader_page_preview': 'ಮುನ್ನೋಟ: @page',
       'comic_art_unavailable':
           'ಈ ಚಿತ್ರವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಪುಟವನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ.',
+      'char_maharakshasa': 'ಮಹಾರಾಕ್ಷಸ',
+      'char_mudita': 'ಮುದಿತ',
+      'char_sanatkumara': 'ಸನತ್ಕುಮಾರ',
+      'virtue_anumodana': 'ಅನುಮೋದನೆ',
       'char_danthikumara': 'ದಂತಿಕುಮಾರ',
       'char_sudharma': 'ಸುಧರ್ಮ ಮುನಿಗಳು',
       'char_darunavila': 'ದಾರುಣವಿಲ',

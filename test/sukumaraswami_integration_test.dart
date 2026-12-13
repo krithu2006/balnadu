@@ -66,6 +66,9 @@ void main() {
         'vidyucchora',
         'padmavathi_hombucha',
         'namokara_mantra_mahime',
+        'bhaktamara_stotra',
+        'danthikumara',
+        'maharakshasa_vidyadhara',
       ]);
       final story = storyForId(id);
       expect(story.id, id);

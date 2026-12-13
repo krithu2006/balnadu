@@ -133,6 +133,9 @@ flutter:
     - assets/stories/danthikumara/
     - assets/stories/danthikumara/story/
     - assets/stories/danthikumara/comic/
+    - assets/stories/maharakshasa_vidyadhara/
+    - assets/stories/maharakshasa_vidyadhara/story/
+    - assets/stories/maharakshasa_vidyadhara/comic/
     - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png
     - assets/logo/google_g.png

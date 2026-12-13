@@ -23,6 +23,8 @@ const banners = {
   'namokara_mantra_mahime': 'assets/stories/namokara_mantra_mahime/banner.jpg',
   'bhaktamara_stotra': 'assets/stories/bhaktamara_stotra/story/06.jpg',
   'danthikumara': 'assets/stories/danthikumara/story/06.jpg',
+  'maharakshasa_vidyadhara':
+      'assets/stories/maharakshasa_vidyadhara/story/01.jpg',
 };
 
 Widget app(Locale locale, AppPalette palette, Widget child) {
@@ -59,6 +61,7 @@ void main() {
         'The Glory of the Namokara Mantra',
         'The Glory of the Bhaktamara Stotra',
         'Danthikumara’s Previous Births',
+        'Maharakshasa Vidyadhara',
       ],
       'hi': [
         'बाहुबली स्वामी',
@@ -73,6 +76,7 @@ void main() {
         'णमोकार मंत्र की महिमा',
         'भक्तामर स्तोत्र की महिमा',
         'दंतिकुमार के पूर्वजन्म',
+        'महाराक्षस विद्याधर',
       ],
       'kn': [
         'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
@@ -87,6 +91,7 @@ void main() {
         'ಣಮೋಕಾರ ಮಂತ್ರದ ಮಹಿಮೆ',
         'ಭಕ್ತಾಮರ ಸ್ತೋತ್ರದ ಮಹಿಮೆ',
         'ದಂತಿಕುಮಾರನ ಪೂರ್ವಭವ',
+        'ಮಹಾರಾಕ್ಷಸ ವಿದ್ಯಾಧರ',
       ],
     };
     for (final locale in LanguageService.supported) {
