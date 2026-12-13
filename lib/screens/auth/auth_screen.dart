@@ -432,7 +432,8 @@ class _WelcomePage extends StatelessWidget {
                                 'delete_account_completed'.tr,
                               DeletionRequestState.pending =>
                                 'delete_account_pending'.tr,
-                              DeletionRequestState.unconfirmed =>
+                              DeletionRequestState.unconfirmed ||
+                              DeletionRequestState.noRequest =>
                                 'delete_account_unconfirmed'.tr,
                               null when receipt.hasError =>
                                 'delete_account_unconfirmed'.tr,

@@ -190,3 +190,7 @@ The Phase 8B correction registers the existing font faces in Flutter's asset man
 ## Phase 9A local work
 
 The approved 94-file Phase 8B patch was verified by SHA-256 and committed locally as 42a20f7. Phase 9A changes remain unstaged. The deletion endpoint is enabled only in builds supplied with the verified HTTPS endpoint. A private Firestore job locks synchronization before recursive data deletion, then removes the Auth identity. Auth, Firestore and Functions emulator checks use only demo accounts. Android debug validation and the final regression report accompany the Phase 9A review package. Production Firebase, signed delivery, physical TalkBack and timing, remote device cleanup, and policy publication remain release gates.
+
+## Phase 9A.3 final validation
+
+The reviewed Phase 9A.2 patch was committed locally as `9f171d9898af0a80a0fb6c4d408118c24753cd78`. Fresh owner verification can resolve a locally uncertain deletion request. A Firestore transaction checks the accepted job and records a time fence before releasing sync for an unaccepted request. Receipt failure remains unconfirmed. Static analysis passed. The complete Flutter suite reported 1,826 passed, zero failures and 333 existing skips. The final review records Node 22 emulator validation and separates that evidence from the older Android APK smoke test and the local Edge page check. The Phase 9A.3 correction is pending review.

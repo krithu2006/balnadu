@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-enum DeletionRequestState { pending, completed, unconfirmed }
+enum DeletionRequestState { pending, completed, unconfirmed, noRequest }
 
 class AccountDeletionClient {
   const AccountDeletionClient(this.endpoint, {this.createClient});
@@ -28,6 +28,9 @@ class AccountDeletionClient {
   Future<DeletionRequestState> status(String receipt) =>
       _send({'receipt': receipt});
 
+  Future<DeletionRequestState> recover(String token) =>
+      _send({'recover': true}, token: token);
+
   Future<DeletionRequestState> _send(
     Map<String, Object> body, {
     String? token,
@@ -46,6 +49,12 @@ class AccountDeletionClient {
           .then(http.Response.fromStream)
           .timeout(const Duration(seconds: 15));
       final payload = jsonDecode(response.body);
+      if (body['recover'] == true &&
+          response.statusCode == 200 &&
+          payload is Map &&
+          payload['state'] == 'no-request') {
+        return DeletionRequestState.noRequest;
+      }
       if (payload is Map &&
           response.statusCode == 202 &&
           payload['state'] == 'pending') {

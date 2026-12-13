@@ -55,3 +55,9 @@ Start with one existing Settings control and reuse the current press feedback an
 The starting checkpoint is 42a20f730d1ed04884da6af8f189f7ae52acf90c. Phase 9A includes shared Story Detail composition, reading control differentiation, scoped ornamental changes, an explicit Android backup policy, and locally testable account deletion. Production activation requires owner-approved privacy and retention information, hosted policy and deletion URLs, Firebase verification, and separate release authorization.
 
 Cloudflare migration remains deferred until the owner completes the content collection and explicitly authorizes this work. Plan stable catalog and asset IDs, approved translations, integrity-checked offline packages and a content publishing workflow after that authorization. Keep Firebase for identity and private family records. No distribution or Play submission is part of Phase 9A.
+
+### Phase 9A.3 production verification
+
+The approved Phase 9A.2 checkpoint is `9f171d9898af0a80a0fb6c4d408118c24753cd78`. Release requires owner approval of operator identity, privacy and support contacts, website domain, policy and deletion pages, actual retention, Google Play Data Safety and Families declarations. Verify the production Firebase project, IAM, Cloud Scheduler, event retries, Firestore TTL, ingress limits, monitoring and exact HTTPS origin and endpoint. The recovery fence collection also needs TTL on `expireAt`.
+
+Verify Android and browser deletion with isolated synthetic accounts on a release candidate. Physical TalkBack, haptics, Liquid Glass timing and reminder delivery after reboot remain release gates. Cloudflare stays deferred until the owner completes the approved story collection.

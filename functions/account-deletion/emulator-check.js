@@ -66,6 +66,16 @@ function request(account, body) {
     profileIds: ['child-b'], removedChildIds: ['removed-child'],
   });
   assert.equal((await write('users/' + other.localId + '/children/removed-child', other)).status, 403);
+  const recovery = await request(other, {recover: true});
+  assert.equal(recovery.status, 200);
+  assert.deepEqual(await recovery.json(), {state: 'no-request'});
+  assert.equal((await request(other, {confirm: true, receipt: randomBytes(32).toString('base64url')})).status, 403);
+  assert.equal((await write('accountDeletionRecoveryFences/' + other.localId, other)).status, 403);
+  const expiredPending = randomBytes(32).toString('base64url');
+  await db.doc('accountDeletionReceipts/' + receiptKey(expiredPending)).set({
+    state: 'pending', expireAt: new Date(Date.now() - 1000),
+  });
+  assert.equal((await request(null, {receipt: expiredPending})).status, 404);
   assert.equal((await request(owner, {confirm: true, uid: other.localId})).status, 403);
   const [response, duplicate] = await Promise.all([
     request(owner, {confirm: true, receipt}),

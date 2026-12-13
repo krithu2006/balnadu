@@ -41,8 +41,10 @@ test('workspace failure leaves Auth and completion untouched; retry is safe', as
   assert.deepEqual(accounts, new Set(['owner', 'other']));
   assert.equal(completed.size, 0);
   interrupted = false;
-  await completeDeletion('owner', store);
-  await completeDeletion('owner', store);
+  await Promise.all([
+    completeDeletion('owner', store),
+    completeDeletion('owner', store),
+  ]);
   assert.deepEqual(documents, new Set(['other', 'other/child']));
   assert.deepEqual(accounts, new Set(['other']));
   assert.deepEqual(completed, new Set(['owner']));

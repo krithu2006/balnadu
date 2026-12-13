@@ -20,6 +20,7 @@ function requestOwner(identity, body, nowSeconds) {
       identity.auth_time > nowSeconds + 30) {
     return null;
   }
+  if (body?.recover === true && Object.keys(body).length === 1) return identity.uid;
   if (!body || body.confirm !== true ||
       Object.keys(body).some(key => key !== 'confirm' && key !== 'receipt') ||
       (Object.hasOwn(body, 'receipt') && !receiptKey(body.receipt))) {

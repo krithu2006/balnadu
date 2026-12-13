@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,6 +15,117 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'only fresh server recovery releases an unsuccessful submission',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        'account_deletion_request_v2_owner':
+            'prepared:${DateTime.now().millisecondsSinceEpoch}',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final journal = AccountDeletionJournal(prefs);
+      expect(journal.blocksSync('owner'), isFalse);
+      var response = http.Response('{"state":"verification-required"}', 403);
+      final client = AccountDeletionClient(
+        Uri.https('example.test', '/delete'),
+        createClient: () => MockClient((_) async => response),
+      );
+      expect(
+        await journal.submit('owner', 'synthetic', client),
+        DeletionRequestState.unconfirmed,
+      );
+      expect(journal.blocksSync('owner'), isTrue);
+      const storage = FlutterSecureStorage();
+      await storage.delete(key: 'account_deletion_request_v2_owner');
+      final restarted = AccountDeletionJournal(prefs);
+      expect(
+        await restarted.check('owner', client),
+        DeletionRequestState.unconfirmed,
+      );
+      expect(
+        await restarted.recover('owner', 'synthetic', client),
+        DeletionRequestState.unconfirmed,
+      );
+      expect(restarted.blocksSync('owner'), isTrue);
+      response = http.Response('{"state":"no-request"}', 200);
+      expect(
+        await restarted.recover('owner', 'synthetic', client),
+        DeletionRequestState.noRequest,
+      );
+      expect(restarted.blocksSync('owner'), isFalse);
+    },
+  );
+
+  test(
+    'receipt retention allows acceptance lag and expiry never clears an accepted job',
+    () async {
+      const key = 'account_deletion_request_v2_owner';
+      FlutterSecureStorage.setMockInitialValues({key: 'synthetic-receipt'});
+      SharedPreferences.setMockInitialValues({
+        key:
+            'accepted:${DateTime.now().subtract(const Duration(days: 7, minutes: 1)).millisecondsSinceEpoch}',
+        'account_deletion_local_cleanup_v1': ['owner'],
+      });
+      final journal = AccountDeletionJournal(
+        await SharedPreferences.getInstance(),
+      );
+      await journal.pruneExpiredCredentials();
+      var requests = 0;
+      final client = AccountDeletionClient(
+        Uri.https('example.test', '/delete'),
+        createClient: () => MockClient((_) async {
+          requests++;
+          return http.Response('{"state":"unavailable"}', 404);
+        }),
+      );
+      expect(
+        await journal.check('owner', client),
+        DeletionRequestState.unconfirmed,
+      );
+      expect(requests, 1);
+      expect(journal.blocksSync('owner'), isTrue);
+      expect(journal.localCleanupPending('owner'), isTrue);
+    },
+  );
+
+  test(
+    'concurrent checks and recovery cannot overtake in-flight submission',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({});
+      final journal = AccountDeletionJournal(
+        await SharedPreferences.getInstance(),
+      );
+      final entered = Completer<void>();
+      final reply = Completer<http.Response>();
+      final client = AccountDeletionClient(
+        Uri.https('example.test', '/delete'),
+        createClient: () => MockClient((_) {
+          entered.complete();
+          return reply.future;
+        }),
+      );
+      final submission = journal.submit('owner', 'synthetic', client);
+      await entered.future;
+      expect(
+        await journal.check('owner', client),
+        DeletionRequestState.unconfirmed,
+      );
+      expect(
+        await journal.recover('owner', 'synthetic', client),
+        DeletionRequestState.unconfirmed,
+      );
+      expect(
+        await journal.submit('owner', 'synthetic', client),
+        DeletionRequestState.unconfirmed,
+      );
+      reply.complete(http.Response('{"state":"pending"}', 202));
+      expect(await submission, DeletionRequestState.pending);
+      expect(journal.phase('owner'), DeletionPhase.accepted);
+    },
+  );
 
   test(
     'ambiguous submission survives restart and confirms by receipt without Auth',

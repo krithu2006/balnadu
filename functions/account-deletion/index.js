@@ -57,12 +57,26 @@ exports.requestAccountDeletion = onRequest({cors: false, maxInstances: 5}, async
   if (!uid) return res.status(403).json({state: 'verification-required'});
 
   const job = jobs().doc(uid);
+  const fence = getFirestore().collection('accountDeletionRecoveryFences').doc(uid);
   const key = receiptKey(req.body.receipt);
   try {
     const state = await getFirestore().runTransaction(async transaction => {
       const current = await transaction.get(job);
+      if (req.body.recover === true) {
+        if (current.exists) return current.get('state');
+        const cutoff = Math.floor(Date.now() / 1000);
+        transaction.set(fence, {
+          cutoff,
+          expireAt: Timestamp.fromMillis((cutoff + 600) * 1000),
+        });
+        return 'no-request';
+      }
       if (current.exists) return (current.get('receiptKey') || null) === key
         ? current.get('state') : 'conflict';
+      const barrier = await transaction.get(fence);
+      if (barrier.exists && identity.auth_time <= barrier.get('cutoff')) {
+        return 'verification-required';
+      }
       if (key) transaction.create(receipts().doc(key), {
         state: 'pending',
         expireAt: Timestamp.fromMillis(Date.now() + receiptLifetimeMs),
@@ -70,7 +84,10 @@ exports.requestAccountDeletion = onRequest({cors: false, maxInstances: 5}, async
       transaction.create(job, {state: 'pending', receiptKey: key, requestedAt: FieldValue.serverTimestamp()});
       return 'pending';
     });
-    return res.status(state === 'completed' ? 200 : state === 'conflict' ? 409 : 202).json({state});
+    const code = {
+      completed: 200, 'no-request': 200, conflict: 409, 'verification-required': 403,
+    }[state] || 202;
+    return res.status(code).json({state});
   } catch {
     return res.status(503).json({state: 'unavailable'});
   }

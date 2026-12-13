@@ -30,6 +30,12 @@ class _User extends Fake implements User {
   VoidCallback? afterReauth;
   bool? tokenForceRefresh;
   Object? tokenFailure;
+  int reloads = 0;
+  @override
+  Future<void> reload() async {
+    reloads++;
+  }
+
   @override
   Future<String?> getIdToken([bool forceRefresh = false]) async {
     tokenForceRefresh = forceRefresh;
@@ -101,8 +107,10 @@ void main() {
   test('login verification refreshes only the requested current UID', () async {
     await backend.verifyCurrentLogin('B');
     expect(user.tokenForceRefresh, isNull);
+    expect(user.reloads, 0);
     await backend.verifyCurrentLogin('A');
     expect(user.tokenForceRefresh, isTrue);
+    expect(user.reloads, 1);
     user.tokenFailure = FirebaseAuthException(code: 'user-token-expired');
     await expectLater(
       backend.verifyCurrentLogin('A'),

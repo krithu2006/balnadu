@@ -20,6 +20,8 @@ class AccountDeletionJournal {
   final FlutterSecureStorage storage;
   static const _prefix = 'account_deletion_request_v2_';
   static const _retention = Duration(days: 7);
+  static const _receiptGrace = Duration(days: 1);
+  static final _busy = <String>{};
 
   Iterable<String> get accounts =>
       prefs
@@ -58,14 +60,20 @@ class AccountDeletionJournal {
     for (final key in keys) {
       final uid = key.substring(_prefix.length);
       final started = _started(uid);
-      if (started == null || now - started < _retention.inMilliseconds) {
+      if (started == null ||
+          now - started < (_retention + _receiptGrace).inMilliseconds) {
         continue;
       }
-      await storage.delete(key: key);
-      if (phase(uid) == DeletionPhase.prepared ||
-          (phase(uid) == DeletionPhase.completed &&
-              !localCleanupPending(uid))) {
-        await prefs.remove(key);
+      if (!_busy.add(uid)) continue;
+      try {
+        await storage.delete(key: key);
+        if (phase(uid) == DeletionPhase.prepared ||
+            (phase(uid) == DeletionPhase.completed &&
+                !localCleanupPending(uid))) {
+          await prefs.remove(key);
+        }
+      } finally {
+        _busy.remove(uid);
       }
     }
   }
@@ -74,14 +82,14 @@ class AccountDeletionJournal {
     String uid,
     String token,
     AccountDeletionClient client,
-  ) async {
+  ) => _exclusive(uid, () async {
     if (phase(uid) == DeletionPhase.completed ||
         phase(uid) == DeletionPhase.accepted) {
-      return check(uid, client);
+      return _check(uid, client);
     }
     final key = '$_prefix$uid';
     final previous = phase(uid);
-    final started = _started(uid) ?? DateTime.now().millisecondsSinceEpoch;
+    final started = DateTime.now().millisecondsSinceEpoch;
     if (previous == null) await _save(uid, DeletionPhase.prepared, started);
     var credential = await storage.read(key: key);
     if (credential == null) {
@@ -100,9 +108,48 @@ class AccountDeletionJournal {
       await client.request(token, receipt: credential),
       started,
     );
-  }
+  });
 
   Future<DeletionRequestState> check(
+    String uid,
+    AccountDeletionClient client,
+  ) => _exclusive(uid, () => _check(uid, client));
+
+  Future<DeletionRequestState> recover(
+    String uid,
+    String token,
+    AccountDeletionClient client,
+  ) => _exclusive(uid, () async {
+    final started = _started(uid);
+    if (started == null) return DeletionRequestState.unconfirmed;
+    final outcome = await client.recover(token);
+    if (outcome == DeletionRequestState.noRequest) {
+      if (phase(uid) == DeletionPhase.accepted ||
+          phase(uid) == DeletionPhase.completed) {
+        return DeletionRequestState.unconfirmed;
+      }
+      await storage.delete(key: '$_prefix$uid');
+      if (!await prefs.remove('$_prefix$uid')) {
+        throw StateError('Could not clear the account deletion journal');
+      }
+      return outcome;
+    }
+    return _observe(uid, outcome, started);
+  });
+
+  Future<DeletionRequestState> _exclusive(
+    String uid,
+    Future<DeletionRequestState> Function() operation,
+  ) async {
+    if (!_busy.add(uid)) return DeletionRequestState.unconfirmed;
+    try {
+      return await operation();
+    } finally {
+      _busy.remove(uid);
+    }
+  }
+
+  Future<DeletionRequestState> _check(
     String uid,
     AccountDeletionClient client,
   ) async {
@@ -112,10 +159,6 @@ class AccountDeletionJournal {
     final phaseBefore = phase(uid);
     if (phaseBefore == DeletionPhase.prepared) {
       return DeletionRequestState.unconfirmed;
-    }
-    if (DateTime.now().millisecondsSinceEpoch - started >=
-        _retention.inMilliseconds) {
-      await storage.delete(key: key);
     }
     if (phaseBefore == DeletionPhase.completed) {
       await PreferencesAccountStore(prefs).finishInactiveDeletionCleanup();
@@ -136,7 +179,8 @@ class AccountDeletionJournal {
     }
     if (outcome != DeletionRequestState.unconfirmed) {
       final store = PreferencesAccountStore(prefs);
-      if (phase(uid) == DeletionPhase.submitted) {
+      if (phase(uid) == DeletionPhase.submitted ||
+          phase(uid) == DeletionPhase.prepared) {
         await store.recordAcceptedDeletion(uid);
       }
       if (phase(uid) == DeletionPhase.completed) {

@@ -746,6 +746,11 @@ class AppTranslations extends Translations {
       'delete_account_password': 'Account password',
       'delete_account_confirm': 'Verify and request deletion',
       'deletion_recovering': 'Recovering the deletion request…',
+      'deletion_resolve': 'Verify and resolve request',
+      'deletion_resolve_explanation':
+          'Verify your sign-in to check whether the server accepted the request. Any request that was never accepted will be closed.',
+      'deletion_no_request':
+          'The server confirmed that no deletion request was accepted. Sync can resume.',
       'deletion_receipt_check': 'Check deletion receipt',
       'deletion_local_pending': 'Device cleanup is pending.',
       'deletion_local_complete': 'This device’s account cleanup is complete.',
@@ -1651,6 +1656,11 @@ class AppTranslations extends Translations {
       'delete_account_password': 'खाते का पासवर्ड',
       'delete_account_confirm': 'सत्यापित करें और हटाने का अनुरोध भेजें',
       'deletion_recovering': 'ಅಳಿಸುವಿಕೆಯ ವಿನಂತಿಯನ್ನು ಮರುಪಡೆಯಲಾಗುತ್ತಿದೆ…',
+      'deletion_resolve': 'ವಿನಂತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ ಪರಿಹರಿಸಿ',
+      'deletion_resolve_explanation':
+          'ಸರ್ವರ್ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಿದೆಯೇ ಎಂದು ತಿಳಿಯಲು ನಿಮ್ಮ ಸೈನ್-ಇನ್ ಪರಿಶೀಲಿಸಿ. ಸ್ವೀಕರಿಸದ ವಿನಂತಿಯನ್ನು ಮುಚ್ಚಲಾಗುತ್ತದೆ.',
+      'deletion_no_request':
+          'ಯಾವುದೇ ಅಳಿಸುವಿಕೆ ವಿನಂತಿಯನ್ನು ಸ್ವೀಕರಿಸಿಲ್ಲ ಎಂದು ಸರ್ವರ್ ದೃಢಪಡಿಸಿದೆ. ಸಿಂಕ್ ಪುನರಾರಂಭಿಸಬಹುದು.',
       'deletion_receipt_check': 'ಅಳಿಸುವಿಕೆಯ ರಸೀದಿಯನ್ನು ಪರಿಶೀಲಿಸಿ',
       'deletion_local_pending': 'ಸಾಧನದ ದತ್ತಾಂಶ ತೆರವು ಬಾಕಿಯಿದೆ.',
       'deletion_local_complete': 'ಈ ಸಾಧನದ ಖಾತೆಯ ದತ್ತಾಂಶ ತೆರವು ಪೂರ್ಣಗೊಂಡಿದೆ.',
@@ -2564,6 +2574,11 @@ class AppTranslations extends Translations {
       'delete_account_password': 'ಖಾತೆಯ ಪಾಸ್‌ವರ್ಡ್',
       'delete_account_confirm': 'ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಅಳಿಸಲು ವಿನಂತಿಸಿ',
       'deletion_recovering': 'हटाने का अनुरोध फिर से जाँचा जा रहा है…',
+      'deletion_resolve': 'अनुरोध सत्यापित और हल करें',
+      'deletion_resolve_explanation':
+          'यह जाँचने के लिए अपना साइन-इन सत्यापित करें कि सर्वर ने अनुरोध स्वीकार किया था या नहीं। अस्वीकृत अनुरोध बंद हो जाएगा।',
+      'deletion_no_request':
+          'सर्वर ने पुष्टि की कि हटाने का कोई अनुरोध स्वीकार नहीं किया गया। सिंक फिर शुरू हो सकता है।',
       'deletion_receipt_check': 'हटाने की रसीद जाँचें',
       'deletion_local_pending': 'डिवाइस की सफ़ाई बाकी है।',
       'deletion_local_complete': 'इस डिवाइस पर खाते की सफ़ाई पूरी हो गई है।',

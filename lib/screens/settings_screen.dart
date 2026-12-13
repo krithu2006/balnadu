@@ -15,6 +15,7 @@ import '../services/account_deletion_client.dart';
 import '../services/account_deletion_journal.dart';
 import '../services/auth_service.dart';
 import '../services/balnadu_haptic_service.dart';
+import '../services/cloud_sync_service.dart';
 import '../widgets/auth/account_section.dart';
 import '../services/local_notification_service.dart';
 import '../services/native_notification_policy.dart';
@@ -60,8 +61,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _deleteAccount(
     BuildContext context,
-    AccountDeletionClient client,
-  ) async {
+    AccountDeletionClient client, {
+    bool recover = false,
+  }) async {
     if (_deletionInProgress) return;
     _deletionInProgress = true;
     final auth = Get.find<AuthService>();
@@ -98,11 +100,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'delete_account'.tr,
+                      (recover ? 'deletion_resolve' : 'delete_account').tr,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 12),
-                    Text('delete_account_explanation'.tr),
+                    Text(
+                      (recover
+                              ? 'deletion_resolve_explanation'
+                              : 'delete_account_explanation')
+                          .tr,
+                    ),
                     if (account!.canChangePassword) ...[
                       const SizedBox(height: 16),
                       TextField(
@@ -126,7 +133,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         TextButton(
                           onPressed: () =>
                               Navigator.of(dialogContext).pop(true),
-                          child: Text('delete_account_confirm'.tr),
+                          child: Text(
+                            (recover
+                                    ? 'deletion_resolve'
+                                    : 'delete_account_confirm')
+                                .tr,
+                          ),
                         ),
                       ],
                     ),
@@ -162,7 +174,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 .freshDeletionToken(uid);
             if (token == null || !authorization()) return;
             if (!authorization() || auth.account.value?.uid != uid) return;
-            outcome = await journal.submit(uid, token, client);
+            outcome = recover
+                ? await journal.recover(uid, token, client)
+                : await journal.submit(uid, token, client);
           },
         );
         if (context.mounted) {
@@ -170,9 +184,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             DeletionRequestState.pending => 'delete_account_pending'.tr,
             DeletionRequestState.completed => 'delete_account_completed'.tr,
             DeletionRequestState.unconfirmed => 'delete_account_unconfirmed'.tr,
+            DeletionRequestState.noRequest => 'deletion_no_request'.tr,
           }, replace: true);
         }
-        if (outcome != DeletionRequestState.unconfirmed &&
+        if (outcome == DeletionRequestState.noRequest &&
+            Get.isRegistered<CloudSyncService>()) {
+          await Get.find<CloudSyncService>().syncNow();
+        }
+        if ((outcome == DeletionRequestState.pending ||
+                outcome == DeletionRequestState.completed) &&
             auth.account.value?.uid == uid) {
           await auth.signOut();
         }
@@ -217,13 +237,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       DeletionRequestState.pending => 'delete_account_pending',
       DeletionRequestState.completed => 'delete_account_completed',
       DeletionRequestState.unconfirmed => 'delete_account_unconfirmed',
+      DeletionRequestState.noRequest => 'deletion_no_request',
     };
     final local = uid == null || outcome == DeletionRequestState.unconfirmed
         ? ''
         : journal.localCleanupPending(uid)
         ? 'deletion_local_pending'.tr
         : 'deletion_local_complete'.tr;
-    await showDialog<void>(
+    final resolve = await showDialog<bool>(
       context: context,
       builder: (context) => Dialog(
         backgroundColor: Colors.transparent,
@@ -234,6 +255,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(local.isEmpty ? state.tr : '${state.tr}\n\n$local'),
+              if (account != null &&
+                  uid != null &&
+                  journal.blocksSync(uid) &&
+                  outcome == DeletionRequestState.unconfirmed)
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: Text('deletion_resolve'.tr),
+                ),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
@@ -246,6 +275,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+    if (resolve == true &&
+        context.mounted &&
+        Get.find<AuthService>().account.value?.uid == uid) {
+      await _deleteAccount(context, client, recover: true);
+    }
   }
 
   @override

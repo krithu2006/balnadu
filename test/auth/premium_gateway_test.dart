@@ -77,10 +77,13 @@ void main() {
                 tester.getTopLeft(find.byKey(const ValueKey('auth_name'))).dy,
               ),
             );
-            await tester.ensureVisible(
-              find.byKey(const ValueKey('auth_confirmation')),
+            final confirmation = find.byKey(
+              const ValueKey('auth_confirmation'),
             );
-            await tester.tap(find.byKey(const ValueKey('auth_confirmation')));
+            await tester.ensureVisible(confirmation);
+            // This check simulates the keyboard over the form, independent of
+            // where the field's center lies in a clipped viewport.
+            await tester.showKeyboard(confirmation);
             tester.view.viewInsets = const FakeViewPadding(bottom: 260);
             await tester.pumpAndSettle();
             await tester.ensureVisible(find.text(authText('auth_create')));
