@@ -99,14 +99,26 @@ void main() {
       expect(hombucha.displayTitle, expectedHombucha);
       expect(hombucha.pages.first.title, hombucha.title);
       expect(comicPagesForStory(hombucha.id).first.title, hombucha.title);
+      final expectedShortTitles = {
+        _id: _shortTitles[locale.languageCode],
+        hombucha.id: expectedHombucha,
+        'bhaktamara_stotra': {
+          'en': 'Bhaktamara Stotra',
+          'hi': 'भक्तामर स्तोत्र',
+          'kn': 'ಭಕ್ತಾಮರ ಸ್ತೋತ್ರ',
+        }[locale.languageCode],
+        'danthikumara': {
+          'en': 'Danthikumara',
+          'hi': 'दंतिकुमार',
+          'kn': 'ದಂತಿಕುಮಾರ',
+        }[locale.languageCode],
+      };
       for (final story in catalog) {
         final copy = Story.fromJson(story.toJson());
+        final shortTitle = expectedShortTitles[story.id];
         expect(copy.title, story.title);
-        expect(copy.displayTitle, story.displayTitle);
-        if (story.id != _id && story.id != hombucha.id) {
-          expect(copy.shortTitle, isNull);
-          expect(copy.displayTitle, copy.title);
-        }
+        expect(copy.shortTitle, shortTitle);
+        expect(copy.displayTitle, shortTitle ?? copy.title);
       }
       final previousJson = storyForId(_id).toJson()..remove('shortTitle');
       final previousStory = Story.fromJson(previousJson);

@@ -1,6 +1,16 @@
 import 'package:flutter/material.dart';
 
 const storySearchAliases = <String, List<String>>{
+  'danthikumara': [
+    'danthikumara',
+    'dantikumara',
+    'dantakumara',
+    'sudharma',
+    'darunavila',
+    'shrenika',
+    'ದಂತಿಕುಮಾರ',
+    'दंतिकुमार',
+  ],
   'bhaktamara_stotra': ['bhaktamara', 'bhakthamara', 'manatunga', 'ujjayini'],
   'namokara_mantra_mahime': [
     'namokara',
@@ -22,6 +32,11 @@ class SearchTag {
 }
 
 const List<SearchTag> virtueTags = [
+  SearchTag(
+    id: 'Repentance',
+    labelKey: 'virtue_repentance',
+    icon: Icons.self_improvement_rounded,
+  ),
   SearchTag(
     id: 'SelfRestraint',
     labelKey: 'virtue_self_restraint',
@@ -116,6 +131,10 @@ const List<SearchTag> virtueTags = [
 ];
 
 const List<SearchTag> characterTags = [
+  SearchTag(id: 'Danthikumara', labelKey: 'char_danthikumara'),
+  SearchTag(id: 'Sudharma', labelKey: 'char_sudharma'),
+  SearchTag(id: 'Darunavila', labelKey: 'char_darunavila'),
+  SearchTag(id: 'Shrenika', labelKey: 'char_shrenika'),
   SearchTag(id: 'Manatunga', labelKey: 'char_bhakta_0'),
   SearchTag(id: 'Raja Bhoja', labelKey: 'char_bhakta_1'),
   SearchTag(id: 'Kalidasa', labelKey: 'char_bhakta_2'),

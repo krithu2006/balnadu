@@ -2,7 +2,7 @@
 const double comicPageAspectRatio = 2 / 3;
 
 /// The art layout used by a reader page.
-enum ComicPageLayout { twoPanels, threePanels, titleCard }
+enum ComicPageLayout { twoPanels, threePanels, titleCard, singlePanel }
 
 /// A placement pocket within an individual panel, never within the whole page.
 enum PanelAnchor {
@@ -172,9 +172,25 @@ class ComicPage {
        middle = null,
        bottom = null;
 
+  const ComicPage.singlePanel({
+    required this.imagePath,
+    required this.chapter,
+    required this.top,
+    required this.aspectRatio,
+  }) : layout = ComicPageLayout.singlePanel,
+       title = '',
+       subtitle = '',
+       imagePrompt = '',
+       screenplay = false,
+       moralImagePath = '',
+       integratedLettering = true,
+       middle = null,
+       bottom = null;
+
   List<ComicPanel> get panels => switch (layout) {
     ComicPageLayout.twoPanels => [top!, bottom!],
     ComicPageLayout.threePanels => [top!, middle!, bottom!],
     ComicPageLayout.titleCard => const [],
+    ComicPageLayout.singlePanel => [top!],
   };
 }

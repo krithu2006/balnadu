@@ -9,6 +9,7 @@ import 'vidyucchora_comic.dart';
 import 'padmavathi_hombucha_story.dart';
 import 'namokara_mantra_mahime_story.dart';
 import 'bhaktamara_story.dart';
+import 'danthikumara_story.dart';
 import 'gajakumara_comic.dart';
 import 'chilataputra_comic.dart';
 
@@ -21,6 +22,7 @@ List<ComicPage> comicPagesForStory(String storyId) => switch (storyId) {
   padmavathiHombuchaId => padmavathiHombuchaComicPages(),
   namokaraMantraMahimeId => namokaraMantraMahimeComicPages(),
   bhaktamaraId => bhaktamaraComicPages(),
+  danthikumaraId => danthikumaraComicPages(),
   'gajakumara_muni' => gajakumaraComicPages(),
   'chilataputra' => chilataputraComicPages(),
   _ => bahubaliStoryComicPages(),

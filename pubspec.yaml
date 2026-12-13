@@ -130,6 +130,9 @@ flutter:
     - assets/stories/bhaktamara_stotra/
     - assets/stories/bhaktamara_stotra/story/
     - assets/stories/bhaktamara_stotra/comic/
+    - assets/stories/danthikumara/
+    - assets/stories/danthikumara/story/
+    - assets/stories/danthikumara/comic/
     - assets/logo/app_logo_adaptive.png
     - assets/logo/name.png
     - assets/logo/google_g.png

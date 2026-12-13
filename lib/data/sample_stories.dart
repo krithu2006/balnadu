@@ -13,6 +13,7 @@ import 'vidyucchora_story.dart';
 import 'padmavathi_hombucha_story.dart';
 import 'namokara_mantra_mahime_story.dart';
 import 'bhaktamara_story.dart';
+import 'danthikumara_story.dart';
 
 export 'sukumaraswami_story.dart' show sukumaraswamiStory;
 export 'chanakya_story.dart' show chanakyaMuniStory;
@@ -120,6 +121,7 @@ List<Story> allStories() => [
   padmavathiHombuchaStory(),
   namokaraMantraMahimeStory(),
   bhaktamaraStory(),
+  danthikumaraStory(),
 ];
 
 Story storyForId(String id) => switch (id) {
@@ -133,5 +135,6 @@ Story storyForId(String id) => switch (id) {
   padmavathiHombuchaId => padmavathiHombuchaStory(),
   namokaraMantraMahimeId => namokaraMantraMahimeStory(),
   bhaktamaraId => bhaktamaraStory(),
+  danthikumaraId => danthikumaraStory(),
   _ => bahubaliStory(),
 };
