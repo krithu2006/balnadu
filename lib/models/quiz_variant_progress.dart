@@ -2,6 +2,9 @@ import 'interactive_quiz.dart';
 
 const classicQuizHistoryKey = 'classic_history';
 
+int quizResultPercentage(int score, int total) =>
+    total > 0 ? (score * 100 / total).round() : 0;
+
 bool isClassicQuizHistory(String key) =>
     key == classicQuizHistoryKey || key.startsWith('${classicQuizHistoryKey}_');
 

@@ -7,7 +7,6 @@ import 'package:get/get.dart';
 import '../data/sample_stories.dart';
 import '../data/search_taxonomy.dart';
 import '../services/parent_service.dart';
-import '../widgets/floating_page_header.dart';
 import '../widgets/glass.dart';
 import '../widgets/quiz_journey.dart';
 import '../widgets/reading_access_gate.dart';
@@ -168,70 +167,67 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
     return Scaffold(
       body: QuizJourneyBackdrop(
         stage: QuizStage.welcome,
-        child: SafeArea(
-          child: FloatingPageOverlay(
-            header: FloatingPageHeader(title: 'iq_header'.tr),
-            child: FloatingPageScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 470),
-                  child: GlassSurface.chrome(
-                    borderRadius: BorderRadius.circular(28),
-                    padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        QuizArtwork(path: story.coverImagePath, maxHeight: 246),
-                        const SizedBox(height: 14),
-                        GestureDetector(
-                          onTap: _proceed,
-                          child: Text(
-                            'iq_${widget.variant.name}'.tr,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: theme.colorScheme.primary,
-                            ),
+        child: QuizJourneyFrame(
+          title: 'iq_header'.tr,
+          showLanguage: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 470),
+                child: GlassSurface.chrome(
+                  borderRadius: BorderRadius.circular(28),
+                  fill: theme.colorScheme.surface.withValues(alpha: .67),
+                  padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      QuizArtwork(path: story.coverImagePath, maxHeight: 246),
+                      const SizedBox(height: 14),
+                      GestureDetector(
+                        onTap: _proceed,
+                        child: Text(
+                          'iq_${widget.variant.name}'.tr,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.primary,
                           ),
                         ),
-                        Text(
-                          story.title,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineSmall,
-                        ),
+                      ),
+                      Text(
+                        story.title,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'iq_journey_count'.trParams({
+                          'count': '$_interactiveCount',
+                        }),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text('iq_journey_invite'.tr, textAlign: TextAlign.center),
+                      if (virtue != null) ...[
                         const SizedBox(height: 6),
                         Text(
-                          'iq_journey_count'.trParams({
-                            'count': '$_interactiveCount',
-                          }),
+                          virtue.labelKey.tr,
                           textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'iq_journey_invite'.tr,
-                          textAlign: TextAlign.center,
-                        ),
-                        if (virtue != null) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            virtue.labelKey.tr,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: theme.colorScheme.secondary,
-                            ),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.secondary,
                           ),
-                        ],
-                        const SizedBox(height: 15),
-                        FilledButton(
-                          key: const ValueKey('quiz_start'),
-                          onPressed: _proceed,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(48, 48),
-                          ),
-                          child: Text('iq_start'.tr),
                         ),
                       ],
-                    ),
+                      const SizedBox(height: 15),
+                      FilledButton(
+                        key: const ValueKey('quiz_start'),
+                        onPressed: _proceed,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                        ),
+                        child: Text('iq_start'.tr),
+                      ),
+                    ],
                   ),
                 ),
               ),

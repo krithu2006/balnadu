@@ -67,10 +67,12 @@ class GlassPageAtmosphere extends StatelessWidget {
     this.palette,
     this.lotusBorder = false,
     this.lotusPlacement = LotusPlacement.settings,
+    this.lotusWeight = 1,
   });
   final Widget? child;
   final bool lotusBorder;
   final LotusPlacement lotusPlacement;
+  final double lotusWeight;
 
   /// An explicit palette keeps pre-login surfaces in sync with their local Theme.
   /// Other pages continue to use the application palette.
@@ -96,6 +98,7 @@ class GlassPageAtmosphere extends StatelessWidget {
             child: GlassLotusOrnament(
               palette: palette,
               placement: lotusPlacement,
+              weight: lotusWeight,
             ),
           ),
         ?child,
@@ -121,9 +124,11 @@ class GlassLotusOrnament extends StatelessWidget {
     super.key,
     this.palette,
     this.placement = LotusPlacement.settings,
+    this.weight = 1,
   });
 
   final LotusPlacement placement;
+  final double weight;
 
   final AppPalette? palette;
 
@@ -138,6 +143,7 @@ class GlassLotusOrnament extends StatelessWidget {
             painter: _LotusBorderPainter(
               palette ?? AppColors.palette,
               placement,
+              weight,
             ),
           ),
         ),
@@ -193,11 +199,12 @@ class _AtmospherePainter extends CustomPainter {
 
 /// A pair of quiet corner ornaments that leaves the reading column clear.
 class _LotusBorderPainter extends CustomPainter {
-  const _LotusBorderPainter(this.palette, this.placement);
+  const _LotusBorderPainter(this.palette, this.placement, this.weight);
 
   final LotusPlacement placement;
 
   final AppPalette palette;
+  final double weight;
 
   static final _stem = Path()
     ..moveTo(2, 145)
@@ -262,7 +269,9 @@ class _LotusBorderPainter extends CustomPainter {
       LotusPlacement.about => (.27, .77, .81, 1.08, .82),
     };
     final opacity =
-        (palette.brightness == Brightness.dark ? .12 : .13) * weight;
+        (palette.brightness == Brightness.dark ? .12 : .13) *
+        weight *
+        this.weight;
     final ink = Paint()
       ..color = palette.saffronText.withValues(alpha: opacity)
       ..style = PaintingStyle.stroke
@@ -291,7 +300,9 @@ class _LotusBorderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LotusBorderPainter oldDelegate) =>
-      palette != oldDelegate.palette || placement != oldDelegate.placement;
+      palette != oldDelegate.palette ||
+      placement != oldDelegate.placement ||
+      weight != oldDelegate.weight;
 }
 
 /// A pane of "liquid glass": a translucent surface with an optional backdrop

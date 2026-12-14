@@ -1152,7 +1152,7 @@ class _ProgressCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${'score_label'.tr}: ${progress.score}/${progress.total}',
+                        '${'iq_progression_label'.tr} · ${progress.score}/${progress.total}',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: AppColors.inkSoft,
                         ),
@@ -1195,6 +1195,12 @@ class _ProgressCard extends StatelessWidget {
                               'best': '${result.bestScore}',
                               'total': '${result.total}',
                             }),
+                      ),
+                      Text(
+                        'iq_latest_percentage'.trParams({
+                          'percent':
+                              '${quizResultPercentage(result.latestScore, result.total)}',
+                        }),
                       ),
                       TextButton(
                         onPressed: () => Get.to(

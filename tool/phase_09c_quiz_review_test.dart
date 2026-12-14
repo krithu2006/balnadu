@@ -60,6 +60,7 @@ Future<void> mount(
   double scale = 1,
   bool dark = false,
   bool reduced = false,
+  bool accessibleNavigation = false,
   bool peacock = false,
 }) async {
   final locale = Locale(language);
@@ -86,6 +87,7 @@ Future<void> mount(
             padding: const EdgeInsets.only(top: 24, bottom: 16),
             textScaler: TextScaler.linear(scale),
             disableAnimations: reduced,
+            accessibleNavigation: accessibleNavigation,
           ),
           child: child!,
         ),

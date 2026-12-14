@@ -1,10 +1,10 @@
-import '../widgets/floating_page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../data/interactive_quiz_repository.dart';
 import '../data/sample_stories.dart';
 import '../data/search_taxonomy.dart';
 import '../models/interactive_quiz.dart';
+import '../models/quiz_variant_progress.dart';
 import '../models/story_progress.dart';
 import '../services/language_service.dart';
 import '../services/parent_service.dart';
@@ -15,7 +15,6 @@ import '../utils/verified_haptic_operation.dart';
 import '../widgets/comic_panel_view.dart';
 import '../widgets/achievement_reveal.dart';
 import '../widgets/glass.dart';
-import '../widgets/language_toggle_button.dart';
 import '../widgets/quiz_profile_changed.dart';
 import '../widgets/reading_access_gate.dart';
 import '../widgets/spring_press_feedback.dart';
@@ -38,7 +37,7 @@ class InteractiveQuizScreen extends StatefulWidget {
 
 class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   late final InteractiveQuizSession session;
-  final scroll = ScrollController();
+  final scroll = ScrollController(keepScrollOffset: false);
   final feedbackAnchor = GlobalKey();
   String? activeLeft;
   final profiles = Get.find<ProfileService>();
@@ -124,15 +123,34 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
       );
     }
     final q = questions[session.index];
-    final body = _quizBody(q, questions, reduced);
+    final stage = session.finished
+        ? QuizStage.result
+        : session.submitted
+        ? QuizStage.feedback
+        : switch (q.type) {
+            QuizQuestionType.matching => QuizStage.matching,
+            QuizQuestionType.ordering => QuizStage.ordering,
+            QuizQuestionType.comicScene => QuizStage.picture,
+            _ =>
+              q.itemArtwork.isNotEmpty ? QuizStage.picture : QuizStage.choice,
+          };
     return Scaffold(
       body: QuizJourneyBackdrop(
-        stage: session.finished ? QuizStage.result : QuizStage.question,
-        child: body,
+        stage: stage,
+        child: QuizJourneyFrame(
+          title: 'iq_header'.tr,
+          action: session.finished ? _readerReturn() : _questionAction(q),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: session.finished
+                  ? _results(questions)
+                  : _quizBody(q, questions, reduced),
+            ),
+          ),
+        ),
       ),
-      bottomNavigationBar: session.finished
-          ? _readerReturn()
-          : _questionAction(q),
     );
   });
 
@@ -206,6 +224,13 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   }
 
   void _submit() {
+    if (!_ownsRun ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        quietHoursBlockReading ||
+        session.submitted ||
+        !session.canSubmit) {
+      return;
+    }
     setState(session.submit);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
@@ -236,121 +261,112 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     InteractiveQuiz q,
     List<InteractiveQuiz> questions,
     bool reduced,
-  ) => SafeArea(
-    child: FloatingPageOverlay(
-      protectScrollUnder: true,
-      header: FloatingPageHeader(
-        title: 'iq_header'.tr,
-        trailing: const LanguageToggleButton(circular: true),
-      ),
-      child: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: session.finished
-                ? _results(questions)
-                : FloatingPageScrollView(
-                    underlapAtRest: true,
-                    controller: scroll,
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      FloatingPageOverlay.bodyTopPadding,
-                      16,
-                      16,
-                    ),
-                    children: [
-                      Text(
-                        storyForId(widget.storyId).title,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      Text(
-                        'iq_${widget.variant.name}'.tr,
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
-                      if (q.isPreview || phase09cQuizReview)
-                        Text(
-                          'iq_practice'.tr,
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      const SizedBox(height: 10),
-                      QuizJourneyProgress(
-                        current: session.index + 1,
-                        total: questions.length,
-                        completed: session.answers.length,
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        _activity(q).tr,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: AppColors.saffronText,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      AnimatedSwitcher(
-                        duration: reduced
-                            ? Duration.zero
-                            : const Duration(milliseconds: 220),
-                        layoutBuilder: (current, previous) => Stack(
-                          alignment: AlignmentDirectional.topStart,
-                          children: [...previous, ?current],
-                        ),
-                        child: Align(
-                          key: ValueKey(q.id),
-                          alignment: AlignmentDirectional.centerStart,
-                          child: quizTitle(context, q.question),
-                        ),
-                      ),
-                      if (q.instruction.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(q.instruction),
-                        ),
-                      if (q.imagePath case final image?)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          child: q.fullScene
-                              ? Semantics(
-                                  image: true,
-                                  label: q.sceneLabel ?? 'iq_full_scene'.tr,
-                                  child: QuizArtwork(
-                                    path: image,
-                                    maxHeight: 340,
-                                  ),
-                                )
-                              : ComicPanelView(
-                                  asset: image,
-                                  semanticLabel: 'iq_scene'.tr,
-                                  region: q.bottomPanel
-                                      ? const Rect.fromLTRB(0, .495, 1, 1)
-                                      : const Rect.fromLTRB(0, 0, 1, .475),
-                                ),
-                        ),
-                      const SizedBox(height: 12),
-                      ..._inputs(q),
-                      if (q.hint.isNotEmpty)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            key: const ValueKey('quiz_hint'),
-                            icon: const Icon(Icons.lightbulb_outline),
-                            onPressed: () => setState(session.revealHint),
-                            label: Text('iq_hint'.tr),
-                          ),
-                        ),
-                      if (session.hintVisible) Text(q.hint),
-                      if (session.submitted)
-                        AchievementReveal(
-                          key: feedbackAnchor,
-                          duration: const Duration(milliseconds: 240),
-                          child: _answerFeedback(q),
-                        ),
-                    ],
-                  ),
+  ) => SingleChildScrollView(
+    controller: scroll,
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          storyForId(widget.storyId).title,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        Text(
+          'iq_${widget.variant.name}'.tr,
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+        if (q.isPreview || phase09cQuizReview)
+          Text('iq_practice'.tr, style: Theme.of(context).textTheme.labelSmall),
+        const SizedBox(height: 10),
+        QuizJourneyProgress(
+          current: session.index + 1,
+          total: questions.length,
+          completed: session.answers.length,
+        ),
+        const SizedBox(height: 12),
+        AnimatedSwitcher(
+          duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
+          layoutBuilder: (current, previous) => Stack(
+            alignment: AlignmentDirectional.topStart,
+            children: [...previous, ?current],
+          ),
+          child: Align(
+            key: ValueKey(q.id),
+            alignment: AlignmentDirectional.centerStart,
+            child: _questionPanel(q),
           ),
         ),
-      ),
+        if (q.instruction.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(q.instruction),
+          ),
+        if (q.imagePath case final image?)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: q.fullScene
+                ? Semantics(
+                    image: true,
+                    label: q.sceneLabel ?? 'iq_full_scene'.tr,
+                    child: QuizArtwork(path: image, maxHeight: 340),
+                  )
+                : ComicPanelView(
+                    asset: image,
+                    semanticLabel: 'iq_scene'.tr,
+                    region: q.bottomPanel
+                        ? const Rect.fromLTRB(0, .495, 1, 1)
+                        : const Rect.fromLTRB(0, 0, 1, .475),
+                  ),
+          ),
+        const SizedBox(height: 12),
+        ..._inputs(q),
+        if (q.hint.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('quiz_hint'),
+              icon: const Icon(Icons.lightbulb_outline),
+              onPressed: () => setState(session.revealHint),
+              label: Text('iq_hint'.tr),
+            ),
+          ),
+        if (session.hintVisible) Text(q.hint),
+        if (session.submitted)
+          AchievementReveal(
+            key: feedbackAnchor,
+            duration: const Duration(milliseconds: 240),
+            child: _answerFeedback(q),
+          ),
+      ],
     ),
   );
+
+  Widget _questionPanel(InteractiveQuiz question) {
+    final colors = Theme.of(context).colorScheme;
+    return GlassSurface(
+      borderRadius: BorderRadius.circular(24),
+      padding: const EdgeInsets.fromLTRB(15, 13, 15, 15),
+      fill: Color.alphaBlend(
+        colors.tertiary.withValues(alpha: .09),
+        colors.surface,
+      ).withValues(alpha: .69),
+      border: Border.all(color: colors.tertiary.withValues(alpha: .32)),
+      boxShadow: const [],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _activity(question).tr,
+            style: Theme.of(
+              context,
+            ).textTheme.labelLarge?.copyWith(color: AppColors.saffronText),
+          ),
+          const SizedBox(height: 5),
+          quizTitle(context, question.question),
+        ],
+      ),
+    );
+  }
 
   Widget _answerFeedback(InteractiveQuiz question) {
     final correct = question.accepts(session.answer);
@@ -412,12 +428,19 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     double artHeight = 116,
     String? pictureCaption,
     bool? correct,
+    bool featured = false,
+    bool centered = false,
+    String? marker,
+    IconData? choiceIcon,
   }) {
     final colors = Theme.of(context).colorScheme;
     final reduced =
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context);
-    final radius = BorderRadius.circular(18);
+    final radius = BorderRadius.circular(featured ? 23 : 18);
+    final answerStyle = Theme.of(
+      context,
+    ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
     final selectedFill = correct == true
         ? Color.alphaBlend(
             colors.tertiary.withValues(alpha: .16),
@@ -458,7 +481,10 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             builder: (context, value, child) => GlassSurface(
               borderRadius: radius,
               fill: Color.lerp(
-                colors.surface.withValues(alpha: .68),
+                Color.alphaBlend(
+                  colors.primary.withValues(alpha: featured ? .065 : 0),
+                  colors.surface,
+                ).withValues(alpha: featured ? .59 : .68),
                 selectedFill,
                 value,
               ),
@@ -481,15 +507,21 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             ),
             child: Material(
               type: MaterialType.transparency,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: radius,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 statesController: states,
                 onTap: onTap,
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 52),
-                  alignment: AlignmentDirectional.centerStart,
-                  padding: const EdgeInsets.all(10),
+                  constraints: BoxConstraints(
+                    minHeight: centered
+                        ? 104
+                        : featured
+                        ? 66
+                        : 52,
+                  ),
+                  alignment: Alignment.center,
+                  padding: EdgeInsets.all(featured ? 13 : 10),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -503,17 +535,78 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                         ),
                         const SizedBox(height: 7),
                       ],
-                      Row(
-                        children: [
-                          Expanded(child: Text(pictureCaption ?? text)),
-                          const SizedBox(width: 7),
-                          ExcludeSemantics(child: indicator),
-                        ],
-                      ),
+                      if (centered) ...[
+                        if (choiceIcon != null)
+                          _optionToken(icon: choiceIcon, size: 36),
+                        const SizedBox(height: 6),
+                        Text(
+                          text,
+                          style: answerStyle,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 5),
+                        SizedBox(
+                          height: 22,
+                          child: selected || correct != null
+                              ? ExcludeSemantics(child: indicator)
+                              : null,
+                        ),
+                      ] else
+                        Row(
+                          children: [
+                            if (marker != null) ...[
+                              _optionToken(letter: marker, size: 33),
+                              const SizedBox(width: 10),
+                            ],
+                            Expanded(
+                              child: Text(
+                                pictureCaption ?? text,
+                                style: featured ? answerStyle : null,
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            if (!featured ||
+                                trailing != null ||
+                                selected ||
+                                correct != null)
+                              ExcludeSemantics(child: indicator)
+                            else
+                              const SizedBox(width: 22),
+                          ],
+                        ),
                     ],
                   ),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _optionToken({String? letter, IconData? icon, required double size}) {
+    final colors = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: colors.tertiary.withValues(alpha: .14),
+          border: Border.all(color: colors.tertiary.withValues(alpha: .32)),
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: size, minHeight: size),
+          child: Padding(
+            padding: const EdgeInsets.all(5),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: icon != null
+                  ? Icon(icon, size: 22, color: colors.onSurface)
+                  : Text(
+                      letter!,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
             ),
           ),
         ),
@@ -627,7 +720,9 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             artwork: q.itemArtwork[id],
             artHeight: 74,
             trailing: Icon(
-              session.answer.pairs.containsKey(id)
+              activeLeft == id
+                  ? Icons.radio_button_checked
+                  : session.answer.pairs.containsKey(id)
                   ? Icons.link
                   : Icons.touch_app_outlined,
               size: 19,
@@ -677,14 +772,24 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
         ),
       ];
     }
+    final statement = q.type == QuizQuestionType.trueFalse;
+    final textOnly = q.itemArtwork.isEmpty;
     final options = [
-      for (final id in session.itemOrder)
+      for (final (index, id) in session.itemOrder.indexed)
         _card(
           id,
           q.items[id]!,
           session.answer.ids.contains(id),
           session.submitted ? null : () => setState(() => session.choose(id)),
           artwork: q.itemArtwork[id],
+          featured: textOnly,
+          centered: statement,
+          marker: textOnly && !statement && session.itemOrder.length <= 4
+              ? 'ABCD'[index]
+              : null,
+          choiceIcon: statement
+              ? (id == 'true' ? Icons.check_rounded : Icons.close_rounded)
+              : null,
           pictureCaption: q.itemArtwork[id] == null
               ? null
               : 'iq_picture_number'.trParams({
@@ -701,8 +806,6 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                       ? Icons.check_box
                       : Icons.check_box_outline_blank,
                 )
-              : q.type == QuizQuestionType.trueFalse && !session.submitted
-              ? Icon(id == 'true' ? Icons.check_rounded : Icons.close_rounded)
               : null,
         ),
     ];
@@ -714,7 +817,22 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
         builder: (context, constraints) {
           final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
           if (constraints.maxWidth < 285 || scale > 1.3) {
-            return Column(children: options);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: options,
+            );
+          }
+          if (statement) {
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: options.first),
+                  const SizedBox(width: 10),
+                  Expanded(child: options.last),
+                ],
+              ),
+            );
           }
           final cardWidth = (constraints.maxWidth - 10) / 2;
           return Wrap(
@@ -765,20 +883,17 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
       for (final tag in virtueTags)
         if (story.virtues.contains(tag.id)) tag.labelKey.tr,
     ];
-    return FloatingPageScrollView(
-      underlapAtRest: true,
-      padding: EdgeInsets.fromLTRB(
-        20,
-        FloatingPageOverlay.bodyTopPadding,
-        20,
-        20,
-      ),
+    final total = questions.length * 10;
+    final percentage = quizResultPercentage(session.score, total);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GlassSurface.chrome(
             borderRadius: BorderRadius.circular(26),
-            padding: const EdgeInsets.all(16),
+            fill: Theme.of(context).colorScheme.surface.withValues(alpha: .66),
+            padding: const EdgeInsets.all(13),
             child: Column(
               children: [
                 Stack(
@@ -803,12 +918,36 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                 Text(story.title, textAlign: TextAlign.center),
                 const SizedBox(height: 10),
                 Text(
-                  '${session.score ~/ 10} / ${questions.length}',
+                  '$percentage%',
+                  key: const ValueKey('quiz_educational_percentage'),
                   style: Theme.of(context).textTheme.displaySmall,
                 ),
-                Text('iq_answered_correctly'.tr),
+                Semantics(
+                  label: 'iq_correct_count'.trParams({
+                    'correct': '${session.score ~/ 10}',
+                    'total': '${questions.length}',
+                  }),
+                  excludeSemantics: true,
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 6,
+                    children: [
+                      Text('iq_answered_correctly'.tr),
+                      Text('${session.score ~/ 10} / ${questions.length}'),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 3),
-                Text('${session.score} / ${questions.length * 10}'),
+                MergeSemantics(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 6,
+                    children: [
+                      Text('iq_raw_points'.tr),
+                      Text('${session.score} / $total'),
+                    ],
+                  ),
+                ),
                 if (preview) Text('iq_practice'.tr),
               ],
             ),
@@ -988,58 +1127,62 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
     return Scaffold(
       body: QuizJourneyBackdrop(
         stage: QuizStage.review,
-        child: SafeArea(
-          child: FloatingPageOverlay(
-            header: FloatingPageHeader(
-              title: 'iq_review'.tr,
-              trailing: const LanguageToggleButton(circular: true),
-            ),
-            child: FloatingPageScrollView(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                FloatingPageOverlay.bodyTopPadding,
-                16,
-                16,
-              ),
-              children: [
-                Text(
-                  '${storyForId(storyId).title} · ${'iq_${variant.name}'.tr}',
-                ),
-                for (final q in questions)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: GlassSurface(
-                      padding: const EdgeInsets.all(15),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            q.question,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'iq_yours'.tr,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Text(answerText(q, answers[q.id] ?? QuizAnswer())),
-                          const SizedBox(height: 12),
-                          Text(
-                            'iq_correct'.tr,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          Text(answerText(q, q.solution)),
-                          const SizedBox(height: 12),
-                          Text(
-                            q.accepts(answers[q.id] ?? QuizAnswer())
-                                ? q.correctFeedback
-                                : q.incorrectFeedback,
-                          ),
-                        ],
+        child: QuizJourneyFrame(
+          title: 'iq_review'.tr,
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text(
+                    '${storyForId(storyId).title} · ${'iq_${variant.name}'.tr}',
+                  ),
+                  for (final q in questions)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: GlassSurface(
+                        padding: const EdgeInsets.all(15),
+                        fill: Theme.of(
+                          context,
+                        ).colorScheme.surface.withValues(alpha: .69),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              q.question,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'iq_yours'.tr,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(answerText(q, answers[q.id] ?? QuizAnswer())),
+                            const SizedBox(height: 12),
+                            Text(
+                              'iq_correct'.tr,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(answerText(q, q.solution)),
+                            const SizedBox(height: 12),
+                            Text(
+                              q.accepts(answers[q.id] ?? QuizAnswer())
+                                  ? q.correctFeedback
+                                  : q.incorrectFeedback,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

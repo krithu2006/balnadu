@@ -4,10 +4,67 @@ import 'package:get/get.dart';
 import '../data/story_artwork_dimensions.dart';
 import '../theme/app_theme.dart';
 import 'achievement_reveal.dart';
+import 'floating_page_header.dart';
 import 'glass.dart';
+import 'language_toggle_button.dart';
 import 'story_image.dart';
 
-enum QuizStage { welcome, question, result, review }
+enum QuizStage {
+  welcome,
+  choice,
+  picture,
+  matching,
+  ordering,
+  feedback,
+  result,
+  review,
+}
+
+/// Holds the floating controls above the natural scrolling viewport.
+class QuizJourneyFrame extends StatelessWidget {
+  const QuizJourneyFrame({
+    super.key,
+    required this.title,
+    required this.child,
+    this.action,
+    this.showLanguage = true,
+  });
+
+  final String title;
+  final Widget child;
+  final Widget? action;
+  final bool showLanguage;
+
+  @override
+  Widget build(BuildContext context) {
+    final expanded = MediaQuery.textScalerOf(context).scale(22) > 29;
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
+            child: FloatingPageHeader(
+              title: title,
+              titleKey: const ValueKey('quiz_journey_header_text'),
+              titleStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontSize: 22,
+                height: 1.16,
+                fontWeight: FontWeight.w700,
+              ),
+              centerTitle: expanded,
+              readerTitleBelowControls: expanded,
+              trailing: showLanguage
+                  ? const LanguageToggleButton(circular: true)
+                  : null,
+            ),
+          ),
+          Flexible(child: child),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
 
 /// Shared quiz palette with quiet, stage-specific ornament behind live content.
 class QuizJourneyBackdrop extends StatelessWidget {
@@ -25,24 +82,29 @@ class QuizJourneyBackdrop extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final (alignment, ornament) = switch (stage) {
       QuizStage.welcome => (Alignment.topCenter, LotusPlacement.notifications),
-      QuizStage.question => (Alignment.topRight, LotusPlacement.detail),
+      QuizStage.choice => (Alignment.centerRight, LotusPlacement.search),
+      QuizStage.picture => (Alignment.topRight, LotusPlacement.detail),
+      QuizStage.matching => (Alignment.centerLeft, LotusPlacement.family),
+      QuizStage.ordering => (Alignment.bottomRight, LotusPlacement.settings),
+      QuizStage.feedback => (Alignment.bottomCenter, LotusPlacement.home),
       QuizStage.result => (Alignment.center, LotusPlacement.profile),
       QuizStage.review => (Alignment.bottomLeft, LotusPlacement.about),
     };
     return GlassPageAtmosphere(
       lotusBorder: true,
       lotusPlacement: ornament,
+      lotusWeight: stage == QuizStage.review ? 1.15 : 1.55,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: alignment,
-            radius: stage == QuizStage.question ? .7 : .91,
+            radius: .94,
             colors: [
-              colors.primary.withValues(
-                alpha: stage == QuizStage.review ? .035 : .105,
-              ),
+              colors.tertiary.withValues(alpha: .19),
+              colors.primary.withValues(alpha: .065),
               Colors.transparent,
             ],
+            stops: const [0, .58, 1],
           ),
         ),
         child: child,

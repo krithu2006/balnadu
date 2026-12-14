@@ -75,6 +75,10 @@ Keep the immersive, limited palette of a storybook page.
   same image proportions in either column and stack the cards at larger text
   sizes. When the visible labels are picture numbers, expose equivalent visual
   descriptions through semantics.
+- Give regular choices spacious text-first glass cards with neutral letter
+  markers where helpful. True and false use equal-size cards with equally
+  styled symbols. Stack them at enlarged text sizes. Selection reflects the
+  child's choice and answer validation appears only after submission.
 - Arrange matching as two columns when both sides remain legible. Show linking
   state text and icons. Stack the columns when a narrow viewport or enlarged
   text benefits from full-width labels. Use whole story illustrations only when
@@ -86,10 +90,18 @@ Keep the immersive, limited palette of a storybook page.
   the scrolling question, with a short reveal and a lotus for correct answers.
   The result pairs a lotus medallion and the cover with the correct count,
   score, virtue tags and existing review and return actions.
+- Keep the action just below short questions and accessible below the bounded
+  scroll area for longer questions. At enlarged text sizes give the localized
+  title a full-width wrapping lane beneath the navigation controls. Honor the
+  user's text scaler and both reduced-motion settings.
 - Use paint-only glass on repeated cards and bounded blur for the introduction
   and result feature surfaces. Keep static lotus and vine arrangements behind
   content and vary their placement with the stage. Decode artwork at its
   painted width and avoid idle animation.
+- Show educational percentage, correct-answer count and raw quiz points
+  separately. Keep the raw answer denominator from the attempt. Profile
+  distinguishes educational results per reader from the existing Story points
+  contribution and the separate classic history.
 
 ## Review, approval and verification
 

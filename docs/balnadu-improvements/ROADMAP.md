@@ -68,6 +68,11 @@ Follow the [interactive quiz standard](INTERACTIVE_QUIZ_STANDARD.md) for new
 stories and have the owner review each story and comic variant before
 activation.
 
+Phase 9C.2 prepares the illustrated quiz journey for review. Keep pending
+variants practice-only. Approve each language and reader variant against its
+source, then test the explicit approved entry in the default build. Android
+install and offline interaction evidence is a separate device check.
+
 ## Future standalone games
 
 For a future memory-card game, show every card face first, then shuffle the

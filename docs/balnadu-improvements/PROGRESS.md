@@ -1,5 +1,21 @@
 # BALNADU improvement progress
 
+## 2026-12-14 · Phase 9C.2 quiz review
+
+Phase 9C.1 (`a8b96e7`) and the Bhaktamara continuity correction
+(`36635ea`) were verified against their reviewed patches and committed
+separately. Phase 9C.2 starts from their combined tree.
+
+The quiz review adds larger neutral answer cards, two adaptable true-or-false
+cards, a wrapping large-text header and static decoration for each activity.
+The result shows percentage, correct-answer count and raw points. Profile
+keeps Story points, classic history and reader results distinct.
+
+The content approval allowlist is empty. Review every pending story and
+reader mode in all three languages before activation. Preserve the existing
+approved quiz. Use the flagged APK for local practice review and verify
+Android interaction and offline use separately from the Flutter widget runs.
+
 ## 2026-12-03 · Phase 0
 
 [Baseline](BASELINE.md) maps the checkout and [Roadmap](ROADMAP.md) describes the future phases. The starting tree at `7da4dba` was clean on `main`, aligned with the locally recorded `origin/main` (0 ahead, 0 behind). Recent overlap for future work includes `def6390` (Home header/menu), `01e0760` and `ed65ccf` (Android immersion and reader header layout), `76749dc` (profile touch feedback and narration removal), and `7da4dba` (localized story titles and comic content). Those areas merit focused regression checks when edited.
