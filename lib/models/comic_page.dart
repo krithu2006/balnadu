@@ -81,6 +81,9 @@ class ComicPanel {
   final List<SpeechBubble> speechBubbles;
   final ComicOverlayZone? captionSafeZone;
 
+  /// Optional panel-relative pockets in caption reading order.
+  final List<ComicOverlayZone> captionZones;
+
   /// Optional, artwork-reviewed pockets for the transient reading lens.
   /// Coordinates are relative to this panel, just like captionSafeZone.
   final List<ComicOverlayZone> magnifierSafeZones;
@@ -101,6 +104,7 @@ class ComicPanel {
     this.captionTextScale = 1,
     this.speechBubbles = const [],
     this.captionSafeZone,
+    this.captionZones = const [],
     this.magnifierSafeZones = const [],
     this.magnifierAvoidZones = const [],
     this.heightWeight = 1,

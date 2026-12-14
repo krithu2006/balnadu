@@ -1543,6 +1543,47 @@ class _PanelZone extends StatelessWidget {
         final maxOverlayHeight =
             height *
             (chanakyaStyle ? (hasBoth ? .36 : .34) : (hasBoth ? .25 : .30));
+        Widget captionTarget(
+          int index,
+          String text, {
+          bool fitPocket = false,
+        }) => ComicMagnifierTarget(
+          pageId: pageId,
+          id: '$pageId:$panelIndex:caption:$index',
+          text: text,
+          kind: ComicTextKind.caption,
+          child: _CaptionBox(
+            text: text,
+            scale: scale * panel.captionTextScale,
+            chanakyaStyle: chanakyaStyle || integratedLettering,
+            integratedLettering: integratedLettering,
+            fitPocket: fitPocket,
+          ),
+        );
+        Widget positionedCaption(int index, String text) {
+          final zone = panel.captionZones[index];
+          // Wide, two-panel art can reach underneath the floating lens
+          // control. Leave its corner clear in authored top-row pockets.
+          final maxRight =
+              panelIndex == 0 &&
+                  zone.top < .03 &&
+                  zone.left < .892 &&
+                  width >= 375
+              ? .892
+              : 1.0;
+          final pocketWidth = zone.width.clamp(0.0, maxRight - zone.left);
+          return Positioned(
+            left: width * zone.left,
+            top: height * zone.top,
+            width: width * pocketWidth,
+            height: height * zone.height,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: captionTarget(index, text, fitPocket: true),
+            ),
+          );
+        }
+
         return Stack(
           clipBehavior: Clip.hardEdge,
           children: [
@@ -1567,7 +1608,10 @@ class _PanelZone extends StatelessWidget {
                   ),
                 ),
               ),
-            if (panel.captions.isNotEmpty)
+            if (panel.captionZones.isNotEmpty)
+              for (final (index, caption) in panel.captions.indexed)
+                positionedCaption(index, caption)
+            else if (panel.captions.isNotEmpty)
               _anchored(
                 panel.captionAnchor,
                 contentDrivenWidth: true,
@@ -1581,18 +1625,7 @@ class _PanelZone extends StatelessWidget {
                   children: [
                     for (final (captionIndex, caption)
                         in panel.captions.indexed)
-                      ComicMagnifierTarget(
-                        pageId: pageId,
-                        id: '$pageId:$panelIndex:caption:$captionIndex',
-                        text: caption,
-                        kind: ComicTextKind.caption,
-                        child: _CaptionBox(
-                          text: caption,
-                          scale: scale * panel.captionTextScale,
-                          chanakyaStyle: chanakyaStyle || integratedLettering,
-                          integratedLettering: integratedLettering,
-                        ),
-                      ),
+                      captionTarget(captionIndex, caption),
                   ],
                 ),
               ),
@@ -1686,18 +1719,84 @@ class _CaptionBox extends StatelessWidget {
   final double scale;
   final bool chanakyaStyle;
   final bool integratedLettering;
+  final bool fitPocket;
 
   const _CaptionBox({
     required this.text,
     required this.scale,
     this.chanakyaStyle = false,
     this.integratedLettering = false,
+    this.fitPocket = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (!fitPocket) return _box(scale);
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final defaults = DefaultTextStyle.of(context);
+        TextStyle resolved(double value) =>
+            defaults.style.merge(_style(value)).copyWith(inherit: false);
+        // Rewrap at the final size so a longer line uses the entire pocket
+        // instead of shrinking its original, taller line breaks as an image.
+        final painter = TextPainter(
+          textDirection: Directionality.of(context),
+          locale: Localizations.localeOf(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          textHeightBehavior: defaults.textHeightBehavior,
+        );
+        bool fits(double candidate) {
+          painter.text = TextSpan(text: text, style: resolved(candidate));
+          final width = (bounds.maxWidth - 12.5 * candidate).clamp(
+            1.0,
+            bounds.maxWidth,
+          );
+          painter.layout(maxWidth: width);
+          return painter.height + 7.5 * candidate + .75 <= bounds.maxHeight;
+        }
+
+        var best = scale;
+        if (!fits(scale)) {
+          var upper = scale;
+          best = 0;
+          while (upper - best > .005) {
+            final middle = (upper + best) / 2;
+            if (fits(middle)) {
+              best = middle;
+            } else {
+              upper = middle;
+            }
+          }
+        }
+        painter.dispose();
+        return _box(best, style: resolved(best));
+      },
+    );
+  }
+
+  TextStyle _style(double scale) => chanakyaStyle
+      ? AppFonts.body(
+          Get.locale,
+          base: TextStyle(
+            fontSize: (integratedLettering ? 13 : 12) * scale,
+            height: fitPocket ? 1.11 : 1.16,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF241A14),
+          ),
+        )
+      : AppFonts.quote(
+          Get.locale,
+          base: TextStyle(
+            fontSize: 10 * scale,
+            height: 1.18,
+            fontWeight: FontWeight.w600,
+            color: Colors.black,
+          ),
+        );
+
+  Widget _box(double scale, {TextStyle? style}) {
     return Container(
-      margin: EdgeInsets.only(bottom: 3 * scale),
+      margin: EdgeInsets.only(bottom: fitPocket ? 0 : 3 * scale),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(5 * scale),
         boxShadow: [
@@ -1710,8 +1809,8 @@ class _CaptionBox extends StatelessWidget {
       ),
       child: Container(
         padding: EdgeInsets.symmetric(
-          horizontal: (chanakyaStyle ? 7 : 6) * scale,
-          vertical: (chanakyaStyle ? 4.5 : 3.5) * scale,
+          horizontal: (fitPocket ? 5 : (chanakyaStyle ? 7 : 6)) * scale,
+          vertical: (fitPocket ? 2.5 : (chanakyaStyle ? 4.5 : 3.5)) * scale,
         ),
         decoration: BoxDecoration(
           color: chanakyaStyle
@@ -1725,28 +1824,7 @@ class _CaptionBox extends StatelessWidget {
             width: chanakyaStyle ? 1.25 * scale : 1,
           ),
         ),
-        child: Text(
-          text,
-          style: chanakyaStyle
-              ? AppFonts.body(
-                  Get.locale,
-                  base: TextStyle(
-                    fontSize: (integratedLettering ? 13 : 12) * scale,
-                    height: 1.16,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF241A14),
-                  ),
-                )
-              : AppFonts.quote(
-                  Get.locale,
-                  base: TextStyle(
-                    fontSize: 10 * scale,
-                    height: 1.18,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black,
-                  ),
-                ),
-        ),
+        child: Text(text, style: style ?? _style(scale)),
       ),
     );
   }

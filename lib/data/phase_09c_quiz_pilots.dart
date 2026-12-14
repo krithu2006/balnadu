@@ -454,9 +454,9 @@ final bhaktamaraQuestions = [
     '01 lower; 04 upper; 06 lower',
     matchPeople,
     (
-      'Manohara recited the Namamala, Manatunga praised Adinatha, and Kalika promised nonviolence.',
-      'ಮನೋಹರನು ನಾಮಮಾಲೆಯನ್ನು ಪಠಿಸಿದನು, ಮಾನತುಂಗರು ಆದಿನಾಥರನ್ನು ಸ್ತುತಿಸಿದರು ಮತ್ತು ಕಾಲಿಕಾ ಅಹಿಂಸೆಯ ವಚನ ನೀಡಿದಳು.',
-      'मनोहर ने नाममाला पढ़ी, मानतुंग ने आदिनाथ की स्तुति की और कालिका ने अहिंसा का वचन दिया।',
+      'Manohara knew verses from the Namamala by heart, Manatunga praised Adinatha, and Kalika promised nonviolence.',
+      'ಮನೋಹರನಿಗೆ ನಾಮಮಾಲೆಯ ಪದ್ಯಗಳು ಕಂಠಪಾಠವಾಗಿದ್ದವು, ಮಾನತುಂಗರು ಆದಿನಾಥರನ್ನು ಸ್ತುತಿಸಿದರು ಮತ್ತು ಕಾಲಿಕಾ ಅಹಿಂಸೆಯ ವಚನ ನೀಡಿದಳು.',
+      'मनोहर को नाममाला के पद याद थे, मानतुंग ने आदिनाथ की स्तुति की और कालिका ने अहिंसा का वचन दिया।',
     ),
     {
       'child': ('Manohara', 'ಮನೋಹರ', 'मनोहर'),
@@ -464,7 +464,11 @@ final bhaktamaraQuestions = [
       'kalika': ('Kalika', 'ಕಾಲಿಕಾ', 'कालिका'),
     },
     {
-      'book': ('Recited the Namamala', 'ನಾಮಮಾಲೆಯನ್ನು ಪಠಿಸಿದನು', 'नाममाला पढ़ी'),
+      'book': (
+        'Knew Namamala verses by heart',
+        'ನಾಮಮಾಲೆಯ ಪದ್ಯಗಳು ಕಂಠಪಾಠವಾಗಿದ್ದವು',
+        'नाममाला के पद याद थे',
+      ),
       'praise': (
         'Praised Adinatha in a hymn',
         'ಸ್ತೋತ್ರದಲ್ಲಿ ಆದಿನಾಥರನ್ನು ಸ್ತುತಿಸಿದರು',
