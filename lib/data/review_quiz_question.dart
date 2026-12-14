@@ -36,7 +36,11 @@ class ReviewQuizQuestion {
   final List<String> answer;
   final Map<String, String> pairs, artwork;
 
-  InteractiveQuiz localize(String storyId, String language) {
+  InteractiveQuiz localize(
+    String storyId,
+    String language, {
+    bool isPreview = true,
+  }) {
     String copy(QuizCopy value) => quizCopy(value, language);
     return InteractiveQuiz(
       id: '${storyId}_09c_$id',
@@ -61,7 +65,7 @@ class ReviewQuizQuestion {
       itemArtwork: artwork,
       fullScene: scene != null,
       shuffleItems: type != QuizQuestionType.trueFalse,
-      isPreview: true,
+      isPreview: isPreview,
     );
   }
 }
@@ -138,8 +142,9 @@ ReviewQuizQuestion matching(
   QuizCopy explanation,
   Map<String, QuizCopy> left,
   Map<String, QuizCopy> right,
-  Map<String, String> pairs,
-) => ReviewQuizQuestion(
+  Map<String, String> pairs, {
+  Map<String, String> artwork = const {},
+}) => ReviewQuizQuestion(
   'pairs',
   QuizQuestionType.matching,
   prompt,
@@ -149,6 +154,7 @@ ReviewQuizQuestion matching(
   items: left,
   rightItems: right,
   pairs: pairs,
+  artwork: artwork,
 );
 
 const matchPeople = (

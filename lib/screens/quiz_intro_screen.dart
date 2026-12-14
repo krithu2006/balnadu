@@ -4,7 +4,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../data/sample_stories.dart';
+import '../data/search_taxonomy.dart';
 import '../services/parent_service.dart';
+import '../widgets/floating_page_header.dart';
+import '../widgets/glass.dart';
+import '../widgets/quiz_journey.dart';
 import '../widgets/reading_access_gate.dart';
 
 import '../theme/app_theme.dart';
@@ -12,8 +17,7 @@ import '../services/profile_service.dart';
 import '../widgets/achievement_reveal.dart';
 import 'quiz_screen.dart';
 
-/// Short "Quiz Time!" beat shown between the Story Reader and the Quiz —
-/// auto-advances, or tap anywhere to skip ahead.
+/// The existing transition from a completed reading session to a quiz.
 class QuizIntroScreen extends StatefulWidget {
   final String storyId;
   final QuizVariant variant;
@@ -33,6 +37,7 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
   bool _proceeded = false;
   late final String _profileId;
   late final bool Function()? _target;
+  late final int _interactiveCount;
 
   @override
   void initState() {
@@ -41,7 +46,22 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
     _target = Get.isRegistered<ParentService>()
         ? Get.find<ParentService>().captureTarget(includeSession: false)
         : null;
-    _timer = Timer(const Duration(milliseconds: 1800), _proceed);
+    _interactiveCount = interactiveQuizForStory(
+      widget.storyId,
+      variant: widget.variant,
+    ).length;
+    _timer = Timer(
+      Duration(milliseconds: _interactiveCount == 0 ? 1800 : 5200),
+      () {
+        if (_interactiveCount > 0 &&
+            (MediaQuery.disableAnimationsOf(context) ||
+                MediaQuery.accessibleNavigationOf(context) ||
+                MediaQuery.textScalerOf(context).scale(16) > 20)) {
+          return;
+        }
+        _proceed();
+      },
+    );
   }
 
   @override
@@ -73,6 +93,7 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_interactiveCount > 0) return _journeyIntro(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -131,6 +152,89 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _journeyIntro(BuildContext context) {
+    final story = storyForId(widget.storyId);
+    final theme = Theme.of(context);
+    final virtue = virtueTags.firstWhereOrNull(
+      (tag) => story.virtues.contains(tag.id),
+    );
+    return Scaffold(
+      body: QuizJourneyBackdrop(
+        stage: QuizStage.welcome,
+        child: SafeArea(
+          child: FloatingPageOverlay(
+            header: FloatingPageHeader(title: 'iq_header'.tr),
+            child: FloatingPageScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 470),
+                  child: GlassSurface.chrome(
+                    borderRadius: BorderRadius.circular(28),
+                    padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        QuizArtwork(path: story.coverImagePath, maxHeight: 246),
+                        const SizedBox(height: 14),
+                        GestureDetector(
+                          onTap: _proceed,
+                          child: Text(
+                            'iq_${widget.variant.name}'.tr,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          story.title,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'iq_journey_count'.trParams({
+                            'count': '$_interactiveCount',
+                          }),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'iq_journey_invite'.tr,
+                          textAlign: TextAlign.center,
+                        ),
+                        if (virtue != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            virtue.labelKey.tr,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: theme.colorScheme.secondary,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 15),
+                        FilledButton(
+                          key: const ValueKey('quiz_start'),
+                          onPressed: _proceed,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          child: Text('iq_start'.tr),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

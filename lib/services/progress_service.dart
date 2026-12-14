@@ -260,9 +260,7 @@ class ProgressService extends GetxService {
     comicsCompleted: comicsCompleted.value,
     wordsLearned: wordsLearned.length,
     readingSeconds: totalReadingSeconds.value,
-    strongQuiz: _results.values.any(
-      (r) => r.total > 0 && r.score * 100 >= r.total * 80,
-    ),
+    strongQuiz: _results.values.any((r) => r.meetsQuizPercent(80)),
   );
   bool isAvatarUnlocked(AvatarFamily family) => avatarProgress.unlocks(family);
 
@@ -950,17 +948,46 @@ class ProgressService extends GetxService {
     final previousStage = avatarStage;
     final previous = _results[storyId];
     final variants = {...?previous?.quizVariants};
-    if (quizId != null) {
-      final oldBest = variants[quizId]?.bestScore ?? 0;
-      variants[quizId] = QuizVariantProgress(
+    final attemptIsPerfect = score == total;
+    final hadPerfect =
+        previous != null &&
+        (previous.score == previous.total ||
+            variants.values.any((result) => result.bestScore == result.total));
+    var notify = previous == null;
+    if (quizId != null || variants.isNotEmpty) {
+      if (previous != null && variants.isEmpty) {
+        variants[classicQuizHistoryKey] = QuizVariantProgress(
+          latestScore: previous.score,
+          bestScore: previous.score,
+          total: previous.total,
+          answers: const {},
+        );
+      }
+      final key = quizId ?? classicQuizHistoryKey;
+      var old = variants[key];
+      if (quizId == null && old != null && old.total != total) {
+        variants['${classicQuizHistoryKey}_${old.total}'] = old;
+        old = variants.remove('${classicQuizHistoryKey}_$total');
+      }
+      if (old != null && old.total != total) {
+        throw StateError(
+          'A changed quiz total requires a distinct history key',
+        );
+      }
+      final oldBest = old?.bestScore ?? 0;
+      variants[key] = QuizVariantProgress(
         latestScore: score,
         bestScore: score > oldBest ? score : oldBest,
+        total: total,
         answers: answers,
       );
-      score = variants.values.fold<int>(
-        0,
-        (best, variant) => variant.bestScore > best ? variant.bestScore : best,
-      );
+      final best = bestQuizContribution(variants.values)!;
+      score = best.bestScore;
+      total = best.total;
+      notify =
+          old == null &&
+          (quizId == quizVariantId(storyId, QuizVariant.comic) ||
+              !variants.containsKey(classicQuizHistoryKey));
     }
     _results[storyId] = StoryProgress(
       storyId: storyId,
@@ -971,7 +998,7 @@ class ProgressService extends GetxService {
       stars: starsForScore(score, total),
       completedAt: DateTime.now(),
     );
-    if (score == total && (quizId == null || previous?.score != total)) {
+    if (attemptIsPerfect && (variants.isEmpty || !hadPerfect)) {
       perfectScoreCount.value++;
     }
     final code = Get.locale?.languageCode;
@@ -983,9 +1010,7 @@ class ProgressService extends GetxService {
     );
     _prefs.setInt(_keyPerfectScoreCount, perfectScoreCount.value);
     _prefs.setStringList(_keyLanguagesCompleted, languagesCompleted.toList());
-    if (quizId == null
-        ? previous == null
-        : previous?.quizVariants[quizId] == null) {
+    if (notify) {
       final kind = quizId == quizVariantId(storyId, QuizVariant.comic)
           ? NoticeKind.quizComic
           : NoticeKind.quizStory;
@@ -1290,7 +1315,7 @@ class ProgressService extends GetxService {
 
   bool _isEarned(String id) => switch (id) {
     'first_story' => _results.isNotEmpty,
-    'perfect_score' => _results.values.any((r) => r.score == r.total),
+    'perfect_score' => _results.values.any((r) => r.meetsQuizPercent(100)),
     'streak_3' => longestStreak.value >= 3,
     'streak_7' => longestStreak.value >= 7,
     'quiz_master' => perfectScoreCount.value >= 3,

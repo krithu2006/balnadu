@@ -2,7 +2,6 @@ import '../widgets/floating_page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../data/interactive_quiz_repository.dart';
-import '../data/story_artwork_dimensions.dart';
 import '../data/sample_stories.dart';
 import '../data/search_taxonomy.dart';
 import '../models/interactive_quiz.dart';
@@ -20,7 +19,7 @@ import '../widgets/language_toggle_button.dart';
 import '../widgets/quiz_profile_changed.dart';
 import '../widgets/reading_access_gate.dart';
 import '../widgets/spring_press_feedback.dart';
-import '../widgets/story_image.dart';
+import '../widgets/quiz_journey.dart';
 import 'comic_reader_screen.dart';
 import 'home_screen.dart';
 import 'story_detail_screen.dart';
@@ -40,6 +39,7 @@ class InteractiveQuizScreen extends StatefulWidget {
 class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   late final InteractiveQuizSession session;
   final scroll = ScrollController();
+  final feedbackAnchor = GlobalKey();
   String? activeLeft;
   final profiles = Get.find<ProfileService>();
   late final String _profileId;
@@ -83,7 +83,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
       _resultFeedback ??= VerifiedHapticOperation.capture(
         isCurrent: () => mounted && route?.isCurrent == true,
       );
-      if (!session.question.isPreview) {
+      if (!session.question.isPreview && !phase09cQuizReview) {
         Get.find<ProgressService>().recordQuizResult(
           storyId: widget.storyId,
           storyTitle: storyForId(widget.storyId).title,
@@ -126,15 +126,111 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     final q = questions[session.index];
     final body = _quizBody(q, questions, reduced);
     return Scaffold(
-      body: q.isPreview
-          ? GlassPageAtmosphere(
-              lotusBorder: true,
-              lotusPlacement: LotusPlacement.detail,
-              child: body,
-            )
-          : body,
+      body: QuizJourneyBackdrop(
+        stage: session.finished ? QuizStage.result : QuizStage.question,
+        child: body,
+      ),
+      bottomNavigationBar: session.finished
+          ? _readerReturn()
+          : _questionAction(q),
     );
   });
+
+  Widget _readerReturn() => SafeArea(
+    top: false,
+    minimum: const EdgeInsets.fromLTRB(16, 5, 16, 10),
+    child: Center(
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 610),
+        child: SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => Get.off(
+              () => widget.variant == QuizVariant.comic
+                  ? ComicReaderScreen(storyId: widget.storyId)
+                  : BahubaliDetailScreen(
+                      storyOverride: storyForId(widget.storyId),
+                    ),
+            ),
+            child: Text(
+              'iq_back_${widget.variant.name}'.tr,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _questionAction(InteractiveQuiz question) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(16, 5, 16, 10),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 610),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: ValueKey(session.submitted ? 'quiz_next' : 'quiz_submit'),
+              onPressed: session.submitted
+                  ? next
+                  : session.canSubmit
+                  ? _submit
+                  : null,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 49),
+                textStyle: theme.textTheme.labelLarge,
+              ),
+              child: Text(
+                (session.submitted
+                        ? 'iq_continue'
+                        : switch (question.type) {
+                            QuizQuestionType.ordering => 'iq_order',
+                            QuizQuestionType.matching => 'iq_matches',
+                            QuizQuestionType.multiSelect => 'iq_confirm',
+                            _ => 'iq_submit',
+                          })
+                    .tr,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _submit() {
+    setState(session.submit);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !session.submitted ||
+          session.finished ||
+          !scroll.hasClients) {
+        return;
+      }
+      final reduced =
+          MediaQuery.disableAnimationsOf(context) ||
+          MediaQuery.accessibleNavigationOf(context);
+      final anchor = feedbackAnchor.currentContext;
+      if (anchor != null) {
+        Scrollable.ensureVisible(
+          anchor,
+          alignment: .75,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        );
+      } else {
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+      }
+    });
+  }
 
   Widget _quizBody(
     InteractiveQuiz q,
@@ -142,10 +238,9 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     bool reduced,
   ) => SafeArea(
     child: FloatingPageOverlay(
-      protectScrollUnder: q.isPreview,
-      collapseOnScroll: true,
+      protectScrollUnder: true,
       header: FloatingPageHeader(
-        title: q.isPreview ? 'iq_header'.tr : storyForId(widget.storyId).title,
+        title: 'iq_header'.tr,
         trailing: const LanguageToggleButton(circular: true),
       ),
       child: SafeArea(
@@ -155,7 +250,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             child: session.finished
                 ? _results(questions)
                 : FloatingPageScrollView(
-                    underlapAtRest: q.isPreview,
+                    underlapAtRest: true,
                     controller: scroll,
                     padding: EdgeInsets.fromLTRB(
                       16,
@@ -165,36 +260,44 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                     ),
                     children: [
                       Text(
-                        q.isPreview
-                            ? storyForId(widget.storyId).title
-                            : 'iq_${widget.variant.name}'.tr,
+                        storyForId(widget.storyId).title,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      if (q.isPreview) ...[
-                        Text('iq_${widget.variant.name}'.tr),
-                        Text('iq_content_review'.tr),
-                      ],
-                      const SizedBox(height: 8),
                       Text(
-                        'iq_progress'.trParams({
-                          'current': '${session.index + 1}',
-                          'total': '${questions.length}',
-                        }),
+                        'iq_${widget.variant.name}'.tr,
+                        style: Theme.of(context).textTheme.labelMedium,
                       ),
-                      const SizedBox(height: 8),
-                      LinearProgressIndicator(
-                        value: (session.index + 1) / questions.length,
-                        minHeight: 4,
+                      if (q.isPreview || phase09cQuizReview)
+                        Text(
+                          'iq_practice'.tr,
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      const SizedBox(height: 10),
+                      QuizJourneyProgress(
+                        current: session.index + 1,
+                        total: questions.length,
+                        completed: session.answers.length,
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 14),
+                      Text(
+                        _activity(q).tr,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: AppColors.saffronText,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
                       AnimatedSwitcher(
                         duration: reduced
                             ? Duration.zero
                             : const Duration(milliseconds: 220),
-                        child: Text(
-                          q.question,
+                        layoutBuilder: (current, previous) => Stack(
+                          alignment: AlignmentDirectional.topStart,
+                          children: [...previous, ?current],
+                        ),
+                        child: Align(
                           key: ValueKey(q.id),
-                          style: Theme.of(context).textTheme.titleLarge,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: quizTitle(context, q.question),
                         ),
                       ),
                       if (q.instruction.isNotEmpty)
@@ -209,7 +312,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                               ? Semantics(
                                   image: true,
                                   label: q.sceneLabel ?? 'iq_full_scene'.tr,
-                                  child: _QuizArtwork(
+                                  child: QuizArtwork(
                                     path: image,
                                     maxHeight: 340,
                                   ),
@@ -235,28 +338,12 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                           ),
                         ),
                       if (session.hintVisible) Text(q.hint),
-                      const SizedBox(height: 12),
-                      if (!session.submitted)
-                        FilledButton(
-                          key: const ValueKey('quiz_submit'),
-                          onPressed: session.canSubmit
-                              ? () => setState(session.submit)
-                              : null,
-                          child: Text(switch (q.type) {
-                            QuizQuestionType.ordering => 'iq_order'.tr,
-                            QuizQuestionType.matching => 'iq_matches'.tr,
-                            QuizQuestionType.multiSelect => 'iq_confirm'.tr,
-                            _ => 'iq_submit'.tr,
-                          }),
-                        )
-                      else ...[
-                        _answerFeedback(q),
-                        FilledButton(
-                          key: const ValueKey('quiz_next'),
-                          onPressed: next,
-                          child: Text('next'.tr),
+                      if (session.submitted)
+                        AchievementReveal(
+                          key: feedbackAnchor,
+                          duration: const Duration(milliseconds: 240),
+                          child: _answerFeedback(q),
                         ),
-                      ],
                     ],
                   ),
           ),
@@ -267,24 +354,35 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
 
   Widget _answerFeedback(InteractiveQuiz question) {
     final correct = question.accepts(session.answer);
+    final colors = Theme.of(context).colorScheme;
+    final tint = correct ? colors.tertiary : colors.primary;
     return Semantics(
       liveRegion: true,
       child: GlassSurface(
         borderRadius: BorderRadius.circular(18),
-        fill: correct ? AppColors.softGreenTint : AppColors.glassFillStrong,
-        border: Border.all(
-          color: correct ? AppColors.softGreenDeep : AppColors.glassBorder,
-        ),
+        fill: Color.alphaBlend(
+          tint.withValues(alpha: .09),
+          colors.surface,
+        ).withValues(alpha: .91),
+        border: Border.all(color: tint.withValues(alpha: .42)),
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AchievementReveal(
-              duration: const Duration(milliseconds: 240),
-              child: Icon(
-                correct ? Icons.check_circle_outline : Icons.info_outline,
-                color: correct ? AppColors.softGreenDeep : AppColors.inkSoft,
-              ),
+            Row(
+              children: [
+                if (correct)
+                  const QuizLotusMedallion(size: 38)
+                else
+                  Icon(Icons.auto_stories_outlined, color: tint),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    (correct ? 'quiz_correct' : 'iq_learn_feedback').tr,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             Text(
@@ -311,6 +409,8 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     VoidCallback? onTap, {
     Widget? trailing,
     String? artwork,
+    double artHeight = 116,
+    String? pictureCaption,
     bool? correct,
   }) {
     final colors = Theme.of(context).colorScheme;
@@ -319,19 +419,34 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
         MediaQuery.accessibleNavigationOf(context);
     final radius = BorderRadius.circular(18);
     final selectedFill = correct == true
-        ? AppColors.softGreenTint
-        : colors.primaryContainer;
-    final selectedRim = correct == true
-        ? AppColors.softGreenDeep
-        : colors.primary;
+        ? Color.alphaBlend(
+            colors.tertiary.withValues(alpha: .16),
+            colors.surface,
+          )
+        : colors.primaryContainer.withValues(alpha: .86);
+    final selectedRim = correct == true ? colors.tertiary : colors.primary;
+    final indicator =
+        trailing ??
+        Icon(
+          switch (correct) {
+            true => Icons.check_circle_rounded,
+            false => Icons.info_outline,
+            null =>
+              selected ? Icons.check_circle_outline : Icons.circle_outlined,
+          },
+          color: selected || correct != null ? selectedRim : colors.outline,
+          size: 22,
+        );
     return Semantics(
       selected: selected,
       button: true,
+      label: pictureCaption == null ? null : text,
       value: correct == null
           ? null
           : (correct ? 'quiz_correct' : 'quiz_wrong').tr,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
+        key: ValueKey('answer_$id'),
+        padding: const EdgeInsets.only(bottom: 8),
         child: SpringPressFeedback.builder(
           enabled: onTap != null,
           builder: (context, states) => TweenAnimationBuilder<double>(
@@ -343,56 +458,61 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             builder: (context, value, child) => GlassSurface(
               borderRadius: radius,
               fill: Color.lerp(
-                session.question.isPreview
-                    ? colors.surfaceContainerLow.withValues(alpha: .80)
-                    : colors.surfaceContainerLow,
+                colors.surface.withValues(alpha: .68),
                 selectedFill,
                 value,
               ),
               border: Border.all(
-                color: Color.lerp(colors.outlineVariant, selectedRim, value)!,
+                color: Color.lerp(
+                  colors.outlineVariant.withValues(alpha: .75),
+                  selectedRim,
+                  value,
+                )!,
+                width: 1 + value * .6,
               ),
-              boxShadow: const [],
+              boxShadow: [
+                BoxShadow(
+                  color: colors.shadow.withValues(alpha: .055 + value * .035),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
               child: child!,
             ),
             child: Material(
               type: MaterialType.transparency,
               borderRadius: BorderRadius.circular(18),
               clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                key: ValueKey('answer_$id'),
+              child: InkWell(
                 statesController: states,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                title: artwork == null
-                    ? Text(text)
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                onTap: onTap,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 52),
+                  alignment: AlignmentDirectional.centerStart,
+                  padding: const EdgeInsets.all(10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (artwork != null) ...[
+                        SizedBox(
+                          height: artHeight,
+                          child: QuizArtwork(
+                            path: artwork,
+                            maxHeight: artHeight,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                      ],
+                      Row(
                         children: [
-                          _QuizArtwork(path: artwork, maxHeight: 148),
-                          const SizedBox(height: 8),
-                          Text(text),
+                          Expanded(child: Text(pictureCaption ?? text)),
+                          const SizedBox(width: 7),
+                          ExcludeSemantics(child: indicator),
                         ],
                       ),
-                onTap: onTap,
-                trailing:
-                    trailing ??
-                    (correct == null
-                        ? Icon(
-                            selected
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_off,
-                            size: 22,
-                          )
-                        : Icon(
-                            correct
-                                ? Icons.check_circle_outline
-                                : Icons.info_outline,
-                            size: 22,
-                            color: correct ? AppColors.softGreenDeep : null,
-                          )),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -409,22 +529,45 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           buildDefaultDragHandles: false,
+          proxyDecorator: (child, _, _) => Material(
+            type: MaterialType.transparency,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(17),
+                boxShadow: AppColors.glassShadow,
+              ),
+              child: child,
+            ),
+          ),
           itemCount: session.answer.ids.length,
           onReorderItem: (oldIndex, newIndex) =>
               setState(() => session.reorder(oldIndex, newIndex)),
           itemBuilder: (context, index) {
             final id = session.answer.ids[index];
-            return Card(
+            final colors = Theme.of(context).colorScheme;
+            final artwork = q.itemArtwork[id];
+            return Padding(
               key: ValueKey(id),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.only(bottom: 7),
+              child: GlassSurface(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                fill: colors.surface.withValues(alpha: .74),
+                borderRadius: BorderRadius.circular(17),
+                boxShadow: const [],
                 child: Column(
                   children: [
-                    if (q.itemArtwork[id] case final artwork?)
-                      _QuizArtwork(path: artwork, maxHeight: 132),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text('${index + 1}. ${q.items[id]}'),
+                    Row(
+                      children: [
+                        if (artwork != null)
+                          SizedBox(
+                            width: MediaQuery.sizeOf(context).width < 350
+                                ? 88
+                                : 112,
+                            child: QuizArtwork(path: artwork, maxHeight: 79),
+                          ),
+                        if (artwork != null) const SizedBox(width: 10),
+                        Expanded(child: Text('${index + 1}. ${q.items[id]}')),
+                      ],
                     ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -474,19 +617,24 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
       ];
     }
     if (q.type == QuizQuestionType.matching) {
-      return [
-        Text('iq_match_help'.tr),
+      final left = [
         for (final id in session.itemOrder)
           _card(
             id,
             _matchLabel(q, id),
-            activeLeft == id,
+            activeLeft == id || session.answer.pairs.containsKey(id),
             session.submitted ? null : () => setState(() => activeLeft = id),
-            trailing: session.answer.pairs.containsKey(id)
-                ? const Icon(Icons.link)
-                : const Icon(Icons.touch_app_outlined),
+            artwork: q.itemArtwork[id],
+            artHeight: 74,
+            trailing: Icon(
+              session.answer.pairs.containsKey(id)
+                  ? Icons.link
+                  : Icons.touch_app_outlined,
+              size: 19,
+            ),
           ),
-        const Divider(height: 24),
+      ];
+      final right = [
         for (final id in session.rightItemOrder)
           _card(
             'right_$id',
@@ -498,11 +646,38 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                     session.match(activeLeft!, id);
                     activeLeft = null;
                   }),
-            trailing: const Icon(Icons.link),
+            trailing: Icon(
+              session.answer.pairs.containsValue(id)
+                  ? Icons.link
+                  : Icons.circle_outlined,
+              size: 19,
+            ),
           ),
       ];
+      return [
+        Text('iq_match_help'.tr),
+        const SizedBox(height: 9),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+            if (constraints.maxWidth < 320 || scale > 1.3) {
+              return Column(
+                children: [...left, const Divider(height: 20), ...right],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: Column(children: left)),
+                const SizedBox(width: 10),
+                Expanded(child: Column(children: right)),
+              ],
+            );
+          },
+        ),
+      ];
     }
-    return [
+    final options = [
       for (final id in session.itemOrder)
         _card(
           id,
@@ -510,6 +685,11 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
           session.answer.ids.contains(id),
           session.submitted ? null : () => setState(() => session.choose(id)),
           artwork: q.itemArtwork[id],
+          pictureCaption: q.itemArtwork[id] == null
+              ? null
+              : 'iq_picture_number'.trParams({
+                  'number': '${session.itemOrder.indexOf(id) + 1}',
+                }),
           correct:
               session.submitted &&
                   (session.answer.ids.contains(id) || q.correctIds.contains(id))
@@ -521,10 +701,46 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                       ? Icons.check_box
                       : Icons.check_box_outline_blank,
                 )
+              : q.type == QuizQuestionType.trueFalse && !session.submitted
+              ? Icon(id == 'true' ? Icons.check_rounded : Icons.close_rounded)
               : null,
         ),
     ];
+    if (q.itemArtwork.isEmpty && q.type != QuizQuestionType.trueFalse) {
+      return options;
+    }
+    return [
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+          if (constraints.maxWidth < 285 || scale > 1.3) {
+            return Column(children: options);
+          }
+          final cardWidth = (constraints.maxWidth - 10) / 2;
+          return Wrap(
+            spacing: 10,
+            children: [
+              for (final option in options)
+                SizedBox(width: cardWidth, child: option),
+            ],
+          );
+        },
+      ),
+    ];
   }
+
+  String _activity(InteractiveQuiz question) => switch (question.type) {
+    QuizQuestionType.matching => 'iq_activity_match',
+    QuizQuestionType.ordering => 'iq_activity_order',
+    QuizQuestionType.trueFalse => 'iq_activity_true',
+    QuizQuestionType.multiSelect => 'iq_activity_multi',
+    QuizQuestionType.comicScene => 'iq_activity_scene',
+    QuizQuestionType.value => 'iq_activity_value',
+    _ =>
+      question.itemArtwork.isEmpty
+          ? 'iq_activity_choice'
+          : 'iq_activity_picture',
+  };
 
   static const _reorderHandle = ExcludeSemantics(
     child: SizedBox(width: 48, height: 48, child: Icon(Icons.drag_handle)),
@@ -534,14 +750,12 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     final label = question.items[left]!;
     final right = question.rightItems[session.answer.pairs[left]];
     if (right == null) return label;
-    final partner = question.isPreview
-        ? 'iq_matched_with'.trParams({'item': right})
-        : '↔ $right';
+    final partner = 'iq_matched_with'.trParams({'item': right});
     return '$label\n$partner';
   }
 
   Widget _results(List<InteractiveQuiz> questions) {
-    final preview = questions.first.isPreview;
+    final preview = questions.first.isPreview || phase09cQuizReview;
     final progress = Get.find<ProgressService>();
     final record = progress.all.firstWhereOrNull(
       (r) => r.storyId == widget.storyId,
@@ -552,162 +766,161 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
         if (story.virtues.contains(tag.id)) tag.labelKey.tr,
     ];
     return FloatingPageScrollView(
-      underlapAtRest: preview,
+      underlapAtRest: true,
       padding: EdgeInsets.fromLTRB(
         20,
         FloatingPageOverlay.bodyTopPadding,
         20,
         20,
       ),
-      children: [
-        Text(
-          'iq_${widget.variant.name}'.tr,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 20),
-        AchievementReveal(
-          duration: const Duration(milliseconds: 420),
-          child: Text(
-            '${session.score ~/ 10} / ${questions.length}',
-            style: Theme.of(context).textTheme.displaySmall,
-          ),
-        ),
-        Text('${session.score} / ${questions.length * 10}'),
-        Semantics(
-          label: '${starsForScore(session.score, questions.length * 10)} / 3',
-          child: Row(
-            children: [
-              for (var i = 0; i < 3; i++)
-                Icon(
-                  i < starsForScore(session.score, questions.length * 10)
-                      ? Icons.star_rounded
-                      : Icons.star_outline_rounded,
-                  color: Theme.of(context).colorScheme.primary,
-                  size: 36,
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          preview
-              ? 'iq_keep_learning'.tr
-              : session.score >= 80
-              ? 'iq_encouragement'.tr
-              : 'iq_keep_learning'.tr,
-        ),
-        const SizedBox(height: 12),
-        if (virtues.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              virtues.join(' • '),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        if (preview)
-          TextButton(
-            onPressed: () => Get.to(
-              () => QuizReviewScreen(
-                storyId: widget.storyId,
-                variant: widget.variant,
-                answers: Map.unmodifiable(session.answers),
-              ),
-            ),
-            child: Text('iq_review'.tr),
-          )
-        else
-          Text(
-            'iq_points'.trParams({
-              'points': '${record?.score ?? session.score}',
-            }),
-          ),
-        if (!preview)
-          for (final variant in QuizVariant.values)
-            if (record?.quizVariants[quizVariantId(widget.storyId, variant)]
-                case final result?)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GlassSurface.chrome(
+            borderRadius: BorderRadius.circular(26),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Stack(
+                  alignment: AlignmentDirectional.bottomCenter,
                   children: [
-                    Text('iq_${variant.name}'.tr),
-                    Text(
-                      'iq_latest_best'.trParams({
-                        'latest': '${result.latestScore}',
-                        'best': '${result.bestScore}',
-                      }),
-                    ),
-                    TextButton(
-                      onPressed: () => Get.to(
-                        () => QuizReviewScreen(
-                          storyId: widget.storyId,
-                          variant: variant,
-                          answers: result.answers,
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 23),
+                      child: QuizArtwork(
+                        path: story.coverImagePath,
+                        maxHeight: 132,
                       ),
-                      child: Text('iq_review'.tr),
                     ),
+                    const QuizLotusMedallion(size: 62),
                   ],
                 ),
-              ),
-        FilledButton(
-          onPressed: () {
-            _resultFeedback?.dispose();
-            _resultFeedback = null;
-            setState(() {
-              activeLeft = null;
-              session.restart();
-            });
-          },
-          child: Text('iq_retry'.tr),
-        ),
-        OutlinedButton(
-          onPressed: () => Get.off(
-            () => widget.variant == QuizVariant.comic
-                ? ComicReaderScreen(storyId: widget.storyId)
-                : BahubaliDetailScreen(
-                    storyOverride: storyForId(widget.storyId),
-                  ),
-          ),
-          child: Text('iq_back_${widget.variant.name}'.tr),
-        ),
-        TextButton(
-          onPressed: () => Get.offAll(() => HomeScreen()),
-          child: Text('back_to_home'.tr),
-        ),
-      ],
-    );
-  }
-}
-
-class _QuizArtwork extends StatelessWidget {
-  const _QuizArtwork({required this.path, required this.maxHeight});
-
-  final String path;
-  final double maxHeight;
-
-  @override
-  Widget build(BuildContext context) {
-    final ratio = storyArtworkAspectRatio(path) ?? 1;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth.clamp(0.0, maxHeight * ratio);
-        return Center(
-          child: SizedBox(
-            width: width,
-            height: width / ratio,
-            child: StoryImage(
-              imagePath: path,
-              borderRadius: BorderRadius.circular(12),
-              fit: BoxFit.contain,
-              cacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
-                  .ceil()
-                  .clamp(1, 1600),
+                const SizedBox(height: 10),
+                Text(
+                  'iq_journey_complete'.tr,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                Text(story.title, textAlign: TextAlign.center),
+                const SizedBox(height: 10),
+                Text(
+                  '${session.score ~/ 10} / ${questions.length}',
+                  style: Theme.of(context).textTheme.displaySmall,
+                ),
+                Text('iq_answered_correctly'.tr),
+                const SizedBox(height: 3),
+                Text('${session.score} / ${questions.length * 10}'),
+                if (preview) Text('iq_practice'.tr),
+              ],
             ),
           ),
-        );
-      },
+          const SizedBox(height: 10),
+          Semantics(
+            label: '${starsForScore(session.score, questions.length * 10)} / 3',
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Icon(
+                    i < starsForScore(session.score, questions.length * 10)
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color: Theme.of(context).colorScheme.primary,
+                    size: 36,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (virtues.isNotEmpty)
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final virtue in virtues)
+                  GlassSurface(
+                    borderRadius: BorderRadius.circular(30),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    boxShadow: const [],
+                    child: Text(
+                      virtue,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 10),
+          if (preview)
+            FilledButton.icon(
+              onPressed: () => Get.to(
+                () => QuizReviewScreen(
+                  storyId: widget.storyId,
+                  variant: widget.variant,
+                  answers: Map.unmodifiable(session.answers),
+                ),
+              ),
+              icon: const Icon(Icons.auto_stories_outlined),
+              label: Text('iq_review'.tr),
+            )
+          else
+            Text(
+              'iq_points'.trParams({
+                'points': '${record?.score ?? session.score}',
+              }),
+            ),
+          if (!preview)
+            for (final variant in QuizVariant.values)
+              if (record?.quizVariants[quizVariantId(widget.storyId, variant)]
+                  case final result?)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('iq_${variant.name}'.tr),
+                      Text(
+                        (result.total == 100
+                                ? 'iq_latest_best'
+                                : 'iq_latest_best_total')
+                            .trParams({
+                              'latest': '${result.latestScore}',
+                              'best': '${result.bestScore}',
+                              'total': '${result.total}',
+                            }),
+                      ),
+                      TextButton(
+                        onPressed: () => Get.to(
+                          () => QuizReviewScreen(
+                            storyId: widget.storyId,
+                            variant: variant,
+                            answers: result.answers,
+                          ),
+                        ),
+                        child: Text('iq_review'.tr),
+                      ),
+                    ],
+                  ),
+                ),
+          OutlinedButton(
+            onPressed: () {
+              _resultFeedback?.dispose();
+              _resultFeedback = null;
+              setState(() {
+                activeLeft = null;
+                session.restart();
+              });
+            },
+            child: Text('iq_retry'.tr),
+          ),
+          TextButton(
+            onPressed: () => Get.offAll(() => HomeScreen()),
+            child: Text('back_to_home'.tr),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -773,56 +986,61 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
     final answers = widget.answers;
     final questions = interactiveQuizForStory(storyId, variant: variant);
     return Scaffold(
-      body: SafeArea(
-        child: FloatingPageOverlay(
-          header: FloatingPageHeader(
-            title: 'iq_review'.tr,
-            trailing: const LanguageToggleButton(circular: true),
-          ),
-          collapseOnScroll: true,
-          child: FloatingPageScrollView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              FloatingPageOverlay.bodyTopPadding,
-              16,
-              16,
+      body: QuizJourneyBackdrop(
+        stage: QuizStage.review,
+        child: SafeArea(
+          child: FloatingPageOverlay(
+            header: FloatingPageHeader(
+              title: 'iq_review'.tr,
+              trailing: const LanguageToggleButton(circular: true),
             ),
-            children: [
-              Text('${storyForId(storyId).title} · ${'iq_${variant.name}'.tr}'),
-              for (final q in questions)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          q.question,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'iq_yours'.tr,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(answerText(q, answers[q.id] ?? QuizAnswer())),
-                        const SizedBox(height: 12),
-                        Text(
-                          'iq_correct'.tr,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(answerText(q, q.solution)),
-                        const SizedBox(height: 12),
-                        Text(
-                          q.accepts(answers[q.id] ?? QuizAnswer())
-                              ? q.correctFeedback
-                              : q.incorrectFeedback,
-                        ),
-                      ],
+            child: FloatingPageScrollView(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                FloatingPageOverlay.bodyTopPadding,
+                16,
+                16,
+              ),
+              children: [
+                Text(
+                  '${storyForId(storyId).title} · ${'iq_${variant.name}'.tr}',
+                ),
+                for (final q in questions)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: GlassSurface(
+                      padding: const EdgeInsets.all(15),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            q.question,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'iq_yours'.tr,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(answerText(q, answers[q.id] ?? QuizAnswer())),
+                          const SizedBox(height: 12),
+                          Text(
+                            'iq_correct'.tr,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(answerText(q, q.solution)),
+                          const SizedBox(height: 12),
+                          Text(
+                            q.accepts(answers[q.id] ?? QuizAnswer())
+                                ? q.correctFeedback
+                                : q.incorrectFeedback,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

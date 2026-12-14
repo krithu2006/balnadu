@@ -10,6 +10,12 @@ class StoryProgress {
   final int stars;
   final DateTime completedAt;
 
+  bool meetsQuizPercent(int threshold) =>
+      (total > 0 && score * 100 >= total * threshold) ||
+      quizVariants.values.any(
+        (variant) => variant.bestScore * 100 >= variant.total * threshold,
+      );
+
   const StoryProgress({
     this.quizVariants = const {},
     required this.storyId,

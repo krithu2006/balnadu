@@ -11,6 +11,7 @@ import '../data/sample_stories.dart';
 import '../models/badge_def.dart';
 import '../models/story_progress.dart';
 import '../models/interactive_quiz.dart';
+import '../models/quiz_variant_progress.dart';
 import '../data/interactive_quiz_repository.dart';
 import 'interactive_quiz_screen.dart';
 import '../services/glossary_service.dart';
@@ -1162,6 +1163,14 @@ class _ProgressCard extends StatelessWidget {
                 StarRating(stars: progress.stars, size: 22),
               ],
             ),
+            for (final entry in progress.quizVariants.entries)
+              if (isClassicQuizHistory(entry.key))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    "${'iq_classic_history'.tr}\n${'iq_latest_best_total'.trParams({'latest': '${entry.value.latestScore}', 'best': '${entry.value.bestScore}', 'total': '${entry.value.total}'})}",
+                  ),
+                ),
             for (final variant in QuizVariant.values)
               if (progress.quizVariants[quizVariantId(
                     progress.storyId,
@@ -1178,10 +1187,14 @@ class _ProgressCard extends StatelessWidget {
                         style: Theme.of(context).textTheme.labelLarge,
                       ),
                       Text(
-                        'iq_latest_best'.trParams({
-                          'latest': '${result.latestScore}',
-                          'best': '${result.bestScore}',
-                        }),
+                        (result.total == 100
+                                ? 'iq_latest_best'
+                                : 'iq_latest_best_total')
+                            .trParams({
+                              'latest': '${result.latestScore}',
+                              'best': '${result.bestScore}',
+                              'total': '${result.total}',
+                            }),
                       ),
                       TextButton(
                         onPressed: () => Get.to(

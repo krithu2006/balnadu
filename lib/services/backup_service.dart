@@ -339,13 +339,8 @@ class BackupService {
         throw const FormatException('Invalid backup');
       }
       final variants = quizVariantsFromJson(result['quizVariants']);
-      if (variants.isNotEmpty &&
-          (total != 100 ||
-              score !=
-                  variants.values.fold<int>(
-                    0,
-                    (best, v) => v.bestScore > best ? v.bestScore : best,
-                  ))) {
+      final best = bestQuizContribution(variants.values);
+      if (best != null && (total != best.total || score != best.bestScore)) {
         throw const FormatException('Invalid quiz contribution');
       }
       results.add({

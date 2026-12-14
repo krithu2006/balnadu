@@ -254,7 +254,7 @@ void main() {
         find.descendant(of: dialog, matching: find.text('take_quiz'.tr)),
       );
       await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(key('quiz_start'));
       await tester.pumpAndSettle();
       final quiz = tester.widget<InteractiveQuizScreen>(
         find.byType(InteractiveQuizScreen),
@@ -306,6 +306,8 @@ void main() {
               }
               pair++;
             }
+            await atTop(tester);
+            await snap(tester, boundary, 'replays/matching/03-completed');
           case '${id}_09c_timeline':
             await snap(tester, boundary, 'replays/ordering/00-shuffled');
             final beforeDrag = [...session.answer.ids];
@@ -320,6 +322,7 @@ void main() {
             // Move the dragged card into the lower half of the next slot.
             await drag.moveTo(Offset.lerp(firstHandle, secondHandle, .76)!);
             await tester.pump(const Duration(milliseconds: 180));
+            await snap(tester, boundary, 'replays/ordering/00b-dragged-card');
             await drag.up();
             await tester.pumpAndSettle();
             expect(session.answer.ids, isNot(beforeDrag));
@@ -364,6 +367,7 @@ void main() {
       expect(session.score, 90);
       expect(progress.all.where((p) => p.storyId == id), isEmpty);
       expect(progress.earnedBadgeIds, badges);
+      await decodeArtwork(tester);
       await snap(tester, boundary, 'screenshots/06-en-360-light-result');
       await tapVisible(tester, find.text('iq_review'.tr));
       expect(find.byType(QuizReviewScreen), findsOneWidget);
@@ -422,7 +426,11 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.pump(const Duration(seconds: 2));
+        if (takeQuiz) {
+          await tester.tap(key('quiz_start'));
+        } else {
+          await tester.pump(const Duration(seconds: 2));
+        }
         await tester.pumpAndSettle();
         if (takeQuiz) {
           final quiz = tester.widget<InteractiveQuizScreen>(
@@ -584,6 +592,12 @@ void main() {
       state.next();
       state.next();
       await tester.pumpAndSettle();
+      if (phase09cQuizReview) {
+        expect(progress.all, isEmpty);
+        expect(progress.perfectScoreCount.value, 0);
+        expect(session.finished, isTrue);
+        return;
+      }
       final saved = progress.all.single;
       expect(saved.quizVariants.keys, [
         quizVariantId('sukumaraswami', QuizVariant.comic),

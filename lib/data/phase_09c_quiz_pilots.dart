@@ -477,6 +477,11 @@ final bhaktamaraQuestions = [
       ),
     },
     {'child': 'book', 'acharya': 'praise', 'kalika': 'vow'},
+    artwork: {
+      'child': '$_bhakta/02.jpg',
+      'acharya': '$_bhakta/04.jpg',
+      'kalika': '$_bhakta/10.jpg',
+    },
   ),
   chronology(
     'Kalidasa and Dhananjaya debate; The Bhaktamara Stotra; Raja Bhoja repents',
@@ -631,6 +636,11 @@ final danthikumaraQuestions = [
       ),
     },
     {'muni': 'austerity', 'deity': 'fire', 'elephant': 'vows'},
+    artwork: {
+      'muni': '$_danthi/01.jpg',
+      'deity': '$_danthi/04.jpg',
+      'elephant': '$_danthi/06.jpg',
+    },
   ),
   chronology(
     'The forest catches fire; The deity sees the elephant; The elephant remembers',
@@ -749,6 +759,11 @@ final maharakshasaQuestions = [
       ),
     },
     {'observer': 'rejoice', 'mudita': 'initiation', 'king': 'ask'},
+    artwork: {
+      'observer': '$_maha/04.jpg',
+      'mudita': '$_maha/06.jpg',
+      'king': '$_maha/01.jpg',
+    },
   ),
   chronology(
     'Rejoicing in Jina worship; The yaksha and the forest fire; The birth of Mudita',

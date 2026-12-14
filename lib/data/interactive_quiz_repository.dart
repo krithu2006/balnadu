@@ -10,14 +10,24 @@ const phase09cQuizReview = bool.fromEnvironment(
   'BALNADU_PHASE_09C_QUIZ_REVIEW',
 );
 
+/// Add only owner-approved story/reader pairs here after a content decision.
+const approvedPhase09cVariants = <String, Set<QuizVariant>>{};
+
 List<InteractiveQuiz> phase09cReviewQuizForStory(
   String storyId, {
   required QuizVariant variant,
   required String language,
+}) => _phase09cQuestions(storyId, variant, language, preview: true);
+
+List<InteractiveQuiz> _phase09cQuestions(
+  String storyId,
+  QuizVariant variant,
+  String language, {
+  required bool preview,
 }) => [
   for (final question in phase09cQuizContent[storyId] ?? <ReviewQuizQuestion>[])
     if (variant == QuizVariant.story || question.comicSource != null)
-      question.localize(storyId, language),
+      question.localize(storyId, language, isPreview: preview),
 ];
 
 String quizVariantId(String storyId, QuizVariant variant) =>
@@ -29,13 +39,16 @@ List<InteractiveQuiz> interactiveQuizForStory(
 }) {
   final language = Get.locale?.languageCode ?? 'en';
   if (storyId != 'sukumaraswami') {
-    return phase09cQuizReview
-        ? phase09cReviewQuizForStory(
-            storyId,
-            variant: variant,
-            language: language,
-          )
-        : const [];
+    if (!phase09cQuizReview &&
+        !(approvedPhase09cVariants[storyId]?.contains(variant) ?? false)) {
+      return const [];
+    }
+    return _phase09cQuestions(
+      storyId,
+      variant,
+      language,
+      preview: phase09cQuizReview,
+    );
   }
   String text(dynamic value) => value == null
       ? ''

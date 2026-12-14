@@ -56,6 +56,41 @@ numbers.
   continue. Reuse progress, achievements, review and retry. Religious worth
   has no relationship to score.
 
+## The illustrated quiz journey
+
+Use the existing locale-aware BALNADU type family and palette roles. Signature
+uses warm paper, brown ink, gold and a quiet teal accent. Peacock and the other
+themes resolve the same visual roles through their own light and dark palettes.
+Keep the immersive, limited palette of a storybook page.
+
+- The existing introduction gives the approved cover the most space. Show the
+  story, reading mode, number of questions, a relevant virtue and a visible
+  start action. Allow children to go back. Pause automatic advancement with
+  reduced motion, accessible navigation or enlarged text.
+- Place the question and artwork close together. Use an outlined lotus for the
+  current step, filled petals for submitted answers and a quiet tone for
+  upcoming steps. Announce the current question, total and completed count.
+  Count every submitted answer toward the journey.
+- Give illustrated choices paired glass frames when room permits. Use the
+  same image proportions in either column and stack the cards at larger text
+  sizes. When the visible labels are picture numbers, expose equivalent visual
+  descriptions through semantics.
+- Arrange matching as two columns when both sides remain legible. Show linking
+  state text and icons. Stack the columns when a narrow viewport or enlarged
+  text benefits from full-width labels. Use whole story illustrations only when
+  the pictured subjects are distinguishable.
+- Sequence cards use compact contained art, a visible step number and arrow
+  controls. Keep the drag handle accessible to touch and the arrows available
+  to keyboard and screen-reader users. Keep the native drag settling motion.
+- Keep the primary question action in a safe bottom area. Show explanations in
+  the scrolling question, with a short reveal and a lotus for correct answers.
+  The result pairs a lotus medallion and the cover with the correct count,
+  score, virtue tags and existing review and return actions.
+- Use paint-only glass on repeated cards and bounded blur for the introduction
+  and result feature surfaces. Keep static lotus and vine arrangements behind
+  content and vary their placement with the stage. Decode artwork at its
+  painted width and avoid idle animation.
+
 ## Review, approval and verification
 
 The Phase 9C fixtures are available in a local build with
@@ -63,6 +98,21 @@ The Phase 9C fixtures are available in a local build with
 variants through the real completion card, quiz and answer review. Practice
 scores remain in the open attempt. The default build routes the approved
 content.
+
+After owner approval, add the specific story ID and `QuizVariant` to
+`approvedPhase09cVariants` in the quiz repository and verify the default-build
+reader entry and score path before release. The allowlist starts empty. The
+review build keeps all quiz attempts in memory, including the existing
+Sukumaraswami quiz.
+
+Store each variant's original point total with its latest and best score.
+Existing ten-question interactive records can omit the total in serialized
+data. Preserve the classic result as separate history when the first
+interactive result for that story is recorded. The best raw contribution
+retains its original denominator. Achievement qualification can use any
+recorded variant's own ratio. If a future bank changes the number of questions,
+allocate an explicit new history key and verify its review route and backup
+compatibility before release.
 
 Require owner approval by story and variant before exposing new content to
 children. Review the original source, all three translations, answer IDs and

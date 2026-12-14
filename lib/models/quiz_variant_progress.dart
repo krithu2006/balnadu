@@ -1,32 +1,46 @@
 import 'interactive_quiz.dart';
 
+const classicQuizHistoryKey = 'classic_history';
+
+bool isClassicQuizHistory(String key) =>
+    key == classicQuizHistoryKey || key.startsWith('${classicQuizHistoryKey}_');
+
 /// One variant's latest attempt and permanent best, nested in its story record.
 class QuizVariantProgress {
   final int latestScore, bestScore;
+  final int total;
   final bool completed;
   final Map<String, QuizAnswer> answers;
   QuizVariantProgress({
     required this.latestScore,
     required this.bestScore,
+    this.total = 100,
     this.completed = true,
     required Map<String, QuizAnswer> answers,
   }) : answers = Map.unmodifiable(answers);
   Map<String, dynamic> toJson() => {
     'latestScore': latestScore,
     'bestScore': bestScore,
+    if (total != 100) 'total': total,
     'completed': completed,
     'answers': answers.map((key, value) => MapEntry(key, value.toJson())),
   };
-  factory QuizVariantProgress.fromJson(Map<String, dynamic> json) {
+  factory QuizVariantProgress.fromJson(
+    Map<String, dynamic> json, {
+    bool classic = false,
+  }) {
     final latest = json['latestScore'];
     final best = json['bestScore'];
+    final total = json.containsKey('total') ? json['total'] : 100;
     if (latest is! int ||
         best is! int ||
+        total is! int ||
+        total <= 0 ||
+        total > (classic ? 100000 : 100) ||
         latest < 0 ||
         best < latest ||
-        best > 100 ||
-        latest % 10 != 0 ||
-        best % 10 != 0 ||
+        best > total ||
+        (!classic && (latest % 10 != 0 || best % 10 != 0 || total % 10 != 0)) ||
         json['completed'] != true) {
       throw const FormatException('Invalid quiz variant');
     }
@@ -61,6 +75,7 @@ class QuizVariantProgress {
       (key) => !const [
         'latestScore',
         'bestScore',
+        'total',
         'completed',
         'answers',
       ].contains(key),
@@ -70,6 +85,7 @@ class QuizVariantProgress {
     return QuizVariantProgress(
       latestScore: latest,
       bestScore: best,
+      total: total,
       answers: answers,
     );
   }
@@ -86,7 +102,27 @@ Map<String, QuizVariantProgress> quizVariantsFromJson(dynamic raw) {
     }
     return MapEntry(
       key,
-      QuizVariantProgress.fromJson(Map<String, dynamic>.from(value)),
+      QuizVariantProgress.fromJson(
+        Map<String, dynamic>.from(value),
+        classic: isClassicQuizHistory(key),
+      ),
     );
   });
+}
+
+/// Story progression has always contributed a single best raw score. Carry
+/// its original denominator. For tied points prefer the larger original
+/// denominator so imports can arrive in any map order.
+QuizVariantProgress? bestQuizContribution(
+  Iterable<QuizVariantProgress> variants,
+) {
+  QuizVariantProgress? best;
+  for (final variant in variants) {
+    if (best == null ||
+        variant.bestScore > best.bestScore ||
+        (variant.bestScore == best.bestScore && variant.total > best.total)) {
+      best = variant;
+    }
+  }
+  return best;
 }
