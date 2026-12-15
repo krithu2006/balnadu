@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../features/adventure/home_modes.dart';
 import '../data/comic_catalog.dart';
 import '../data/sample_stories.dart';
 import '../services/language_service.dart';
@@ -364,48 +365,49 @@ class _HomeTab extends StatelessWidget {
                   final available = constraints.maxWidth - inset * 2;
                   const headerTop = 14.0;
                   const headerExtent = headerTop + 48 + 8;
-                  return HomeScrollUnderHeader(
-                    scrollable: ListView(
-                      key: const ValueKey('home_scroll'),
-                      padding: EdgeInsets.fromLTRB(
-                        inset,
-                        headerExtent + 7,
-                        inset,
-                        kGlassNavContentUnderlapPadding +
-                            GlassNavCluster.bottomSystemClearance(context),
+                  final read = ListView(
+                    key: const ValueKey('home_scroll'),
+                    padding: EdgeInsets.fromLTRB(
+                      inset,
+                      headerExtent + 7,
+                      inset,
+                      kGlassNavContentUnderlapPadding +
+                          GlassNavCluster.bottomSystemClearance(context),
+                    ),
+                    children: [
+                      if (adventureReview) const ModeSwitch(),
+                      Text(
+                        name.isEmpty
+                            ? 'home_welcome_back'.tr
+                            : 'home_welcome_name'.trParams({'name': name}),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.inkSoft,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      children: [
-                        Text(
-                          name.isEmpty
-                              ? 'home_welcome_back'.tr
-                              : 'home_welcome_name'.trParams({'name': name}),
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: AppColors.inkSoft,
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          'home_choose_journey'.tr,
-                          style: AppFonts.display(
-                            Get.locale,
-                            base: TextStyle(
-                              color: AppColors.ink,
-                              fontSize: 29,
-                              height: 1.12,
-                              fontWeight: FontWeight.w800,
-                            ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'home_choose_journey'.tr,
+                        style: AppFonts.display(
+                          Get.locale,
+                          base: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 29,
+                            height: 1.12,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 24),
-                        if (journeys.isNotEmpty) ...[
-                          _FloatingHeading(
-                            'home_continue_journey'.tr,
-                            icon: Icons.bookmark_border_rounded,
-                          ),
-                          const SizedBox(height: 12),
-                          SingleChildScrollView(
+                      ),
+                      const SizedBox(height: 24),
+                      if (journeys.isNotEmpty) ...[
+                        _FloatingHeading(
+                          'home_continue_journey'.tr,
+                          icon: Icons.bookmark_border_rounded,
+                        ),
+                        const SizedBox(height: 12),
+                        KeyedSubtree(
+                          key: const PageStorageKey('journey_shelf_position'),
+                          child: SingleChildScrollView(
                             key: const ValueKey('home_continue_shelf'),
                             scrollDirection: Axis.horizontal,
                             clipBehavior: Clip.none,
@@ -444,55 +446,60 @@ class _HomeTab extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 24),
-                        ],
-                        if (featured != null) ...[
-                          HomeSpotlightCard(
-                            story: featured,
-                            starting: journeys.isEmpty,
-                            onTap: () => _openStory(featured),
-                          ),
-                          const SizedBox(height: 28),
-                        ],
-                        if (stories.isNotEmpty) ...[
-                          _FloatingHeading(
-                            'home_explore_stories'.tr,
-                            icon: Icons.auto_stories_outlined,
-                          ),
-                          const SizedBox(height: 15),
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final columns = constraints.maxWidth >= 720
-                                  ? 2
-                                  : 1;
-                              final cardWidth =
-                                  (constraints.maxWidth - (columns - 1) * 16) /
-                                  columns;
-                              return Wrap(
-                                key: const ValueKey('home_explore_stories'),
-                                spacing: 16,
-                                runSpacing: 16,
-                                children: [
-                                  for (final story in stories)
-                                    SizedBox(
-                                      width: cardWidth,
-                                      child: HomeLandscapeStoryCard(
-                                        story: story,
-                                        started:
-                                            progress.readerPosition(story.id) >
-                                                0 ||
-                                            progress.comicPosition(story.id) >
-                                                0,
-                                        onTap: () => _openStory(story),
-                                      ),
-                                    ),
-                                ],
-                              );
-                            },
-                          ),
-                        ],
+                        ),
+                        const SizedBox(height: 24),
                       ],
-                    ),
+                      if (featured != null) ...[
+                        HomeSpotlightCard(
+                          story: featured,
+                          starting: journeys.isEmpty,
+                          onTap: () => _openStory(featured),
+                        ),
+                        const SizedBox(height: 28),
+                      ],
+                      if (stories.isNotEmpty) ...[
+                        _FloatingHeading(
+                          'home_explore_stories'.tr,
+                          icon: Icons.auto_stories_outlined,
+                        ),
+                        const SizedBox(height: 15),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final columns = constraints.maxWidth >= 720 ? 2 : 1;
+                            final cardWidth =
+                                (constraints.maxWidth - (columns - 1) * 16) /
+                                columns;
+                            return Wrap(
+                              key: const ValueKey('home_explore_stories'),
+                              spacing: 16,
+                              runSpacing: 16,
+                              children: [
+                                for (final story in stories)
+                                  SizedBox(
+                                    width: cardWidth,
+                                    child: HomeLandscapeStoryCard(
+                                      story: story,
+                                      started:
+                                          progress.readerPosition(story.id) >
+                                              0 ||
+                                          progress.comicPosition(story.id) > 0,
+                                      onTap: () => _openStory(story),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ],
+                  );
+                  return HomeScrollUnderHeader(
+                    scrollable: adventureReview
+                        ? HomeModes(
+                            key: ValueKey(profiles.activeProfileId.value),
+                            read: read,
+                          )
+                        : read,
                     header: Positioned(
                       top: headerTop,
                       left: inset,

@@ -99,7 +99,7 @@ void main() {
         debugPrint('Hindi classic quiz question-to-answer space: $gap dp');
         await image('quiz-question-hi-230');
         controller.currentIndex.value = questions.length - 1;
-        controller.score.value = 80;
+        controller.score.value = (questions.length - 2) * pointsPerQuestion;
         await painted(tester);
         final option = key(
           'q${questions.length - 1}_option${questions.last.correctOptionIndex}',
@@ -113,7 +113,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 1200));
         await painted(tester);
-        expect(find.text('90 / 100'), findsOneWidget);
+        expect(find.text('40 / 50'), findsOneWidget);
         await image('quiz-result-hi-230');
       } else if (fixture == 'interactive-hi') {
         final q = interactiveQuizForStory(

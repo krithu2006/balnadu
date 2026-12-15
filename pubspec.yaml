@@ -98,6 +98,7 @@ flutter:
   # it into the bundle.
   assets:
     - assets/fonts/
+    - assets/adventure/world/
     - assets/stories/bahubali/
     - assets/stories/bahubali/story/
     - assets/stories/bahubali/comic/

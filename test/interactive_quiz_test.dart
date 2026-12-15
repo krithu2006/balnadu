@@ -316,10 +316,10 @@ void main() {
     },
   );
 
-  test('legacy quizzes still contain ten ordinary MCQs', () {
+  test('classic sessions contain five ordinary MCQs', () {
     for (final id in ['bahubali', 'shravanabelagola', 'parshvanath']) {
       final quiz = quizForStory(id);
-      expect(quiz, hasLength(10));
+      expect(quiz, hasLength(5));
       expect(quiz.whereType<InteractiveQuiz>(), isEmpty);
       for (final q in quiz) {
         expect(q.isCorrect(q.correctOptionIndex), isTrue);

@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 
 import 'interactive_quiz_repository.dart';
+import '../features/adventure/access.dart';
 import 'review_quiz_question.dart';
 
 enum LearningActivity { memory, puzzle }
@@ -193,7 +194,9 @@ const _games = {
 };
 
 LearningGameContent? learningGamesForStory(String storyId) =>
-    phase09cQuizReview ? learningGameContentForStory(storyId) : null;
+    (phase09cQuizReview || adventureReview)
+    ? learningGameContentForStory(storyId)
+    : null;
 
 /// Review coverage is available to validators while player-facing access stays
 /// behind the owner review switch above.

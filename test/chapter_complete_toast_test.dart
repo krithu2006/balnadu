@@ -119,7 +119,7 @@ void main() {
     Get.addTranslations(AppTranslations().keys);
     for (final storyId in ['bahubali', 'shravanabelagola', 'parshvanath']) {
       final quiz = quizForStory(storyId);
-      expect(quiz, hasLength(10), reason: '$storyId final quiz');
+      expect(quiz, hasLength(5), reason: '$storyId final quiz');
       expect(quiz.every((q) => q.options.length == 4), isTrue);
       expect(
         quiz.every((q) => !q.question.startsWith('quiz_q')),

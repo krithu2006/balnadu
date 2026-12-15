@@ -1172,49 +1172,47 @@ class _ProgressCard extends StatelessWidget {
                   ),
                 ),
             for (final variant in QuizVariant.values)
-              if (progress.quizVariants[quizVariantId(
-                    progress.storyId,
-                    variant,
-                  )]
-                  case final result?)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'iq_${variant.name}'.tr,
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                      Text(
-                        (result.total == 100
-                                ? 'iq_latest_best'
-                                : 'iq_latest_best_total')
-                            .trParams({
-                              'latest': '${result.latestScore}',
-                              'best': '${result.bestScore}',
-                              'total': '${result.total}',
-                            }),
-                      ),
-                      Text(
-                        'iq_latest_percentage'.trParams({
-                          'percent':
-                              '${quizResultPercentage(result.latestScore, result.total)}',
-                        }),
-                      ),
-                      TextButton(
-                        onPressed: () => Get.to(
-                          () => QuizReviewScreen(
-                            storyId: progress.storyId,
-                            variant: variant,
-                            answers: result.answers,
-                          ),
+              for (final key in quizHistoryKeys(progress.storyId, variant))
+                if (progress.quizVariants[key] case final result?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'iq_${variant.name}'.tr,
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
-                        child: Text('iq_review'.tr),
-                      ),
-                    ],
+                        Text(
+                          (result.total == 100
+                                  ? 'iq_latest_best'
+                                  : 'iq_latest_best_total')
+                              .trParams({
+                                'latest': '${result.latestScore}',
+                                'best': '${result.bestScore}',
+                                'total': '${result.total}',
+                              }),
+                        ),
+                        Text(
+                          'iq_latest_percentage'.trParams({
+                            'percent':
+                                '${quizResultPercentage(result.latestScore, result.total)}',
+                          }),
+                        ),
+                        if (result.answers.isNotEmpty)
+                          TextButton(
+                            onPressed: () => Get.to(
+                              () => QuizReviewScreen(
+                                storyId: progress.storyId,
+                                variant: variant,
+                                answers: result.answers,
+                              ),
+                            ),
+                            child: Text('iq_review'.tr),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
           ],
         ),
       ),

@@ -1,5 +1,6 @@
 import 'interactive_quiz.dart';
 
+const maxQuizHistories = 10;
 const classicQuizHistoryKey = 'classic_history';
 
 int quizResultPercentage(int score, int total) =>
@@ -96,7 +97,7 @@ class QuizVariantProgress {
 
 Map<String, QuizVariantProgress> quizVariantsFromJson(dynamic raw) {
   if (raw == null) return const {};
-  if (raw is! Map || raw.length > 10) {
+  if (raw is! Map || raw.length > maxQuizHistories) {
     throw const FormatException('Invalid quiz variants');
   }
   return raw.map((key, value) {

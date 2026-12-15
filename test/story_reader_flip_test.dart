@@ -232,7 +232,7 @@ void main() {
 
   testWidgets(
     'reading through every scene and answering every question reaches '
-    '100/100 with 3 stars, then Back to Home shows it on the Profile tab',
+    '50/50 with 3 stars, then Back to Home shows it on the Profile tab',
     (tester) async {
       useTallPhone(tester);
       await tester.pumpWidget(const MyApp());
@@ -274,7 +274,7 @@ void main() {
       // wait through, and the results screen runs looping confetti that never
       // settles at all.
       for (var i = 0; i < correctAnswers.length; i++) {
-        expect(find.text('Score: ${i * 10}/100'), findsOneWidget);
+        expect(find.text('Score: ${i * 10}/50'), findsOneWidget);
         await tester.tap(find.text(correctAnswers[i]));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 1200));
@@ -283,7 +283,7 @@ void main() {
 
       // Let the trophy and staggered star animations play out.
       await tester.pump(const Duration(milliseconds: 1400));
-      expect(find.text('100 / 100'), findsOneWidget);
+      expect(find.text('50 / 50'), findsOneWidget);
       expect(find.byIcon(Icons.star_rounded), findsNWidgets(3));
 
       // A perfect first-ever quiz unlocks First Story + Perfect Score together.

@@ -940,6 +940,15 @@ class ProgressService extends GetxService {
     }
   }
 
+  // An imported history can already fill the legacy backup format. Offer
+  // practice instead of writing an eleventh entry or discarding a record.
+  bool canSaveQuiz(String storyId, String key) {
+    final variants = _results[storyId]?.quizVariants;
+    return variants == null ||
+        variants.length < maxQuizHistories ||
+        variants.containsKey(key);
+  }
+
   void recordQuizResult({
     required String storyId,
     required String storyTitle,
@@ -987,9 +996,14 @@ class ProgressService extends GetxService {
       final best = bestQuizContribution(variants.values)!;
       score = best.bestScore;
       total = best.total;
+      final mode = quizHistoryKeys(storyId, QuizVariant.comic).contains(quizId)
+          ? QuizVariant.comic
+          : QuizVariant.story;
+      final previousKeys = previous?.quizVariants.keys ?? const <String>[];
       notify =
           old == null &&
-          (quizId == quizVariantId(storyId, QuizVariant.comic) ||
+          !quizHistoryKeys(storyId, mode).any(previousKeys.contains) &&
+          (mode == QuizVariant.comic ||
               !variants.containsKey(classicQuizHistoryKey));
     }
     _results[storyId] = StoryProgress(
@@ -1014,7 +1028,7 @@ class ProgressService extends GetxService {
     _prefs.setInt(_keyPerfectScoreCount, perfectScoreCount.value);
     _prefs.setStringList(_keyLanguagesCompleted, languagesCompleted.toList());
     if (notify) {
-      final kind = quizId == quizVariantId(storyId, QuizVariant.comic)
+      final kind = quizHistoryKeys(storyId, QuizVariant.comic).contains(quizId)
           ? NoticeKind.quizComic
           : NoticeKind.quizStory;
       _publishNotice(kind, storyId, commit);

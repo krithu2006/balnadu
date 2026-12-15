@@ -43,7 +43,7 @@ void main() {
     final question = find.byKey(const ValueKey('question_0'));
     final list = find.byKey(const ValueKey('quiz_question_scroll_0'));
     final first = find.byKey(const ValueKey('q0_option0'));
-    final progress = find.text('${'quiz_question_label'.tr} 1/10');
+    final progress = find.text('${'quiz_question_label'.tr} 1/5');
     expect(find.descendant(of: list, matching: question), findsOneWidget);
     expect(find.descendant(of: list, matching: progress), findsOneWidget);
     expect(

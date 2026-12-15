@@ -48,13 +48,26 @@ List<Quiz> quizForStory(
   QuizVariant variant = QuizVariant.story,
 }) {
   final interactive = interactiveQuizForStory(storyId, variant: variant);
-  if (interactive.isNotEmpty) return interactive;
-  return switch (storyId) {
+  if (interactive.isNotEmpty ||
+      phase09cQuizReview ||
+      (approvedPhase09cVariants[storyId]?.contains(variant) ?? false)) {
+    return interactive;
+  }
+  final bank = switch (storyId) {
     'bahubali' => bahubaliQuiz(),
     'shravanabelagola' => shravanabelagolaQuiz(),
     'parshvanath' => parshvanathFinalQuiz(),
-    _ => const [],
+    _ => const <Quiz>[],
   };
+  // Zero-based positions in the existing translated banks. Both modes
+  // cover these beats (Bahubali pp. 5–13, hill pp. 18–23, Parshva pp. 2–9).
+  final positions = switch (storyId) {
+    'bahubali' => [2, 3, 4, 5, 7],
+    'shravanabelagola' => [2, 8, 4, 5, 3],
+    'parshvanath' => [1, 2, 3, 6, 7],
+    _ => const <int>[],
+  };
+  return [for (final i in positions) bank[i]];
 }
 
 List<Quiz> _quizForKeys({

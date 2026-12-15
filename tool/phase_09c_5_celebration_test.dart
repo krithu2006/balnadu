@@ -34,6 +34,23 @@ void main() {
       final dynamic state = tester.state(find.byType(InteractiveQuizScreen));
       state.next();
       await tester.pump();
+      for (var i = 0; i < 60; i++) {
+        if (tester
+            .widgetList<RawImage>(find.byType(RawImage))
+            .any((raw) => raw.image != null)) {
+          break;
+        }
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+      }
+      expect(
+        tester
+            .widgetList<RawImage>(find.byType(RawImage))
+            .any((raw) => raw.image != null),
+        isTrue,
+      );
       final name = perfect ? 'perfect' : 'partial';
       await snap(tester, boundary, 'celebration/$name-00');
       for (final (i, delay) in [(1, 250), (2, 350), (3, 600)]) {

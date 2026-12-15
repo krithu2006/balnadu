@@ -348,7 +348,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(controller.finished.value, isTrue);
       expect(f.progress.recordCalls, 1);
-      expect(f.progress.all.single.score, 100);
+      expect(f.progress.all.single.score, 50);
       expect(f.service.events, [BalnaduHapticEvent.confirmation]);
       expect(f.driver.calls, [HapticSignal.selection]);
       f.advance(3000);

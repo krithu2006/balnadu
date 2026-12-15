@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../data/interactive_quiz_repository.dart';
-import '../data/learning_games.dart';
 import '../data/sample_stories.dart';
 import '../data/search_taxonomy.dart';
 import '../models/interactive_quiz.dart';
@@ -23,7 +22,6 @@ import '../widgets/quiz_journey.dart';
 import '../widgets/quiz_connection_board.dart';
 import 'comic_reader_screen.dart';
 import 'home_screen.dart';
-import 'learning_game_screen.dart';
 import 'story_detail_screen.dart';
 
 class InteractiveQuizScreen extends StatefulWidget {
@@ -40,11 +38,14 @@ class InteractiveQuizScreen extends StatefulWidget {
 
 class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   late final InteractiveQuizSession session;
+  late final bool practice;
+  String get historyKey => session.questions.length == 5
+      ? fiveQuizId(widget.storyId, widget.variant)
+      : quizVariantId(widget.storyId, widget.variant);
   final scroll = ScrollController(keepScrollOffset: false);
   final feedbackAnchor = GlobalKey();
   String? activeLeft;
   final _pairAnchors = <String, GlobalKey>{};
-  final _completedActivities = <LearningActivity>{};
   final profiles = Get.find<ProfileService>();
   late final String _profileId;
   late final bool Function()? _target;
@@ -61,6 +62,10 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     session = InteractiveQuizSession(
       interactiveQuizForStory(widget.storyId, variant: widget.variant),
     );
+    practice =
+        phase09cQuizReview ||
+        session.questions.any((q) => q.isPreview) ||
+        !Get.find<ProgressService>().canSaveQuiz(widget.storyId, historyKey);
   }
 
   @override
@@ -71,7 +76,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     super.dispose();
   }
 
-  void next({bool userInitiated = false}) {
+  void next() {
     final route = ModalRoute.of(context);
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     if (!_ownsRun ||
@@ -87,19 +92,18 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
       _resultFeedback ??= VerifiedHapticOperation.capture(
         isCurrent: () => mounted && route?.isCurrent == true,
       );
-      if (!session.question.isPreview && !phase09cQuizReview) {
+      if (!practice) {
         Get.find<ProgressService>().recordQuizResult(
           storyId: widget.storyId,
           storyTitle: storyForId(widget.storyId).title,
           score: session.score,
           total: session.questions.length * 10,
-          quizId: quizVariantId(widget.storyId, widget.variant),
+          quizId: historyKey,
           answers: session.answers,
         );
       }
       _resultFeedback?.confirmation();
     }
-    final nextIndex = session.index + 1;
     setState(() {
       session.next();
       activeLeft = null;
@@ -107,29 +111,6 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scroll.hasClients) scroll.jumpTo(0);
-      if (!mounted || session.finished) return;
-      final games = learningGamesForStory(widget.storyId);
-      final activity = nextIndex == 2
-          ? LearningActivity.memory
-          : nextIndex == 5 && games?.puzzle != null
-          ? LearningActivity.puzzle
-          : null;
-      if (userInitiated &&
-          activity != null &&
-          (activity != LearningActivity.memory ||
-              games?.memory.isNotEmpty == true)) {
-        Get.to<bool>(
-          () => LearningGameScreen(
-            storyId: widget.storyId,
-            activity: activity,
-            integrated: true,
-          ),
-        )?.then((completed) {
-          if (mounted && _ownsRun && completed == true) {
-            setState(() => _completedActivities.add(activity));
-          }
-        });
-      }
     });
   }
 
@@ -226,7 +207,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             child: FilledButton(
               key: ValueKey(session.submitted ? 'quiz_next' : 'quiz_submit'),
               onPressed: session.submitted
-                  ? () => next(userInitiated: true)
+                  ? next
                   : session.canSubmit
                   ? _submit
                   : null,
@@ -326,7 +307,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             ),
           ],
         ),
-        if (q.isPreview || phase09cQuizReview)
+        if (practice)
           Text('iq_practice'.tr, style: Theme.of(context).textTheme.labelSmall),
         const SizedBox(height: 10),
         QuizJourneyProgress(
@@ -1061,7 +1042,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
   }
 
   Widget _results(List<InteractiveQuiz> questions) {
-    final preview = questions.first.isPreview || phase09cQuizReview;
+    final preview = practice;
     final progress = Get.find<ProgressService>();
     final record = progress.all.firstWhereOrNull(
       (r) => r.storyId == widget.storyId,
@@ -1156,18 +1137,6 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          if (_completedActivities.isNotEmpty)
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 6,
-              children: [
-                for (final activity in _completedActivities)
-                  Chip(
-                    avatar: const Icon(Icons.check_circle_outline, size: 18),
-                    label: Text(gameTitle(activity)),
-                  ),
-              ],
-            ),
           Semantics(
             label: '${starsForScore(session.score, questions.length * 10)} / 3',
             child: Row(
@@ -1227,50 +1196,49 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             ),
           if (!preview)
             for (final variant in QuizVariant.values)
-              if (record?.quizVariants[quizVariantId(widget.storyId, variant)]
-                  case final result?)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('iq_${variant.name}'.tr),
-                      Text(
-                        (result.total == 100
-                                ? 'iq_latest_best'
-                                : 'iq_latest_best_total')
-                            .trParams({
-                              'latest': '${result.latestScore}',
-                              'best': '${result.bestScore}',
-                              'total': '${result.total}',
-                            }),
-                      ),
-                      TextButton(
-                        onPressed: () => Get.to(
-                          () => QuizReviewScreen(
-                            storyId: widget.storyId,
-                            variant: variant,
-                            answers: result.answers,
-                          ),
+              for (final key in quizHistoryKeys(widget.storyId, variant))
+                if (record?.quizVariants[key] case final result?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('iq_${variant.name}'.tr),
+                        Text(
+                          (result.total == 100
+                                  ? 'iq_latest_best'
+                                  : 'iq_latest_best_total')
+                              .trParams({
+                                'latest': '${result.latestScore}',
+                                'best': '${result.bestScore}',
+                                'total': '${result.total}',
+                              }),
                         ),
-                        child: Text('iq_review'.tr),
-                      ),
-                    ],
+                        if (result.answers.isNotEmpty)
+                          TextButton(
+                            onPressed: () => Get.to(
+                              () => QuizReviewScreen(
+                                storyId: widget.storyId,
+                                variant: variant,
+                                answers: result.answers,
+                              ),
+                            ),
+                            child: Text('iq_review'.tr),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
           OutlinedButton(
             onPressed: () {
               _resultFeedback?.dispose();
               _resultFeedback = null;
               setState(() {
                 activeLeft = null;
-                _completedActivities.clear();
                 session.restart();
               });
             },
             child: Text('iq_retry'.tr),
           ),
-          LearningGamesEntry(storyId: widget.storyId),
           TextButton(
             onPressed: () => Get.offAll(() => HomeScreen()),
             child: Text('back_to_home'.tr),
@@ -1393,7 +1361,18 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
     final storyId = widget.storyId;
     final variant = widget.variant;
     final answers = widget.answers;
-    final questions = interactiveQuizForStory(storyId, variant: variant);
+    final current = interactiveQuizForStory(storyId, variant: variant);
+    // Reopen a longer historic run only from a currently authorized bank.
+    final questions =
+        current.isNotEmpty &&
+            !Get.isRegistered<InteractiveQuizSource>() &&
+            answers.length > current.length
+        ? phase09cReviewQuizForStory(
+            storyId,
+            variant: variant,
+            language: Get.locale?.languageCode ?? 'en',
+          ).where((q) => answers.containsKey(q.id)).toList()
+        : current;
     return Scaffold(
       body: QuizJourneyBackdrop(
         stage: QuizStage.review,

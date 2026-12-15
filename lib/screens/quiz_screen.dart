@@ -25,13 +25,18 @@ import '../widgets/quiz_profile_changed.dart';
 import '../widgets/reading_access_gate.dart';
 import '../widgets/spring_press_feedback.dart';
 import 'home_screen.dart';
+import 'story_detail_screen.dart';
+import 'comic_reader_screen.dart';
+import '../widgets/quiz_journey.dart';
+import '../data/interactive_quiz_repository.dart';
 
 const int pointsPerQuestion = 10;
 
 class QuizController extends GetxController {
   final String storyId;
 
-  QuizController(this.storyId);
+  final QuizVariant variant;
+  QuizController(this.storyId, [this.variant = QuizVariant.story]);
 
   final ProgressService _progressService = Get.find<ProgressService>();
   final ProfileService _profiles = Get.find<ProfileService>();
@@ -42,6 +47,9 @@ class QuizController extends GetxController {
       (_target?.call() ?? true);
   Timer? _advance;
 
+  String get historyKey => fiveQuizId(storyId, variant, classic: true);
+  late final bool practice =
+      phase09cQuizReview || !_progressService.canSaveQuiz(storyId, historyKey);
   final RxInt currentIndex = 0.obs;
   final RxInt score = 0.obs; // running points, not question count
   final RxnInt selectedIndex = RxnInt();
@@ -104,12 +112,15 @@ class QuizController extends GetxController {
         answered.value = false;
       } else {
         try {
-          _progressService.recordQuizResult(
-            storyId: storyId,
-            storyTitle: storyForId(storyId).title,
-            score: score.value,
-            total: questionCount * pointsPerQuestion,
-          );
+          if (!practice) {
+            _progressService.recordQuizResult(
+              storyId: storyId,
+              storyTitle: storyForId(storyId).title,
+              score: score.value,
+              total: questionCount * pointsPerQuestion,
+              quizId: historyKey,
+            );
+          }
           finished.value = true;
           completionFeedback?.confirmation();
         } finally {
@@ -155,7 +166,7 @@ class QuizScreen extends StatelessWidget {
   }) {
     final entry = quizForStory(storyId, variant: variant).firstOrNull;
     if (entry != null && entry is! InteractiveQuiz) {
-      controller = Get.put(QuizController(storyId));
+      controller = Get.put(QuizController(storyId, variant));
     }
   }
 
@@ -174,7 +185,7 @@ class QuizScreen extends StatelessWidget {
     return Obx(() {
       languageService.currentLocale.value;
       if (!controller.ownsRun) return const QuizProfileChanged();
-      final questions = quizForStory(storyId);
+      final questions = quizForStory(storyId, variant: variant);
 
       // Read ALL reactive state here, inside the Obx closure, so changes are
       // tracked. Child widgets receive plain values — reading .value in their
@@ -202,6 +213,9 @@ class QuizScreen extends StatelessWidget {
                         total: questions.length * pointsPerQuestion,
                         storyTitle: storyForId(storyId).title,
                         onPlayAgain: controller.restart,
+                        practice: controller.practice,
+                        storyId: storyId,
+                        variant: variant,
                       )
                     : _QuestionView(
                         controller: controller,
@@ -680,12 +694,18 @@ class _ScoreView extends StatelessWidget {
   final int total;
   final String storyTitle;
   final VoidCallback onPlayAgain;
+  final bool practice;
+  final String storyId;
+  final QuizVariant variant;
 
   const _ScoreView({
     required this.score,
     required this.total,
     required this.storyTitle,
     required this.onPlayAgain,
+    required this.practice,
+    required this.storyId,
+    required this.variant,
   });
 
   @override
@@ -730,7 +750,7 @@ class _ScoreView extends StatelessWidget {
         : [AppColors.creamWarm, AppColors.parchment];
     final surface = isDark
         ? const Color(0xFF3B2821).withValues(alpha: .78)
-        : AppColors.maroonSurface.withValues(alpha: .88);
+        : AppColors.creamCard.withValues(alpha: .80);
     final background = Color.alphaBlend(
       surface,
       backdrop.first,
@@ -795,33 +815,16 @@ class _ScoreView extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  AchievementReveal(
-                    child: Container(
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [AppColors.gold, AppColors.saffronDeep],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.gold.withValues(alpha: 0.55),
-                            blurRadius: 30,
-                            spreadRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.emoji_events_rounded,
-                        size: 68,
-                        color: Colors.white,
+                  SizedBox(
+                    height: 156,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: 270,
+                        child: QuizCelebration(perfect: score == total),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 22),
                   Text(
                     'quiz_your_score'.tr,
                     textAlign: TextAlign.center,
@@ -872,12 +875,19 @@ class _ScoreView extends StatelessWidget {
                       context,
                     ).textTheme.bodyLarge?.copyWith(color: resultForeground),
                   ),
-                  const SizedBox(height: 32),
-                  ElevatedButton.icon(
-                    onPressed: () => _share(context, stars),
-                    icon: const Icon(Icons.ios_share_rounded),
-                    label: Text('share_button'.tr),
-                  ),
+                  const SizedBox(height: 20),
+                  if (practice)
+                    Text(
+                      'iq_practice'.tr,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: resultForeground),
+                    )
+                  else
+                    ElevatedButton.icon(
+                      onPressed: () => _share(context, stars),
+                      icon: const Icon(Icons.ios_share_rounded),
+                      label: Text('share_button'.tr),
+                    ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () => Get.offAll(() => HomeScreen()),
@@ -894,7 +904,20 @@ class _ScoreView extends StatelessWidget {
                     icon: const Icon(Icons.home_rounded),
                     label: Text('back_to_home'.tr),
                   ),
-                  const SizedBox(height: 8),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: resultForeground,
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () => Get.off(
+                      () => variant == QuizVariant.comic
+                          ? ComicReaderScreen(storyId: storyId)
+                          : BahubaliDetailScreen(
+                              storyOverride: storyForId(storyId),
+                            ),
+                    ),
+                    child: Text('iq_back_${variant.name}'.tr),
+                  ),
                   TextButton.icon(
                     onPressed: onPlayAgain,
                     style: TextButton.styleFrom(

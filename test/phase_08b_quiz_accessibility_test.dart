@@ -66,16 +66,17 @@ void main() {
         expect(find.bySemanticsLabel(heading), findsOneWidget);
 
         final quiz = Get.find<QuizController>();
-        quiz.score.value = 80;
+        quiz.score.value = 40;
         quiz.finished.value = true;
         await tester.pumpAndSettle();
-        expect(find.text('80 / 100'), findsOneWidget);
+        expect(find.text('40 / 50'), findsOneWidget);
 
         final title = find.text(storyForId('bahubali').title);
         expect(title, findsOneWidget);
         for (final label in [
           'share_button',
           'back_to_home',
+          'iq_back_story',
           'quiz_play_again',
         ]) {
           final action = find.text(label.tr);

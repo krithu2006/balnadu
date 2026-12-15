@@ -54,6 +54,20 @@ void main() {
       save(90, 90, comicQuiz);
       expect(progress.perfectScoreCount.value, 1);
       expect(progress.all.single.total, 100);
+      final fiveStory = fiveQuizId(storyId, QuizVariant.story, classic: true);
+      final fiveComic = fiveQuizId(storyId, QuizVariant.comic);
+      save(50, 50, fiveStory);
+      save(30, 50, fiveStory);
+      save(40, 50, fiveComic);
+      final history = progress.all.single.quizVariants;
+      expect(history[storyQuiz]!.total, 80);
+      expect(history[comicQuiz]!.total, 90);
+      expect(history[classicQuizHistoryKey]!.total, 100);
+      expect(history[fiveStory]!.latestScore, 30);
+      expect(history[fiveStory]!.bestScore, 50);
+      expect(history[fiveComic]!.total, 50);
+      expect(progress.totalPoints, 90);
+      expect(progress.perfectScoreCount.value, 1);
       final expected = progress.all.single.toJson();
 
       final copy = BackupService.decodeAndValidate(
@@ -68,6 +82,38 @@ void main() {
       expect(progress.perfectScoreCount.value, 1);
       expect(() => save(60, 100, storyQuiz), throwsStateError);
       expect(progress.all.single.toJson(), expected);
+    },
+  );
+
+  test(
+    'full imported history permits retries without adding an eleventh key',
+    () async {
+      await setup();
+      final progress = Get.find<ProgressService>();
+      for (var i = 0; i < 10; i++) {
+        progress.recordQuizResult(
+          storyId: 'bahubali',
+          storyTitle: 'Bahubali',
+          score: 40,
+          total: 80,
+          quizId: 'earlier_$i',
+        );
+      }
+      expect(progress.canSaveQuiz('bahubali', 'earlier_0'), isTrue);
+      expect(
+        progress.canSaveQuiz(
+          'bahubali',
+          fiveQuizId('bahubali', QuizVariant.comic),
+        ),
+        isFalse,
+      );
+      expect(progress.all.single.quizVariants, hasLength(10));
+      expect(
+        BackupService.decodeAndValidate(
+          jsonEncode(BackupService().createBackup()),
+        ),
+        isNotNull,
+      );
     },
   );
 

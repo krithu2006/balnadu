@@ -84,7 +84,7 @@ class _LearningGameScreenState extends State<LearningGameScreen> {
     if (profiles.activeProfileId.value != owner || scope?.call() == false) {
       return const QuizProfileChanged();
     }
-    if (quietHoursBlockReading) {
+    if (quietHoursBlockReading || reachedDailyReadingLimit) {
       return Scaffold(body: Center(child: Text('iq_unavailable'.tr)));
     }
     final bank = learningGamesForStory(widget.storyId);
@@ -114,12 +114,20 @@ class _LearningGameScreenState extends State<LearningGameScreen> {
               child: FilledButton.icon(
                 onPressed: () => Navigator.of(context).pop(completed),
                 icon: Icon(
-                  completed
+                  !widget.integrated
+                      ? Icons.arrow_back_rounded
+                      : completed
                       ? Icons.arrow_forward_rounded
                       : Icons.skip_next_rounded,
                 ),
                 label: Text(
-                  completed
+                  !widget.integrated
+                      ? gameCopy((
+                          'Back to Adventure World',
+                          'ಸಾಹಸ ಲೋಕಕ್ಕೆ ಮರಳಿ',
+                          'रोमांच की दुनिया में वापस जाएँ',
+                        ))
+                      : completed
                       ? gameCopy((
                           'Continue Quiz',
                           'ರಸಪ್ರಶ್ನೆ ಮುಂದುವರಿಸಿ',

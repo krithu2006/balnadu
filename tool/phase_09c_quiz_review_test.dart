@@ -237,7 +237,7 @@ void main() {
   );
 
   testWidgets(
-    'English story reader, real completion and full mixed-format flow',
+    'English story reader, optional five-question practice flow',
     (tester) async {
       expect(phase09cQuizReview, isTrue);
       await initialize();
@@ -399,12 +399,10 @@ void main() {
         }
         expect(session.submitted, isTrue);
         await tapVisible(tester, key('quiz_next'));
-        if (find.byType(LearningGameScreen).evaluate().isNotEmpty) {
-          await tester.tap(find.text('Skip and return to the quiz'));
-          await tester.pumpAndSettle();
-        }
+        expect(find.byType(LearningGameScreen), findsNothing);
       }
-      expect(session.score, 90);
+      expect(session.questions, hasLength(5));
+      expect(session.score, 40);
       expect(progress.all.where((p) => p.storyId == id), isEmpty);
       expect(progress.earnedBadgeIds, badges);
       await decodeArtwork(tester);

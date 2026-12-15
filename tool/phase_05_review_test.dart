@@ -164,7 +164,7 @@ void main() {
         final result = name == 'quiz-result';
         if (result) {
           controller.currentIndex.value = questions.length - 1;
-          controller.score.value = 80;
+          controller.score.value = (questions.length - 2) * pointsPerQuestion;
           await settle(tester);
         }
         final q = questions[controller.currentIndex.value];
@@ -180,7 +180,7 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 1100));
           await replay('quiz-result', [0, 55, 65, 80, 100, 120, 140, 160]);
-          expect(find.text('90 / 100'), findsOneWidget);
+          expect(find.text('40 / 50'), findsOneWidget);
         } else if (name == 'quiz-correct') {
           await replay('quiz-answer', [0, 32, 45, 50, 60, 80, 100]);
         } else {
