@@ -139,6 +139,7 @@ class FamilyDashboardScreen extends StatelessWidget {
               child: ResponsiveContent(
                 maxWidth: 900,
                 child: FloatingPageOverlay(
+                  protectScrollUnder: false,
                   collapseOnScroll: true,
                   header: FloatingPageHeader(
                     title: 'family_dashboard'.tr,

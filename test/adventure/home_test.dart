@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
-import 'package:jain_stories_app/screens/learning_game_screen.dart';
+import 'package:jain_stories_app/features/adventure/memory_garden_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:jain_stories_app/screens/home_screen.dart';
@@ -22,6 +22,12 @@ void main() {
   ]) {
     testWidgets('Home and original navigation $lang $width', (tester) async {
       await initialize();
+      Future<void> frames() async {
+        for (var i = 0; i < 16; i++) {
+          await tester.pump(const Duration(milliseconds: 80));
+        }
+      }
+
       final progress = Get.find<ProgressService>();
       progress.saveReaderPosition('chanakya_muni', 3);
       progress.saveComicPosition('vidyucchora', 2);
@@ -36,7 +42,7 @@ void main() {
         scale: scale,
         reduced: scale > 1,
       );
-      await tester.pumpAndSettle();
+      await frames();
       Finder key(String name) => find.byKey(ValueKey(name));
       final nav = find.byType(GlassNavCluster);
       final rect = tester.getRect(key('nav_home_profile_glass'));
@@ -71,7 +77,7 @@ void main() {
               break;
             }
           }
-          await tester.pumpAndSettle();
+          await frames();
           expect(
             tester
                 .widgetList<RawImage>(find.byType(RawImage))
@@ -92,12 +98,12 @@ void main() {
           .position;
       scroll('home_scroll').jumpTo(9);
       if (scale == 1) {
-        await tester.pumpAndSettle();
+        await frames();
         scroll('home_continue_shelf').jumpTo(58);
       }
-      await tester.pumpAndSettle();
+      await frames();
       await tester.tap(key('mode_play'));
-      await tester.pumpAndSettle();
+      await frames();
       verify();
       expect(key('home_explore_stories'), findsNothing);
       expect(scroll('world_scroll').pixels, 0);
@@ -114,47 +120,47 @@ void main() {
             )
             .position;
         position.jumpTo(position.maxScrollExtent);
-        await tester.pumpAndSettle();
+        await frames();
         await capture('lower');
         position.jumpTo(0);
-        await tester.pumpAndSettle();
+        await frames();
         final map = tester.getRect(key('landscape'));
         await tester.tapAt(
-          map.topLeft + Offset(map.width * .79, map.height * .105),
+          map.topLeft + Offset(map.width * .23, map.height * .105),
         );
-        await tester.pumpAndSettle();
-        expect(find.byType(BottomSheet), findsOneWidget);
+        await frames();
+        expect(key('destination_preview_dialog'), findsOneWidget);
         expect(find.text('Heritage Hills'), findsNWidgets(2));
-        Navigator.pop(tester.element(find.byType(BottomSheet)));
-        await tester.pumpAndSettle();
+        Navigator.pop(tester.element(key('destination_preview_dialog')));
+        await frames();
       }
       if (width == 390 && lang == 'en') {
         await tester.tap(key('memory'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Picture pairs'));
-        await tester.pumpAndSettle();
-        expect(find.byType(LearningGameScreen), findsOneWidget);
-        expect(find.text('Back to Adventure World'), findsOneWidget);
+        await frames();
+        await tester.tap(key('memory_story_bahubali'));
+        await frames();
+        expect(find.byType(MemoryGardenScreen), findsOneWidget);
+        expect(key('memory_shuffle'), findsOneWidget);
         Get.back();
-        await tester.pumpAndSettle();
+        await frames();
         expect(progress.totalPoints, 0);
       }
       final offset = scroll('world_scroll').maxScrollExtent.clamp(0.0, 16.0);
       if (scale == 1) expect(offset, 16);
       scroll('world_scroll').jumpTo(offset);
-      await tester.pumpAndSettle();
+      await frames();
       await tester.tap(key('mode_read'));
-      await tester.pumpAndSettle();
+      await frames();
       expect(key('home_scroll'), findsOneWidget);
       verify();
       expect(progress.readerPosition('chanakya_muni'), 3);
       expect(scroll('home_scroll').pixels, 9);
       if (scale == 1) expect(scroll('home_continue_shelf').pixels, 58);
       await tester.tap(key('mode_play'));
-      await tester.pumpAndSettle();
+      await frames();
       expect(scroll('world_scroll').pixels, offset);
       await tester.tap(key('nav_search_glass'));
-      await tester.pumpAndSettle();
+      await frames();
       expect(Get.find<HomeController>().tabIndex.value, 1);
     });
   }

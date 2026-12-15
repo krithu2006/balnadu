@@ -50,3 +50,11 @@ Keep Settings and Family cards on the paint-only path.
 ### Phase 9C.5: scroll-under visual contract
 
 Settings and Family Dashboard reserve initial header clearance, then allow their content to scroll beneath the fixed title and Back lenses. Their lenses sample the bounded backdrop with blur, a low-opacity theme tint and a small localized readability wash; foreground glyphs retain an opposing halo. The previous Settings test contract required identical pixels within the controls as content moved behind them. That deliberately prevented live background influence. It has been replaced for those cases with checks for changing sampled pixels, stable control geometry, unclipped text and title contrast against the theme surface. The controlled striped-artwork tests separately exercise backdrop sampling across palettes and light/dark modes. This is translucent blur and tint, not optical refraction. Contrast against the theme surface is a baseline, not a guarantee against every possible arbitrary image.
+
+## Floating navigation for Adventure World and future pages
+
+Keep controls fixed in the safe area. Place the scrollable behind them in the same stack. Provide the initial gap inside scrollable content so the first item clears the controls and subsequent items can pass underneath. Keep the entire strip outside the lenses transparent and available for scrolling. Use HomeScrollUnderHeader on Home and FloatingPageOverlay with protectScrollUnder disabled elsewhere. Set underlapOnScroll on FloatingPageScrollView, or place equivalent padding inside a custom scrollable. A fitted game board may use fixed insets while it fits.
+
+Use the shared LiquidNavigationGlass or GlassSurface.chrome on each control with a clipped backdrop filter, restrained theme tint, specular edge and stable text. Keep spring press feedback, one haptic per accepted action and a minimum 48 dp action target. Avoid extra backing layers, permanent clips, opaque protection, full-screen blur and stacked scrims. Verify the same control bounds over contrasting moving images and text in both appearances.
+
+Apply this contract to new game destinations, collections, achievements and rewards. Preserve approved reader geometry, original Home branding, menu and navigation.

@@ -3,6 +3,7 @@ import '../../data/learning_games.dart';
 import '../../screens/learning_game_screen.dart';
 import '../../widgets/reading_access_gate.dart';
 import 'access.dart';
+import 'memory_garden_screen.dart';
 
 enum AdventureGame { memory, puzzle, matching, sequencing, identification }
 
@@ -33,6 +34,9 @@ class BoardEntry implements GameEntry {
             ? bank.memory.isEmpty
             : bank.puzzle == null)) {
       return null;
+    }
+    if (activity == LearningActivity.memory) {
+      return MemoryGardenScreen(initialStoryId: storyId);
     }
     return LearningGameScreen(storyId: storyId, activity: activity);
   }

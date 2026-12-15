@@ -358,11 +358,14 @@ class _HomeTab extends StatelessWidget {
           SafeArea(
             bottom: false,
             child: ResponsiveContent(
-              maxWidth: 900,
+              maxWidth: adventureReview ? double.infinity : 900,
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final inset = constraints.maxWidth <= 360 ? 16.0 : 22.0;
-                  final available = constraints.maxWidth - inset * 2;
+                  final homeWidth = constraints.maxWidth.clamp(0.0, 900.0);
+                  final brandInset =
+                      inset + (constraints.maxWidth - homeWidth) / 2;
+                  final available = homeWidth - inset * 2;
                   const headerTop = 14.0;
                   const headerExtent = headerTop + 48 + 8;
                   final read = ListView(
@@ -497,13 +500,13 @@ class _HomeTab extends StatelessWidget {
                     scrollable: adventureReview
                         ? HomeModes(
                             key: ValueKey(profiles.activeProfileId.value),
-                            read: read,
+                            read: ResponsiveContent(maxWidth: 900, child: read),
                           )
                         : read,
                     header: Positioned(
                       top: headerTop,
-                      left: inset,
-                      right: inset,
+                      left: brandInset,
+                      right: brandInset,
                       child: Row(
                         key: const ValueKey('home_brand_header'),
                         children: [

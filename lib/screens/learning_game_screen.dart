@@ -1,4 +1,4 @@
-import 'dart:async';
+import '../features/adventure/memory_round.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -215,103 +215,12 @@ class _MemoryBoard extends StatefulWidget {
 }
 
 class _MemoryBoardState extends State<_MemoryBoard>
-    with SingleTickerProviderStateMixin {
-  late List<int> deck = _previewDeck;
-  final solved = <int>{};
-  final open = <int>[];
-  bool preview = true;
-  bool verbal = false;
-  Timer? settle;
-  late final AnimationController shuffleMotion;
-  List<int>? shuffleTarget;
-  int shuffleStep = 0;
-  bool get complete => solved.length == widget.images.length;
-  List<int> get _previewDeck => [
-    for (var i = 0; i < widget.images.length; i++) ...[i, i],
-  ];
-
+    with SingleTickerProviderStateMixin, MemoryRound<_MemoryBoard> {
   @override
-  void initState() {
-    super.initState();
-    shuffleMotion = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 820),
-    )..addListener(_shuffleFrame);
-  }
-
-  void _shuffleFrame() {
-    final step = (shuffleMotion.value * 5).floor().clamp(0, 5);
-    if (step > shuffleStep && step <= 5 && deck.length > 3) {
-      shuffleStep = step;
-      final left = ((step - 1) * 2) % deck.length;
-      final right = (left + 3) % deck.length;
-      setState(() {
-        final held = deck[left];
-        deck[left] = deck[right];
-        deck[right] = held;
-      });
-    }
-    if (shuffleMotion.isCompleted && shuffleTarget != null) {
-      setState(() => deck = shuffleTarget!);
-      shuffleTarget = null;
-    }
-  }
-
+  int get pairs => widget.images.length;
   @override
-  void dispose() {
-    settle?.cancel();
-    shuffleMotion.dispose();
-    super.dispose();
-  }
-
-  void start() {
-    final target = _shuffle(deck);
-    if (_reduced(context)) {
-      setState(() {
-        deck = target;
-        preview = false;
-      });
-      return;
-    }
-    setState(() {
-      preview = false;
-      shuffleTarget = target;
-      shuffleStep = 0;
-    });
-    shuffleMotion.forward(from: 0);
-  }
-
-  void restart() {
-    settle?.cancel();
-    setState(() {
-      deck = _previewDeck;
-      preview = true;
-      solved.clear();
-      open.clear();
-    });
-    widget.onCompletion(false);
-  }
-
-  void turn(int slot) {
-    if (preview ||
-        solved.contains(deck[slot]) ||
-        open.contains(slot) ||
-        open.length == 2) {
-      return;
-    }
-    setState(() {
-      open.add(slot);
-      if (open.length != 2) return;
-      if (deck[open.first] == deck[open.last]) {
-        solved.add(deck[slot]);
-        open.clear();
-      } else {
-        settle = Timer(const Duration(milliseconds: 780), () {
-          if (mounted) setState(open.clear);
-        });
-      }
-    });
-    if (complete) widget.onCompletion(true);
+  void completionChanged(bool value) {
+    widget.onCompletion(value);
   }
 
   @override
@@ -360,17 +269,12 @@ class _MemoryBoardState extends State<_MemoryBoard>
             final width =
                 (constraints.maxWidth - (columns - 1) * gap) / columns;
             final height = width * 1.08 + (verbal ? 24 * scale : 0);
-            return Wrap(
-              spacing: gap,
-              runSpacing: gap,
-              children: [
-                for (final (slot, kind) in deck.indexed)
-                  SizedBox(
-                    width: width,
-                    height: height,
-                    child: _memoryCard(slot, kind, height),
-                  ),
-              ],
+            return cardGrid(
+              columns,
+              width,
+              height,
+              gap,
+              (slot, kind) => _memoryCard(slot, kind, height),
             );
           },
         ),
@@ -414,13 +318,18 @@ class _MemoryBoardState extends State<_MemoryBoard>
       key: ValueKey('memory_card_$slot'),
       label: shown || verbal ? '$label. $name' : label,
       selected: shown && !preview,
-      onTap: preview || matched || open.contains(slot) || open.length == 2
+      onTap:
+          shuffling ||
+              preview ||
+              matched ||
+              open.contains(slot) ||
+              open.length == 2
           ? null
           : () => turn(slot),
       child: AnimatedSwitcher(
         duration: _reduced(context)
             ? Duration.zero
-            : const Duration(milliseconds: 240),
+            : Duration(milliseconds: shuffling ? 120 : 200),
         transitionBuilder: (child, animation) => AnimatedBuilder(
           animation: animation,
           child: child,
