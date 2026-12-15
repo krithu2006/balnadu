@@ -20,6 +20,7 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 
+import 'interactive_quiz_fixture.dart';
 import 'color_theme_test.dart' show initialize;
 
 class _Driver implements HapticDriver {
@@ -184,6 +185,7 @@ Future<_Fixture> _mount(
   bool isWeb = false,
 }) async {
   final theme = await initialize();
+  installQuizFixture();
   final language = Get.find<LanguageService>();
   await language.init();
   await Get.delete<ProgressService>(force: true);
@@ -405,7 +407,7 @@ void main() {
       final f = await _mount(
         tester,
         screen: () => const InteractiveQuizScreen(
-          storyId: 'sukumaraswami',
+          storyId: fixtureQuizStory,
           variant: QuizVariant.story,
         ),
       );
@@ -445,7 +447,7 @@ void main() {
     final f = await _mount(
       tester,
       screen: () => const InteractiveQuizScreen(
-        storyId: 'sukumaraswami',
+        storyId: fixtureQuizStory,
         variant: QuizVariant.story,
       ),
     );

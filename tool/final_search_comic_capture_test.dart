@@ -151,7 +151,6 @@ void main() {
     ('vidyucchora', 0, 'en', false),
     ('vidyucchora', 0, 'hi', false),
     ('vidyucchora', 0, 'kn', false),
-    ('gajakumara_muni', 0, 'kn', false),
     ('bahubali', 1, 'en', true),
   ]) {
     testWidgets(

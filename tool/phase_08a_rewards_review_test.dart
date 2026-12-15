@@ -73,7 +73,7 @@ void main() {
           home: switch (fixture) {
             'quiz-hi' => QuizScreen(),
             'interactive-hi' => QuizScreen(
-              storyId: 'sukumaraswami',
+              storyId: 'bhaktamara_stotra',
               variant: QuizVariant.comic,
             ),
             'avatar' => const MyAvatarScreen(),
@@ -117,7 +117,7 @@ void main() {
         await image('quiz-result-hi-230');
       } else if (fixture == 'interactive-hi') {
         final q = interactiveQuizForStory(
-          'sukumaraswami',
+          'bhaktamara_stotra',
           variant: QuizVariant.comic,
         ).first;
         expect(key(q.id), findsOneWidget);

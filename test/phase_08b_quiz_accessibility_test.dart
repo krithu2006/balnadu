@@ -12,11 +12,13 @@ import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 
 import '../tool/comic_floating_review_test.dart' show loadFonts;
+import 'interactive_quiz_fixture.dart';
 import 'color_theme_test.dart' show initialize;
 import 'interactive_quiz_test.dart' show solve, tapVisible;
 
 Future<void> mountHindiQuiz(WidgetTester tester, Widget Function() home) async {
   final theme = await initialize();
+  installQuizFixture();
   final locale = LanguageService.hindi;
   Get.locale = locale;
   Get.find<LanguageService>().currentLocale.value = locale;
@@ -95,7 +97,7 @@ void main() {
   testWidgets(
     'narrow Hindi illustrated quiz can reach review and result actions',
     (tester) async {
-      const storyId = 'sukumaraswami';
+      const storyId = fixtureQuizStory;
       final semantics = tester.ensureSemantics();
       try {
         await mountHindiQuiz(

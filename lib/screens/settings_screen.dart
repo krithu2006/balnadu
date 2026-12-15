@@ -327,6 +327,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: SettingsScrollUnderProtection(
                     child: FloatingPageScrollView(
                       key: const ValueKey('settings_main_scroll'),
+                      underlapOnScroll: true,
                       controller: _mainScrollController,
                       padding: EdgeInsets.fromLTRB(
                         20,
@@ -1231,7 +1232,7 @@ class _NotificationCell extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassSurface(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
-      fill: AppColors.creamCard.withValues(alpha: AppColors.isDark ? .22 : .36),
+      fill: AppColors.creamCard.withValues(alpha: AppColors.isDark ? .22 : .27),
       borderRadius: BorderRadius.circular(16),
       border: Border.all(
         color: AppColors.ink.withValues(alpha: AppColors.isDark ? .16 : .09),
@@ -1586,8 +1587,12 @@ class _Section extends StatelessWidget {
         GlassSurface(
           borderRadius: BorderRadius.circular(20),
           padding: padding,
+          // Settings sections sit in the scrolling column, so they don't need
+          // their own backdrop layer. The floating header remains the blurred
+          // lens while these cards use a lighter tinted glass surface.
+          blurSigma: 0,
           fill: AppColors.glassFill.withValues(
-            alpha: AppColors.glassFill.a * .91,
+            alpha: AppColors.isDark ? .20 : .14,
           ),
           child: SizedBox(width: double.infinity, child: child),
         ),

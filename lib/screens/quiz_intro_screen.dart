@@ -1,5 +1,7 @@
 import '../models/interactive_quiz.dart';
 import '../data/interactive_quiz_repository.dart';
+import '../data/learning_games.dart';
+import '../data/retired_story_history.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -14,6 +16,7 @@ import '../widgets/reading_access_gate.dart';
 import '../theme/app_theme.dart';
 import '../services/profile_service.dart';
 import '../widgets/achievement_reveal.dart';
+import 'learning_game_screen.dart';
 import 'quiz_screen.dart';
 
 /// The existing transition from a completed reading session to a quiz.
@@ -49,6 +52,11 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
       widget.storyId,
       variant: widget.variant,
     ).length;
+    if (isRetiredStory(widget.storyId) ||
+        (_interactiveCount > 0 &&
+            learningGamesForStory(widget.storyId) != null)) {
+      return;
+    }
     _timer = Timer(
       Duration(milliseconds: _interactiveCount == 0 ? 1800 : 5200),
       () {
@@ -92,6 +100,7 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (isRetiredStory(widget.storyId)) return const StoryUnavailableNotice();
     if (_interactiveCount > 0) return _journeyIntro(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -208,6 +217,24 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text('iq_journey_invite'.tr, textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final activity in [
+                            (Icons.image_outlined, 'iq_activity_picture'),
+                            (Icons.link_rounded, 'iq_activity_match'),
+                            (Icons.auto_stories_outlined, 'iq_activity_order'),
+                          ])
+                            Chip(
+                              avatar: Icon(activity.$1, size: 18),
+                              label: Text(activity.$2.tr),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                        ],
+                      ),
                       if (virtue != null) ...[
                         const SizedBox(height: 6),
                         Text(
@@ -227,6 +254,7 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
                         ),
                         child: Text('iq_start'.tr),
                       ),
+                      LearningGamesEntry(storyId: widget.storyId),
                     ],
                   ),
                 ),

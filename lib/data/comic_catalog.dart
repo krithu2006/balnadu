@@ -3,7 +3,6 @@ import '../models/story.dart';
 
 import 'sample_comic.dart';
 import 'parshvanath_comic.dart';
-import 'sukumaraswami_comic.dart';
 import 'chanakya_comic.dart';
 import 'vidyucchora_comic.dart';
 import 'padmavathi_hombucha_story.dart';
@@ -11,13 +10,11 @@ import 'namokara_mantra_mahime_story.dart';
 import 'bhaktamara_story.dart';
 import 'danthikumara_story.dart';
 import 'maharakshasa_story.dart';
-import 'gajakumara_comic.dart';
-import 'chilataputra_comic.dart';
+import 'retired_story_history.dart';
 
 List<ComicPage> comicPagesForStory(String storyId) => switch (storyId) {
   'shravanabelagola' => shravanabelagolaComicPages(),
   'parshvanath' => parshvanathComicPages(),
-  'sukumaraswami' => sukumaraswamiComicPages(),
   'chanakya_muni' => chanakyaComicPages(),
   'vidyucchora' => vidyucchoraComicPages(),
   padmavathiHombuchaId => padmavathiHombuchaComicPages(),
@@ -25,8 +22,7 @@ List<ComicPage> comicPagesForStory(String storyId) => switch (storyId) {
   bhaktamaraId => bhaktamaraComicPages(),
   danthikumaraId => danthikumaraComicPages(),
   maharakshasaId => maharakshasaComicPages(),
-  'gajakumara_muni' => gajakumaraComicPages(),
-  'chilataputra' => chilataputraComicPages(),
+  _ when isRetiredStory(storyId) => const [],
   _ => bahubaliStoryComicPages(),
 };
 

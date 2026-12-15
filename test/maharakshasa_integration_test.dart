@@ -39,7 +39,7 @@ void main() {
         allStories().where((story) => story.id == maharakshasaId),
         hasLength(1),
       );
-      expect(allStories(), hasLength(13));
+      expect(allStories(), hasLength(10));
       expect(paths, hasLength(11));
       expect(paths.first, endsWith('/cover.jpg'));
       expect(paths.skip(1).take(7), [

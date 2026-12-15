@@ -40,7 +40,6 @@ const interactiveQuizEN = {
   "iq_back_comic": "Back to Comic",
   "iq_points": "Story progression: @points points",
   "iq_latest_best": "Latest: @latest / 100 · Best: @best / 100",
-  "iq_encouragement": "Wonderful! You understood Sukumaraswami's journey.",
   "iq_keep_learning": "Keep exploring. Every try helps you learn!",
   "iq_match_help":
       "Choose an item, then its partner. Tap again to change a pair.",
@@ -55,6 +54,7 @@ const interactiveQuizEN = {
   "iq_unavailable": "A quiz is not available for this story yet.",
   "iq_content_review": "Content review · practice score only",
   "iq_matched_with": "Matched with @item",
+  "iq_named_pair": "@label, pair @number with @partner",
 };
 const interactiveQuizKN = {
   "iq_activity_match": "ಜೋಡಿಗಳನ್ನು ಹುಡುಕು",
@@ -99,8 +99,6 @@ const interactiveQuizKN = {
   "iq_back_comic": "ಚಿತ್ರಕಥೆಗೆ ಹಿಂತಿರುಗಿ",
   "iq_points": "ಕಥೆಯ ಪ್ರಗತಿ: @points ಅಂಕಗಳು",
   "iq_latest_best": "ಇತ್ತೀಚಿನ: @latest / 100 · ಅತ್ಯುತ್ತಮ: @best / 100",
-  "iq_encouragement":
-      "ಅದ್ಭುತ! ಸುಕುಮಾರಸ್ವಾಮಿಯ ಪ್ರಯಾಣವನ್ನು ನೀನು ಚೆನ್ನಾಗಿ ಅರ್ಥಮಾಡಿಕೊಂಡಿದ್ದೀಯ.",
   "iq_keep_learning": "ಕಲಿಯುತ್ತಿರಿ. ಪ್ರತಿ ಪ್ರಯತ್ನವೂ ಕಲಿಯಲು ನೆರವಾಗುತ್ತದೆ!",
   "iq_match_help":
       "ಒಂದು ಅಂಶವನ್ನು ಆಯ್ಕೆಮಾಡಿ, ನಂತರ ಅದರ ಜೋಡಿಯನ್ನು ಆರಿಸಿ. ಜೋಡಿಯನ್ನು ಬದಲಿಸಲು ಮತ್ತೆ ಒತ್ತಿ.",
@@ -116,6 +114,7 @@ const interactiveQuizKN = {
   "iq_unavailable": "ಈ ಕಥೆಗೆ ಇನ್ನೂ ರಸಪ್ರಶ್ನೆ ಲಭ್ಯವಿಲ್ಲ.",
   "iq_content_review": "ವಿಷಯ ಪರಿಶೀಲನೆ · ಅಭ್ಯಾಸದ ಅಂಕ ಮಾತ್ರ",
   "iq_matched_with": "ಜೋಡಿ: @item",
+  "iq_named_pair": "@label, @numberನೇ ಜೋಡಿ: @partner",
 };
 const interactiveQuizHI = {
   "iq_activity_match": "जोड़ियाँ ढूँढ़ो",
@@ -160,8 +159,6 @@ const interactiveQuizHI = {
   "iq_back_comic": "चित्रकथा पर वापस जाएँ",
   "iq_points": "कहानी की प्रगति: @points अंक",
   "iq_latest_best": "नवीनतम: @latest / 100 · सर्वश्रेष्ठ: @best / 100",
-  "iq_encouragement":
-      "बहुत अच्छा! आपने सुकुमारस्वामी की यात्रा को अच्छी तरह समझा।",
   "iq_keep_learning": "सीखते रहें। हर प्रयास आपको सीखने में मदद करता है!",
   "iq_match_help":
       "एक वस्तु चुनें, फिर उसका साथी। जोड़ी बदलने के लिए फिर टैप करें।",
@@ -177,4 +174,5 @@ const interactiveQuizHI = {
   "iq_unavailable": "इस कहानी की प्रश्नोत्तरी अभी उपलब्ध नहीं है।",
   "iq_content_review": "सामग्री समीक्षा · केवल अभ्यास के अंक",
   "iq_matched_with": "जोड़ी: @item",
+  "iq_named_pair": "@label, जोड़ी @number: @partner",
 };

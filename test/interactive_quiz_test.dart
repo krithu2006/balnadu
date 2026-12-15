@@ -1,12 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:jain_stories_app/data/badges.dart';
 import 'package:jain_stories_app/data/sample_quiz.dart';
 import 'package:jain_stories_app/data/interactive_quiz_repository.dart';
-import 'package:jain_stories_app/data/sukumaraswami_quiz_data.dart';
 import 'package:jain_stories_app/models/interactive_quiz.dart';
 import 'package:jain_stories_app/models/story_progress.dart';
 import 'package:jain_stories_app/screens/interactive_quiz_screen.dart';
@@ -22,10 +20,11 @@ import 'package:jain_stories_app/services/backup_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/comic_panel_view.dart';
 import 'color_theme_test.dart' show initialize;
+import 'interactive_quiz_fixture.dart';
 
-const storyId = 'sukumaraswami';
+const storyId = fixtureQuizStory;
 List<InteractiveQuiz> questions(QuizVariant variant) =>
-    interactiveQuizForStory(storyId, variant: variant);
+    fixtureQuestions(variant, Get.locale?.languageCode ?? 'en');
 void solve(InteractiveQuizSession session) {
   final q = session.question;
   if (q.type == QuizQuestionType.matching) {
@@ -43,6 +42,7 @@ void solve(InteractiveQuizSession session) {
 
 Future<void> setup() async {
   await initialize();
+  installQuizFixture();
   await Get.find<LanguageService>().init();
   Get.find<ProgressService>().earnedBadgeIds.addAll(allBadges.map((b) => b.id));
   Get.addTranslations(AppTranslations().keys);
@@ -81,36 +81,32 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(Get.reset);
 
-  test('approved fixture retains all twenty exact finalized records', () {
-    expect(
-      sukumaraswamiQuizData,
-      jsonDecode(
-        File('test/fixtures/sukumaraswami_quizzes.json').readAsStringSync(),
-      ),
-    );
-    final story = questions(QuizVariant.story),
-        comic = questions(QuizVariant.comic);
-    expect(story, hasLength(10));
-    expect(comic, hasLength(10));
-    expect(
-      story
-          .map((q) => q.id)
-          .toSet()
-          .intersection(comic.map((q) => q.id).toSet()),
-      isEmpty,
-    );
-    expect(
-      story
-          .map((q) => q.question)
-          .toSet()
-          .intersection(comic.map((q) => q.question).toSet()),
-      isEmpty,
-    );
-    expect(
-      [...story, ...comic].map((q) => q.type).toSet(),
-      QuizQuestionType.values.toSet(),
-    );
-  });
+  test(
+    'shared question fixtures keep Storybook and Comic answer IDs independent',
+    () {
+      final story = questions(QuizVariant.story),
+          comic = questions(QuizVariant.comic);
+      expect(story, hasLength(10));
+      expect(comic, hasLength(10));
+      expect(
+        story
+            .map((q) => q.id)
+            .toSet()
+            .intersection(comic.map((q) => q.id).toSet()),
+        isEmpty,
+      );
+      expect(
+        story.map((q) => q.type).toSet(),
+        containsAll([
+          QuizQuestionType.singleChoice,
+          QuizQuestionType.trueFalse,
+          QuizQuestionType.matching,
+          QuizQuestionType.ordering,
+          QuizQuestionType.comicScene,
+        ]),
+      );
+    },
+  );
 
   for (final language in ['en', 'kn', 'hi']) {
     test('$language complete question, answer, hint and feedback content', () {
@@ -118,17 +114,6 @@ void main() {
       Get.locale = Locale(language);
       for (final variant in QuizVariant.values) {
         for (final q in questions(variant)) {
-          final raw = sukumaraswamiQuizData.firstWhere((r) => r['id'] == q.id);
-          expect(
-            q.question,
-            (raw['question'] as Map? ?? raw['statement'] as Map)[language],
-          );
-          expect(q.hint, (raw['hint'] as Map)[language]);
-          expect(q.correctFeedback, (raw['correctFeedback'] as Map)[language]);
-          expect(
-            q.incorrectFeedback,
-            (raw['incorrectFeedback'] as Map)[language],
-          );
           expect(
             [
               q.question,
@@ -242,7 +227,7 @@ void main() {
       final p = Get.find<ProgressService>();
       void save(QuizVariant v, int score) => p.recordQuizResult(
         storyId: storyId,
-        storyTitle: 'Sukumara Swami',
+        storyTitle: 'Bhaktamara Stotra',
         score: score,
         total: 100,
         quizId: quizVariantId(storyId, v),
@@ -290,7 +275,7 @@ void main() {
       for (final v in QuizVariant.values) {
         p.recordQuizResult(
           storyId: storyId,
-          storyTitle: 'Sukumara Swami',
+          storyTitle: 'Bhaktamara Stotra',
           score: v == QuizVariant.story ? 70 : 90,
           total: 100,
           quizId: quizVariantId(storyId, v),
@@ -452,7 +437,7 @@ void main() {
     for (final variant in QuizVariant.values) {
       p.recordQuizResult(
         storyId: storyId,
-        storyTitle: 'Sukumara Swami',
+        storyTitle: 'Bhaktamara Stotra',
         score: variant == QuizVariant.story ? 70 : 90,
         total: 100,
         quizId: quizVariantId(storyId, variant),
@@ -461,7 +446,9 @@ void main() {
         },
       );
     }
-    await tester.pumpWidget(app(const Scaffold(body: ProfileTab()), LanguageService.english));
+    await tester.pumpWidget(
+      app(const Scaffold(body: ProfileTab()), LanguageService.english),
+    );
     await tester.pump(const Duration(milliseconds: 500));
     await tapVisible(tester, find.text('profile_history_title'.tr));
     for (final variant in QuizVariant.values) {

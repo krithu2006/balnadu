@@ -103,7 +103,7 @@ void main() {
     (true, 1.0, false, true, 267.88),
   ]) {
     testWidgets(
-      'Settings lens isolates scrolling paint ($dark/$scale/$reduced/$accessible)',
+      'Settings lens remains stable while sampling scrolling paint ($dark/$scale/$reduced/$accessible)',
       (tester) async {
         final boundary = GlobalKey();
         await _mount(
@@ -124,6 +124,22 @@ void main() {
         final back = tester.getRect(_back);
         expect(back, fixedBack);
         expect(title == topTitle, reduced || accessible);
+        expect(title.overlaps(back), isFalse);
+        expect(
+          tester.renderObject<RenderParagraph>(_title).didExceedMaxLines,
+          isFalse,
+        );
+        final context = tester.element(_title);
+        final foreground = tester.widget<Text>(_title).style!.color!;
+        final background = Theme.of(context).colorScheme.surface;
+        final luminances = [
+          foreground.computeLuminance(),
+          background.computeLuminance(),
+        ]..sort();
+        expect(
+          (luminances.last + .05) / (luminances.first + .05),
+          greaterThanOrEqualTo(4.5),
+        );
         final titleCore = title.deflate(8);
         final backCore = Rect.fromCenter(
           center: back.center,
@@ -137,13 +153,14 @@ void main() {
         scroll.jumpTo(offset + 32);
         await tester.pumpAndSettle();
         expect(tester.getRect(_title), title);
+        expect(tester.getRect(_back), back);
         expect(
           listEquals(titlePixels, await _pixels(tester, boundary, titleCore)),
-          isTrue,
+          isFalse,
         );
         expect(
           listEquals(backPixels, await _pixels(tester, boundary, backCore)),
-          isTrue,
+          isFalse,
         );
         expect(
           listEquals(

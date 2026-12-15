@@ -332,7 +332,7 @@ class FloatingPageHeader extends StatelessWidget {
                       liquidMaterial: true,
                       liquidBackingColor: backing,
                       liquidForegroundProtection: translucentOnScroll
-                          ? backingOpacity
+                          ? backingOpacity * .12
                           : 0,
                       onTap: onBack,
                       buttonKey: backKey,
@@ -362,7 +362,7 @@ class FloatingPageHeader extends StatelessWidget {
                               : progress,
                           backingColor: backing,
                           foregroundProtection: translucentOnScroll
-                              ? backingOpacity
+                              ? backingOpacity * .12
                               : 0,
                           padding: EdgeInsets.symmetric(
                             horizontal: lerpDouble(8, 13, progress)!,
@@ -784,6 +784,7 @@ class FloatingPageScrollView extends StatelessWidget {
     this.controller,
     this.padding = EdgeInsets.zero,
     this.underlapAtRest = false,
+    this.underlapOnScroll = false,
   }) : delegate = SliverChildListDelegate(child == null ? children : [child]),
        slivers = null;
 
@@ -794,6 +795,7 @@ class FloatingPageScrollView extends StatelessWidget {
     this.controller,
     this.padding = EdgeInsets.zero,
     this.underlapAtRest = false,
+    this.underlapOnScroll = false,
   }) : delegate = SliverChildBuilderDelegate(
          itemBuilder,
          childCount: itemCount,
@@ -808,6 +810,7 @@ class FloatingPageScrollView extends StatelessWidget {
     this.controller,
     this.padding = EdgeInsets.zero,
     this.underlapAtRest = false,
+    this.underlapOnScroll = false,
   }) : delegate = ListView.separated(
          itemBuilder: itemBuilder,
          separatorBuilder: separatorBuilder,
@@ -821,6 +824,7 @@ class FloatingPageScrollView extends StatelessWidget {
     this.controller,
     this.padding = EdgeInsets.zero,
     this.underlapAtRest = false,
+    this.underlapOnScroll = false,
   }) : delegate = null;
 
   final SliverChildDelegate? delegate;
@@ -828,6 +832,7 @@ class FloatingPageScrollView extends StatelessWidget {
   final ScrollController? controller;
   final EdgeInsetsGeometry padding;
   final bool underlapAtRest;
+  final bool underlapOnScroll;
 
   @override
   Widget build(BuildContext context) {
@@ -837,11 +842,11 @@ class FloatingPageScrollView extends StatelessWidget {
     return CustomScrollView(
       controller: controller,
       slivers: [
-        if (underlapAtRest)
-          _FloatingHeaderObstruction(extent: clearance)
-        else
+        if (underlapAtRest || underlapOnScroll)
+          _FloatingHeaderObstruction(extent: clearance),
+        if (!underlapAtRest)
           SliverPersistentHeader(
-            pinned: true,
+            pinned: !underlapOnScroll,
             delegate: _FloatingHeaderClearance(clearance),
           ),
         if (slivers != null)

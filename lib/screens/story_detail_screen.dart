@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 import '../data/comic_catalog.dart';
 import '../data/padmavathi_hombucha_story.dart';
 import '../data/sample_stories.dart';
+import '../data/retired_story_history.dart';
+import '../widgets/reading_access_gate.dart' show StoryUnavailableNotice;
 import '../data/story_artwork_dimensions.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
@@ -82,7 +84,6 @@ String storyDetailHeroPath(Story story) =>
 /// bundled illustration for the compact Story Detail frame.
 String storyDetailArtworkPath(Story story) => switch (story.id) {
   'chanakya_muni' => 'assets/stories/chanakya_muni/thumbnail.jpg',
-  'chilataputra' => 'assets/stories/chilataputra/banner.png',
   'namokara_mantra_mahime' ||
   'shravanabelagola' ||
   'vidyucchora' when story.coverImagePath.isNotEmpty => story.coverImagePath,
@@ -160,6 +161,9 @@ class BahubaliDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // Rebuild the glass and glow for a new color palette.
+    if (storyOverride case final story? when isRetiredStory(story.id)) {
+      return const StoryUnavailableNotice();
+    }
     final language = Get.find<LanguageService>();
     final progress = Get.find<ProgressService>();
     return Obx(() {

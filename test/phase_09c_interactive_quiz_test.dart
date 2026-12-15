@@ -17,29 +17,19 @@ void main() {
   test(
     'catalogue routes only the approved Bank or the explicit review build',
     () {
-      const unfinished = {'gajakumara_muni', 'chilataputra'};
+      const removed = {'gajakumara_muni', 'chilataputra', 'sukumaraswami'};
       const classic = {'bahubali', 'shravanabelagola', 'parshvanath'};
       final ids = allStories().map((story) => story.id).toSet();
-      expect(ids, hasLength(13));
-      expect(
-        phase09cQuizContent.keys.toSet(),
-        ids.difference({...unfinished, 'sukumaraswami'}),
-      );
-      for (final id in {...ids, 'invalid_story', ''}) {
+      expect(ids, hasLength(10));
+      expect(phase09cQuizContent.keys.toSet(), ids);
+      for (final id in {...ids, ...removed, 'invalid_story', ''}) {
         for (final variant in QuizVariant.values) {
           final questions = quizForStory(id, variant: variant);
           final hasQuiz =
-              id == 'sukumaraswami' ||
               classic.contains(id) ||
               (phase09cQuizReview && phase09cQuizContent.containsKey(id));
           expect(questions.isNotEmpty, hasQuiz, reason: '$id $variant');
           expect(questions.every((question) => question.storyId == id), isTrue);
-          if (id == 'sukumaraswami') {
-            expect(
-              questions.whereType<InteractiveQuiz>().every((q) => !q.isPreview),
-              isTrue,
-            );
-          }
           if (!phase09cQuizReview && classic.contains(id)) {
             expect(questions.whereType<InteractiveQuiz>(), isEmpty);
           }

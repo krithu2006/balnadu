@@ -66,7 +66,7 @@ void main() {
           child: SizedBox(
             width: 320,
             child: ComicPanelView(
-              asset: 'assets/stories/sukumaraswami/comic/page_02.jpg',
+              asset: 'assets/stories/bhaktamara_stotra/comic/02.jpg',
               region: Rect.fromLTRB(0, .495, 1, 1),
               semanticLabel: 'Quiz scene',
             ),
@@ -86,7 +86,7 @@ void main() {
   testWidgets('Explore fits square, portrait and landscape cover artwork', (
     tester,
   ) async {
-    for (final id in ['bahubali', 'shravanabelagola', 'sukumaraswami']) {
+    for (final id in ['bahubali', 'shravanabelagola', 'bhaktamara_stotra']) {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(

@@ -865,6 +865,7 @@ class AppTranslations extends Translations {
       'quiet_hours_paused_until': 'Reading time is paused until @time 🌙',
       'reading_limit_reached_title': 'Reading time is finished for today',
       'reading_limit_reached_message': 'You can return to the reader tomorrow.',
+      'story_unavailable': 'This story is no longer available.',
       'reading_profile_changed':
           'The active profile changed. Open the story again from Home.',
       'parent_pin_lock_title': 'Require PIN to change settings',
@@ -1791,6 +1792,7 @@ class AppTranslations extends Translations {
       'quiet_hours_paused_until': 'पढ़ने का समय @time तक रुका है 🌙',
       'reading_limit_reached_title': 'आज का पढ़ने का समय पूरा हुआ',
       'reading_limit_reached_message': 'आप कल फिर से कहानी पढ़ सकते हैं।',
+      'story_unavailable': 'यह कहानी अब उपलब्ध नहीं है।',
       'reading_profile_changed':
           'सक्रिय प्रोफ़ाइल बदल गई है। होम से कहानी फिर खोलें।',
       'parent_pin_lock_title': 'सेटिंग बदलने के लिए पिन चाहिए',
@@ -2724,6 +2726,7 @@ class AppTranslations extends Translations {
       'quiet_hours_paused_until': 'ಓದುವ ಸಮಯ @time ವರೆಗೆ ವಿರಾಮಗೊಂಡಿದೆ 🌙',
       'reading_limit_reached_title': 'ಇಂದಿನ ಓದುವ ಸಮಯ ಮುಗಿದಿದೆ',
       'reading_limit_reached_message': 'ನಾಳೆ ಮತ್ತೆ ಕಥೆಯನ್ನು ಓದಬಹುದು.',
+      'story_unavailable': 'ಈ ಕಥೆ ಈಗ ಲಭ್ಯವಿಲ್ಲ.',
       'reading_profile_changed':
           'ಸಕ್ರಿಯ ಪ್ರೊಫೈಲ್ ಬದಲಾಗಿದೆ. ಮುಖಪುಟದಿಂದ ಕಥೆಯನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ.',
       'parent_pin_lock_title': 'ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಿಸಲು ಪಿನ್ ಅಗತ್ಯ',

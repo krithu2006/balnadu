@@ -14,10 +14,7 @@ const banners = {
   'bahubali': 'assets/stories/bahubali/banner.jpg',
   'shravanabelagola': 'assets/stories/shravanabelagola/banner.jpg',
   'parshvanath': 'assets/stories/parshvanath/banner.jpg',
-  'sukumaraswami': 'assets/stories/sukumaraswami/banner.jpg',
   'chanakya_muni': 'assets/stories/chanakya_muni/banner.jpg',
-  'gajakumara_muni': 'assets/stories/gajakumara_muni/banner.jpg',
-  'chilataputra': 'assets/stories/chilataputra/banner.png',
   'vidyucchora': 'assets/stories/vidyucchora/moral.png',
   'padmavathi_hombucha': 'assets/stories/padmavathi_hombucha/hombuja.jpg',
   'namokara_mantra_mahime': 'assets/stories/namokara_mantra_mahime/banner.jpg',
@@ -52,10 +49,7 @@ void main() {
         'Bahubali Swami',
         'Shravanabelagola',
         'Parshvanatha Swami',
-        'Sukumara Swami',
         'Chanakya Muni',
-        'Gajakumara Muni',
-        'Chilataputra Swami',
         'Vidyucchora Muni',
         'Padmavathi Mathe of Hombucha',
         'The Glory of the Namokara Mantra',
@@ -67,10 +61,7 @@ void main() {
         'बाहुबली स्वामी',
         'श्रवणबेलगोला',
         'पार्श्वनाथ स्वामी',
-        'सुकुमार स्वामी',
         'चाणक्य मुनि',
-        'गजकुमार मुनि',
-        'चिलातपुत्र स्वामी',
         'विद्युच्चोर मुनि',
         'होम्बुज की पद्मावती माता',
         'णमोकार मंत्र की महिमा',
@@ -82,10 +73,7 @@ void main() {
         'ಬಾಹುಬಲಿ ಸ್ವಾಮಿ',
         'ಶ್ರವಣಬೆಳಗೊಳ',
         'ಪಾರ್ಶ್ವನಾಥ ಸ್ವಾಮಿ',
-        'ಸುಕುಮಾರ ಸ್ವಾಮಿ',
         'ಚಾಣಕ್ಯ ಮುನಿ',
-        'ಗಜಕುಮಾರ ಮುನಿ',
-        'ಚಿಲಾತಪುತ್ರ ಸ್ವಾಮಿ',
         'ವಿದ್ಯುಚ್ಚೋರ ಮುನಿ',
         'ಹೊಂಬುಜದ ಪದ್ಮಾವತಿ ಮಾತೆ',
         'ಣಮೋಕಾರ ಮಂತ್ರದ ಮಹಿಮೆ',
@@ -105,9 +93,9 @@ void main() {
         expect(File(story.cardBannerPath).lengthSync(), greaterThan(0));
         expect(story.storyCardDescription, isNotEmpty);
       }
-      final chilataputra = storyForId('chilataputra');
-      expect(chilataputra.description, isNotEmpty);
-      expect(chilataputra.storyCardDescription, chilataputra.description);
+      final chanakya = storyForId('chanakya_muni');
+      expect(chanakya.description, isNotEmpty);
+      expect(chanakya.storyCardDescription, chanakya.description);
     }
   });
 
@@ -129,7 +117,7 @@ void main() {
                 width: 300,
                 child: Builder(
                   builder: (context) {
-                    final story = storyForId('sukumaraswami');
+                    final story = storyForId('bhaktamara_stotra');
                     return StoryListCard(story: story, onTap: () {});
                   },
                 ),
@@ -138,11 +126,11 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(
-            find.byKey(const ValueKey('story_banner_sukumaraswami')),
+            find.byKey(const ValueKey('story_banner_bhaktamara_stotra')),
             findsOneWidget,
           );
           expect(
-            find.byKey(const ValueKey('story_thumbnail_sukumaraswami')),
+            find.byKey(const ValueKey('story_thumbnail_bhaktamara_stotra')),
             findsOneWidget,
           );
           expect(tester.takeException(), isNull);

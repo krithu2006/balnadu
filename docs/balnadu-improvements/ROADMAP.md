@@ -75,5 +75,7 @@ install and offline interaction evidence is a separate device check.
 
 ## Future standalone games
 
-For a future memory-card game, show every card face first, then shuffle the
-cards before matching starts. Standalone games remain a future phase.
+Phase 9C.3 offers optional picture pairs and puzzles within the flagged story
+quiz journey. Expansion beyond the existing quiz entry and activation for
+children require owner approval. The ten active stories stay bundled for
+offline use.

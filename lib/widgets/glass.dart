@@ -780,13 +780,23 @@ class _GlassForegroundProtection extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bounds = (Offset.zero & size).deflate(round ? 6 : 0);
-    final radius = Radius.circular(round ? bounds.shortestSide / 2 : 7);
+    final bounds = (Offset.zero & size).deflate(round ? 5 : 2);
+    if (bounds.isEmpty) return;
+    final radius = Radius.circular(round ? bounds.shortestSide / 2 : 12);
     canvas.drawRRect(
       RRect.fromRectAndRadius(bounds, radius),
       Paint()
-        ..color = color
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.25),
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: 0),
+            color,
+            color,
+            color.withValues(alpha: 0),
+          ],
+          stops: const [0, .18, .82, 1],
+        ).createShader(bounds),
     );
   }
 

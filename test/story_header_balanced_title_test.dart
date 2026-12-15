@@ -13,10 +13,7 @@ const _storyIds = [
   'shravanabelagola',
   'bahubali',
   'parshvanath',
-  'sukumaraswami',
   'chanakya_muni',
-  'gajakumara_muni',
-  'chilataputra',
   'vidyucchora',
 ];
 

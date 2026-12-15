@@ -1,3 +1,4 @@
+import '../test/interactive_quiz_fixture.dart';
 // Opt-in production-widget evidence. This is intentionally outside test/.
 // flutter test tool/liquid_top_header_review_test.dart --dart-define=LIQUID_HEADER_PHASE=before
 import 'dart:convert';
@@ -49,7 +50,10 @@ const phase = String.fromEnvironment(
   'LIQUID_HEADER_PHASE',
   defaultValue: 'after',
 );
-const root = '.codex-review/liquid_top_headers/package';
+const root = String.fromEnvironment(
+  'LIQUID_HEADER_ROOT',
+  defaultValue: '.codex-review/liquid_top_headers/package',
+);
 const group = String.fromEnvironment(
   'LIQUID_HEADER_GROUP',
   defaultValue: 'liquid_primary',
@@ -86,6 +90,7 @@ class _Screen {
       id == 'licenses' ||
       id == 'all_stories' ||
       id.startsWith('settings_t') ||
+      id.startsWith('family_t') ||
       id.startsWith('about_t') ||
       (id.startsWith('detail_t') && height <= 600);
 }
@@ -93,13 +98,15 @@ class _Screen {
 List<_Screen> get _screens => [
   if (group == 'liquid_matrix') ...[
     for (var index = 0; index < AppColorTheme.values.length; index++) ...[
-      for (final page in ['settings', 'about', 'detail'])
+      for (final page in ['settings', 'about', 'detail', 'family'])
         _Screen(
           '${page}_t${index}_w${[320, 390, 800, 1024][index % 4]}',
           () => page == 'settings'
               ? const SettingsScreen()
               : page == 'about'
               ? const AboutPage()
+              : page == 'family'
+              ? const FamilyDashboardScreen()
               : const BahubaliDetailScreen(),
           width: [320, 390, 800, 1024][index % 4].toDouble(),
           height: page == 'detail' && index % 4 < 2 ? 600 : 844,
@@ -162,14 +169,14 @@ List<_Screen> get _screens => [
     _Screen(
       'interactive_quiz',
       () => const InteractiveQuizScreen(
-        storyId: 'sukumaraswami',
+        storyId: 'bhaktamara_stotra',
         variant: QuizVariant.story,
       ),
     ),
     _Screen(
       'quiz_review',
       () => const QuizReviewScreen(
-        storyId: 'sukumaraswami',
+        storyId: 'bhaktamara_stotra',
         variant: QuizVariant.story,
         answers: {},
       ),
@@ -177,7 +184,7 @@ List<_Screen> get _screens => [
     _Screen(
       'interactive_quiz_result',
       () => const InteractiveQuizScreen(
-        storyId: 'sukumaraswami',
+        storyId: 'bhaktamara_stotra',
         variant: QuizVariant.story,
       ),
       prepare: (tester) async {
@@ -190,11 +197,11 @@ List<_Screen> get _screens => [
         final progress = Get.find<ProgressService>();
         progress.earnedBadgeIds.addAll(allBadges.map((badge) => badge.id));
         progress.recordQuizResult(
-          storyId: 'sukumaraswami',
-          storyTitle: storyForId('sukumaraswami').title,
+          storyId: 'bhaktamara_stotra',
+          storyTitle: storyForId('bhaktamara_stotra').title,
           score: session.score,
           total: session.questions.length * 10,
-          quizId: quizVariantId('sukumaraswami', QuizVariant.story),
+          quizId: quizVariantId('bhaktamara_stotra', QuizVariant.story),
           answers: session.answers,
         );
         session.finished = true;
@@ -513,6 +520,7 @@ void main() {
         'floating production ${screen.id} ${dark ? 'dark' : 'light'} $phase',
         (tester) async {
           final theme = await initialize();
+          installQuizFixture();
           if (screen.palette != null) theme.setColorTheme(screen.palette!);
           if (group == 'matrix') {
             final widthIndex = [

@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/badges.dart';
 import '../data/interactive_quiz_repository.dart';
+import '../data/retired_story_history.dart';
 import '../models/in_app_notice.dart';
 import '../models/story_progress.dart';
 import '../models/avatar_family.dart';
@@ -243,7 +244,9 @@ class ProgressService extends GetxService {
   }
 
   List<StoryProgress> get all =>
-      _results.values.toList()
+      _results.values
+          .where((result) => !isRetiredStory(result.storyId))
+          .toList()
         ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
 
   int get totalPoints => _results.values.fold(0, (sum, r) => sum + r.score);

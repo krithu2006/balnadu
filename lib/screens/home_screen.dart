@@ -503,6 +503,7 @@ class _HomeTab extends StatelessWidget {
                           const IgnorePointer(
                             child: LiquidNavigationGlass(
                               key: ValueKey('home_brand_lens'),
+                              foregroundProtection: .46,
                               borderRadius: BorderRadius.all(
                                 Radius.circular(25),
                               ),

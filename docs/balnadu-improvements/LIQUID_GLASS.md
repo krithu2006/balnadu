@@ -37,3 +37,16 @@ The Bahubali composition guides the shared Story Detail viewport. Allocate remai
 The static lotus painter varies edge placement, scale and weight by screen. The notification treatment and approved optical header geometry remain the reference for floating chrome. Keep the surrounding area quiet so traditional ornament supports the artwork and controls.
 
 Follow the [BALNADU artwork standard](ARTWORK_STANDARD.md) for story artwork fitted within Liquid Glass surfaces.
+
+## Phase 9C.3 foreground separation
+
+Settings, Family Dashboard and About keep their existing floating geometry.
+The lens still samples the underlying page. A graduated translucent tint
+under the title and Back icon suppresses lettering at the foreground without
+filling the whole lens. Apply the same foreground treatment to the Home
+wordmark over passing text while retaining its location and menu motion.
+Keep Settings and Family cards on the paint-only path.
+
+### Phase 9C.5: scroll-under visual contract
+
+Settings and Family Dashboard reserve initial header clearance, then allow their content to scroll beneath the fixed title and Back lenses. Their lenses sample the bounded backdrop with blur, a low-opacity theme tint and a small localized readability wash; foreground glyphs retain an opposing halo. The previous Settings test contract required identical pixels within the controls as content moved behind them. That deliberately prevented live background influence. It has been replaced for those cases with checks for changing sampled pixels, stable control geometry, unclipped text and title contrast against the theme surface. The controlled striped-artwork tests separately exercise backdrop sampling across palettes and light/dark modes. This is translucent blur and tint, not optical refraction. Contrast against the theme surface is a baseline, not a guarantee against every possible arbitrary image.

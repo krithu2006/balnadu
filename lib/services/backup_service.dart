@@ -12,6 +12,7 @@ import '../app_info.dart';
 import '../data/avatars.dart';
 import '../data/badges.dart';
 import '../data/sample_stories.dart';
+import '../data/retired_story_history.dart';
 import '../models/story.dart';
 import '../models/story_progress.dart';
 import '../theme/app_theme.dart';
@@ -332,7 +333,7 @@ class BackupService {
       final score = _integer(result['score'], maximum: 100000);
       final total = _integer(result['total'], minimum: 1, maximum: 100000);
       final stars = _integer(result['stars'], minimum: 1, maximum: 3);
-      if (!stories.containsKey(id) ||
+      if ((!stories.containsKey(id) && !isRetiredStory(id)) ||
           score > total ||
           stars != starsForScore(score, total) ||
           !resultIds.add(id)) {
@@ -517,8 +518,11 @@ class BackupService {
     final result = <String, int>{};
     for (final entry in _object(value, null).entries) {
       final story = stories[entry.key];
-      if (story == null) throw const FormatException('Invalid backup');
-      final pageCount = comic ? story.comicPageCount : story.pages.length;
+      final historical = retiredStoryPageCounts[entry.key];
+      final pageCount = story == null
+          ? (comic ? historical?.comic : historical?.story)
+          : (comic ? story.comicPageCount : story.pages.length);
+      if (pageCount == null) throw const FormatException('Invalid backup');
       result[entry.key] = _integer(
         entry.value,
         minimum: 1,
@@ -534,7 +538,7 @@ class BackupService {
   ) {
     final result = <String, int>{};
     for (final entry in _object(value, null).entries) {
-      if (!stories.containsKey(entry.key)) {
+      if (!stories.containsKey(entry.key) && !isRetiredStory(entry.key)) {
         throw const FormatException('Invalid backup');
       }
       result[entry.key] = _integer(entry.value, maximum: 1 << 50);

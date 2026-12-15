@@ -302,7 +302,7 @@ void main() {
     (tester) async {
       final progress = await prepare();
       progress.saveReaderPosition('shravanabelagola', 2);
-      progress.saveComicPosition('sukumaraswami', 2);
+      progress.saveComicPosition('bhaktamara_stotra', 2);
       for (final locale in LanguageService.supported) {
         for (final width in [320.0, 360.0, 390.0]) {
           await showHome(tester, locale: locale, width: width, textScale: 2);

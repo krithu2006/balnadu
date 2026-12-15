@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/badges.dart';
 import '../data/sample_stories.dart';
+import '../data/retired_story_history.dart';
 import '../models/avatar_family.dart';
 import '../models/in_app_notice.dart';
 import 'auth_service.dart';
@@ -144,13 +145,18 @@ class InAppNotifications extends GetxService {
     return _cached!;
   }
 
-  List<InAppNotice> get entries => List.unmodifiable(_activeData.entries);
+  List<InAppNotice> get entries =>
+      List.unmodifiable(_activeData.entries.where(_visible));
   int get omittedUnread => _activeData.omittedUnread;
   int get unreadCount {
     final data = _activeData;
     return data.omittedUnread +
-        data.entries.where((notice) => notice.unread).length;
+        data.entries
+            .where((notice) => notice.unread && _visible(notice))
+            .length;
   }
+
+  static bool _visible(InAppNotice notice) => !isRetiredStory(notice.subject);
 
   bool get bannersEnabled => _activeData.bannersEnabled;
 

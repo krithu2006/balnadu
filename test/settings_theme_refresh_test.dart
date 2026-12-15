@@ -83,7 +83,9 @@ void main() {
             .map((box) => box.color)
             .toList();
         final baseFill = AppColors.glassFill;
-        final sectionFill = baseFill.withValues(alpha: baseFill.a * .91);
+        final sectionFill = baseFill.withValues(
+          alpha: theme.isDark.value ? .20 : .14,
+        );
         expect(fills, contains(sectionFill));
         final appearanceIcon = tester.widget<Icon>(
           find.byIcon(Icons.light_mode_outlined),

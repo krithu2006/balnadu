@@ -1,3 +1,4 @@
+import '../test/interactive_quiz_fixture.dart';
 // Opt-in production-widget evidence. This is intentionally outside test/.
 // flutter test tool/floating_header_review_test.dart --dart-define=FLOATING_HEADER_PHASE=before
 import 'dart:convert';
@@ -55,6 +56,7 @@ const group = String.fromEnvironment(
   defaultValue: 'primary',
 );
 const filter = String.fromEnvironment('FLOATING_HEADER_SCREEN');
+const captureOnly = bool.fromEnvironment('FLOATING_HEADER_CAPTURE_ONLY');
 final evidence = <String, Object?>{};
 
 class _Screen {
@@ -110,14 +112,14 @@ List<_Screen> get _screens => [
     _Screen(
       'interactive_quiz',
       () => const InteractiveQuizScreen(
-        storyId: 'sukumaraswami',
+        storyId: 'bhaktamara_stotra',
         variant: QuizVariant.story,
       ),
     ),
     _Screen(
       'quiz_review',
       () => const QuizReviewScreen(
-        storyId: 'sukumaraswami',
+        storyId: 'bhaktamara_stotra',
         variant: QuizVariant.story,
         answers: {},
       ),
@@ -125,7 +127,7 @@ List<_Screen> get _screens => [
     _Screen(
       'interactive_quiz_result',
       () => const InteractiveQuizScreen(
-        storyId: 'sukumaraswami',
+        storyId: 'bhaktamara_stotra',
         variant: QuizVariant.story,
       ),
       prepare: (tester) async {
@@ -138,11 +140,11 @@ List<_Screen> get _screens => [
         final progress = Get.find<ProgressService>();
         progress.earnedBadgeIds.addAll(allBadges.map((badge) => badge.id));
         progress.recordQuizResult(
-          storyId: 'sukumaraswami',
-          storyTitle: storyForId('sukumaraswami').title,
+          storyId: 'bhaktamara_stotra',
+          storyTitle: storyForId('bhaktamara_stotra').title,
           score: session.score,
           total: session.questions.length * 10,
-          quizId: quizVariantId('sukumaraswami', QuizVariant.story),
+          quizId: quizVariantId('bhaktamara_stotra', QuizVariant.story),
           answers: session.answers,
         );
         session.finished = true;
@@ -239,6 +241,18 @@ List<_Screen> get _screens => [
     ),
   ],
   if (group == 'matrix') ...[
+    _Screen(
+      'family_dashboard_w320',
+      () => const FamilyDashboardScreen(),
+      width: 320,
+      language: 'en',
+    ),
+    _Screen(
+      'family_dashboard_w360',
+      () => const FamilyDashboardScreen(),
+      width: 360,
+      language: 'en',
+    ),
     for (final width in [320, 360, 390, 412, 430, 600, 800, 1024]) ...[
       _Screen(
         'settings_w$width',
@@ -422,6 +436,7 @@ void main() {
         'floating production ${screen.id} ${dark ? 'dark' : 'light'} $phase',
         (tester) async {
           final theme = await initialize();
+          installQuizFixture();
           if (group == 'matrix') {
             final widthIndex = [
               320,
@@ -651,11 +666,13 @@ void main() {
               stem,
               pixelRatio: group == 'matrix' ? 1 : 1.5,
             );
-            if (phase == 'after' && screen.fixed) {
+            if (phase == 'after' && screen.fixed && !captureOnly) {
               expect(failures, isEmpty, reason: stem);
             }
           }
-          if ((screen.id == 'settings' || screen.id == 'about') &&
+          if ((screen.id == 'settings' ||
+                  screen.id == 'family_dashboard' ||
+                  screen.id == 'about') &&
               scroll != null &&
               max > 0) {
             scroll.animateTo(

@@ -1305,9 +1305,6 @@ class ComicPageView extends StatelessWidget {
                                     page.imagePath.contains(
                                       '/chanakya_muni/',
                                     ) ||
-                                    page.imagePath.contains(
-                                      '/gajakumara_muni/',
-                                    ) ||
                                     page.imagePath.contains('/vidyucchora/'),
                               ),
                             ),

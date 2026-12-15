@@ -101,7 +101,7 @@ void main() {
             'storybook' || 'hindi-large' => StoryReaderScreen(),
             'comic' || 'kannada-dark' => ComicReaderScreen(),
             'landscape-featured' => HomeScreen(
-              storyCatalog: () => [storyForId('sukumaraswami')],
+              storyCatalog: () => [storyForId('bhaktamara_stotra')],
             ),
             _ => HomeScreen(),
           },

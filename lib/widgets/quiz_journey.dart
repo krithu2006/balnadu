@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'dart:math' as math;
 
 import '../data/story_artwork_dimensions.dart';
 import '../theme/app_theme.dart';
@@ -270,6 +271,195 @@ class QuizLotusMedallion extends StatelessWidget {
           )
         : medallion;
   }
+}
+
+/// A one-shot participation celebration. It does not represent an earned badge.
+class QuizCelebration extends StatelessWidget {
+  const QuizCelebration({super.key, required this.perfect});
+  final bool perfect;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: reduced ? 1 : 0, end: 1),
+      duration: reduced ? Duration.zero : const Duration(milliseconds: 1100),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, _) => SizedBox(
+        height: 190,
+        child: CustomPaint(
+          painter: _CelebrationPainter(value, perfect),
+          child: Center(
+            child: Transform.scale(
+              scale:
+                  .68 + .32 * Curves.easeOutBack.transform(value.clamp(0, 1)),
+              child: Opacity(
+                opacity: value.clamp(0, 1),
+                child: ExcludeSemantics(
+                  child: CustomPaint(
+                    size: const Size.square(138),
+                    painter: _CelebrationLotus(value),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CelebrationLotus extends CustomPainter {
+  const _CelebrationLotus(this.bloom);
+  final double bloom;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide / 2;
+    final bounds = Rect.fromCircle(center: center, radius: radius);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xffffe49a), Color(0xffb77c1c), Color(0xfff7d479)],
+        ).createShader(bounds),
+    );
+    canvas.drawCircle(
+      center,
+      radius * .86,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-.3, -.4),
+          radius: 1.1,
+          colors: [Color(0xfffff4c9), Color(0xffedc45e), Color(0xffbd8123)],
+        ).createShader(bounds),
+    );
+    canvas.drawCircle(
+      center,
+      radius * .85,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = const Color(0xffa66f1e),
+    );
+    canvas.save();
+    canvas.translate(center.dx, center.dy + radius * .30);
+    canvas.scale(radius / 60, radius / 60);
+    final opening = .45 + .55 * bloom;
+    void petal(
+      double angle,
+      double width,
+      double height,
+      Color light,
+      Color dark,
+    ) {
+      canvas.save();
+      canvas.rotate(angle * opening);
+      final shape = Path()
+        ..moveTo(0, 0)
+        ..cubicTo(-width, -height * .22, -width, -height * .72, 0, -height)
+        ..cubicTo(width, -height * .72, width, -height * .22, 0, 0)
+        ..close();
+      canvas.drawPath(
+        shape,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [light, dark],
+          ).createShader(Rect.fromLTWH(-width, -height, width * 2, height)),
+      );
+      canvas.drawPath(
+        shape,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .7
+          ..color = const Color(0xffa86c18),
+      );
+      canvas.restore();
+    }
+
+    petal(-.93, 17, 39, const Color(0xffffdc79), const Color(0xffbd8020));
+    petal(.93, 17, 39, const Color(0xffffdc79), const Color(0xffbd8020));
+    petal(-.48, 15, 49, const Color(0xffffe898), const Color(0xffc38b2b));
+    petal(.48, 15, 49, const Color(0xffffe898), const Color(0xffc38b2b));
+    petal(0, 14, 54, const Color(0xffffefb1), const Color(0xffc68f30));
+    canvas.drawArc(
+      const Rect.fromLTWH(-38, -14, 76, 25),
+      0,
+      math.pi,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xffa46a19),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CelebrationLotus oldDelegate) =>
+      oldDelegate.bloom != bloom;
+}
+
+class _CelebrationPainter extends CustomPainter {
+  const _CelebrationPainter(this.progress, this.perfect);
+  final double progress;
+  final bool perfect;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final glow = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xffffc64c).withValues(alpha: .27 * progress),
+          const Color(0xffffd977).withValues(alpha: .11 * progress),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromCircle(center: center, radius: 95));
+    canvas.drawCircle(center, 95, glow);
+    final ring = Paint()
+      ..color = const Color(0xffc49432).withValues(alpha: .65 * progress)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    canvas.drawCircle(center, 75, ring);
+    canvas.drawCircle(
+      center,
+      80,
+      ring..color = ring.color.withValues(alpha: .25 * progress),
+    );
+    final petals = perfect ? 12 : 8;
+    for (var i = 0; i < petals; i++) {
+      final angle = i * math.pi * 2 / petals - math.pi / 2;
+      final distance = 82 + 9 * progress;
+      final position =
+          center + Offset(math.cos(angle), math.sin(angle)) * distance;
+      canvas.save();
+      canvas.translate(position.dx, position.dy);
+      canvas.rotate(angle + math.pi / 2);
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, -7)
+          ..quadraticBezierTo(5, 0, 0, 7)
+          ..quadraticBezierTo(-5, 0, 0, -7),
+        Paint()
+          ..color = const Color(0xffd9a844).withValues(alpha: .6 * progress),
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CelebrationPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.perfect != perfect;
 }
 
 class _JourneyLotus extends CustomPainter {

@@ -241,7 +241,7 @@ void main() {
     ) async {
       final theme = await initialize();
       final progress = Get.find<ProgressService>();
-      progress.saveReaderPosition('chilataputra', 999);
+      progress.saveReaderPosition('chanakya_muni', 999);
       await tester.pumpWidget(
         GetMaterialApp(
           translations: AppTranslations(),
@@ -257,7 +257,7 @@ void main() {
           home: Scaffold(
             body: TextButton(
               onPressed: () =>
-                  Get.to(() => StoryReaderScreen(storyId: 'chilataputra')),
+                  Get.to(() => StoryReaderScreen(storyId: 'chanakya_muni')),
               child: const Text('Open'),
             ),
           ),
@@ -286,7 +286,7 @@ void main() {
       await settle(tester);
       expect(find.text('Open'), findsOneWidget);
       expect(find.byType(QuizIntroScreen), findsNothing);
-      expect(progress.readerPosition('chilataputra'), 0);
+      expect(progress.readerPosition('chanakya_muni'), 0);
     });
   }
 }

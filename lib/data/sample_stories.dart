@@ -5,21 +5,16 @@ import 'bahubali_story.dart';
 import 'parshvanath_story.dart';
 import 'parshvanath_translations.dart';
 import 'shravanabelagola_story.dart';
-import 'sukumaraswami_story.dart';
 import 'chanakya_story.dart';
-import 'gajakumara_story.dart';
-import 'chilataputra_story.dart';
 import 'vidyucchora_story.dart';
 import 'padmavathi_hombucha_story.dart';
 import 'namokara_mantra_mahime_story.dart';
 import 'bhaktamara_story.dart';
 import 'danthikumara_story.dart';
 import 'maharakshasa_story.dart';
+import 'retired_story_history.dart';
 
-export 'sukumaraswami_story.dart' show sukumaraswamiStory;
 export 'chanakya_story.dart' show chanakyaMuniStory;
-export 'gajakumara_story.dart' show gajakumaraMuniStory;
-export 'chilataputra_story.dart' show chilataputraStory;
 
 /// Builds the Bahubali library entry from its one, localized prose source.
 Story bahubaliStory() => Story(
@@ -114,10 +109,7 @@ List<Story> allStories() => [
   bahubaliStory(),
   shravanabelagolaStory(),
   parshvanathStory(),
-  sukumaraswamiStory(),
   chanakyaMuniStory(),
-  gajakumaraMuniStory(),
-  chilataputraStory(),
   vidyucchoraStory(),
   padmavathiHombuchaStory(),
   namokaraMantraMahimeStory(),
@@ -129,15 +121,17 @@ List<Story> allStories() => [
 Story storyForId(String id) => switch (id) {
   'shravanabelagola' => shravanabelagolaStory(),
   'parshvanath' => parshvanathStory(),
-  'sukumaraswami' => sukumaraswamiStory(),
   'chanakya_muni' => chanakyaMuniStory(),
-  'gajakumara_muni' => gajakumaraMuniStory(),
-  'chilataputra' => chilataputraStory(),
   'vidyucchora' => vidyucchoraStory(),
   padmavathiHombuchaId => padmavathiHombuchaStory(),
   namokaraMantraMahimeId => namokaraMantraMahimeStory(),
   bhaktamaraId => bhaktamaraStory(),
   danthikumaraId => danthikumaraStory(),
   maharakshasaId => maharakshasaStory(),
+  _ when isRetiredStory(id) => throw ArgumentError.value(
+    id,
+    'id',
+    'Retired story',
+  ),
   _ => bahubaliStory(),
 };

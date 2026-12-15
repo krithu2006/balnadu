@@ -95,7 +95,7 @@ void main() {
             'profile' || 'badge' => const Scaffold(body: ProfileTab()),
             'avatar' || 'evolution' => const MyAvatarScreen(),
             'interactive-hi-large' => QuizScreen(
-              storyId: 'sukumaraswami',
+              storyId: 'bhaktamara_stotra',
               variant: QuizVariant.comic,
             ),
             _ => QuizScreen(),

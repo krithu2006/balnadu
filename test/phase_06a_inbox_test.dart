@@ -187,11 +187,11 @@ void main() {
         QuizVariant.comic,
       ]) {
         progress.recordQuizResult(
-          storyId: 'sukumaraswami',
+          storyId: 'bhaktamara_stotra',
           storyTitle: 'Review',
           score: 100,
           total: 100,
-          quizId: quizVariantId('sukumaraswami', kind),
+          quizId: quizVariantId('bhaktamara_stotra', kind),
         );
       }
       progress.recordQuizResult(

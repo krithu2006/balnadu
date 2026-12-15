@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../data/retired_story_history.dart';
 import '../services/parent_service.dart';
 import '../services/profile_service.dart';
 import '../services/progress_service.dart';
@@ -27,6 +28,14 @@ bool get reachedDailyReadingLimit {
   final limit = _dailyLimitSeconds;
   return limit != null &&
       Get.find<ProgressService>().readingSecondsForLimit >= limit;
+}
+
+class StoryUnavailableNotice extends StatelessWidget {
+  const StoryUnavailableNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const _ReadingNotice(title: 'story_unavailable');
 }
 
 /// The reader takes ownership before constructing any story or comic content.
@@ -165,6 +174,9 @@ class _ReadingAccessGateState extends State<ReadingAccessGate>
 
   @override
   Widget build(BuildContext context) {
+    if (isRetiredStory(widget.storyId)) {
+      return const StoryUnavailableNotice();
+    }
     _top = ModalRoute.isCurrentOf(context) != false;
     return Obx(() {
       _syncAfterBuild();

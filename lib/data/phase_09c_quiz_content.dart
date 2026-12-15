@@ -4,8 +4,7 @@ import 'phase_09c_quiz_padmavathi_namokara.dart';
 import 'phase_09c_quiz_pilots.dart';
 import 'review_quiz_question.dart';
 
-/// Bundled review fixtures for completed stories. Sukumaraswami continues
-/// to use its approved separately authored Storybook and Comic sets.
+/// Bundled review fixtures for the active story catalogue.
 final phase09cQuizContent = <String, List<ReviewQuizQuestion>>{
   'bahubali': bahubaliReview,
   'shravanabelagola': shravanabelagolaReview,

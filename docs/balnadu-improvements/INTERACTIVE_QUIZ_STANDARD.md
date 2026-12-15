@@ -83,9 +83,14 @@ Keep the immersive, limited palette of a storybook page.
   state text and icons. Stack the columns when a narrow viewport or enlarged
   text benefits from full-width labels. Use whole story illustrations only when
   the pictured subjects are distinguishable.
+- Give each linked pair a shared number, accent and spoken partner label.
+  Keep dimensions stable when linking. Animate connections in the gutter
+  and preserve pair numbers in the narrow stacked view.
 - Sequence cards use compact contained art, a visible step number and arrow
   controls. Keep the drag handle accessible to touch and the arrows available
   to keyboard and screen-reader users. Keep the native drag settling motion.
+- After an ordering submission, show the selected sequence and the correct
+  sequence as ordered illustrated rows, with the explanation near them.
 - Keep the primary question action in a safe bottom area. Show explanations in
   the scrolling question, with a short reveal and a lotus for correct answers.
   The result pairs a lotus medallion and the cover with the correct count,
@@ -103,6 +108,19 @@ Keep the immersive, limited palette of a storybook page.
   distinguishes educational results per reader from the existing Story points
   contribution and the separate classic history.
 
+## Replayable practice games
+
+Memory boards show all illustrations before the child elects to hide and
+shuffle them. Keep discovered pairs visible, allow only two unresolved flips,
+and turn a mismatch back after a brief observation period. Provide optional
+description clues and allow the child to leave at any time.
+
+Picture puzzles use four equal pieces from the same approved scenery or
+exterior image. Keep a reference preview available, offer drag and tap swaps,
+and expose piece and destination descriptions. Keep sacred figures out of
+puzzle crops. Practice games work offline and never write score, reward or
+notification data. Keep them under the explicit review flag until approved.
+
 ## Review, approval and verification
 
 The Phase 9C fixtures are available in a local build with
@@ -113,9 +131,8 @@ content.
 
 After owner approval, add the specific story ID and `QuizVariant` to
 `approvedPhase09cVariants` in the quiz repository and verify the default-build
-reader entry and score path before release. The allowlist starts empty. The
-review build keeps all quiz attempts in memory, including the existing
-Sukumaraswami quiz.
+reader entry and score path before release. The allowlist starts empty for the
+ten active stories. The review build keeps all quiz attempts in memory.
 
 Store each variant's original point total with its latest and best score.
 Existing ten-question interactive records can omit the total in serialized

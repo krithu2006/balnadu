@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -12,6 +13,7 @@ import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/models/interactive_quiz.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/interactive_quiz_screen.dart';
+import 'package:jain_stories_app/screens/learning_game_screen.dart';
 import 'package:jain_stories_app/screens/story_reader_screen.dart';
 import 'package:jain_stories_app/services/auth_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
@@ -26,6 +28,7 @@ import 'package:jain_stories_app/widgets/reader_completion.dart';
 import '../test/color_theme_test.dart' show initialize;
 import '../test/auth/fake_auth_backend.dart';
 import '../test/interactive_quiz_test.dart' show solve, tapVisible;
+import '../test/interactive_quiz_fixture.dart';
 import 'comic_floating_review_test.dart' show loadFonts;
 
 const output = String.fromEnvironment(
@@ -120,9 +123,9 @@ Future<void> snap(WidgetTester tester, GlobalKey boundary, String path) async {
 }
 
 Future<void> decodeArtwork(WidgetTester tester) async {
-  for (var i = 0; i < 10; i++) {
+  for (var i = 0; i < 60; i++) {
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 35)),
+      () => Future<void>.delayed(const Duration(milliseconds: 80)),
     );
     await tester.pump(const Duration(milliseconds: 80));
     if (tester
@@ -159,14 +162,15 @@ void main() {
   setUp(loadFonts);
   tearDown(Get.reset);
 
-  testWidgets('approved Sukumaraswami comparison', (tester) async {
+  testWidgets('approved fixture comparison', (tester) async {
     await initialize();
+    installQuizFixture();
     final boundary = GlobalKey();
     await mount(
       tester,
       boundary,
       const InteractiveQuizScreen(
-        storyId: 'sukumaraswami',
+        storyId: fixtureQuizStory,
         variant: QuizVariant.story,
       ),
     );
@@ -268,7 +272,37 @@ void main() {
         final q = session.question;
         expect(session.index, i);
         if (q.itemArtwork.isNotEmpty || q.imagePath != null) {
-          await decodeArtwork(tester);
+          await reach(
+            tester,
+            q.type == QuizQuestionType.ordering
+                ? find.byType(ReorderableDelayedDragStartListener).first
+                : find.byType(Image).first,
+          );
+          expect(find.byType(Image), findsWidgets);
+          for (final path in {...q.itemArtwork.values, ?q.imagePath}) {
+            final bytes = await tester.runAsync(() => rootBundle.load(path));
+            expect(bytes?.lengthInBytes, greaterThan(0));
+          }
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 600)),
+          );
+          await tester.pump();
+          // The cover is also an Image; wait for all visible answer artwork,
+          // not merely the first decoded image, before recording evidence.
+          if (q.itemArtwork.isNotEmpty) {
+            for (var attempt = 0; attempt < 50; attempt++) {
+              final decoded = tester
+                  .widgetList<RawImage>(find.byType(RawImage))
+                  .where((image) => image.image != null)
+                  .length;
+              if (decoded >= q.itemArtwork.length + 1) break;
+              await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 100)),
+              );
+              await tester.pump(const Duration(milliseconds: 100));
+            }
+          }
+          await atTop(tester);
         }
         switch (q.id) {
           case '${id}_09c_hymn_picture':
@@ -365,6 +399,10 @@ void main() {
         }
         expect(session.submitted, isTrue);
         await tapVisible(tester, key('quiz_next'));
+        if (find.byType(LearningGameScreen).evaluate().isNotEmpty) {
+          await tester.tap(find.text('Skip and return to the quiz'));
+          await tester.pumpAndSettle();
+        }
       }
       expect(session.score, 90);
       expect(progress.all.where((p) => p.storyId == id), isEmpty);
@@ -507,6 +545,7 @@ void main() {
     'approved pending result retires after a round-trip child switch',
     (tester) async {
       await initialize();
+      installQuizFixture();
       final profiles = Get.find<ProfileService>();
       final original = profiles.activeProfileId.value;
       final second = await profiles.createProfile(
@@ -519,7 +558,7 @@ void main() {
         tester,
         boundary,
         const InteractiveQuizScreen(
-          storyId: 'sukumaraswami',
+          storyId: fixtureQuizStory,
           variant: QuizVariant.story,
         ),
       );
@@ -538,6 +577,7 @@ void main() {
     tester,
   ) async {
     await initialize();
+    installQuizFixture();
     final backend = FakeAuthBackend()
       ..initialAccount = const ParentAccount(uid: 'phase-09c-test-parent');
     final auth = await Get.putAsync(() => AuthService(backend: backend).init());
@@ -547,7 +587,7 @@ void main() {
       tester,
       GlobalKey(),
       const InteractiveQuizScreen(
-        storyId: 'sukumaraswami',
+        storyId: fixtureQuizStory,
         variant: QuizVariant.story,
       ),
     );
@@ -568,12 +608,13 @@ void main() {
     'paused or obscured route cannot commit, resumed active route commits once',
     (tester) async {
       await initialize();
+      installQuizFixture();
       final progress = Get.find<ProgressService>();
       await mount(
         tester,
         GlobalKey(),
         const InteractiveQuizScreen(
-          storyId: 'sukumaraswami',
+          storyId: fixtureQuizStory,
           variant: QuizVariant.comic,
         ),
       );
@@ -602,7 +643,7 @@ void main() {
       }
       final saved = progress.all.single;
       expect(saved.quizVariants.keys, [
-        quizVariantId('sukumaraswami', QuizVariant.comic),
+        quizVariantId(fixtureQuizStory, QuizVariant.comic),
       ]);
       expect(saved.score, 100);
       expect(progress.perfectScoreCount.value, 1);

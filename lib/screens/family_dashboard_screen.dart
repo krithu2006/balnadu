@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../data/comic_catalog.dart';
 import '../data/sample_stories.dart';
+import '../data/retired_story_history.dart';
 import '../data/badges.dart';
 import '../models/story.dart';
 import '../models/story_progress.dart';
@@ -47,7 +48,7 @@ class _InAppBannerPreference extends StatelessWidget {
     final owner = service.contextStamp;
     final value = service.bannersEnabled;
     return GlassSurface(
-      fill: AppColors.glassFillStrong,
+      fill: AppColors.creamCard.withValues(alpha: AppColors.isDark ? .55 : .48),
       padding: const EdgeInsets.all(15),
       child: Wrap(
         spacing: 12,
@@ -147,6 +148,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                     backKey: const ValueKey('family_dashboard_back_button'),
                   ),
                   child: FloatingPageScrollView(
+                    underlapOnScroll: true,
                     padding: EdgeInsets.fromLTRB(
                       16,
                       FloatingPageOverlay.bodyTopPadding,
@@ -209,6 +211,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                       const SizedBox(height: 22),
                       _SectionLabel('dash_controls'.tr),
                       _Panel(
+                        prominent: true,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -569,9 +572,7 @@ class FamilyDashboardScreen extends StatelessWidget {
     buffer.writeln(
       '${'dash_total_reading'.tr}: ${_formatMinutes(totalMinutes)}',
     );
-    buffer.writeln(
-      '${'dash_stories_completed'.tr}: ${progress.storiesCompleted}',
-    );
+    buffer.writeln('${'dash_stories_completed'.tr}: ${progress.all.length}');
     buffer.writeln(
       '${'dash_current_streak'.tr}: ${progress.currentStreak.value}',
     );
@@ -756,6 +757,7 @@ class _WeeklySummary extends StatelessWidget {
     final totalMinutes = progress.totalReadingSeconds.value ~/ 60;
     final favorite = _favoriteStory(progress);
     return _Panel(
+      prominent: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -808,7 +810,7 @@ class _WeeklySummary extends StatelessWidget {
               _SummaryChip(
                 icon: Icons.auto_stories_rounded,
                 label: 'dash_finished_stories'.trParams({
-                  'count': '${progress.storiesCompleted}',
+                  'count': '${progress.all.length}',
                 }),
               ),
               _SummaryChip(
@@ -837,7 +839,7 @@ class _WeeklySummary extends StatelessWidget {
 
   static Story? _favoriteStory(ProgressService progress) {
     final entries = progress.readingSecondsByStory.entries
-        .where((entry) => entry.value > 0)
+        .where((entry) => entry.value > 0 && !isRetiredStory(entry.key))
         .toList();
     if (entries.isEmpty) return null;
     entries.sort((a, b) => b.value.compareTo(a.value));
@@ -1405,21 +1407,26 @@ class _SectionLabel extends StatelessWidget {
 class _Panel extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final bool prominent;
 
-  const _Panel({required this.child, this.padding = const EdgeInsets.all(18)});
+  const _Panel({
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+    this.prominent = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    // Dashboard cards scroll with their background, so use the standard
-    // glass recipe here. It retains the translucent fill, sheen, lit rim and
-    // shadows without stacking costly backdrop filters down the whole page.
+    final tint = ProfileGlassTones.cardFill(context, prominent: true);
     return GlassSurface(
       borderRadius: BorderRadius.circular(28),
       padding: padding,
-      fill: ProfileGlassTones.cardFill(
-        context,
-        prominent: true,
-      ).withValues(alpha: AppColors.isDark ? .42 : .36),
+      blurSigma: prominent ? 12 : 0,
+      fill: tint.withValues(
+        alpha: prominent
+            ? (AppColors.isDark ? .18 : .12)
+            : (AppColors.isDark ? .22 : .18),
+      ),
       border: Border.all(color: AppColors.glassBorder, width: 1.1),
       boxShadow: AppColors.glassShadow,
       child: SizedBox(width: double.infinity, child: child),

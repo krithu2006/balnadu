@@ -2,12 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jain_stories_app/data/chanakya_comic.dart';
-import 'package:jain_stories_app/data/chilataputra_comic.dart';
-import 'package:jain_stories_app/data/gajakumara_comic.dart';
 import 'package:jain_stories_app/data/parshvanath_comic.dart';
 import 'package:jain_stories_app/data/sample_comic.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
-import 'package:jain_stories_app/data/sukumaraswami_comic.dart';
 import 'package:jain_stories_app/data/vidyucchora_comic.dart';
 import 'package:jain_stories_app/models/comic_page.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
@@ -19,10 +16,7 @@ void main() {
     'bahubali',
     'shravanabelagola',
     'parshvanath',
-    'sukumaraswami',
     'chanakya_muni',
-    'gajakumara_muni',
-    'chilataputra',
     'vidyucchora',
     'padmavathi_hombucha',
     'namokara_mantra_mahime',
@@ -34,10 +28,7 @@ void main() {
     'bahubali': bahubaliComicPages,
     'shravanabelagola': shravanabelagolaComicPages,
     'parshvanath': parshvanathComicPages,
-    'sukumaraswami': sukumaraswamiComicPages,
     'chanakya_muni': chanakyaComicPages,
-    'gajakumara_muni': gajakumaraComicPages,
-    'chilataputra': chilataputraComicPages,
     'vidyucchora': vidyucchoraComicPages,
     'padmavathi_hombucha': () => comicPagesForStory('padmavathi_hombucha'),
     'namokara_mantra_mahime': () =>
@@ -85,16 +76,7 @@ void main() {
         if (!exactFileExists(path)) missing.add(path);
       }
     }
-    // Chilataputra art is explicitly pending in its story/comic README files.
-    expect(missing.toSet(), {
-      'assets/stories/chilataputra/story/page_02.jpg',
-      'assets/stories/chilataputra/story/page_03.jpg',
-      'assets/stories/chilataputra/story/page_05.jpg',
-      'assets/stories/chilataputra/story/page_07.jpg',
-      'assets/stories/chilataputra/story/page_08.jpg',
-      for (var n = 1; n <= 9; n++)
-        'assets/stories/chilataputra/comic/page_${n.toString().padLeft(2, '0')}.jpg',
-    });
+    expect(missing, isEmpty);
   });
 
   test('production Dart has no deprecated story roots', () {
