@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart' show XFile;
 import 'package:jain_stories_app/data/badges.dart';
-import 'package:jain_stories_app/data/sample_quiz.dart';
+
 import 'package:jain_stories_app/models/interactive_quiz.dart';
 import 'package:jain_stories_app/screens/interactive_quiz_screen.dart';
 import 'package:jain_stories_app/screens/quiz_screen.dart';
@@ -276,13 +276,19 @@ void _solve(InteractiveQuizSession session) {
 
 Future<QuizController> _tapLegacyFinalAnswer(WidgetTester tester) async {
   final controller = Get.find<QuizController>();
-  final questions = quizForStory('bahubali');
-  controller.currentIndex.value = questions.length - 1;
-  controller.score.value = (questions.length - 1) * pointsPerQuestion;
-  await tester.pump();
-  final key = ValueKey(
-    'q${questions.length - 1}_option${questions.last.correctOptionIndex}',
+  for (var i = 0; i < 4; i++) {
+    controller.selectAnswer(
+      controller.session.itemOrder.indexOf(
+        controller.session.question.correctIds.single,
+      ),
+    );
+    controller.advance();
+  }
+  await tester.pumpAndSettle();
+  final slot = controller.session.itemOrder.indexOf(
+    controller.session.question.correctIds.single,
   );
+  final key = ValueKey('q4_option$slot');
   await tester.ensureVisible(find.byKey(key));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(key));
@@ -333,39 +339,45 @@ void main() {
     );
   });
 
-  testWidgets(
-    'legacy final result confirms only after original delayed commit',
-    (tester) async {
-      final f = await _mount(
-        tester,
-        screen: () => QuizScreen(storyId: 'bahubali'),
-      );
-      final controller = await _tapLegacyFinalAnswer(tester);
-      expect(f.service.events, isEmpty);
-      expect(f.progress.recordCalls, 0);
-      await tester.pump(const Duration(milliseconds: 1100));
-      // The existing perfect-score confetti deliberately keeps animating.
-      await tester.pump(const Duration(seconds: 1));
-      expect(controller.finished.value, isTrue);
-      expect(f.progress.recordCalls, 1);
-      expect(f.progress.all.single.score, 50);
-      expect(f.service.events, [BalnaduHapticEvent.confirmation]);
-      expect(f.driver.calls, [HapticSignal.selection]);
-      f.advance(3000);
-      controller.selectAnswer(0, 0, 10);
-      expect(f.service.events, hasLength(1));
-      f.record('legacy result accepted, duplicate callback silent beyond TTL');
-    },
-  );
+  testWidgets('legacy final result confirms only after explicit submission', (
+    tester,
+  ) async {
+    final f = await _mount(
+      tester,
+      screen: () => QuizScreen(storyId: 'bahubali'),
+    );
+    final controller = await _tapLegacyFinalAnswer(tester);
+    expect(f.service.events, isEmpty);
+    expect(f.progress.recordCalls, 0);
+    await tester.tap(find.byKey(const ValueKey('quiz_submit')));
+    await tester.pump();
+    // The existing perfect-score confetti deliberately keeps animating.
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.finished.value, isTrue);
+    expect(f.progress.recordCalls, 1);
+    expect(f.progress.all.single.score, 50);
+    expect(f.service.events, [BalnaduHapticEvent.confirmation]);
+    expect(f.driver.calls, [HapticSignal.selection]);
+    f.advance(3000);
+    controller.advance();
+    expect(f.service.events, hasLength(1));
+    f.record('legacy result accepted, duplicate callback silent beyond TTL');
+  });
 
   testWidgets('legacy ordinary answer remains silent', (tester) async {
     final f = await _mount(
       tester,
       screen: () => QuizScreen(storyId: 'bahubali'),
     );
-    final correct = quizForStory('bahubali').first.correctOptionIndex;
+    final session = Get.find<QuizController>().session;
+    final correct = session.itemOrder.indexOf(
+      session.question.correctIds.single,
+    );
     await tester.tap(find.byKey(ValueKey('q0_option$correct')));
     await tester.pump(const Duration(milliseconds: 1100));
+    await tester.pumpAndSettle();
+    expect(Get.find<QuizController>().currentIndex.value, 0);
+    await tester.tap(find.byKey(const ValueKey('quiz_next')));
     await tester.pumpAndSettle();
     expect(Get.find<QuizController>().currentIndex.value, 1);
     expect(f.progress.recordCalls, 0);

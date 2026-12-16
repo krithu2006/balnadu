@@ -86,10 +86,28 @@ class QuizAnswer {
 class InteractiveQuizSession extends ChangeNotifier {
   final List<InteractiveQuiz> questions;
   final Random _random;
-  InteractiveQuizSession(this.questions, {Random? random})
-    : _random = random ?? Random() {
+  final bool shuffleQuestions;
+  InteractiveQuizSession(
+    List<InteractiveQuiz> bank, {
+    Random? random,
+    this.shuffleQuestions = false,
+  }) : questions = List.of(bank),
+       _random = random ?? Random() {
+    _shuffle();
     if (questions.isNotEmpty) _prepare();
   }
+  void _shuffle() {
+    if (!shuffleQuestions || questions.length < 2) return;
+    final previous = List.of(questions);
+    questions.shuffle(_random);
+    if (listEquals(previous, questions)) questions.add(questions.removeAt(0));
+  }
+
+  List<InteractiveQuiz> localized(List<InteractiveQuiz> bank) {
+    final byId = {for (final q in bank) q.id: q};
+    return [for (final q in questions) byId[q.id]!];
+  }
+
   int index = 0;
   bool submitted = false, hintVisible = false, finished = false;
   QuizAnswer answer = QuizAnswer();
@@ -219,6 +237,7 @@ class InteractiveQuizSession extends ChangeNotifier {
     index = 0;
     finished = false;
     answers.clear();
+    _shuffle();
     if (questions.isNotEmpty) _prepare();
     notifyListeners();
   }

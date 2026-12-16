@@ -712,12 +712,12 @@ class _MemoryGardenStageState extends State<_MemoryGardenStage>
                         180.0,
                         310.0,
                       );
-                      final height = ((room - gap * (rows - 1)) / rows).clamp(
-                        64.0,
-                        210.0,
+                      final height = math.min(
+                        (viewport.maxWidth - rail - 60) / columns * .60,
+                        ((room - gap * (rows - 1)) / rows).clamp(64.0, 210.0),
                       );
                       final width = math.min(
-                        height * 1.45,
+                        height * 1.67,
                         (viewport.maxWidth - rail - 60) / columns,
                       );
                       return Row(
@@ -787,16 +787,14 @@ class _MemoryGardenStageState extends State<_MemoryGardenStage>
                                         ((gridBox.maxHeight -
                                                     (rows - 1) * gap) /
                                                 rows)
-                                            .clamp(84.0, 300.0);
-                                    final idealHeight =
-                                        widthByColumns *
-                                        (landscape ? 0.90 : 1.04);
+                                            .clamp(70.0, 330.0);
+                                    final idealHeight = widthByColumns * 0.60;
                                     final height = idealHeight.clamp(
-                                      84.0,
+                                      70.0,
                                       maxRowHeight,
                                     );
                                     final width = maxRowHeight < idealHeight
-                                        ? (height * 1.42).clamp(
+                                        ? (height * 1.67).clamp(
                                             60.0,
                                             widthByColumns,
                                           )
@@ -833,10 +831,7 @@ class _MemoryGardenStageState extends State<_MemoryGardenStage>
                     final width =
                         (maxGridWidth - (columns - 1) * gap) / columns;
                     final height =
-                        (width * (landscape ? 0.90 : 1.04)).clamp(
-                          120.0,
-                          220.0,
-                        ) +
+                        (width * 0.60).clamp(70.0, 620.0) +
                         (verbal ? 28 * scale : 0);
                     return SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(16, _inset(context), 16, 18),

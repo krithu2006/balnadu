@@ -101,11 +101,19 @@ void main() {
     final progress = Get.find<ProgressService>();
     final original = profiles.activeProfileId.value;
     final quiz = Get.find<QuizController>();
-    quiz.currentIndex.value = 9;
-    quiz.selectAnswer(0, 0, 10);
-    quiz.selectAnswer(0, 0, 10);
-    expect(quiz.score.value, 10);
+    for (var i = 0; i < 4; i++) {
+      quiz.selectAnswer(
+        quiz.session.itemOrder.indexOf(quiz.session.question.correctIds.single),
+      );
+      quiz.advance();
+    }
+    quiz.selectAnswer(
+      quiz.session.itemOrder.indexOf(quiz.session.question.correctIds.single),
+    );
+    expect(quiz.score.value, 0);
+    expect(quiz.session.answers.length, 4);
     await profiles.createProfile(name: 'Second reader', avatarId: 'cat');
+    quiz.advance();
     await tester.pump(const Duration(milliseconds: 1150));
     expect(progress.all, isEmpty);
     await profiles.switchProfile(original);

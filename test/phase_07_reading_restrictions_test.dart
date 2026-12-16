@@ -204,23 +204,32 @@ void main() {
     expect(parent.quietHoursActive.value, isTrue);
   });
 
-  testWidgets('quiet hours cancel a delayed quiz answer before commitment', (
+  testWidgets('quiet hours block final submission until access resumes', (
     tester,
   ) async {
     await initialize();
     final parent = Get.find<ParentService>();
     final quiz = Get.put(QuizController('bahubali'));
-    quiz.selectAnswer(0, 0, 1);
+    for (var i = 0; i < 4; i++) {
+      quiz.selectAnswer(
+        quiz.session.itemOrder.indexOf(quiz.session.question.correctIds.single),
+      );
+      quiz.advance();
+    }
+    quiz.selectAnswer(
+      quiz.session.itemOrder.indexOf(quiz.session.question.correctIds.single),
+    );
     parent.quietHoursActive.value = true;
+    quiz.advance();
     await tester.pump(const Duration(milliseconds: 1100));
     expect(quiz.finished.value, isFalse);
     expect(quiz.score.value, 0);
-    expect(quiz.answered.value, isFalse);
+    expect(quiz.session.answers.length, 4);
     parent.quietHoursActive.value = false;
-    quiz.selectAnswer(0, 0, 1);
+    quiz.advance();
     await tester.pump(const Duration(milliseconds: 1100));
     expect(quiz.finished.value, isTrue);
-    expect(quiz.score.value, pointsPerQuestion);
+    expect(quiz.score.value, 5 * pointsPerQuestion);
   });
 
   testWidgets('round-trip profile switching retires a pending quiz result', (
@@ -235,10 +244,19 @@ void main() {
     ))!;
     await profiles.switchProfile(first);
     final quiz = Get.put(QuizController('bahubali'));
-    quiz.selectAnswer(0, 0, 1);
+    for (var i = 0; i < 4; i++) {
+      quiz.selectAnswer(
+        quiz.session.itemOrder.indexOf(quiz.session.question.correctIds.single),
+      );
+      quiz.advance();
+    }
+    quiz.selectAnswer(
+      quiz.session.itemOrder.indexOf(quiz.session.question.correctIds.single),
+    );
     await profiles.switchProfile(second.id);
     await profiles.switchProfile(first);
     await tester.pump(const Duration(milliseconds: 1100));
+    quiz.advance();
     expect(quiz.ownsRun, isFalse);
     expect(quiz.finished.value, isFalse);
   });

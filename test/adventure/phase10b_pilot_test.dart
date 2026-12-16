@@ -19,7 +19,7 @@ import '../color_theme_test.dart' show initialize;
 
 const _review = bool.fromEnvironment('BALNADU_ADVENTURE_REVIEW');
 
-Future<void> _waitImages(WidgetTester tester) async {
+Future<void> waitImages(WidgetTester tester) async {
   for (var i = 0; i < 180; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 60)),
@@ -72,9 +72,9 @@ void main() {
       );
       tester.view.physicalSize = Size(width.toDouble(), height.toDouble());
       await tester.pumpAndSettle();
-      await _waitImages(tester);
+      await waitImages(tester);
       await tester.tap(find.byKey(const ValueKey('mode_play')));
-      await _waitImages(tester);
+      await waitImages(tester);
       Future<void> orientations(String name) async {
         for (final size in [
           Size(width.toDouble(), height.toDouble()),
@@ -82,7 +82,7 @@ void main() {
         ]) {
           tester.view.physicalSize = size;
           await tester.pump();
-          await _waitImages(tester);
+          await waitImages(tester);
           expect(tester.takeException(), isNull);
           if (name == 'world') {
             for (final target in [
@@ -144,7 +144,7 @@ void main() {
         width: 390,
         dark: false,
       );
-      await _waitImages(tester);
+      await waitImages(tester);
       await _pumpFrames(tester);
 
       // Verify original Read shell & nav cluster untouched.
@@ -154,7 +154,7 @@ void main() {
 
       // Switch to Play mode.
       await tester.tap(find.byKey(const ValueKey('mode_play')));
-      await _waitImages(tester);
+      await waitImages(tester);
       await _pumpFrames(tester, 10);
       expect(find.byType(AdventureWorld), findsOneWidget);
       expect(find.byKey(const ValueKey('landscape')), findsOneWidget);
@@ -200,7 +200,7 @@ void main() {
       // Enter Memory Garden via its illustrated landmark.
       await tester.tap(find.byKey(const ValueKey('landmark_memory')));
       await _pumpFrames(tester, 14);
-      await _waitImages(tester);
+      await waitImages(tester);
       expect(find.byType(MemoryGardenScreen), findsOneWidget);
       expect(
         find.byKey(const ValueKey('memory_story_bahubali')),
@@ -231,7 +231,7 @@ void main() {
 
       // Select Bahubali challenge.
       await tester.tap(find.byKey(const ValueKey('memory_story_bahubali')));
-      await _waitImages(tester);
+      await waitImages(tester);
       await _pumpFrames(tester, 8);
       expect(find.byKey(const ValueKey('memory_shuffle')), findsOneWidget);
       await snap(tester, boundary, '10b/06-en-light-memory-preview');
@@ -248,7 +248,7 @@ void main() {
         warnIfMissed: false,
       );
       await _pumpFrames(tester, 15);
-      await _waitImages(tester);
+      await waitImages(tester);
       expect(
         tester
             .widget<Semantics>(find.byKey(const ValueKey('memory_card_0')))
@@ -299,7 +299,7 @@ void main() {
         }
         if (!capturedPair) {
           capturedPair = true;
-          await _waitImages(tester);
+          await waitImages(tester);
           await snap(tester, boundary, '10b/08-en-light-memory-pair-found');
         }
       }
@@ -343,9 +343,9 @@ void main() {
       width: 375,
       dark: true,
     );
-    await _waitImages(tester);
+    await waitImages(tester);
     await tester.tap(find.byKey(const ValueKey('mode_play')));
-    await _waitImages(tester);
+    await waitImages(tester);
     await _pumpFrames(tester, 10);
     await snap(tester, boundary, '10b/11-en-dark-play');
 
@@ -354,11 +354,11 @@ void main() {
     await _pumpFrames(tester, 4);
     await tester.tap(memoryTile);
     await _pumpFrames(tester, 14);
-    await _waitImages(tester);
+    await waitImages(tester);
     await snap(tester, boundary, '10b/12-en-dark-memory-entrance');
 
     await tester.tap(find.byKey(const ValueKey('memory_story_bahubali')));
-    await _waitImages(tester);
+    await waitImages(tester);
     await _pumpFrames(tester, 8);
     await snap(tester, boundary, '10b/13-en-dark-memory-preview');
   }, skip: !_review);
@@ -381,14 +381,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('mode_play')));
     await tester.pumpAndSettle();
     expect(find.byType(ListTile), findsNWidgets(7));
-    await _waitImages(tester);
+    await waitImages(tester);
     await snap(tester, boundary, '10b/14-kn-large-list');
 
     final memoryTile = find.byKey(const ValueKey('memory'));
     await tester.ensureVisible(memoryTile);
     await tester.pumpAndSettle();
     await tester.tap(memoryTile);
-    await _waitImages(tester);
+    await waitImages(tester);
     await tester.pumpAndSettle();
     expect(find.byType(MemoryGardenScreen), findsOneWidget);
     await snap(tester, boundary, '10b/15-kn-large-memory');
@@ -413,7 +413,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('mode_play')));
       await tester.pumpAndSettle();
       expect(find.byType(ListTile), findsNWidgets(7));
-      await _waitImages(tester);
+      await waitImages(tester);
       await snap(tester, boundary, '10b/16-hi-dark-list');
 
       // Verify 1.3x text scale Memory Garden fits without overflow.
@@ -426,7 +426,7 @@ void main() {
         scale: 1.3,
         reduced: true,
       );
-      await _waitImages(tester);
+      await waitImages(tester);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('memory_shuffle')), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -470,7 +470,7 @@ void main() {
           dark: dark,
           reduced: true,
         );
-        await _waitImages(tester);
+        await waitImages(tester);
         await tester.pumpAndSettle();
         if (!dark) {
           await snap(tester, switchBoundary, '10b/17-liquid-switch-read');

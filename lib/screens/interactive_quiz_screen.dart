@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../data/interactive_quiz_repository.dart';
 import '../data/sample_stories.dart';
+import '../data/classic_review.dart';
 import '../data/search_taxonomy.dart';
 import '../models/interactive_quiz.dart';
 import '../models/quiz_variant_progress.dart';
@@ -59,9 +60,11 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     _target = Get.isRegistered<ParentService>()
         ? Get.find<ParentService>().captureTarget(includeSession: false)
         : null;
-    session = InteractiveQuizSession(
-      interactiveQuizForStory(widget.storyId, variant: widget.variant),
+    final bank = interactiveQuizForStory(
+      widget.storyId,
+      variant: widget.variant,
     );
+    session = InteractiveQuizSession(bank, shuffleQuestions: bank.length == 5);
     practice =
         phase09cQuizReview ||
         session.questions.any((q) => q.isPreview) ||
@@ -123,16 +126,17 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     final reduced =
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context);
-    final questions = interactiveQuizForStory(
+    final bank = interactiveQuizForStory(
       widget.storyId,
       variant: widget.variant,
     );
-    if (questions.isEmpty) {
+    if (bank.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text('quiz_title'.tr)),
         body: Center(child: Text('iq_unavailable'.tr)),
       );
     }
+    final questions = session.localized(bank);
     final q = questions[session.index];
     final stage = session.finished
         ? QuizStage.result
@@ -193,6 +197,8 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     ),
   );
 
+  bool get _five => session.questions.length == 5;
+
   Widget _questionAction(InteractiveQuiz question) {
     final theme = Theme.of(context);
     return SafeArea(
@@ -205,7 +211,15 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(
-              key: ValueKey(session.submitted ? 'quiz_next' : 'quiz_submit'),
+              key: ValueKey(
+                _five
+                    ? session.index == 4
+                          ? 'quiz_submit'
+                          : 'quiz_next'
+                    : session.submitted
+                    ? 'quiz_next'
+                    : 'quiz_submit',
+              ),
               onPressed: session.submitted
                   ? next
                   : session.canSubmit
@@ -216,15 +230,17 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                 textStyle: theme.textTheme.labelLarge,
               ),
               child: Text(
-                (session.submitted
-                        ? 'iq_continue'
-                        : switch (question.type) {
-                            QuizQuestionType.ordering => 'iq_order',
-                            QuizQuestionType.matching => 'iq_matches',
-                            QuizQuestionType.multiSelect => 'iq_confirm',
-                            _ => 'iq_submit',
-                          })
-                    .tr,
+                _five
+                    ? (session.index == 4 ? 'iq_finish' : 'next').tr
+                    : (session.submitted
+                              ? 'iq_continue'
+                              : switch (question.type) {
+                                  QuizQuestionType.ordering => 'iq_order',
+                                  QuizQuestionType.matching => 'iq_matches',
+                                  QuizQuestionType.multiSelect => 'iq_confirm',
+                                  _ => 'iq_submit',
+                                })
+                          .tr,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -240,6 +256,13 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
         quietHoursBlockReading ||
         session.submitted ||
         !session.canSubmit) {
+      return;
+    }
+    if (_five) {
+      final lifecycle = WidgetsBinding.instance.lifecycleState;
+      if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+      session.submit();
+      next();
       return;
     }
     setState(session.submit);
@@ -372,7 +395,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             children: _inputs(q),
           ),
         ),
-        if (q.hint.isNotEmpty)
+        if (!_five && q.hint.isNotEmpty)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -383,7 +406,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             ),
           ),
         if (session.hintVisible) Text(q.hint),
-        if (session.submitted)
+        if (!_five && session.submitted)
           AchievementReveal(
             key: feedbackAnchor,
             duration: const Duration(milliseconds: 240),
@@ -556,7 +579,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             true => Icons.check_circle_rounded,
             false => Icons.info_outline,
             null =>
-              selected ? Icons.check_circle_outline : Icons.circle_outlined,
+              selected ? Icons.radio_button_checked : Icons.circle_outlined,
           },
           color: selected || correct != null ? selectedRim : colors.outline,
           size: 22,
@@ -844,7 +867,8 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                   'number': '${session.itemOrder.indexOf(id) + 1}',
                 }),
           correct:
-              session.submitted &&
+              !_five &&
+                  session.submitted &&
                   (session.answer.ids.contains(id) || q.correctIds.contains(id))
               ? q.correctIds.contains(id)
               : null,
@@ -1154,6 +1178,19 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          if (preview || _five)
+            FilledButton.icon(
+              onPressed: () => Get.to(
+                () => QuizReviewScreen(
+                  storyId: widget.storyId,
+                  variant: widget.variant,
+                  answers: Map.unmodifiable(session.answers),
+                ),
+              ),
+              icon: const Icon(Icons.auto_stories_outlined),
+              label: Text('iq_review'.tr),
+            ),
+          const SizedBox(height: 10),
           if (virtues.isNotEmpty)
             Wrap(
               alignment: WrapAlignment.center,
@@ -1176,19 +1213,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
               ],
             ),
           const SizedBox(height: 10),
-          if (preview)
-            FilledButton.icon(
-              onPressed: () => Get.to(
-                () => QuizReviewScreen(
-                  storyId: widget.storyId,
-                  variant: widget.variant,
-                  answers: Map.unmodifiable(session.answers),
-                ),
-              ),
-              icon: const Icon(Icons.auto_stories_outlined),
-              label: Text('iq_review'.tr),
-            )
-          else
+          if (!preview)
             Text(
               'iq_points'.trParams({
                 'points': '${record?.score ?? session.score}',
@@ -1214,7 +1239,8 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                                 'total': '${result.total}',
                               }),
                         ),
-                        if (result.answers.isNotEmpty)
+                        if (result.answers.isNotEmpty &&
+                            (!_five || key != historyKey))
                           TextButton(
                             onPressed: () => Get.to(
                               () => QuizReviewScreen(
@@ -1323,14 +1349,21 @@ class QuizIllustratedOrder extends StatelessWidget {
 }
 
 /// Read-only by construction: no progress service or scoring writes.
+String _explanation(InteractiveQuiz q, QuizAnswer answer) {
+  final text = q.accepts(answer) ? q.correctFeedback : q.incorrectFeedback;
+  return text.trim().isEmpty ? 'iq_unverified'.tr : text;
+}
+
 class QuizReviewScreen extends StatefulWidget {
   final String storyId;
   final QuizVariant variant;
+  final bool classic;
   final Map<String, QuizAnswer> answers;
   const QuizReviewScreen({
     super.key,
     required this.storyId,
     required this.variant,
+    this.classic = false,
     required this.answers,
   });
   @override
@@ -1361,7 +1394,9 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
     final storyId = widget.storyId;
     final variant = widget.variant;
     final answers = widget.answers;
-    final current = interactiveQuizForStory(storyId, variant: variant);
+    final current = widget.classic
+        ? classicQuestions(storyId, variant)
+        : interactiveQuizForStory(storyId, variant: variant);
     // Reopen a longer historic run only from a currently authorized bank.
     final questions =
         current.isNotEmpty &&
@@ -1373,6 +1408,12 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
             language: Get.locale?.languageCode ?? 'en',
           ).where((q) => answers.containsKey(q.id)).toList()
         : current;
+    final ordered = List.of(questions);
+    final ids = answers.keys.toList();
+    if (answers.length == questions.length &&
+        questions.every((q) => answers.containsKey(q.id))) {
+      ordered.sort((a, b) => ids.indexOf(a.id).compareTo(ids.indexOf(b.id)));
+    }
     return Scaffold(
       body: QuizJourneyBackdrop(
         stage: QuizStage.review,
@@ -1389,7 +1430,7 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
                   Text(
                     '${storyForId(storyId).title} · ${'iq_${variant.name}'.tr}',
                   ),
-                  for (final q in questions)
+                  for (final q in ordered)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: GlassSurface(
@@ -1436,9 +1477,7 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
                               Text(answerText(q, q.solution)),
                             const SizedBox(height: 12),
                             Text(
-                              q.accepts(answers[q.id] ?? QuizAnswer())
-                                  ? q.correctFeedback
-                                  : q.incorrectFeedback,
+                              _explanation(q, answers[q.id] ?? QuizAnswer()),
                             ),
                           ],
                         ),

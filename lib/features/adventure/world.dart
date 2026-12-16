@@ -18,7 +18,7 @@ import 'world_atmosphere.dart';
 enum Place {
   heritage(
     hitRect: Rect.fromLTWH(0.030, 0.073, .4, .154),
-    signOffset: Offset(0.23, 0.22),
+    signOffset: Offset(0.23, 0.225),
     icon: Icons.account_balance_outlined,
     title: ('Heritage Hills', 'ಪರಂಪರೆಯ ಬೆಟ್ಟ', 'धरोहर पहाड़ी'),
     description: (
@@ -110,7 +110,7 @@ enum Place {
 
   Offset sign(bool wide) => wide
       ? const [
-          Offset(.23, .25),
+          Offset(.23, .275),
           Offset(.77, .30),
           Offset(.22, .56),
           Offset(.78, .54),
@@ -123,7 +123,7 @@ enum Place {
       ? Rect.fromCenter(
           center: Offset(
             sign(true).dx,
-            const [.145, .175, .42, .425, .58, .765, .75][index],
+            const [.16, .175, .42, .425, .58, .765, .75][index],
           ),
           width: this == Place.memory ? .31 : .36,
           height: .19,
@@ -611,7 +611,7 @@ class _AdventureWorldState extends State<AdventureWorld>
                                             Colors.white,
                                             Colors.transparent,
                                           ],
-                                          stops: [0, .065, .94, 1],
+                                          stops: [0, .055, .935, 1],
                                         ).createShader(rect),
                                     child: Image.asset(
                                       'assets/adventure/world/${wide ? 'wide' : 'tall'}${dark ? 'Moon' : 'Sun'}.webp',

@@ -1,6 +1,6 @@
 import '../models/interactive_quiz.dart';
 import 'interactive_quiz_screen.dart';
-import 'dart:async';
+import '../data/classic_review.dart';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -17,7 +17,7 @@ import '../services/progress_service.dart';
 import '../services/share_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/verified_haptic_operation.dart';
-import '../widgets/achievement_reveal.dart';
+
 import '../widgets/glass.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/language_toggle_button.dart';
@@ -45,7 +45,10 @@ class QuizController extends GetxController {
   bool get ownsRun =>
       _profiles.activeProfileId.value == _profileId &&
       (_target?.call() ?? true);
-  Timer? _advance;
+  late final session = InteractiveQuizSession(
+    classicQuestions(storyId, variant),
+    shuffleQuestions: true,
+  );
 
   String get historyKey => fiveQuizId(storyId, variant, classic: true);
   late final bool practice =
@@ -53,7 +56,7 @@ class QuizController extends GetxController {
   final RxInt currentIndex = 0.obs;
   final RxInt score = 0.obs; // running points, not question count
   final RxnInt selectedIndex = RxnInt();
-  final RxBool answered = false.obs;
+
   final RxBool finished = false.obs;
 
   VerifiedHapticOperation? _resultFeedback;
@@ -76,62 +79,51 @@ class QuizController extends GetxController {
     _answerRouteIsActive = () => context.mounted && route?.isActive == true;
   }
 
-  void selectAnswer(int optionIndex, int correctIndex, int questionCount) {
-    if (isClosed ||
-        !ownsRun ||
-        quietHoursBlockReading ||
-        answered.value ||
-        finished.value) {
+  bool get _canAnswer =>
+      !isClosed &&
+      ownsRun &&
+      !quietHoursBlockReading &&
+      !finished.value &&
+      (_answerRouteIsActive?.call() ?? true);
+
+  void selectAnswer(int slot) {
+    if (!_canAnswer || slot < 0 || slot >= session.itemOrder.length) return;
+    session.choose(session.itemOrder[slot]);
+    selectedIndex.value = slot;
+  }
+
+  void advance() {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (!_canAnswer ||
+        !session.canSubmit ||
+        _feedbackOwnerIsCurrent?.call() == false ||
+        (lifecycle != null && lifecycle != AppLifecycleState.resumed)) {
       return;
     }
-    final completionFeedback = currentIndex.value == questionCount - 1
-        ? (_resultFeedback ??= VerifiedHapticOperation.capture(
-            isCurrent: _feedbackOwnerIsCurrent ?? () => false,
-          ))
-        : null;
-    selectedIndex.value = optionIndex;
-    answered.value = true;
-    if (optionIndex == correctIndex) score.value += pointsPerQuestion;
-
-    _advance = Timer(const Duration(milliseconds: 1100), () {
-      if (isClosed || !ownsRun || _answerRouteIsActive?.call() == false) {
-        completionFeedback?.dispose();
-        return;
-      }
-      if (quietHoursBlockReading) {
-        if (optionIndex == correctIndex) score.value -= pointsPerQuestion;
-        selectedIndex.value = null;
-        answered.value = false;
-        completionFeedback?.dispose();
-        _resultFeedback = null;
-        return;
-      }
-      if (currentIndex.value < questionCount - 1) {
-        currentIndex.value++;
-        selectedIndex.value = null;
-        answered.value = false;
-      } else {
-        try {
-          if (!practice) {
-            _progressService.recordQuizResult(
-              storyId: storyId,
-              storyTitle: storyForId(storyId).title,
-              score: score.value,
-              total: questionCount * pointsPerQuestion,
-              quizId: historyKey,
-            );
-          }
-          finished.value = true;
-          completionFeedback?.confirmation();
-        } finally {
-          completionFeedback?.dispose();
-        }
-      }
-    });
+    session.submit();
+    session.next();
+    selectedIndex.value = null;
+    currentIndex.value = session.index;
+    if (!session.finished) return;
+    score.value = session.score;
+    _resultFeedback = VerifiedHapticOperation.capture(
+      isCurrent: _feedbackOwnerIsCurrent ?? () => false,
+    );
+    if (!practice) {
+      _progressService.recordQuizResult(
+        storyId: storyId,
+        storyTitle: storyForId(storyId).title,
+        score: score.value,
+        total: session.questions.length * pointsPerQuestion,
+        quizId: historyKey,
+      );
+    }
+    finished.value = true;
+    _resultFeedback?.confirmation();
   }
 
   void restart() {
-    _advance?.cancel();
+    session.restart();
     _resultFeedback?.dispose();
     _resultFeedback = null;
     _feedbackOwnerIsCurrent = null;
@@ -139,13 +131,13 @@ class QuizController extends GetxController {
     currentIndex.value = 0;
     score.value = 0;
     selectedIndex.value = null;
-    answered.value = false;
+
     finished.value = false;
   }
 
   @override
   void onClose() {
-    _advance?.cancel();
+    session.dispose();
     _resultFeedback?.dispose();
     _feedbackOwnerIsCurrent = null;
     super.onClose();
@@ -185,7 +177,9 @@ class QuizScreen extends StatelessWidget {
     return Obx(() {
       languageService.currentLocale.value;
       if (!controller.ownsRun) return const QuizProfileChanged();
-      final questions = quizForStory(storyId, variant: variant);
+      final questions = controller.session.localized(
+        classicQuestions(storyId, variant),
+      );
 
       // Read ALL reactive state here, inside the Obx closure, so changes are
       // tracked. Child widgets receive plain values — reading .value in their
@@ -194,7 +188,6 @@ class QuizScreen extends StatelessWidget {
       final score = controller.score.value;
       final index = controller.currentIndex.value;
       final selected = controller.selectedIndex.value;
-      final answered = controller.answered.value;
 
       return Scaffold(
         body: _QuizBackdrop(
@@ -213,6 +206,7 @@ class QuizScreen extends StatelessWidget {
                         total: questions.length * pointsPerQuestion,
                         storyTitle: storyForId(storyId).title,
                         onPlayAgain: controller.restart,
+                        answers: Map.unmodifiable(controller.session.answers),
                         practice: controller.practice,
                         storyId: storyId,
                         variant: variant,
@@ -222,8 +216,6 @@ class QuizScreen extends StatelessWidget {
                         questions: questions,
                         index: index,
                         selected: selected,
-                        answered: answered,
-                        score: score,
                       ),
               ),
             ),
@@ -279,25 +271,20 @@ class _QuizBackdrop extends StatelessWidget {
 
 class _QuestionView extends StatelessWidget {
   final QuizController controller;
-  final List questions;
+  final List<InteractiveQuiz> questions;
   final int index;
   final int? selected;
-  final bool answered;
-  final int score;
-
   const _QuestionView({
     required this.controller,
     required this.questions,
     required this.index,
     required this.selected,
-    required this.answered,
-    required this.score,
   });
 
   @override
   Widget build(BuildContext context) {
     final quiz = questions[index];
-    final total = questions.length * pointsPerQuestion;
+
     final reduced =
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context);
@@ -312,30 +299,13 @@ class _QuestionView extends StatelessWidget {
         context,
       ).textTheme.titleSmall?.copyWith(color: AppColors.maroon),
     );
-    final scorePill = _ScorePill(score: score, total: total);
     final prompt = [
-      if (compact)
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [questionLabel, scorePill],
-        )
-      else
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(child: questionLabel),
-            const SizedBox(width: 8),
-            scorePill,
-          ],
-        ),
+      questionLabel,
       const SizedBox(height: 8),
       ClipRRect(
         borderRadius: BorderRadius.circular(6),
         child: LinearProgressIndicator(
-          value: (index + (answered ? 1 : 0)) / questionCount,
+          value: (index + 1) / questionCount,
           minHeight: 8,
           backgroundColor: AppColors.saffron.withValues(alpha: 0.2),
           valueColor: AlwaysStoppedAnimation<Color>(AppColors.saffronDeep),
@@ -365,29 +335,22 @@ class _QuestionView extends StatelessWidget {
 
     Widget option(int optionIndex) => _OptionTile(
       key: ValueKey('q${index}_option$optionIndex'),
-      label: quiz.options[optionIndex],
+      label: quiz.items[controller.session.itemOrder[optionIndex]]!,
       letter: String.fromCharCode(65 + optionIndex),
-      state: _stateFor(
-        optionIndex,
-        selected,
-        quiz.correctOptionIndex,
-        answered,
-      ),
-      onTap: answered
-          ? null
-          : () {
-              controller.bindHapticOwner(context);
-              controller.selectAnswer(
-                optionIndex,
-                quiz.correctOptionIndex,
-                questionCount,
-              );
-            },
+      state: selected == optionIndex
+          ? _OptionState.selected
+          : _OptionState.idle,
+      onTap: () {
+        controller.bindHapticOwner(context);
+        controller.selectAnswer(optionIndex);
+      },
     );
-    final feedback = answered
-        ? _FeedbackBanner(correct: selected == quiz.correctOptionIndex)
-        : null;
-
+    final last = index == questionCount - 1;
+    final action = FilledButton(
+      key: ValueKey(last ? 'quiz_submit' : 'quiz_next'),
+      onPressed: selected == null ? null : controller.advance,
+      child: Text((last ? 'iq_finish' : 'next').tr),
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -414,7 +377,7 @@ class _QuestionView extends StatelessWidget {
                       if (answer > 0) const SizedBox(height: 12),
                       option(answer),
                     ],
-                    ?feedback,
+                    action,
                   ],
                 ),
               )
@@ -424,6 +387,7 @@ class _QuestionView extends StatelessWidget {
                   ...prompt,
                   Expanded(
                     child: ListView.separated(
+                      key: ValueKey(quiz.id),
                       itemCount: quiz.options.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 12),
                       itemBuilder: (_, optionIndex) => option(optionIndex),
@@ -431,60 +395,16 @@ class _QuestionView extends StatelessWidget {
                   ),
                   ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
-                    child: feedback,
+                    child: action,
                   ),
                 ],
               ),
       ),
     );
   }
-
-  _OptionState _stateFor(
-    int optionIndex,
-    int? selected,
-    int correctIndex,
-    bool answered,
-  ) {
-    if (!answered) return _OptionState.idle;
-    if (optionIndex == correctIndex) return _OptionState.correct;
-    if (optionIndex == selected) return _OptionState.wrong;
-    return _OptionState.dimmed;
-  }
 }
 
-class _ScorePill extends StatelessWidget {
-  final int score;
-  final int total;
-
-  const _ScorePill({required this.score, required this.total});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.saffron.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.star_rounded, color: AppColors.saffronDeep, size: 16),
-          const SizedBox(width: 4),
-          Text(
-            '${'score_label'.tr}: $score/$total',
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.maroon,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-enum _OptionState { idle, correct, wrong, dimmed }
+enum _OptionState { idle, selected }
 
 class _OptionTile extends StatelessWidget {
   final String label;
@@ -502,47 +422,23 @@ class _OptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The correct answer is deliberately the loudest thing on screen once
-    // answered — that's the moment the child actually learns the answer.
-    final (background, border, foreground, borderWidth) = switch (state) {
-      _OptionState.idle => (
-        AppColors.creamCard,
-        AppColors.saffron.withValues(alpha: 0.5),
-        AppColors.ink,
-        2.0,
-      ),
-      _OptionState.correct => (
-        AppColors.softGreenTint,
-        AppColors.softGreenDeep,
-        AppColors.correctText,
-        3.5,
-      ),
-      _OptionState.wrong => (
-        AppColors.clayTint,
-        AppColors.clay,
-        AppColors.wrongText,
-        2.0,
-      ),
-      _OptionState.dimmed => (
-        AppColors.creamCard,
-        AppColors.saffron.withValues(alpha: 0.18),
-        AppColors.inkSoft,
-        2.0,
-      ),
-    };
-
-    final isCorrect = state == _OptionState.correct;
-
+    final selected = state == _OptionState.selected;
+    final background = selected
+        ? Theme.of(context).colorScheme.primaryContainer
+        : AppColors.creamCard;
+    final border = selected
+        ? Theme.of(context).colorScheme.primary
+        : AppColors.saffron.withValues(alpha: .5);
+    final foreground = selected
+        ? Theme.of(context).colorScheme.onPrimaryContainer
+        : AppColors.ink;
+    final borderWidth = selected ? 3.0 : 2.0;
     final reduced =
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context);
     final radius = BorderRadius.circular(20);
     return Semantics(
-      value: switch (state) {
-        _OptionState.correct => 'quiz_correct'.tr,
-        _OptionState.wrong => 'quiz_wrong'.tr,
-        _ => null,
-      },
+      selected: selected,
       child: SpringPressFeedback.builder(
         enabled: onTap != null,
         builder: (context, states) => TweenAnimationBuilder<double>(
@@ -587,28 +483,15 @@ class _OptionTile extends StatelessWidget {
                         label,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: foreground,
-                          fontWeight: isCorrect
+                          fontWeight: selected
                               ? FontWeight.w700
                               : FontWeight.w500,
                           height: 1.35,
                         ),
                       ),
                     ),
-                    if (isCorrect)
-                      AchievementReveal(
-                        duration: const Duration(milliseconds: 240),
-                        child: Icon(
-                          Icons.check_circle_rounded,
-                          color: AppColors.softGreenDeep,
-                          size: 28,
-                        ),
-                      )
-                    else if (state == _OptionState.wrong)
-                      Icon(
-                        Icons.info_outline_rounded,
-                        color: AppColors.clay,
-                        size: 26,
-                      ),
+                    if (selected)
+                      Icon(Icons.radio_button_checked, color: foreground),
                   ],
                 ),
               ),
@@ -634,11 +517,9 @@ class _LetterBadge extends StatelessWidget {
         AppColors.saffron.withValues(alpha: 0.22),
         AppColors.maroon,
       ),
-      _OptionState.correct => (AppColors.softGreenDeep, AppColors.onStatusFill),
-      _OptionState.wrong => (AppColors.clay, AppColors.onStatusFill),
-      _OptionState.dimmed => (
-        AppColors.ink.withValues(alpha: 0.07),
-        AppColors.inkSoft,
+      _OptionState.selected => (
+        Theme.of(context).colorScheme.primary,
+        Theme.of(context).colorScheme.onPrimary,
       ),
     };
 
@@ -664,36 +545,12 @@ class _LetterBadge extends StatelessWidget {
   }
 }
 
-class _FeedbackBanner extends StatelessWidget {
-  final bool correct;
-
-  const _FeedbackBanner({required this.correct});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: Center(
-        child: AchievementReveal(
-          duration: const Duration(milliseconds: 240),
-          child: Text(
-            correct ? 'quiz_correct'.tr : 'quiz_wrong'.tr,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: correct ? AppColors.correctText : AppColors.wrongText,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ScoreView extends StatelessWidget {
   final int score;
   final int total;
   final String storyTitle;
   final VoidCallback onPlayAgain;
+  final Map<String, QuizAnswer> answers;
   final bool practice;
   final String storyId;
   final QuizVariant variant;
@@ -703,6 +560,7 @@ class _ScoreView extends StatelessWidget {
     required this.total,
     required this.storyTitle,
     required this.onPlayAgain,
+    required this.answers,
     required this.practice,
     required this.storyId,
     required this.variant,
@@ -918,6 +776,19 @@ class _ScoreView extends StatelessWidget {
                     ),
                     child: Text('iq_back_${variant.name}'.tr),
                   ),
+                  if (answers.isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: () => Get.to(
+                        () => QuizReviewScreen(
+                          storyId: storyId,
+                          variant: variant,
+                          classic: true,
+                          answers: answers,
+                        ),
+                      ),
+                      icon: const Icon(Icons.auto_stories_outlined),
+                      label: Text('iq_review'.tr),
+                    ),
                   TextButton.icon(
                     onPressed: onPlayAgain,
                     style: TextButton.styleFrom(

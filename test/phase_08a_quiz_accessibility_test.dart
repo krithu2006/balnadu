@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:jain_stories_app/data/sample_quiz.dart';
+
 import 'package:jain_stories_app/screens/quiz_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
@@ -52,7 +52,10 @@ void main() {
     );
     expect(tester.getTopLeft(first).dy - tester.getBottomLeft(question).dy, 12);
 
-    final correct = quizForStory('bahubali').first.correctOptionIndex;
+    final controller = Get.find<QuizController>();
+    final correct = controller.session.itemOrder.indexOf(
+      controller.session.question.correctIds.single,
+    );
     final answer = find.byKey(ValueKey('q0_option$correct'));
     await tester.scrollUntilVisible(
       answer,
@@ -60,8 +63,14 @@ void main() {
       scrollable: find.descendant(of: list, matching: find.byType(Scrollable)),
     );
     await tester.tap(answer.hitTestable());
-    expect(Get.find<QuizController>().score.value, 10);
+    await tester.pumpAndSettle();
+    expect(controller.score.value, 0);
+    final next = find.byKey(const ValueKey('quiz_next'));
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
     await tester.pump(const Duration(milliseconds: 1150));
+    expect(controller.session.score, 10);
     expect(Get.find<QuizController>().currentIndex.value, 1);
     final nextList = find.byKey(const ValueKey('quiz_question_scroll_1'));
     final nextScroll = tester.state<ScrollableState>(

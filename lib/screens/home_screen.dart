@@ -356,6 +356,7 @@ class _HomeTab extends StatelessWidget {
             child: GlassLotusOrnament(placement: LotusPlacement.home),
           ),
           SafeArea(
+            top: !adventureReview,
             bottom: false,
             child: ResponsiveContent(
               maxWidth: adventureReview ? double.infinity : 900,
@@ -500,11 +501,17 @@ class _HomeTab extends StatelessWidget {
                     scrollable: adventureReview
                         ? HomeModes(
                             key: ValueKey(profiles.activeProfileId.value),
-                            read: ResponsiveContent(maxWidth: 900, child: read),
+                            read: SafeArea(
+                              bottom: false,
+                              child: ResponsiveContent(
+                                maxWidth: 900,
+                                child: read,
+                              ),
+                            ),
                           )
                         : read,
                     header: Positioned(
-                      top: headerTop,
+                      top: headerTop + MediaQuery.paddingOf(context).top,
                       left: brandInset,
                       right: brandInset,
                       child: Row(
@@ -513,7 +520,7 @@ class _HomeTab extends StatelessWidget {
                           const IgnorePointer(
                             child: LiquidNavigationGlass(
                               key: ValueKey('home_brand_lens'),
-                              foregroundProtection: .46,
+                              strength: .44,
                               borderRadius: BorderRadius.all(
                                 Radius.circular(25),
                               ),
