@@ -85,34 +85,36 @@ void main() {
   tearDown(Get.reset);
 
   testWidgets(
-    'real appearance retains one live capsule across theme rebuilds',
+    'real text size retains one live capsule across setting rebuilds',
     (t) async {
       final theme = await mount(t);
-      await show(t, key('settings_appearance_0'));
+      await show(t, key('settings_text_size_0'));
       final setting = Get.find<SettingsService>();
       final page = t.state(find.byType(SettingsScreen));
       final selector = find.byWidgetPredicate(
         (widget) =>
             widget is SettingsGlassSegmentedControl &&
-            widget.keyPrefix == 'settings_appearance',
+            widget.keyPrefix == 'settings_text_size',
       );
       final state = t.state(selector);
-      final capsule = key('settings_appearance_capsule');
+      final capsule = key('settings_text_size_capsule');
+      await t.tap(key('settings_text_size_0'));
+      await t.pumpAndSettle();
       final start = t.getRect(capsule);
-      await t.tap(key('settings_appearance_1'));
-      expect(theme.mode.value, AppThemeMode.dark);
+      await t.tap(key('settings_text_size_1'));
+      expect(setting.textSize.value, ReaderTextSize.medium);
       await t.pump();
       expect(t.getRect(capsule).left, closeTo(start.left, 1e-7));
       await t.pump(const Duration(milliseconds: 80));
       final moving = t.getRect(capsule);
       expect(moving.left, greaterThan(start.left));
       expect(moving.left, lessThan(start.left + start.width));
-      await t.tap(key('settings_appearance_2'));
+      await t.tap(key('settings_text_size_2'));
       await t.pump();
       expect(t.getRect(capsule).left, closeTo(moving.left, 1e-7));
       await t.pump(const Duration(milliseconds: 45));
       final reversalStart = t.getRect(capsule);
-      await t.tap(key('settings_appearance_0'));
+      await t.tap(key('settings_text_size_0'));
       await t.pump();
       expect(t.getRect(capsule).left, closeTo(reversalStart.left, 1e-7));
       await t.pumpAndSettle();

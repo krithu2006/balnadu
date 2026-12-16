@@ -198,19 +198,19 @@ void main() {
     (tester) async {
       final theme = await _mount(tester);
       final settings = Get.find<SettingsService>();
-      await _show(tester, _key('settings_appearance_0'));
+      await _show(tester, _key('settings_text_size_0'));
       for (final id in [
-        'settings_appearance_0',
-        'settings_appearance_1',
-        'settings_appearance_0',
+        'settings_text_size_0',
+        'settings_text_size_1',
+        'settings_text_size_0',
       ]) {
         final control = _key(id);
         final gesture = await _press(tester, control);
         expect(_scale(tester, control), lessThan(1));
         await gesture.up();
         expect(
-          theme.mode.value,
-          id.endsWith('0') ? AppThemeMode.light : AppThemeMode.dark,
+          settings.textSize.value,
+          id.endsWith('0') ? ReaderTextSize.small : ReaderTextSize.medium,
         );
         await tester.pump();
       }
@@ -369,36 +369,9 @@ void main() {
           expect(semantics.properties.inMutuallyExclusiveGroup, isTrue);
           expect(semantics.properties.button, isTrue);
         }
-        final gallery = find.byType(ThemePicker);
-        final previewSwitch = find.descendant(
-          of: gallery,
-          matching: find.byType(SegmentedButton<bool>),
-        );
-        expect(
-          find.ancestor(
-            of: previewSwitch,
-            matching: find.byType(SpringPressFeedback),
-          ),
-          findsNothing,
-        );
-        final scroll = tester.state<ScrollableState>(
-          find
-              .descendant(
-                of: _key('theme_gallery_scroll'),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        scroll.position.jumpTo(0);
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.descendant(
-            of: previewSwitch,
-            matching: find.text(mode == AppThemeMode.light ? 'Dark' : 'Light'),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(theme.mode.value, mode);
+
+        expect(find.byType(SegmentedButton<bool>), findsNothing);
+        expect(theme.mode.value, AppThemeMode.light);
         final done = _key('theme_picker_done');
         final press = await _press(tester, done);
         expect(_scale(tester, done), lessThan(1));
@@ -451,12 +424,12 @@ void main() {
     'reduced motion leaves Settings activation immediate and all spring scales at one',
     (tester) async {
       final theme = await _mount(tester, reduced: true);
-      final choice = _key('settings_appearance_1');
+      final choice = _key('settings_text_size_0');
       await _show(tester, choice);
       final press = await _press(tester, choice);
       expect(_scale(tester, choice), 1);
       await press.up();
-      expect(theme.mode.value, AppThemeMode.dark);
+      expect(theme.mode.value, AppThemeMode.light);
       await tester.pumpAndSettle();
       final trigger = _key('settings_color_theme');
       await _show(tester, trigger);

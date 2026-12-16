@@ -62,9 +62,7 @@ void main() {
     return service;
   }
 
-  testWidgets('preview is accurate and never changes saved System appearance', (
-    tester,
-  ) async {
+  testWidgets('preview is light after a legacy preference', (tester) async {
     final service = await openPicker(tester, mode: AppThemeMode.system);
     final appearance = service.isDark.value;
     final picker = find.byType(ThemePicker);
@@ -76,27 +74,17 @@ void main() {
         option.palette(appearance).background,
       );
     }
-    await tester.tap(
-      find.descendant(
-        of: picker,
-        matching: find.text(appearance ? 'Light' : 'Dark'),
-      ),
+    expect(
+      find.descendant(of: picker, matching: find.text('Dark')),
+      findsNothing,
     );
-    await tester.pumpAndSettle();
-    expect(service.mode.value, AppThemeMode.system);
-    expect(service.isDark.value, appearance);
-    for (final option in AppColorTheme.values) {
-      expect(
-        tester.widget<Material>(preview(option)).color,
-        option.palette(!appearance).background,
-      );
-    }
     final lotus = find.text('Lotus');
-    await tester.ensureVisible(lotus);
+    await Scrollable.ensureVisible(tester.element(lotus), alignment: .5);
+    await tester.pumpAndSettle();
     await tester.tap(lotus);
     await tester.pumpAndSettle();
     expect(service.colorTheme.value, AppColorTheme.lotus);
-    expect(service.mode.value, AppThemeMode.system);
+    expect(service.mode.value, AppThemeMode.light);
     expect(service.isDark.value, appearance);
     expect(find.byType(ThemePicker), findsOneWidget);
     expect(find.byKey(const ValueKey('theme_selected_badge')), findsOneWidget);
@@ -120,34 +108,13 @@ void main() {
     expect(service.colorTheme.value, AppColorTheme.lotus);
   });
 
-  testWidgets('story previews show an action and four palette swatches', (
+  testWidgets('all previews show story content and reading action', (
     tester,
   ) async {
-    await openPicker(tester, size: const Size(390, 844));
-    expect(find.text('Story of kindness'), findsNothing);
-    expect(find.text('Read'), findsNothing);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-    for (final option in AppColorTheme.values) {
-      final card = find.byKey(ValueKey('theme_preview_${option.name}'));
-      expect(card, findsOneWidget);
-      expect(tester.getSize(card).height, lessThan(240));
-      expect(
-        find.descendant(
-          of: card,
-          matching: find.byIcon(Icons.auto_stories_rounded),
-        ),
-        findsOneWidget,
-      );
-      for (final role in ['background', 'surface', 'primary', 'secondary']) {
-        expect(
-          find.descendant(
-            of: card,
-            matching: find.byKey(ValueKey('theme_swatch_$role')),
-          ),
-          findsOneWidget,
-        );
-      }
-    }
+    await openPicker(tester);
+    expect(find.text('Story of kindness'), findsNWidgets(8));
+    expect(find.text('Read'), findsNWidgets(8));
+    expect(find.text('Living Adventure World'), findsOneWidget);
   });
 
   testWidgets('gallery shows Mango and Ocean without retired theme names', (
@@ -190,7 +157,10 @@ void main() {
           );
           for (final option in AppColorTheme.values) {
             final title = find.text(option.label);
-            await tester.ensureVisible(title);
+            await Scrollable.ensureVisible(
+              tester.element(title),
+              alignment: .5,
+            );
             await tester.pumpAndSettle();
             await tester.tap(title);
             await tester.pumpAndSettle();
@@ -211,15 +181,15 @@ void main() {
     'selected card and Done use each theme identity without changing preview mode',
     (tester) async {
       final service = await openPicker(tester);
-      for (final previewDark in [true, false]) {
-        if (!previewDark) {
-          await tester.ensureVisible(find.text('Light'));
-          await tester.tap(find.text('Light'));
-          await tester.pumpAndSettle();
-        }
+      {
+        const previewDark = false;
         for (final option in AppColorTheme.values) {
           final card = find.byKey(ValueKey('theme_preview_${option.name}'));
-          await tester.ensureVisible(find.text(option.label));
+          await Scrollable.ensureVisible(
+            tester.element(find.text(option.label)),
+            alignment: .5,
+          );
+          await tester.pumpAndSettle();
           await tester.tap(find.text(option.label));
           await tester.pumpAndSettle();
           final p = option.palette(previewDark);
@@ -239,20 +209,7 @@ void main() {
             find.byKey(const ValueKey('theme_selected_badge')),
           );
           expect((pill.decoration! as BoxDecoration).color, p.primaryAccent);
-          for (final entry in {
-            'background': p.background,
-            'surface': p.surfaceVariant,
-            'primary': p.primaryAccent,
-            'secondary': p.secondaryAccent,
-          }.entries) {
-            final swatch = tester.widget<Container>(
-              find.descendant(
-                of: card,
-                matching: find.byKey(ValueKey('theme_swatch_${entry.key}')),
-              ),
-            );
-            expect((swatch.decoration! as BoxDecoration).color, entry.value);
-          }
+          expect(material.color, p.background);
           final doneTheme = Theme.of(
             tester.element(find.byKey(const ValueKey('theme_picker_done'))),
           );
@@ -260,7 +217,7 @@ void main() {
             doneTheme.elevatedButtonTheme.style!.backgroundColor!.resolve({}),
             service.activePalette.buttonFill,
           );
-          expect(service.mode.value, AppThemeMode.dark);
+          expect(service.mode.value, AppThemeMode.light);
         }
       }
     },

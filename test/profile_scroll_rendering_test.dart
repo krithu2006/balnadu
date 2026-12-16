@@ -135,7 +135,7 @@ void main() {
             fills,
           );
           expect(theme.colorTheme.value, color);
-          expect(theme.mode.value, mode);
+          expect(theme.mode.value, AppThemeMode.light);
           await drag.up();
           await tester.pumpAndSettle();
           expect(await pixels('released'), idle);

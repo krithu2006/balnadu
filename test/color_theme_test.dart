@@ -302,7 +302,8 @@ void main() {
       final first = profiles.activeProfileId.value;
       final prefs = await SharedPreferences.getInstance();
       expect(service.colorTheme.value, entry.value);
-      expect(service.mode.value, AppThemeMode.dark);
+      expect(service.mode.value, AppThemeMode.light);
+      expect(prefs.getString(modeKey), "light");
       expect(prefs.getString(key), entry.value.name);
       final second = await profiles.createProfile(
         name: 'Second',
@@ -319,7 +320,7 @@ void main() {
       await Get.delete<AppThemeService>(force: true);
       service = await Get.putAsync(() => AppThemeService().init());
       expect(service.colorTheme.value, entry.value);
-      expect(service.mode.value, AppThemeMode.dark);
+      expect(service.mode.value, AppThemeMode.light);
       await profiles.switchProfile(second.id);
       expect(service.colorTheme.value, AppColorTheme.lotus);
     });
@@ -392,39 +393,38 @@ void main() {
     },
   );
 
-  testWidgets(
-    'color and brightness preferences survive restart and profile changes',
-    (tester) async {
-      var theme = await initialize();
-      final profiles = Get.find<ProfileService>();
-      final first = profiles.activeProfileId.value;
-      expect(theme.colorTheme.value, AppColorTheme.signature);
-      theme.setColorTheme(AppColorTheme.peacock);
-      theme.setMode(AppThemeMode.dark);
-      final second = await profiles.createProfile(
-        name: 'Second',
-        avatarId: 'lion',
-      );
-      expect(theme.colorTheme.value, AppColorTheme.signature);
-      theme.setColorTheme(AppColorTheme.lotus);
-      theme.setMode(AppThemeMode.light);
-      await profiles.switchProfile(first);
-      expect(theme.colorTheme.value, AppColorTheme.peacock);
-      expect(theme.mode.value, AppThemeMode.dark);
-      await Get.delete<AppThemeService>(force: true);
-      theme = await Get.putAsync(() => AppThemeService().init());
-      expect(theme.colorTheme.value, AppColorTheme.peacock);
-      expect(theme.isDark.value, isTrue);
-      await profiles.switchProfile(second!.id);
-      expect(theme.colorTheme.value, AppColorTheme.lotus);
-      expect(theme.isDark.value, isFalse);
-      theme.setMode(AppThemeMode.system);
-      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-      expect(theme.isDark.value, isTrue);
-      expect(theme.colorTheme.value, AppColorTheme.lotus);
-      tester.platformDispatcher.clearPlatformBrightnessTestValue();
-    },
-  );
+  testWidgets('light palettes survive restart and profile changes', (
+    tester,
+  ) async {
+    var theme = await initialize();
+    final profiles = Get.find<ProfileService>();
+    final first = profiles.activeProfileId.value;
+    expect(theme.colorTheme.value, AppColorTheme.signature);
+    theme.setColorTheme(AppColorTheme.peacock);
+    theme.setMode(AppThemeMode.dark);
+    final second = await profiles.createProfile(
+      name: 'Second',
+      avatarId: 'lion',
+    );
+    expect(theme.colorTheme.value, AppColorTheme.signature);
+    theme.setColorTheme(AppColorTheme.lotus);
+    theme.setMode(AppThemeMode.light);
+    await profiles.switchProfile(first);
+    expect(theme.colorTheme.value, AppColorTheme.peacock);
+    expect(theme.mode.value, AppThemeMode.light);
+    await Get.delete<AppThemeService>(force: true);
+    theme = await Get.putAsync(() => AppThemeService().init());
+    expect(theme.colorTheme.value, AppColorTheme.peacock);
+    expect(theme.isDark.value, isFalse);
+    await profiles.switchProfile(second!.id);
+    expect(theme.colorTheme.value, AppColorTheme.lotus);
+    expect(theme.isDark.value, isFalse);
+    theme.setMode(AppThemeMode.system);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    expect(theme.isDark.value, isFalse);
+    expect(theme.colorTheme.value, AppColorTheme.lotus);
+    tester.platformDispatcher.clearPlatformBrightnessTestValue();
+  });
 
   testWidgets(
     'eight major screens render in eight themes, two modes, three languages',
@@ -578,7 +578,7 @@ void main() {
             tester
                 .widget<Scaffold>(find.byType(Scaffold).first)
                 .backgroundColor,
-            color.palette(true).cream,
+            color.palette(false).cream,
           );
         }
         await tester.pumpWidget(const SizedBox.shrink());

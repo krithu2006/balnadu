@@ -364,9 +364,7 @@ class PreferencesAccountStore implements LocalAccountStore {
       children.add({
         'profile': portableProfile,
         'backup': CloudAccountSnapshot.backupEnvelope(progress, preferences, {
-          'mode':
-              prefs.getString(_key(profile.id, 'settings_theme_mode')) ??
-              'system',
+          'mode': 'light',
           'colorTheme': AppColorTheme.fromStored(
             prefs.getString(_key(profile.id, 'settings_color_theme')),
           ).name,
@@ -398,7 +396,7 @@ class PreferencesAccountStore implements LocalAccountStore {
             'avatarMode': 'family',
           },
           {for (final field in preferenceFields) field.name: field.fallback},
-          {'mode': 'system', 'colorTheme': 'signature'},
+          {'mode': 'light', 'colorTheme': 'signature'},
           'en',
         ),
       },
@@ -463,7 +461,7 @@ class PreferencesAccountStore implements LocalAccountStore {
         }
       }
       writes[_key(id, 'settings_locale_code')] = data['language'];
-      writes[_key(id, 'settings_theme_mode')] = (data['theme'] as Map)['mode'];
+      writes[_key(id, 'settings_theme_mode')] = 'light';
       writes[_key(id, 'settings_color_theme')] =
           (data['theme'] as Map)['colorTheme'];
     }

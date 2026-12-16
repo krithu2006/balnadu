@@ -119,16 +119,13 @@ class MyApp extends StatelessWidget {
     // (Baloo 2 / Nunito have no Kannada glyphs), and on theme change so the
     // whole tree repaints against the new palette.
     //
-    // The brightness is resolved by AppThemeService rather than handed to
-    // MaterialApp as `themeMode: system`: the same resolved palette then
-    // drives both this ThemeData and the AppColors statics the screens read,
-    // so the two can never disagree about which theme is on.
     return Obx(() {
       final locale = languageService.currentLocale.value;
       final palette = themeService.activePalette;
 
       return GetMaterialApp(
         title: 'Balnadu',
+        themeMode: ThemeMode.light,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.forLocale(locale, palette),
         translations: AppTranslations(),

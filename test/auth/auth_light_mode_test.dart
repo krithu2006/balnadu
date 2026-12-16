@@ -133,13 +133,13 @@ void main() {
             theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
             await tester.pumpWidget(app(scale: scale));
             await tester.pumpAndSettle();
-            expectAppearance(tester, dark);
+            expectAppearance(tester, false);
             for (final entry in [
               'Begin the journey',
               'I already have an account',
             ]) {
               await tap(tester, entry);
-              expectAppearance(tester, dark);
+              expectAppearance(tester, false);
               await tester.ensureVisible(find.text('Continue with Google'));
               final button = find.ancestor(
                 of: find.text('Continue with Google'),
@@ -158,7 +158,7 @@ void main() {
   }
 
   testWidgets(
-    'mounted auth reacts to Light Dark System and accent without losing input',
+    'mounted auth stays light through legacy settings and palette changes without losing input',
     (tester) async {
       theme.setMode(AppThemeMode.light);
       await tester.pumpWidget(app());
@@ -168,7 +168,7 @@ void main() {
       for (final dark in [true, false, true, false]) {
         theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
         await tester.pumpAndSettle();
-        expectAppearance(tester, dark);
+        expectAppearance(tester, false);
         expect(tester.state(find.byType(AuthScreen)), same(state));
         expect(find.text('Parent'), findsOneWidget);
         expect(find.text('Create your account'), findsOneWidget);
@@ -184,7 +184,7 @@ void main() {
         tester.binding.platformDispatcher.platformBrightnessTestValue =
             brightness;
         await tester.pumpAndSettle();
-        expectAppearance(tester, brightness == Brightness.dark);
+        expectAppearance(tester, false);
         expect(find.text('Parent'), findsOneWidget);
       }
     },

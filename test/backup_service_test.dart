@@ -310,7 +310,7 @@ void main() {
       expect(services.progress.totalReadingSeconds.value, 0);
       expect(services.settings.textSize.value, ReaderTextSize.large);
       expect(services.settings.lineSpacing.value, LineSpacing.relaxed);
-      expect(services.theme.mode.value, AppThemeMode.dark);
+      expect(services.theme.mode.value, AppThemeMode.light);
       expect(services.theme.colorTheme.value, AppColorTheme.ocean);
       expect(await services.parent.verifyPin('4826'), isTrue);
       expect(services.parent.hasRecoveryQuestion, isTrue);
@@ -347,7 +347,7 @@ void main() {
       expect(services.settings.dailyReminderHour.value, 18);
       expect(services.settings.dailyReminderMinute.value, 35);
       expect(services.settings.badgeNotificationsEnabled.value, isTrue);
-      expect(services.theme.mode.value, AppThemeMode.dark);
+      expect(services.theme.mode.value, AppThemeMode.light);
       expect(services.theme.colorTheme.value, AppColorTheme.ocean);
       expect(services.language.currentLocale.value, LanguageService.kannada);
       expect(await services.parent.verifyPin('4826'), isTrue);

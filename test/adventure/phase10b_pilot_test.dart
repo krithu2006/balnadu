@@ -118,7 +118,8 @@ void main() {
       await tester.pump();
       await snap(tester, boundary, 'sizes/explore-$width');
       final memory = find.byKey(const ValueKey('landmark_memory'));
-      await tester.ensureVisible(memory);
+      // Center the landmark between the floating header and navigation.
+      await Scrollable.ensureVisible(tester.element(memory), alignment: .5);
       await tester.pumpAndSettle();
       await tester.tap(memory);
       await tester.pumpAndSettle();

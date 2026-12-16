@@ -87,46 +87,19 @@ void main() {
           alpha: theme.isDark.value ? .20 : .14,
         );
         expect(fills, contains(sectionFill));
-        final appearanceIcon = tester.widget<Icon>(
-          find.byIcon(Icons.light_mode_outlined),
-        );
-        expect(appearanceIcon.color, palette.primaryAccent);
-        expect(
-          tester
-              .widget<Text>(
-                find.text(
-                  theme.mode.value == AppThemeMode.light
-                      ? 'Light'
-                      : theme.mode.value == AppThemeMode.dark
-                      ? 'Dark'
-                      : 'System',
-                ),
-              )
-              .style!
-              .color,
-          palette.primaryAccent,
-        );
+        expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
+        expect(find.text('Dark'), findsNothing);
+        expect(find.text('System'), findsNothing);
       }
 
       expectCurrentPalette();
-      await tester.tap(find.text('Light'));
-      await tester.pumpAndSettle();
-      expect(theme.mode.value, AppThemeMode.light);
-      expectCurrentPalette();
-      await tester.tap(find.text('Dark'));
-      await tester.pumpAndSettle();
-      expect(theme.mode.value, AppThemeMode.dark);
-      expectCurrentPalette();
-      await tester.tap(find.text('System'));
-      await tester.pumpAndSettle();
-      expect(theme.mode.value, AppThemeMode.system);
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
       await tester.pumpAndSettle();
       expect(theme.isDark.value, isFalse);
       expectCurrentPalette();
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       await tester.pumpAndSettle();
-      expect(theme.isDark.value, isTrue);
+      expect(theme.isDark.value, isFalse);
       expectCurrentPalette();
       theme.setColorTheme(AppColorTheme.lotus);
       await tester.pumpAndSettle();

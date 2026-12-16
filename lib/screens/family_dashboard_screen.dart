@@ -116,7 +116,9 @@ class FamilyDashboardScreen extends StatelessWidget {
           return const ParentStorageErrorScreen();
         }
         if (!parent.canManage) return PinUnlockScreen(onUnlocked: () {});
-        theme.isDark.value; // repaint this screen when the palette flips
+        theme
+            .colorTheme
+            .value; // Repaint when the active profile changes palette.
         final limit = parent.dailyLimitMinutes.value;
         final quietHoursEnabled = parent.quietHoursEnabled.value;
         final quietHoursStart = parent.quietHoursStart.value;

@@ -12,7 +12,7 @@ The existing production Flutter UI is the authoritative visual reference for eve
 ## Motion and access
 
 - Reuse [spring press feedback](../../lib/widgets/spring_press_feedback.dart), existing spring parameters and the [preference-aware haptic service](../../lib/services/balnadu_haptic_service.dart). Compression, release and selection respond to user interruption. One accepted action has one haptic owner.
-- Keep geometry, stable touch targets, keyboard focus and screen-reader names available. Show selected, locked and answer states with icons or text in addition to colour. Check large text and all three languages in both appearances.
+- Keep geometry, stable touch targets, keyboard focus and screen-reader names available. Show selected, locked and answer states with icons or text in addition to colour. Check large text and all three languages in all light palettes and both Play environments.
 - Honor both `disableAnimations` and `accessibleNavigation`. Keep the same actions and a meaningful static state. Retain approved motion and the Phase 3B lotus completion card.
 - Apply this treatment to the existing achievement, avatar, quiz and progress surfaces while keeping their workflows and rule ownership.
 
@@ -55,6 +55,10 @@ Settings and Family Dashboard reserve initial header clearance, then allow their
 
 Keep controls fixed in the safe area. Place the scrollable behind them in the same stack. Provide the initial gap inside scrollable content so the first item clears the controls and subsequent items can pass underneath. Keep the entire strip outside the lenses transparent and available for scrolling. Use HomeScrollUnderHeader on Home and FloatingPageOverlay with protectScrollUnder disabled elsewhere. Set underlapOnScroll on FloatingPageScrollView, or place equivalent padding inside a custom scrollable. A fitted game board may use fixed insets while it fits.
 
-Use the shared LiquidNavigationGlass or GlassSurface.chrome on each control with a clipped backdrop filter, restrained theme tint, specular edge and stable text. Keep spring press feedback, one haptic per accepted action and a minimum 48 dp action target. Avoid extra backing layers, permanent clips, opaque protection, full-screen blur and stacked scrims. Verify the same control bounds over contrasting moving images and text in both appearances.
+Use the shared LiquidNavigationGlass or GlassSurface.chrome on each control with a clipped backdrop filter, restrained theme tint, specular edge and stable text. Keep spring press feedback, one haptic per accepted action and a minimum 48 dp action target. Avoid extra backing layers, permanent clips, opaque protection, full-screen blur and stacked scrims. Verify the same control bounds over contrasting moving images and text in all light palettes and both Play environments.
 
 Apply this contract to new game destinations, collections, achievements and rewards. Preserve approved reader geometry, original Home branding, menu and navigation.
+
+## Phase 10B.3
+
+Home keeps the original gold asset, the Read / Play lens and More in one fixed row. Separate clipped glass surfaces allow underlap without a header strip. Follow horizontal travel continuously, commit once on release, return on cancellation and snap with reduced motion. Keep 48 dp targets and spoken labels when text no longer fits. The bottom navigation remains unchanged.

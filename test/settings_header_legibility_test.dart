@@ -1,3 +1,4 @@
+import 'package:jain_stories_app/services/settings_service.dart';
 import 'dart:typed_data' show BytesBuilder;
 import 'dart:ui' as ui;
 
@@ -244,7 +245,7 @@ void main() {
       width: 320,
       pushRoute: true,
     );
-    final appearance = find.byKey(const ValueKey('settings_appearance_1'));
+    final appearance = find.byKey(const ValueKey('settings_text_size_2'));
     await tester.scrollUntilVisible(appearance, 110, scrollable: _scroll);
     final ink = find
         .descendant(of: appearance, matching: find.byType(InkWell))
@@ -261,7 +262,7 @@ void main() {
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pumpAndSettle();
-    expect(Get.find<AppThemeService>().mode.value, AppThemeMode.dark);
+    expect(Get.find<SettingsService>().textSize.value, ReaderTextSize.large);
     expect(tester.getSize(_back), const Size(48, 48));
     final semantics = tester.getSemantics(_back);
     expect(

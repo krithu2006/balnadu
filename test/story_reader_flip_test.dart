@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:jain_stories_app/data/sample_quiz.dart';
+import 'package:jain_stories_app/screens/quiz_screen.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
 import 'package:jain_stories_app/widgets/decorations.dart';
@@ -260,24 +260,23 @@ void main() {
       await tester.tap(find.byType(QuizIntroScreen));
       await tester.pumpAndSettle();
 
-      // Correct answers are read from the quiz data rather than written
-      // out here. The literal list this replaces had drifted out of sync
-      // with the content and failed on a single changed option, which says
-      // nothing about the flow this test actually covers.
-      final correctAnswers = [
-        for (final q in quizForStory('bahubali'))
-          q.options[q.correctOptionIndex],
-      ];
-
-      // From here on, pump fixed durations rather than pumpAndSettle: the
-      // auto-advance is a plain Future.delayed(1100ms) that pumpAndSettle won't
-      // wait through, and the results screen runs looping confetti that never
-      // settles at all.
-      for (var i = 0; i < correctAnswers.length; i++) {
-        expect(find.text('Score: ${i * 10}/50'), findsOneWidget);
-        await tester.tap(find.text(correctAnswers[i]));
+      // The child sees the shuffled attempt, with no score until submission.
+      final run = Get.find<QuizController>().session;
+      expect(run.questions, hasLength(5));
+      for (var i = 0; i < 5; i++) {
+        final answer = run.itemOrder.indexOf(run.question.correctIds.single);
+        final tile = find.byKey(ValueKey('q${i}_option$answer'));
+        await tester.ensureVisible(tile);
         await tester.pump();
+        await tester.tap(tile);
         await tester.pump(const Duration(milliseconds: 1200));
+        expect(run.index, i);
+        expect(find.text('Score: ${i * 10}/50'), findsNothing);
+        final next = find.byKey(ValueKey(i == 4 ? 'quiz_submit' : 'quiz_next'));
+        await tester.ensureVisible(next);
+        await tester.pump();
+        await tester.tap(next);
+        await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
       }
 

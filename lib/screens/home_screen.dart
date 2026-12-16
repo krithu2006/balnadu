@@ -379,7 +379,6 @@ class _HomeTab extends StatelessWidget {
                           GlassNavCluster.bottomSystemClearance(context),
                     ),
                     children: [
-                      if (adventureReview) const ModeSwitch(),
                       Text(
                         name.isEmpty
                             ? 'home_welcome_back'.tr
@@ -497,37 +496,55 @@ class _HomeTab extends StatelessWidget {
                       ],
                     ],
                   );
-                  return HomeScrollUnderHeader(
-                    scrollable: adventureReview
-                        ? HomeModes(
-                            key: ValueKey(profiles.activeProfileId.value),
-                            read: SafeArea(
-                              bottom: false,
-                              child: ResponsiveContent(
-                                maxWidth: 900,
-                                child: read,
-                              ),
-                            ),
+                  Widget header(Widget? slider, bool night) {
+                    final inset = adventureReview
+                        ? (homeWidth <= 360 ? 8.0 : 14.0) +
+                              (constraints.maxWidth - homeWidth) / 2
+                        : brandInset;
+                    final space = constraints.maxWidth - 2 * inset;
+                    final logoHeight = adventureReview
+                        ? (space < 330 ? 34.0 : 39.0)
+                        : 47.0;
+                    final logoWidth =
+                        logoHeight * 1942 / 809 + (adventureReview ? 4 : 16);
+                    final sliderWidth = (space - logoWidth - 60).clamp(
+                      96.0,
+                      174.0,
+                    );
+                    final offset = adventureReview
+                        ? ((space - sliderWidth) / 2).clamp(
+                            logoWidth + 6,
+                            double.infinity,
                           )
-                        : read,
-                    header: Positioned(
+                        : 0.0;
+                    return Positioned(
                       top: headerTop + MediaQuery.paddingOf(context).top,
-                      left: brandInset,
-                      right: brandInset,
+                      left: inset,
+                      right: inset,
                       child: Row(
                         key: const ValueKey('home_brand_header'),
                         children: [
-                          const IgnorePointer(
+                          IgnorePointer(
                             child: LiquidNavigationGlass(
-                              key: ValueKey('home_brand_lens'),
+                              key: const ValueKey('home_brand_lens'),
                               strength: .44,
-                              borderRadius: BorderRadius.all(
+                              borderRadius: const BorderRadius.all(
                                 Radius.circular(25),
                               ),
-                              padding: EdgeInsets.symmetric(horizontal: 8),
-                              child: BalnaduWordmark(height: 47),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: adventureReview ? 2 : 8,
+                              ),
+                              child: BalnaduWordmark(height: logoHeight),
                             ),
                           ),
+                          if (slider != null) ...[
+                            SizedBox(width: offset - logoWidth),
+                            SizedBox(
+                              width: sliderWidth,
+                              height: 48,
+                              child: slider,
+                            ),
+                          ],
                           const Spacer(),
                           HomeUtilityMenuAnchor(
                             builder: (context, anchor) =>
@@ -595,7 +612,9 @@ class _HomeTab extends StatelessWidget {
                                             },
                                             icon: Icon(
                                               Icons.menu_rounded,
-                                              color: AppColors.ink,
+                                              color: night
+                                                  ? Colors.white
+                                                  : AppColors.ink,
                                               size: 23,
                                             ),
                                           ),
@@ -605,7 +624,22 @@ class _HomeTab extends StatelessWidget {
                           ),
                         ],
                       ),
+                    );
+                  }
+
+                  if (!adventureReview) {
+                    return HomeScrollUnderHeader(
+                      scrollable: read,
+                      header: header(null, false),
+                    );
+                  }
+                  return HomeModes(
+                    key: ValueKey(profiles.activeProfileId.value),
+                    read: SafeArea(
+                      bottom: false,
+                      child: ResponsiveContent(maxWidth: 900, child: read),
                     ),
+                    header: header,
                   );
                 },
               ),

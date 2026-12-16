@@ -6,30 +6,24 @@ import '../theme/app_theme.dart';
 import '../utils/request_accepted_haptic.dart';
 import 'glass.dart';
 import 'spring_press_feedback.dart';
-import 'settings_liquid_glass_controls.dart';
 
-/// Theme selection applies immediately; preview brightness is local to the
-/// gallery and never writes the child's Light / Dark / System preference.
+/// Live, profile-scoped previews in the selected reading palette.
 class ThemePicker extends StatefulWidget {
   const ThemePicker({
     super.key,
     this.enablePressFeedback = false,
     this.enableHaptics = false,
-    this.enableLiquidControls = false,
   });
 
   /// Settings opts in; existing callers retain their original interactions.
   final bool enablePressFeedback;
   final bool enableHaptics;
-  final bool enableLiquidControls;
 
   @override
   State<ThemePicker> createState() => _ThemePickerState();
 }
 
 class _ThemePickerState extends State<ThemePicker> {
-  late bool _previewDark = Get.find<AppThemeService>().isDark.value;
-
   @override
   Widget build(BuildContext context) {
     final service = Get.find<AppThemeService>();
@@ -38,181 +32,122 @@ class _ThemePickerState extends State<ThemePicker> {
       final palette = service.activePalette;
       return Theme(
         data: AppTheme.forLocale(Get.locale, palette),
-        child: SafeArea(
-          child: SizedBox(
-            height: MediaQuery.sizeOf(context).height * .9,
-            width: 760,
-            child: GlassSurface.overlay(
-              fill: palette.surface.withValues(alpha: .96),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: palette.secondaryText.withValues(alpha: .3),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+        child: FractionallySizedBox(
+          heightFactor: .94,
+          child: Material(
+            color: palette.background,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            clipBehavior: Clip.antiAlias,
+            child: SafeArea(
+              top: false,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: SingleChildScrollView(
+                      key: const ValueKey('theme_gallery_scroll'),
+                      padding: const EdgeInsets.fromLTRB(16, 80, 16, 100),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'theme_picker_title'.tr,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  color: palette.primaryText,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                          ),
+                          const SizedBox(height: 12),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final columns =
+                                  (constraints.maxWidth /
+                                          (MediaQuery.textScalerOf(
+                                                    context,
+                                                  ).scale(14) >
+                                                  18
+                                              ? 300
+                                              : 175))
+                                      .floor()
+                                      .clamp(1, 3);
+                              final width =
+                                  (constraints.maxWidth - (columns - 1) * 12) /
+                                  columns;
+                              return Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: [
+                                  for (final option in AppColorTheme.values)
+                                    SizedBox(
+                                      width: width,
+                                      child: _ThemePreview(
+                                        enablePressFeedback:
+                                            widget.enablePressFeedback,
+                                        option: option,
+                                        palette: option.palette(false),
+                                        selected: active == option,
+                                        onTap: () {
+                                          if (widget.enableHaptics &&
+                                              service.colorTheme.value !=
+                                                  option) {
+                                            requestAcceptedSelectionHaptic();
+                                          }
+                                          service.setColorTheme(option);
+                                        },
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 22),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              Icons.wb_twilight_rounded,
+                              color: palette.primaryAccent,
+                            ),
+                            title: Text('living_world'.tr),
+                            subtitle: Text('living_world_info'.tr),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        key: const ValueKey('theme_gallery_scroll'),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'theme_picker_title'.tr,
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(
-                                    color: palette.primaryText,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                  ),
+                  Positioned(
+                    left: 14,
+                    top: 12,
+                    right: 14,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: LiquidNavigationGlass(
+                            borderRadius: BorderRadius.circular(26),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 10,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'theme_preview_hint'.tr,
-                              style: TextStyle(color: palette.secondaryText),
+                            child: Text(
+                              'settings_color_theme'.tr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleMedium,
                             ),
-                            const SizedBox(height: 12),
-                            Builder(
-                              builder: (_) {
-                                final selector = SegmentedButton<bool>(
-                                  expandedInsets: widget.enableLiquidControls
-                                      ? EdgeInsets.zero
-                                      : null,
-                                  segments: [
-                                    ButtonSegment(
-                                      value: false,
-                                      icon: const Icon(
-                                        Icons.light_mode_outlined,
-                                      ),
-                                      label: Text('theme_light'.tr),
-                                    ),
-                                    ButtonSegment(
-                                      value: true,
-                                      icon: const Icon(
-                                        Icons.dark_mode_outlined,
-                                      ),
-                                      label: Text('theme_dark'.tr),
-                                    ),
-                                  ],
-                                  selected: {_previewDark},
-                                  onSelectionChanged: (value) => setState(
-                                    () => _previewDark = value.single,
-                                  ),
-                                  showSelectedIcon: false,
-                                  style: ButtonStyle(
-                                    side: widget.enableLiquidControls
-                                        ? const WidgetStatePropertyAll(
-                                            BorderSide.none,
-                                          )
-                                        : null,
-                                    backgroundColor:
-                                        WidgetStateProperty.resolveWith(
-                                          (states) =>
-                                              widget.enableLiquidControls
-                                              ? Colors.transparent
-                                              : states.contains(
-                                                  WidgetState.selected,
-                                                )
-                                              ? palette.buttonFill
-                                              : palette.background,
-                                        ),
-                                    foregroundColor:
-                                        WidgetStateProperty.resolveWith(
-                                          (states) =>
-                                              states.contains(
-                                                WidgetState.selected,
-                                              )
-                                              ? (widget.enableLiquidControls
-                                                    ? palette.secondaryAccent
-                                                    : palette.onButton)
-                                              : palette.primaryText,
-                                        ),
-                                  ),
-                                );
-                                return widget.enableLiquidControls
-                                    ? SettingsGlassSegmentedControl(
-                                        keyPrefix: 'settings_theme_preview',
-                                        labels: [
-                                          'theme_light'.tr,
-                                          'theme_dark'.tr,
-                                        ],
-                                        selectedIndex: _previewDark ? 1 : 0,
-                                        onSelected: (index) => setState(
-                                          () => _previewDark = index == 1,
-                                        ),
-                                        palette: palette,
-                                        inputLayer: selector,
-                                      )
-                                    : selector;
-                              },
-                            ),
-                            const SizedBox(height: 16),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final columns =
-                                    constraints.maxWidth >= 560 &&
-                                        MediaQuery.textScalerOf(
-                                              context,
-                                            ).scale(16) <=
-                                            21
-                                    ? 2
-                                    : 1;
-                                final width =
-                                    (constraints.maxWidth -
-                                        (columns - 1) * 16) /
-                                    columns;
-                                return Wrap(
-                                  spacing: 16,
-                                  runSpacing: 12,
-                                  children: [
-                                    for (final option in AppColorTheme.values)
-                                      SizedBox(
-                                        width: width,
-                                        child: _ThemePreview(
-                                          enablePressFeedback:
-                                              widget.enablePressFeedback,
-                                          option: option,
-                                          palette: option.palette(_previewDark),
-                                          selected: active == option,
-                                          onTap: () {
-                                            if (widget.enableHaptics &&
-                                                service.colorTheme.value !=
-                                                    option) {
-                                              requestAcceptedSelectionHaptic();
-                                            }
-                                            service.setColorTheme(option);
-                                          },
-                                        ),
-                                      ),
-                                  ],
-                                );
-                              },
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        if (widget.enablePressFeedback)
+                          SpringPressFeedback.builder(
+                            builder: (context, states) =>
+                                _doneButton(context, states),
+                          )
+                        else
+                          _doneButton(context, null),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    if (widget.enablePressFeedback)
-                      SpringPressFeedback.builder(
-                        builder: (context, states) =>
-                            _doneButton(context, states),
-                      )
-                    else
-                      _doneButton(context, null),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -285,7 +220,7 @@ class _ThemePreview extends StatelessWidget {
             excludeFromSemantics: true,
             splashColor: p.primaryAccent.withValues(alpha: .12),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -323,105 +258,110 @@ class _ThemePreview extends StatelessWidget {
                           color: p.secondaryText,
                         ),
                       ),
-                      if (selected)
-                        Container(
-                          key: const ValueKey('theme_selected_badge'),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: p.primaryAccent,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            'theme_selected'.tr,
-                            style: text.labelSmall?.copyWith(
-                              color: p.brightness == Brightness.dark
-                                  ? p.background
-                                  : p.surface,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      color: p.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: p.primaryAccent.withValues(alpha: .14),
-                      ),
-                    ),
-                    child: Row(
+
+                  Material(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(9),
-                          decoration: BoxDecoration(
-                            color: p.softGreenTint,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            Icons.auto_stories_rounded,
-                            color: p.secondaryAccent,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'read_story'.tr,
-                            style: text.labelLarge?.copyWith(
-                              color: p.primaryText,
-                              fontWeight: FontWeight.w700,
+                        Stack(
+                          children: [
+                            Image.asset(
+                              'assets/adventure/world/gardenSun.webp',
+                              height: 72,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              cacheWidth: 450,
+                              excludeFromSemantics: true,
                             ),
-                          ),
+                            if (selected &&
+                                MediaQuery.textScalerOf(context).scale(14) <=
+                                    18)
+                              Positioned(
+                                right: 6,
+                                bottom: 5,
+                                child: Container(
+                                  key: const ValueKey('theme_selected_badge'),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: p.primaryAccent,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    'theme_selected'.tr,
+                                    style: text.labelSmall?.copyWith(
+                                      color: p.onButton,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Positioned(
+                              top: 9,
+                              left: 8,
+                              child: GlassSurface(
+                                blurSigma: 12,
+                                fill: p.background.withValues(alpha: .52),
+                                borderRadius: BorderRadius.circular(20),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                boxShadow: const [],
+                                child: Icon(
+                                  Icons.auto_stories_rounded,
+                                  color: p.primaryAccent,
+                                  size: 17,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: p.buttonFill,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 18,
-                            color: p.onButton,
+                        Padding(
+                          padding: const EdgeInsets.all(9),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'theme_preview_story'.tr,
+                                style: text.titleSmall?.copyWith(
+                                  color: p.primaryText,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: p.buttonFill,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  child: Text(
+                                    'read'.tr,
+                                    style: text.labelMedium?.copyWith(
+                                      color: p.onButton,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      _ColorSwatch(
-                        color: p.background,
-                        label: 'Background',
-                        borderColor: p.secondaryText.withValues(alpha: .36),
-                      ),
-                      const SizedBox(width: 8),
-                      _ColorSwatch(
-                        color: p.surfaceVariant,
-                        label: 'Surface',
-                        borderColor: p.secondaryText.withValues(alpha: .36),
-                      ),
-                      const SizedBox(width: 8),
-                      _ColorSwatch(
-                        color: p.primaryAccent,
-                        label: 'Primary',
-                        borderColor: p.onHighlight.withValues(alpha: .36),
-                      ),
-                      const SizedBox(width: 8),
-                      _ColorSwatch(
-                        color: p.secondaryAccent,
-                        label: 'Secondary',
-                        borderColor: p.onButton.withValues(alpha: .36),
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -431,34 +371,4 @@ class _ThemePreview extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ColorSwatch extends StatelessWidget {
-  const _ColorSwatch({
-    required this.color,
-    required this.label,
-    required this.borderColor,
-  });
-
-  final Color color;
-  final String label;
-  final Color borderColor;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Semantics(
-      label: '$label color',
-      child: ExcludeSemantics(
-        child: Container(
-          key: ValueKey('theme_swatch_${label.toLowerCase()}'),
-          height: 20,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: borderColor),
-          ),
-        ),
-      ),
-    ),
-  );
 }

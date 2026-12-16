@@ -352,7 +352,10 @@ void main() {
       theme.setMode(AppThemeMode.dark);
       Get.changeTheme(theme.themeData);
       await tester.pumpAndSettle();
-      expect(Theme.of(tester.element(fixed.first)).brightness, Brightness.dark);
+      expect(
+        Theme.of(tester.element(fixed.first)).brightness,
+        Brightness.light,
+      );
       expectFixed();
 
       tester.view.physicalSize = const Size(320, 700);

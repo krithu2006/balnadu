@@ -26,7 +26,7 @@ void main() {
   tearDown(Get.reset);
   for (final dark in [false, true]) {
     testWidgets(
-      'coherent ${dark ? "dark" : "light"} material follows the same morph both ways',
+      'light material for legacy ${dark ? "dark" : "light"} preference follows the same morph both ways',
       (t) async {
         final theme = await initialize();
         theme.setMode(dark ? AppThemeMode.dark : AppThemeMode.light);
@@ -39,8 +39,8 @@ void main() {
         );
         await t.pumpAndSettle();
         final trigger = t.getRect(_trigger);
-        final compactAlpha = dark ? .18 : .12;
-        final expandedAlpha = dark ? .34 : .38;
+        const compactAlpha = .12;
+        const expandedAlpha = .38;
         await t.tap(_trigger);
         await t.pump();
         final route =
@@ -61,7 +61,7 @@ void main() {
           );
           expect(_trigger.hitTestable(), findsOneWidget);
           expect(t.getRect(_trigger), trigger);
-          expect(surface.fill!.a, lessThanOrEqualTo(dark ? .86 : .88));
+          expect(surface.fill!.a, lessThanOrEqualTo(.88));
           _expectRect(
             t.getRect(_glass),
             Rect.lerp(trigger, route.expandedRect, p)!,

@@ -298,8 +298,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         : null;
 
     return Obx(() {
-      final themeMode = theme.mode.value;
-      theme.isDark.value; // repaint this screen when the palette flips
       final colorTheme = theme.colorTheme.value;
       final textSize = settings.textSize.value;
       final lineSpacing = settings.lineSpacing.value;
@@ -349,26 +347,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               _CardDivider(),
                               _LanguageSettingRow(),
                               _CardDivider(),
-                              _SegmentedSettingRow(
-                                keyPrefix: 'settings_appearance',
-                                icon: Icons.light_mode_outlined,
-                                label: 'settings_appearance'.tr,
-                                labels: [
-                                  for (final option in AppThemeMode.values)
-                                    _themeModeLabel(option),
-                                ],
-                                selectedIndex: AppThemeMode.values.indexOf(
-                                  themeMode,
-                                ),
-                                onSelected: (index) {
-                                  final value = AppThemeMode.values[index];
-                                  if (theme.mode.value != value) {
-                                    requestAcceptedSelectionHaptic();
-                                  }
-                                  theme.setMode(value);
-                                },
-                              ),
-                              _CardDivider(),
                               SpringPressFeedback.builder(
                                 builder: (context, states) => Material(
                                   color: Colors.transparent,
@@ -396,7 +374,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         builder: (_) => const ThemePicker(
                                           enablePressFeedback: true,
                                           enableHaptics: true,
-                                          enableLiquidControls: true,
                                         ),
                                       );
                                     },
@@ -597,12 +574,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     LineSpacing.compact => 'line_spacing_compact'.tr,
     LineSpacing.normal => 'line_spacing_normal'.tr,
     LineSpacing.relaxed => 'line_spacing_relaxed'.tr,
-  };
-
-  String _themeModeLabel(AppThemeMode mode) => switch (mode) {
-    AppThemeMode.light => 'theme_light'.tr,
-    AppThemeMode.dark => 'theme_dark'.tr,
-    AppThemeMode.system => 'theme_system'.tr,
   };
 }
 

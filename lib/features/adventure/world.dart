@@ -14,6 +14,7 @@ import '../../widgets/spring_press_feedback.dart';
 import 'access.dart';
 import 'memory_garden_screen.dart';
 import 'world_atmosphere.dart';
+import 'world_clock.dart';
 
 enum Place {
   heritage(
@@ -133,8 +134,8 @@ enum Place {
 }
 
 class AdventureWorld extends StatefulWidget {
-  const AdventureWorld({super.key, this.leading});
-  final Widget? leading;
+  const AdventureWorld({super.key, this.night = false});
+  final bool night;
 
   @override
   State<AdventureWorld> createState() => _AdventureWorldState();
@@ -400,7 +401,7 @@ class _AdventureWorldState extends State<AdventureWorld>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
+    final dark = widget.night;
     final reduced = _reduced(context);
     final large = MediaQuery.textScalerOf(context).scale(16) > 19;
     final rows = large || list || MediaQuery.accessibleNavigationOf(context);
@@ -413,7 +414,6 @@ class _AdventureWorldState extends State<AdventureWorld>
       if (quietHoursBlockReading || reachedDailyReadingLimit) {
         return Column(
           children: [
-            ?widget.leading,
             Padding(
               padding: const EdgeInsets.all(20),
               child: GlassSurface(
@@ -461,8 +461,8 @@ class _AdventureWorldState extends State<AdventureWorld>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ?widget.leading,
             _WorldHeaderStrip(
+              night: dark,
               totalPoints: progress.totalPoints,
               isList: list,
               showToggle: !large && !MediaQuery.accessibleNavigationOf(context),
@@ -553,10 +553,9 @@ class _AdventureWorldState extends State<AdventureWorld>
               children: [
                 Row(
                   children: [
-                    if (widget.leading != null)
-                      SizedBox(width: sceneWidth * .39, child: widget.leading),
                     Expanded(
                       child: _WorldHeaderStrip(
+                        night: dark,
                         totalPoints: progress.totalPoints,
                         isList: list,
                         showToggle: true,
@@ -613,12 +612,11 @@ class _AdventureWorldState extends State<AdventureWorld>
                                           ],
                                           stops: [0, .055, .935, 1],
                                         ).createShader(rect),
-                                    child: Image.asset(
-                                      'assets/adventure/world/${wide ? 'wide' : 'tall'}${dark ? 'Moon' : 'Sun'}.webp',
+                                    child: Scenery(
+                                      "${wide ? 'wide' : 'tall'}${dark ? 'Moon' : 'Sun'}",
                                       key: const ValueKey('landscape'),
                                       fit: BoxFit.contain,
-                                      cacheWidth: cacheWidth,
-                                      excludeFromSemantics: true,
+                                      width: cacheWidth,
                                     ),
                                   ),
                                 ),
@@ -706,6 +704,7 @@ class _AdventureWorldState extends State<AdventureWorld>
 
 class _WorldHeaderStrip extends StatelessWidget {
   const _WorldHeaderStrip({
+    required this.night,
     required this.totalPoints,
     required this.isList,
     required this.showToggle,
@@ -713,6 +712,7 @@ class _WorldHeaderStrip extends StatelessWidget {
     required this.subtitle,
   });
 
+  final bool night;
   final int totalPoints;
   final bool isList;
   final bool showToggle;
@@ -722,7 +722,7 @@ class _WorldHeaderStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
+    final dark = night;
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 2, 14, 4),
       child: Row(
@@ -740,7 +740,7 @@ class _WorldHeaderStrip extends StatelessWidget {
                       fontSize: 23,
                       fontWeight: FontWeight.w800,
                       height: 1.12,
-                      color: AppColors.ink,
+                      color: dark ? Colors.white : AppColors.ink,
                     ),
                   ),
                 ),
@@ -748,7 +748,7 @@ class _WorldHeaderStrip extends StatelessWidget {
                 Text(
                   subtitle,
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: AppColors.inkSoft,
+                    color: dark ? Colors.white : AppColors.inkSoft,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -759,7 +759,7 @@ class _WorldHeaderStrip extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: (dark ? AppColors.creamCard : Colors.white).withValues(
+              color: (dark ? const Color(0xff102E44) : Colors.white).withValues(
                 alpha: dark ? 0.65 : 0.72,
               ),
               borderRadius: BorderRadius.circular(18),
@@ -768,14 +768,18 @@ class _WorldHeaderStrip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.spa_rounded, color: AppColors.saffronText, size: 16),
+                Icon(
+                  Icons.spa_rounded,
+                  color: dark ? const Color(0xffffdf91) : AppColors.saffronText,
+                  size: 16,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   '$totalPoints',
                   semanticsLabel: "${'stat_total_points'.tr} $totalPoints",
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
+                    color: dark ? Colors.white : AppColors.ink,
                   ),
                 ),
               ],
@@ -794,7 +798,7 @@ class _WorldHeaderStrip extends StatelessWidget {
                 isList
                     ? Icons.map_outlined
                     : Icons.format_list_bulleted_rounded,
-                color: AppColors.ink,
+                color: dark ? Colors.white : AppColors.ink,
               ),
             ),
           ],
@@ -908,14 +912,18 @@ class _StorybookSignOverlay extends StatelessWidget {
                             child: Icon(
                               place.icon,
                               size: 14,
-                              color: AppColors.saffronText,
+                              color: isDark
+                                  ? const Color(0xffffdf91)
+                                  : AppColors.saffronText,
                             ),
                           )
                         else
                           Icon(
                             place.icon,
                             size: 14,
-                            color: AppColors.saffronText,
+                            color: isDark
+                                ? const Color(0xffffdf91)
+                                : AppColors.saffronText,
                           ),
                         const SizedBox(width: 5),
                         Flexible(
@@ -927,7 +935,7 @@ class _StorybookSignOverlay extends StatelessWidget {
                             style: AppFonts.display(
                               Get.locale,
                               base: TextStyle(
-                                color: AppColors.ink,
+                                color: isDark ? Colors.white : AppColors.ink,
                                 fontWeight: FontWeight.w800,
                                 fontSize: active ? 13.5 : 12.8,
                                 height: 1.15,

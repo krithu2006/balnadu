@@ -263,13 +263,7 @@ void main() {
       expect(f.events, ['light', 'selection']);
       await _tap(tester, f, _key('color_theme_peacock'));
       expect(f.events, ['light', 'selection']);
-      // This segmented control changes gallery preview only and stays excluded.
-      final preview = tester.widget<SegmentedButton<bool>>(
-        find.byType(SegmentedButton<bool>),
-      );
-      preview.onSelectionChanged!({true});
-      await tester.pumpAndSettle();
-      expect(f.events, ['light', 'selection']);
+      expect(find.byType(SegmentedButton<bool>), findsNothing);
       await _tap(tester, f, _key('theme_picker_done'));
       expect(find.byType(ThemePicker), findsNothing);
       expect(f.events, ['light', 'selection', 'light']);
@@ -284,14 +278,12 @@ void main() {
   );
 
   testWidgets(
-    'appearance, text size and line spacing request only actual changes and persist',
+    'text size and line spacing request only actual changes and persist',
     (tester) async {
       final f = await _mount(tester);
       final theme = Get.find<AppThemeService>();
       final settings = Get.find<SettingsService>();
       for (final id in [
-        'settings_appearance_1',
-        'settings_appearance_1',
         'settings_text_size_2',
         'settings_text_size_2',
         'settings_line_spacing_2',
@@ -299,14 +291,14 @@ void main() {
       ]) {
         await _tap(tester, f, _key(id));
       }
-      expect(f.events, ['selection', 'selection', 'selection']);
+      expect(f.events, ['selection', 'selection']);
       settings.reloadFromStorage();
       theme.reloadFromStorage();
-      expect(theme.mode.value, AppThemeMode.dark);
+      expect(theme.mode.value, AppThemeMode.light);
       expect(settings.textSize.value, ReaderTextSize.large);
       expect(settings.lineSpacing.value, LineSpacing.relaxed);
       f.record(
-        'Settings accepted value changes only: appearance, text size, line spacing',
+        'Settings accepted value changes only: text size, line spacing',
         {'persisted': true, 'sameValueAttempts': 0},
       );
     },
@@ -546,11 +538,11 @@ void main() {
     'rapid real selection callbacks retain state writes, fresh tokens and 120ms gate',
     (tester) async {
       final f = await _mount(tester);
-      await _show(tester, _key('settings_appearance_0'));
+      await _show(tester, _key('settings_text_size_0'));
       InkWell action(int index) => tester.widget<InkWell>(
         find
             .descendant(
-              of: _key('settings_appearance_$index'),
+              of: _key('settings_text_size_$index'),
               matching: find.byType(InkWell),
             )
             .first,
@@ -560,8 +552,8 @@ void main() {
       for (var index = 0; index < 10; index++) {
         (index.isEven ? zero : one)();
         expect(
-          Get.find<AppThemeService>().mode.value,
-          index.isEven ? AppThemeMode.light : AppThemeMode.dark,
+          Get.find<SettingsService>().textSize.value,
+          index.isEven ? ReaderTextSize.small : ReaderTextSize.medium,
         );
       }
       await tester.pumpAndSettle();
@@ -577,10 +569,11 @@ void main() {
       await tester.pump();
       expect(f.driver.calls, hasLength(2));
       expect(f.service.tokens, hasLength(12));
-      f.record(
-        'Settings rapid original appearance callbacks at 0, 119, 120ms',
-        {'callbackCount': 12, 'dispatchCount': 2, 'freshTokens': 12},
-      );
+      f.record('Settings rapid original text size callbacks at 0, 119, 120ms', {
+        'callbackCount': 12,
+        'dispatchCount': 2,
+        'freshTokens': 12,
+      });
     },
   );
 

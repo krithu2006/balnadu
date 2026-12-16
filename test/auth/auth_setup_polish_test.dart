@@ -79,13 +79,14 @@ void main() {
         addTearDown(t.view.resetPhysicalSize);
         addTearDown(t.view.resetDevicePixelRatio);
         addTearDown(t.view.resetPadding);
-        AppColors.palette = AppColorTheme.signature.palette(dark);
-        Get.find<AppThemeService>().isDark.value = dark;
+        Get.find<AppThemeService>().setMode(
+          dark ? AppThemeMode.dark : AppThemeMode.light,
+        );
         await t.pumpWidget(app(dark: dark));
         await tap(t, 'auth_have_account');
         expect(
           Theme.of(t.element(find.byType(TextFormField).first)).brightness,
-          dark ? Brightness.dark : Brightness.light,
+          Brightness.light,
         );
         final scroll = t.widget<SingleChildScrollView>(
           find.byKey(const ValueKey('auth_scroll_login')),
