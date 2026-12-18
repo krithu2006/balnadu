@@ -12,6 +12,8 @@ import '../../utils/request_accepted_haptic.dart';
 import '../../widgets/glass.dart';
 import '../../widgets/reading_access_gate.dart';
 import 'access.dart';
+import 'lanchhana/access.dart';
+import 'lanchhana/screen.dart';
 import 'memory_garden_screen.dart';
 import 'world_artwork.dart';
 import 'world_atmosphere.dart';
@@ -94,6 +96,7 @@ enum Place {
   final QuizCopy description;
 
   bool get isPlayablePilot => this == Place.memory;
+  bool get forestAvailable => this == Place.symbols && lanchhanaReview;
 }
 
 class AdventureWorld extends StatefulWidget {
@@ -210,7 +213,23 @@ class _AdventureWorldState extends State<AdventureWorld>
       }
 
       if (!mounted || owner?.call() == false) return;
-      await _showDestinationPreview(place);
+      if (place.forestAvailable) {
+        await Navigator.of(context).push<void>(
+          PageRouteBuilder<void>(
+            transitionDuration: _reduced(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 260),
+            reverseTransitionDuration: _reduced(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            pageBuilder: (_, _, _) => const LanchhanaForestScreen(),
+            transitionsBuilder: (_, animation, _, child) =>
+                FadeTransition(opacity: animation, child: child),
+          ),
+        );
+      } else {
+        await _showDestinationPreview(place);
+      }
     } on TickerCanceled {
       return;
     } finally {
@@ -486,7 +505,7 @@ class _AdventureWorldState extends State<AdventureWorld>
                               subtitle: Text(
                                 p.isPlayablePilot
                                     ? gameTitle(LearningActivity.memory)
-                                    : _previewBadge,
+                                    : _destinationStatus(p),
                                 style: TextStyle(
                                   color: p.isPlayablePilot
                                       ? AppColors.saffronText
@@ -578,12 +597,23 @@ class _AdventureWorldState extends State<AdventureWorld>
                 place: place,
                 artwork: artwork,
                 size: size,
+                onTap: place.forestAvailable ? () => explore(place) : null,
               ),
           ],
         ),
       ),
     );
   }
+
+  String _destinationStatus(Place place) => place.isPlayablePilot
+      ? gameTitle(LearningActivity.memory)
+      : place.forestAvailable
+      ? gameCopy((
+          'Explore emblems',
+          'ಲಾಂಛನಗಳನ್ನು ತಿಳಿಯಿರಿ',
+          'लांछनों को जानें',
+        ))
+      : _previewBadge;
 
   Widget _landmark(Place place, WorldArtwork artwork, Size size) {
     final area = artwork.landmarks[place.index].$1;
@@ -596,8 +626,7 @@ class _AdventureWorldState extends State<AdventureWorld>
       ),
       child: Semantics(
         button: true,
-        label:
-            '${gameCopy(place.title)}. ${place.isPlayablePilot ? gameTitle(LearningActivity.memory) : _previewBadge}',
+        label: '${gameCopy(place.title)}. ${_destinationStatus(place)}',
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
@@ -696,11 +725,13 @@ class _LandmarkLettering extends StatelessWidget {
     required this.place,
     required this.artwork,
     required this.size,
+    this.onTap,
   });
 
   final Place place;
   final WorldArtwork artwork;
   final Size size;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -731,38 +762,43 @@ class _LandmarkLettering extends StatelessWidget {
       width: w,
       top: anchor.dy * size.height - scaledFont * .58,
       child: IgnorePointer(
-        child: ExcludeSemantics(
-          child: Column(
-            children: [
-              Text(
-                name,
-                textAlign: TextAlign.center,
-                style: style.copyWith(
-                  color: color,
-                  shadows: const [
-                    Shadow(
-                      color: Color(0xff231b13),
-                      offset: Offset(-1, 0),
-                      blurRadius: 2,
-                    ),
-                    Shadow(
-                      color: Color(0xff231b13),
-                      offset: Offset(1, 0),
-                      blurRadius: 2,
-                    ),
-                    Shadow(
-                      color: Color(0xff231b13),
-                      offset: Offset(0, 1),
-                      blurRadius: 2,
-                    ),
-                  ],
+        ignoring: onTap == null,
+        child: GestureDetector(
+          onTap: onTap,
+          excludeFromSemantics: true,
+          child: ExcludeSemantics(
+            child: Column(
+              children: [
+                Text(
+                  name,
+                  textAlign: TextAlign.center,
+                  style: style.copyWith(
+                    color: color,
+                    shadows: const [
+                      Shadow(
+                        color: Color(0xff231b13),
+                        offset: Offset(-1, 0),
+                        blurRadius: 2,
+                      ),
+                      Shadow(
+                        color: Color(0xff231b13),
+                        offset: Offset(1, 0),
+                        blurRadius: 2,
+                      ),
+                      Shadow(
+                        color: Color(0xff231b13),
+                        offset: Offset(0, 1),
+                        blurRadius: 2,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              CustomPaint(
-                size: Size(place.isPlayablePilot ? 40 : 27, 6),
-                painter: _LandmarkFlourish(playable: place.isPlayablePilot),
-              ),
-            ],
+                CustomPaint(
+                  size: Size(place.isPlayablePilot ? 40 : 27, 6),
+                  painter: _LandmarkFlourish(playable: place.isPlayablePilot),
+                ),
+              ],
+            ),
           ),
         ),
       ),

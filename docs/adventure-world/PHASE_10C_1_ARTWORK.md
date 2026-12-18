@@ -1,0 +1,21 @@
+# Phase 10C.1 artwork provenance
+
+The packaged assets are in `assets/adventure/lanchhana/`. The two environmental paintings are 1536 × 1024 WebP images. The 24 dedicated 224 × 224 WebPs are named by the content table's stable record IDs. The approval contact sheet uses the packaged files. All assets work offline.
+
+The built-in ImageGen tool produced the forest images and one 16-cell original animal illustration atlas. The animal atlas was inspected and sliced into individual offline assets. The eight non-animal emblems were manually drawn from the selected form descriptions with deterministic paths and shapes. The two lotuses have different silhouettes as well as colors. Artwork is pending owner review.
+
+## ImageGen prompt set
+
+**Clearing**
+
+> Use case: illustration-story. Original environment painting for BALNADU's Lanchhana Forest Jain educational game. Portrait 2:3 richly painted Indian children's storybook illustration. A beautiful flowering ancient banyan with multiple aerial roots, in a quiet lush forest clearing in Karnataka, gold filtered morning light, emerald and moss foliage, restrained magenta blossoms, warm sandstone, and a winding sand-colored trail disappearing in depth. Compose the main trunk at the right third, leafy arch along the outer edges, a quiet clear center with four low raised weathered stone display stands beside but off the path (no objects on top). Place the far stands just above the middle and the nearer stands just below the middle, with space between. Landscape can also be seen in a wide center crop. Exquisite hand-painted botanical detail, readable silhouettes, premium painterly Indian storybook look, full bleed. Entirely original artwork. No people, no idols, no sacred symbols, no text, no lettering, no borders, no graphical overlays.
+
+The returned landscape composition was used to align the painted stands and plaque interactions.
+
+**Animal atlas**
+
+> Use case: scientific-educational. Original atlas bitmap asset for a Jain children's learning app, one perfectly regular 4 by 4 CONTACT SHEET on solid flat uniform pale warm parchment #fff2d5. Exactly 16 independent animal vignettes centred within 16 equal square cells with generous margins, no lines between cells, each object fully inside its own cell. Top row left-to-right: Indian zebu bull (strong hump and upward horns), Asian elephant (trunk and ears), a horse (mane and hooves), Indian macaque monkey (long curling tail). Second row: ruddy shelduck / chakva (orange body, cream head black tail, unmistakable duck), mugger crocodile (long low jaws), Indian rhinoceros (one horn and armored folds), Indian water buffalo (widely sweeping crescent horns, dark body). Third row: wild boar (tusks and thick snout), Indian crested porcupine (prominent black-and-white quills pointed backward), Indian spotted deer with antlers, goat with curved horns and beard. Fourth row: single freshwater fish side profile, terrestrial tortoise with domed shell, single upright hooded cobra with slender coils and no other heads, Asiatic male lion with mane. Do not confuse animal species or replace any cell. Side profiles and clean recognisable silhouettes. Traditional Indian children's storybook gouache rendering, very high detail, calm animal poses, natural muted colours, each animal large and centred. No writing, numbers, text, symbols, scenery, medallions, painterly ground shadows, bullets or borders.
+
+**Trail**
+
+> Use case: illustration-story. Original landscape background asset, landscape 3:2, for Lanchhana Forest in BALNADU, Jain educational exploration. Spectacular but peaceful Indian children's storybook gouache digital painting of a winding honey sandstone forest footpath extending toward far hazy banyan groves in Karnataka. Mossy rock banks, purple and gold flowering plants, abundant old banyan and fig trees, shafts of warm afternoon light, forest-green and warm ochre palette. Clear snaking footpath opens across lower central two thirds with generous room for separate overlaid lesson materials. Authentic botanical detail and premium hand-painted texture. No people, no idols, no sacred marks, no symbols, no wording, no letters, no plaque, no interface, no borders.

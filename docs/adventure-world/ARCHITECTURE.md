@@ -19,3 +19,9 @@ The interactive repository pins question IDs, filters missing comic references a
 ## History
 
 New keys end in `_five_classic` or `_five_v1` after the original story and reading mode key. Legacy unkeyed results are retained as classic_history without guessing a mode. Original variant totals survive reload and backup. Each result keeps its own denominator and the app counts a single best raw contribution per story, preferring the larger denominator on ties. Percentage checks still consider every variant. Existing ten-entry histories use practice for new keys to remain readable by the backup validator. Reviews require stored answers. No attempt reconstructs answers for historic scalar scores.
+
+## Permanent Read and Play content boundary
+
+Read owns its stories, illustrations, narration, reader state, and story assessments. Play owns separate educational datasets, artwork, game sessions and local activity records. Every new Play destination must work for a child with no reading history. Technical components may be reused across the two experiences. Story questions, story-derived facts, story art, narration and completion requirements may not be imported into Play content. Legacy Memory Garden story decks await replacement in their dedicated phase.
+
+The Lanchhana Forest is a review edition. Both `BALNADU_ADVENTURE_REVIEW` and `BALNADU_LANCHHANA_REVIEW` must be true. Owner review of the referenced edition, script copy, and illustrations is required before any production activation.

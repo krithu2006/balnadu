@@ -99,6 +99,7 @@ flutter:
   assets:
     - assets/fonts/
     - assets/adventure/world/
+    - assets/adventure/lanchhana/
     - assets/stories/bahubali/
     - assets/stories/bahubali/story/
     - assets/stories/bahubali/comic/
