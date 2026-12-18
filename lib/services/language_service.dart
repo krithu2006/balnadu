@@ -268,7 +268,7 @@ class AppTranslations extends Translations {
           'Enjoy the story in comic book style with vivid artwork.',
       'settings_color_theme': 'Theme',
       'theme_picker_title': 'Personalize BALNADU',
-      'living_world': 'Living Adventure World',
+      'living_world': 'Jina Trails scenery',
       'living_world_info': 'The scenery automatically follows your local time.',
       'theme_picker_done': 'Done',
       'theme_selected': 'Selected',
@@ -1196,7 +1196,7 @@ class AppTranslations extends Translations {
           'जीवंत चित्रों के साथ कहानी का आनंद चित्रकथा शैली में लें।',
       'settings_color_theme': 'रंग थीम',
       'theme_picker_title': 'BALNADU को अपना बनाएँ',
-      'living_world': 'जीवंत रोमांच की दुनिया',
+      'living_world': 'जिन की राहों का दृश्य',
       'living_world_info':
           'दृश्य आपके स्थानीय समय के अनुसार अपने आप बदलते हैं।',
       'theme_picker_done': 'हो गया',
@@ -2122,7 +2122,7 @@ class AppTranslations extends Translations {
           'ಜೀವಂತ ಚಿತ್ರಗಳೊಂದಿಗೆ ಚಿತ್ರಕಥೆಯ ಶೈಲಿಯಲ್ಲಿ ಕಥೆಯನ್ನು ಆನಂದಿಸಿ.',
       'settings_color_theme': 'ಬಣ್ಣದ ಥೀಮ್',
       'theme_picker_title': 'BALNADU ನಿಮ್ಮ ಶೈಲಿಯಲ್ಲಿ',
-      'living_world': 'ಜೀವಂತ ಸಾಹಸ ಲೋಕ',
+      'living_world': 'ಜಿನರ ಹಾದಿಗಳ ದೃಶ್ಯ',
       'living_world_info':
           'ನಿಮ್ಮ ಸ್ಥಳೀಯ ಸಮಯಕ್ಕೆ ಅನುಗುಣವಾಗಿ ದೃಶ್ಯಗಳು ತಾನಾಗಿಯೇ ಬದಲಾಗುತ್ತವೆ.',
       'theme_picker_done': 'ಮುಗಿಯಿತು',

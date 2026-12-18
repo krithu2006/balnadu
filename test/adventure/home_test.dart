@@ -1,3 +1,4 @@
+import 'phase10b_pilot_test.dart' show waitImages;
 import 'package:flutter/material.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/features/adventure/memory_garden_screen.dart';
@@ -109,6 +110,7 @@ void main() {
       expect(scroll('world_scroll').pixels, 0);
       await capture('play');
       if (scale == 1) {
+        await waitImages(tester);
         final position = tester
             .state<ScrollableState>(
               find
@@ -135,7 +137,9 @@ void main() {
         await frames();
       }
       if (width == 390 && lang == 'en') {
-        await tester.tap(key('memory'));
+        await tester.ensureVisible(key('landmark_memory'));
+        await frames();
+        await tester.tap(key('landmark_memory'));
         await frames();
         await tester.tap(key('memory_story_bahubali'));
         await frames();

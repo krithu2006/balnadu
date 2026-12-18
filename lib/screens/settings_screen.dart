@@ -1400,7 +1400,6 @@ class _SettingsHeader extends StatelessWidget {
       backKey: const ValueKey('settings_back_button'),
       titleKey: const ValueKey('settings_header_title'),
       protectLensContent: true,
-      translucentOnScroll: true,
     );
   }
 }

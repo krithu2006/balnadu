@@ -1,3 +1,4 @@
+import '../features/adventure/world_copy.dart';
 import '../features/adventure/memory_round.dart';
 import 'dart:math' as math;
 
@@ -122,11 +123,7 @@ class _LearningGameScreenState extends State<LearningGameScreen> {
                 ),
                 label: Text(
                   !widget.integrated
-                      ? gameCopy((
-                          'Back to Adventure World',
-                          'ಸಾಹಸ ಲೋಕಕ್ಕೆ ಮರಳಿ',
-                          'रोमांच की दुनिया में वापस जाएँ',
-                        ))
+                      ? gameCopy(jinaTrailsBack)
                       : completed
                       ? gameCopy((
                           'Continue Quiz',

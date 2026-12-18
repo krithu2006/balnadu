@@ -132,7 +132,14 @@ class _ThemePickerState extends State<ThemePicker> {
                               'settings_color_theme'.tr,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleMedium,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    color: palette.primaryText,
+                                    shadows:
+                                        LiquidNavigationGlass.foregroundShadows(
+                                          context,
+                                        ),
+                                  ),
                             ),
                           ),
                         ),
@@ -157,14 +164,27 @@ class _ThemePickerState extends State<ThemePicker> {
   }
 
   Widget _doneButton(BuildContext context, WidgetStatesController? states) =>
-      ElevatedButton(
-        key: const ValueKey('theme_picker_done'),
-        statesController: states,
-        onPressed: () {
-          if (widget.enableHaptics) requestAcceptedLightHaptic();
-          Navigator.of(context).pop();
-        },
-        child: Text('theme_picker_done'.tr),
+      LiquidNavigationGlass(
+        strength: .72,
+        child: TextButton(
+          key: const ValueKey('theme_picker_done'),
+          statesController: states,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(64, 48),
+            foregroundColor: AppColors.ink,
+          ),
+          onPressed: () {
+            if (widget.enableHaptics) requestAcceptedLightHaptic();
+            Navigator.of(context).pop();
+          },
+          child: Text(
+            'theme_picker_done'.tr,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              shadows: LiquidNavigationGlass.foregroundShadows(context),
+            ),
+          ),
+        ),
       );
 }
 

@@ -1,27 +1,20 @@
 import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 
-/// Layered animated waterfall shimmer, lotus pond ripples, drifting petals,
-/// butterflies, and foreground botanical framing for Adventure World.
-///
-/// Animations pause automatically when [TickerMode] is disabled or when
-/// [reducedMotion] is true, falling back to a calm static composition.
+import 'world_artwork.dart';
+
+/// Runs only while the illustrated map is visible and the app is active.
 class AdventureWorldAtmosphere extends StatefulWidget {
   const AdventureWorldAtmosphere({
     super.key,
-    required this.reducedMotion,
-    required this.isDark,
-    required this.scrollOffset,
-    this.highlightedCenter,
-    this.highlightedColor,
+    required this.artwork,
+    required this.guide,
   });
 
-  final bool reducedMotion;
-  final bool isDark;
-  final ValueNotifier<double> scrollOffset;
-  final Offset? highlightedCenter;
-  final Color? highlightedColor;
+  final WorldArtwork artwork;
+  final bool guide;
 
   @override
   State<AdventureWorldAtmosphere> createState() =>
@@ -29,393 +22,340 @@ class AdventureWorldAtmosphere extends StatefulWidget {
 }
 
 class _AdventureWorldAtmosphereState extends State<AdventureWorldAtmosphere>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final AnimationController _clock = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 12),
+    duration: const Duration(seconds: 24),
   );
-  late final Listenable _repaint = Listenable.merge([
-    _controller,
-    widget.scrollOffset,
-  ]);
+  bool _visible = false;
+  bool _reduced = false;
+  bool _foreground = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final binding = WidgetsBinding.instance;
+    binding.addObserver(this);
+    final lifecycle = binding.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _syncTicker();
+    _reduced =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    final current = ModalRoute.isCurrentOf(context) ?? true;
+    _visible = current && TickerMode.valuesOf(context).enabled;
+    _syncClock();
   }
 
   @override
   void didUpdateWidget(covariant AdventureWorldAtmosphere oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.reducedMotion != widget.reducedMotion) {
-      _syncTicker();
+    if (widget.guide && !oldWidget.guide) {
+      _clock.reset();
+      _syncClock();
     }
   }
 
-  void _syncTicker() {
-    final active =
-        !widget.reducedMotion && TickerMode.valuesOf(context).enabled;
-    if (active) {
-      if (!_controller.isAnimating) {
-        _controller.repeat();
-      }
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _syncClock();
+  }
+
+  void _syncClock() {
+    if (_visible && _foreground && !_reduced) {
+      if (!_clock.isAnimating) _clock.repeat();
     } else {
-      if (_controller.isAnimating) {
-        _controller.stop();
-      }
-      _controller.value = 0.25;
+      _clock.stop();
     }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    _clock.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: IgnorePointer(
-        child: CustomPaint(
-          painter: _WorldAtmospherePainter(
-            animation: _controller,
-            scrollOffset: widget.scrollOffset,
-            repaint: _repaint,
-            isDark: widget.isDark,
-            reducedMotion: widget.reducedMotion,
-            highlightedCenter: widget.highlightedCenter,
-            highlightedColor: widget.highlightedColor,
-          ),
+  Widget build(BuildContext context) => IgnorePointer(
+    child: RepaintBoundary(
+      child: CustomPaint(
+        painter: _WorldAtmospherePainter(
+          artwork: widget.artwork,
+          clock: _clock,
+          reduced: _reduced,
+          guide: widget.guide,
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _WorldAtmospherePainter extends CustomPainter {
   _WorldAtmospherePainter({
-    required this.animation,
-    required this.scrollOffset,
-    required Listenable repaint,
-    required this.isDark,
-    required this.reducedMotion,
-    this.highlightedCenter,
-    this.highlightedColor,
-  }) : super(repaint: repaint);
+    required this.artwork,
+    required this.clock,
+    required this.reduced,
+    required this.guide,
+  }) : super(repaint: clock);
 
-  final Animation<double> animation;
-  final ValueNotifier<double> scrollOffset;
-  final bool isDark;
-  final bool reducedMotion;
-  final Offset? highlightedCenter;
-  final Color? highlightedColor;
+  final WorldArtwork artwork;
+  final Animation<double> clock;
+  final bool reduced;
+  final bool guide;
+
+  Size? _size;
+  late PathMetric _waterfall;
+  late List<PathMetric> _river;
+  late PathMetric _trail;
+
+  void _fit(Size size) {
+    _size = size;
+    _waterfall = _trace(artwork.waterfall, size);
+    _river = [for (final reach in artwork.river) _trace(reach, size)];
+    _trail = _trace(artwork.trail.reversed.toList(), size);
+  }
+
+  static Offset _point(Offset point, Size size) =>
+      Offset(point.dx * size.width, point.dy * size.height);
+
+  // Round each waypoint while keeping the joins on the painted corridor.
+  static PathMetric _trace(List<Offset> anchors, Size size) {
+    final points = anchors.map((point) => _point(point, size)).toList();
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length - 1; i++) {
+      final p = points[i];
+      final mid = Offset.lerp(p, points[i + 1], .5)!;
+      path.quadraticBezierTo(p.dx, p.dy, mid.dx, mid.dy);
+    }
+    path.lineTo(points.last.dx, points.last.dy);
+    return path.computeMetrics().single;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = animation.value;
-    final parallax = reducedMotion
-        ? 0.0
-        : (scrollOffset.value * 0.14).clamp(-26.0, 26.0);
+    if (size.isEmpty) return;
+    if (_size != size) _fit(size);
 
-    // 1. Subtle interactive landmark sunlight/lantern glow.
-    if (highlightedCenter case final center?) {
-      final px = Offset(center.dx * size.width, center.dy * size.height);
-      final radius = size.width * 0.25;
-      final glowColor =
-          highlightedColor ??
-          (isDark ? const Color(0xFFFFCF6E) : const Color(0xFFFFE598));
-      canvas.drawCircle(
-        px,
-        radius,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              glowColor.withValues(alpha: isDark ? 0.36 : 0.42),
-              glowColor.withValues(alpha: 0),
-            ],
-          ).createShader(Rect.fromCircle(center: px, radius: radius)),
-      );
-    }
-
-    final wide = size.width > size.height;
-    _paintWaterfall(
-      canvas,
-      Rect.fromLTWH(
-        size.width * (wide ? .53 : .51),
-        size.height * .195,
-        size.width * .026,
-        size.height * .047,
-      ),
-      t,
-      streams: 3,
-    );
-    // 3. Lotus pond gentle water shimmer ripples.
-    _paintPondShimmer(canvas, size, t);
-
-    // 4. Drifting petals & sun-motes / firefly lanterns.
-    _paintPetalsAndMotes(canvas, size, t, parallax);
-
-    // 5. Two delicate garden butterflies (static pose in reduced motion).
-    _paintButterfly(
-      canvas,
-      size,
-      base: Offset(size.width * 0.44, size.height * 0.56),
-      t: t,
-      phase: 0.0,
-      wingColor: const Color(0xFFFFB74D),
-      trimColor: const Color(0xFF7B3F00),
-      parallax: parallax * 0.6,
-    );
-    _paintButterfly(
-      canvas,
-      size,
-      base: Offset(size.width * 0.38, size.height * 0.80),
-      t: t,
-      phase: 0.52,
-      wingColor: const Color(0xFFF48FB1),
-      trimColor: const Color(0xFF6A1B4D),
-      parallax: parallax * 0.85,
-    );
-
-    // 6. Soft foreground canopy leaves at upper/lower edges for depth parallax.
-    _paintForegroundFoliage(canvas, size, parallax);
-  }
-
-  void _paintWaterfall(
-    Canvas canvas,
-    Rect area,
-    double t, {
-    required int streams,
-  }) {
-    final waterPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < streams; i++) {
-      final frac = (i + 0.5) / streams;
-      final x = area.left + area.width * frac;
-      final phase = (t * 3 + i * 0.27) % 1.0;
-      final segmentLen = area.height * 0.34;
-      final startY = area.top + phase * (area.height - segmentLen * 0.4);
-      final endY = math.min(area.bottom, startY + segmentLen);
-      waterPaint
-        ..strokeWidth = 1.6 + (i % 2) * 0.9
-        ..color = (isDark ? const Color(0xFFB3E5FC) : Colors.white).withValues(
-          alpha: reducedMotion ? 0.24 : 0.32 * math.sin(phase * math.pi),
-        );
-      canvas.drawLine(Offset(x, startY), Offset(x + 1.5, endY), waterPaint);
-    }
-
-    // Soft mist glow at waterfall base.
-    final mistCenter = Offset(area.center.dx, area.bottom);
-    final mistRadius = area.width * 0.65;
-    canvas.drawCircle(
-      mistCenter,
-      mistRadius,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            (isDark ? const Color(0xFFB2DFDB) : Colors.white).withValues(
-              alpha: 0.22,
-            ),
-            Colors.transparent,
-          ],
-        ).createShader(Rect.fromCircle(center: mistCenter, radius: mistRadius)),
-    );
-  }
-
-  void _paintPondShimmer(Canvas canvas, Size size, double t) {
-    final ripplePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    final y = size.width > size.height
-        ? .59
-        : isDark
-        ? .59
-        : .56;
-    final ripples = [
-      (.45, y, .04),
-      (.54, y + .014, .032),
-      (.49, y - .018, .045),
-    ];
-    for (var i = 0; i < ripples.length; i++) {
-      final (rx, ry, rw) = ripples[i];
-      final pulse = reducedMotion
-          ? 0.6
-          : 0.35 + 0.65 * math.sin((t * 2 * math.pi) + i * 1.4).abs();
-      ripplePaint
-        ..strokeWidth = 1.4
-        ..color = (isDark ? const Color(0xFFFFE082) : const Color(0xFFFFF8E1))
-            .withValues(alpha: 0.30 * pulse);
-      final cx = size.width * rx;
-      final cy = size.height * ry;
-      final half = size.width * rw * 0.5;
-      canvas.drawArc(
-        Rect.fromCenter(center: Offset(cx, cy), width: half * 2, height: 7),
-        0.15,
-        math.pi - 0.3,
-        false,
-        ripplePaint,
-      );
-    }
-  }
-
-  void _paintPetalsAndMotes(
-    Canvas canvas,
-    Size size,
-    double t,
-    double parallax,
-  ) {
-    const seeds = [
-      (0.18, 0.19, 0.04, 1.0),
-      (0.62, 0.28, 0.05, -1.0),
-      (0.36, 0.42, 0.03, 1.0),
-      (0.81, 0.54, 0.04, -1.0),
-      (0.51, 0.66, 0.05, 1.0),
-      (0.29, 0.78, 0.04, -1.0),
-      (0.74, 0.74, 0.03, 1.0),
-    ];
-    for (var i = 0; i < seeds.length; i++) {
-      final (sx, sy, sway, dir) = seeds[i];
-      final progress = reducedMotion ? 0.0 : (t + i * 0.14) % 1.0;
-      final dx =
-          size.width * sx +
-          math.sin(progress * 2 * math.pi + i) * size.width * sway * dir;
-      final dy =
-          size.height * sy +
-          (reducedMotion ? 0.0 : (progress - 0.5) * 44.0) -
-          parallax * 0.45;
-      final alpha = reducedMotion
-          ? 0.55
-          : (0.25 + 0.55 * math.sin(progress * math.pi));
-
-      if (isDark) {
-        // Warm firefly lantern glow in twilight mode.
-        final glowR = 8.0 + (i % 3) * 2.5;
-        canvas.drawCircle(
-          Offset(dx, dy),
-          glowR,
-          Paint()
-            ..shader =
-                RadialGradient(
-                  colors: [
-                    const Color(0xFFFFD54F).withValues(alpha: 0.72 * alpha),
-                    const Color(0xFFFFD54F).withValues(alpha: 0),
-                  ],
-                ).createShader(
-                  Rect.fromCircle(center: Offset(dx, dy), radius: glowR),
-                ),
-        );
-      } else {
-        // Soft drifting pink/cream lotus petal.
-        canvas.save();
-        canvas.translate(dx, dy);
-        canvas.rotate(progress * math.pi * dir + i * 0.7);
-        final petal = Path()
-          ..moveTo(0, -4.5)
-          ..quadraticBezierTo(4.2, 0, 0, 4.5)
-          ..quadraticBezierTo(-4.2, 0, 0, -4.5);
-        canvas.drawPath(
-          petal,
-          Paint()
-            ..color =
-                (i.isEven ? const Color(0xFFF8BBD0) : const Color(0xFFFFE082))
-                    .withValues(alpha: 0.78 * alpha),
-        );
-        canvas.restore();
-      }
-    }
-  }
-
-  void _paintButterfly(
-    Canvas canvas,
-    Size size, {
-    required Offset base,
-    required double t,
-    required double phase,
-    required Color wingColor,
-    required Color trimColor,
-    required double parallax,
-  }) {
-    final p = reducedMotion ? 0.0 : ((t + phase) % 1.0);
-    final angle = p * 2 * math.pi;
-    final pos = Offset(
-      base.dx + math.sin(angle) * 24,
-      base.dy + math.cos(angle * 2) * 11 - parallax,
-    );
-    final flap = reducedMotion
-        ? 0.85
-        : (0.45 + 0.55 * math.sin(t * 24 * math.pi + phase * 10).abs());
+    final t = reduced ? 0.0 : clock.value;
+    final unit = (size.width / (artwork.wide ? 650 : 430)).clamp(.65, 1.4);
     canvas.save();
-    canvas.translate(pos.dx, pos.dy);
-    canvas.rotate(math.cos(angle) * 0.25);
+    canvas.clipRect(Offset.zero & size);
 
-    for (final side in [-1.0, 1.0]) {
-      canvas.save();
-      canvas.scale(side * flap, 1);
-      final wing = Path()
-        ..moveTo(0, 0)
-        ..cubicTo(5, -7, 11, -5, 8.5, 1.5)
-        ..cubicTo(10, 6, 4, 7.5, 0, 3)
-        ..close();
-      canvas.drawPath(wing, Paint()..color = wingColor.withValues(alpha: 0.9));
-      canvas.drawPath(
-        wing,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.8
-          ..color = trimColor.withValues(alpha: 0.55),
+    if (artwork.night) {
+      _lanterns(canvas, size, t, unit);
+    }
+    if (!reduced) {
+      _flow(canvas, _waterfall, t * 15, 4, 2.8 * unit, .49, lanes: 3);
+      for (var i = 0; i < _river.length; i++) {
+        _flow(canvas, _river[i], t * 7 + i * .13, 4, 1.65 * unit, .34);
+      }
+      _ripples(canvas, size, t, unit);
+      _leaves(canvas, size, t, unit);
+      if (artwork.night) _fireflies(canvas, size, t, unit);
+    }
+    if (guide) {
+      final p = (t / .78).clamp(0.0, 1.0);
+      final pose = _trail.getTangentForOffset(p * _trail.length)!;
+      final opacity = reduced ? 1.0 : math.min(1.0, (1 - p) * 10);
+      _butterfly(
+        canvas,
+        pose.position,
+        pose.angle + math.pi / 2,
+        t,
+        unit,
+        opacity,
       );
-      canvas.restore();
+    } else if (!reduced && !artwork.night) {
+      final p = ((t - .24) / .27).clamp(0.0, 1.0);
+      final opacity = math.sin(p * math.pi);
+      final center = _point(artwork.pond.center, size);
+      final position =
+          center +
+          Offset(
+            (p - .55) * 80 * unit,
+            (-12 - 22 * math.sin(p * math.pi)) * unit,
+          );
+      _butterfly(canvas, position, .34, t, unit * .83, opacity);
     }
     canvas.restore();
   }
 
-  void _paintForegroundFoliage(Canvas canvas, Size size, double parallax) {
-    final leafColor = isDark
-        ? const Color(0xFF142419).withValues(alpha: 0.52)
-        : const Color(0xFF2E5B27).withValues(alpha: 0.24);
-    final accentLeaf = isDark
-        ? const Color(0xFF1E3724).withValues(alpha: 0.45)
-        : const Color(0xFF4B7F34).withValues(alpha: 0.18);
-
-    void drawBranch(Offset origin, double dirX, double dirY, double scale) {
+  void _flow(
+    Canvas canvas,
+    PathMetric path,
+    double time,
+    int count,
+    double width,
+    double intensity, {
+    int lanes = 1,
+  }) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = width;
+    final color = artwork.night
+        ? const Color(0xff94d3e9)
+        : const Color(0xffd6f3e9);
+    for (var lane = 0; lane < lanes; lane++) {
       canvas.save();
-      canvas.translate(origin.dx, origin.dy - parallax * 0.9);
-      for (var i = 0; i < 4; i++) {
-        final angle = dirX * (0.28 + i * 0.24) + dirY * 0.15;
-        canvas.save();
-        canvas.rotate(angle);
-        final leaf = Path()
-          ..moveTo(0, 0)
-          ..quadraticBezierTo(
-            18 * scale * dirX,
-            -12 * scale,
-            36 * scale * dirX,
-            0,
-          )
-          ..quadraticBezierTo(18 * scale * dirX, 12 * scale, 0, 0);
-        canvas.drawPath(
-          leaf,
-          Paint()..color = i.isEven ? leafColor : accentLeaf,
+      canvas.translate((lane - (lanes - 1) / 2) * width * 1.3, 0);
+      for (var i = 0; i < count; i++) {
+        final phase = (time + i / count + lane * .127) % 1.0;
+        final position = (phase * 1.20 - .10) * path.length;
+        final start = math.max(0.0, position - path.length * .15);
+        final end = math.min(path.length, position);
+        if (start >= end) continue;
+        paint.color = color.withValues(
+          alpha: intensity * math.sin(phase * math.pi),
         );
-        canvas.restore();
+        canvas.drawPath(path.extractPath(start, end), paint);
       }
       canvas.restore();
     }
+  }
 
-    drawBranch(Offset(-4, size.height * 0.24), 1, 0.4, 1.15);
-    drawBranch(Offset(size.width + 4, size.height * 0.36), -1, 0.4, 1.1);
-    drawBranch(Offset(-4, size.height * 0.64), 1, -0.2, 1.05);
+  void _ripples(Canvas canvas, Size size, double t, double unit) {
+    final pond = artwork.pond;
+    final bounds = Rect.fromPoints(
+      _point(pond.topLeft, size),
+      _point(pond.bottomRight, size),
+    );
+    canvas.save();
+    canvas.clipPath(Path()..addOval(bounds));
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = unit;
+    for (var i = 0; i < 3; i++) {
+      final phase = (t * 6 + i * .34) % 1;
+      final center =
+          bounds.center +
+          Offset(
+            (i - 1) * bounds.width * .22,
+            (i.isEven ? .13 : -.18) * bounds.height,
+          );
+      paint.color = const Color(
+        0xffe1f7e6,
+      ).withValues(alpha: .43 * math.sin(phase * math.pi));
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: center,
+          width: (7 + 26 * phase) * unit,
+          height: (2 + 8 * phase) * unit,
+        ),
+        paint,
+      );
+    }
+    canvas.restore();
+  }
+
+  void _lanterns(Canvas canvas, Size size, double t, double unit) {
+    for (var i = 0; i < artwork.lanterns.length; i++) {
+      final shimmer = .75 + .25 * math.sin(t * (i % 2 + 4) * 2 * math.pi + i);
+      _glow(canvas, _point(artwork.lanterns[i], size), 8 * unit, .32 * shimmer);
+    }
+  }
+
+  void _fireflies(Canvas canvas, Size size, double t, double unit) {
+    for (final (i, p) in artwork.foliage.indexed) {
+      for (var j = 0; j < 2; j++) {
+        final theta = (t * (3 + j) + (i + j) * .43) * 2 * math.pi;
+        final point =
+            _point(p, size) +
+            Offset(14 * math.sin(theta), -14 + j * 12 + 7 * math.cos(theta)) *
+                unit;
+        _glow(
+          canvas,
+          point,
+          4.5 * unit,
+          .47 * math.pow(math.max(0, math.sin(theta)), 2),
+        );
+      }
+    }
+  }
+
+  void _glow(Canvas canvas, Offset point, double radius, num alpha) {
+    final bounds = Rect.fromCircle(center: point, radius: radius);
+    canvas.drawCircle(
+      point,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xffffc05b).withValues(alpha: alpha.toDouble()),
+            Colors.transparent,
+          ],
+        ).createShader(bounds),
+    );
+  }
+
+  void _leaves(Canvas canvas, Size size, double t, double unit) {
+    final paint = Paint()
+      ..color = artwork.night
+          ? const Color(0x4529442c)
+          : const Color(0x4a436626);
+    for (final (i, p) in artwork.foliage.indexed) {
+      canvas.save();
+      final anchor = _point(p, size);
+      canvas.translate(anchor.dx, anchor.dy);
+      canvas.scale(i.isEven ? unit : -unit, unit);
+      canvas.rotate(.34 + .14 * math.sin(t * 8 * math.pi + i));
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, 0)
+          ..quadraticBezierTo(6, -6, 17, -4)
+          ..quadraticBezierTo(12, 2, 0, 0),
+        paint,
+      );
+      canvas.restore();
+    }
+  }
+
+  void _butterfly(
+    Canvas canvas,
+    Offset point,
+    double angle,
+    double t,
+    double unit,
+    double opacity,
+  ) {
+    if (opacity < .01) return;
+    final flap = .40 + .60 * math.sin(t * 2 * math.pi * 72).abs();
+    canvas.save();
+    canvas.translate(point.dx, point.dy);
+    canvas.rotate(angle);
+    canvas.scale(unit);
+    final wing = Path()
+      ..moveTo(0, 0)
+      ..cubicTo(3, -6, 8, -6, 6, 0)
+      ..cubicTo(8, 4, 3, 5, 0, 2)
+      ..close();
+    final fill = Paint()
+      ..color = const Color(0xffdf9e53).withValues(alpha: opacity);
+    final edge = Paint()
+      ..color = const Color(0xff55392e).withValues(alpha: opacity)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .7;
+    for (final side in [-1, 1]) {
+      canvas.save();
+      canvas.scale(flap * side, 1);
+      canvas.drawPath(wing, fill);
+      canvas.drawPath(wing, edge);
+      canvas.restore();
+    }
+    canvas.drawLine(const Offset(0, -2), const Offset(0, 4), edge);
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_WorldAtmospherePainter oldDelegate) =>
-      oldDelegate.animation != animation ||
-      oldDelegate.scrollOffset != scrollOffset ||
-      oldDelegate.isDark != isDark ||
-      oldDelegate.reducedMotion != reducedMotion ||
-      oldDelegate.highlightedCenter != highlightedCenter ||
-      oldDelegate.highlightedColor != highlightedColor;
+      oldDelegate.artwork != artwork ||
+      oldDelegate.clock != clock ||
+      oldDelegate.reduced != reduced ||
+      oldDelegate.guide != guide;
 }

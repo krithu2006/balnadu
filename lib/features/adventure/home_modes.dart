@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../widgets/home_scroll_under_header.dart';
 import '../../utils/request_accepted_haptic.dart';
 import '../../widgets/glass_nav_cluster.dart';
@@ -36,11 +40,33 @@ class _HomeModesState extends State<HomeModes> {
     if (play == value) return;
     requestAcceptedLightHaptic();
     clock.show(value && current);
+    _allowLandscape(value);
     setState(() => play = value);
+  }
+
+  // Keep the app's portrait policy for Read. Play and its destination
+  // routes share the platform's portrait and landscape orientations.
+  void _allowLandscape(bool enabled) {
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      return;
+    }
+    unawaited(
+      SystemChrome.setPreferredOrientations(
+        enabled
+            ? DeviceOrientation.values
+            : const [
+                DeviceOrientation.portraitUp,
+                DeviceOrientation.portraitDown,
+              ],
+      ),
+    );
   }
 
   @override
   void dispose() {
+    if (play) _allowLandscape(false);
     clock.dispose();
     super.dispose();
   }
@@ -81,11 +107,11 @@ class _HomeModesState extends State<HomeModes> {
                               (night
                                       ? const Color(0xff102339)
                                       : Theme.of(context).colorScheme.surface)
-                                  .withValues(alpha: .48),
+                                  .withValues(alpha: .30),
                               (night
                                       ? const Color(0xff102339)
                                       : Theme.of(context).colorScheme.surface)
-                                  .withValues(alpha: .76),
+                                  .withValues(alpha: .48),
                               Colors.transparent,
                             ],
                             stops: const [0, .16, .39],

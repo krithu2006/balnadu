@@ -1,3 +1,4 @@
+import 'world_copy.dart';
 import 'memory_round.dart';
 import '../../widgets/floating_page_header.dart';
 import 'dart:math' as math;
@@ -85,13 +86,7 @@ class _MemoryGardenScreenState extends State<MemoryGardenScreen> {
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () => Navigator.of(context).maybePop(),
-                      child: Text(
-                        gameCopy((
-                          'Back to Adventure World',
-                          'ಸಾಹಸ ಲೋಕಕ್ಕೆ ಮರಳಿ',
-                          'रोमांच की दुनिया में वापस जाएँ',
-                        )),
-                      ),
+                      child: Text(gameCopy(jinaTrailsBack)),
                     ),
                   ],
                 ),
@@ -134,13 +129,7 @@ class _MemoryGardenScreenState extends State<MemoryGardenScreen> {
                       const SizedBox(height: 14),
                       FilledButton(
                         onPressed: () => Navigator.of(context).maybePop(),
-                        child: Text(
-                          gameCopy((
-                            'Back to Adventure World',
-                            'ಸಾಹಸ ಲೋಕಕ್ಕೆ ಮರಳಿ',
-                            'रोमांच की दुनिया में वापस जाएँ',
-                          )),
-                        ),
+                        child: Text(gameCopy(jinaTrailsBack)),
                       ),
                     ],
                   ),
@@ -264,11 +253,7 @@ class _MemoryGardenHeader extends StatelessWidget {
               boxShadow: const [],
               child: IconButton(
                 key: const ValueKey('memory_garden_back'),
-                tooltip: gameCopy((
-                  'Back to Adventure World',
-                  'ಸಾಹಸ ಲೋಕಕ್ಕೆ ಮರಳಿ',
-                  'रोमांच की दुनिया में वापस जाएँ',
-                )),
+                tooltip: gameCopy(jinaTrailsBack),
                 onPressed: onBack,
                 constraints: const BoxConstraints.tightFor(
                   width: 48,
@@ -1365,13 +1350,7 @@ class _MemoryCelebrationOverlayState extends State<_MemoryCelebrationOverlay>
                               ),
                             ),
                             icon: const Icon(Icons.explore_outlined),
-                            label: Text(
-                              gameCopy((
-                                'Return to Adventure World',
-                                'ಸಾಹಸ ಲೋಕಕ್ಕೆ ಮರಳಿ',
-                                'रोमांच की दुनिया में वापस जाएँ',
-                              )),
-                            ),
+                            label: Text(gameCopy(jinaTrailsBack)),
                           ),
                         ),
                         const SizedBox(height: 6),

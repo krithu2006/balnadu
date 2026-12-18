@@ -66,16 +66,26 @@ class WorldClock extends ValueNotifier<bool> with WidgetsBindingObserver {
 
 /// Fade in only once decoded, retaining the previous image during loading.
 class Scenery extends StatefulWidget {
-  const Scenery(this.name, {super.key, required this.width, required this.fit});
+  const Scenery(
+    this.name, {
+    super.key,
+    required this.width,
+    required this.fit,
+    this.composeFrame,
+  });
   final String name;
   final int width;
   final BoxFit fit;
+
+  /// Switches an interactive scene and its coordinates together after decode.
+  final Widget Function(String name, Widget image)? composeFrame;
   @override
   State<Scenery> createState() => _SceneryState();
 }
 
 class _SceneryState extends State<Scenery> {
   ImageProvider? previous;
+  (String, int)? _displayed;
   ImageProvider get current => ResizeImage(
     AssetImage('assets/adventure/world/${widget.name}.webp'),
     width: widget.width,
@@ -83,7 +93,8 @@ class _SceneryState extends State<Scenery> {
   @override
   void didUpdateWidget(Scenery old) {
     super.didUpdateWidget(old);
-    if (old.name != widget.name || old.width != widget.width) {
+    if (widget.composeFrame == null &&
+        (old.name != widget.name || old.width != widget.width)) {
       previous = old.width == widget.width && old.name != widget.name
           ? ResizeImage(
               AssetImage('assets/adventure/world/${old.name}.webp'),
@@ -98,6 +109,36 @@ class _SceneryState extends State<Scenery> {
     final reduced =
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context);
+    final compose = widget.composeFrame;
+    if (compose != null) {
+      return Image(
+        image: current,
+        fit: widget.fit,
+        excludeFromSemantics: true,
+        frameBuilder: (_, child, frame, _) {
+          if (frame != null) {
+            _displayed = (widget.name, widget.width);
+            return compose(widget.name, child);
+          }
+          final displayed = _displayed;
+          if (displayed == null) return child;
+          final (name, width) = displayed;
+          return compose(
+            name,
+            Image(
+              image: ResizeImage(
+                AssetImage('assets/adventure/world/$name.webp'),
+                width: width,
+              ),
+              fit: widget.fit,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+            ),
+          );
+        },
+      );
+    }
+
     final old = previous;
     return Image(
       image: current,

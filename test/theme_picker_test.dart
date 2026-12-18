@@ -114,7 +114,7 @@ void main() {
     await openPicker(tester);
     expect(find.text('Story of kindness'), findsNWidgets(8));
     expect(find.text('Read'), findsNWidgets(8));
-    expect(find.text('Living Adventure World'), findsOneWidget);
+    expect(find.text('Jina Trails scenery'), findsOneWidget);
   });
 
   testWidgets('gallery shows Mango and Ocean without retired theme names', (

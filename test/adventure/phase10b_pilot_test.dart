@@ -161,7 +161,7 @@ void main() {
       expect(find.byKey(const ValueKey('landscape')), findsOneWidget);
       await snap(tester, boundary, '10b/02-en-light-play-top');
 
-      // Scroll down to inspect Compassion Garden clearance above GlassNavCluster.
+      // Scroll down to inspect Ahimsa Garden clearance above GlassNavCluster.
       final worldScroll = tester.state<ScrollableState>(
         find
             .descendant(
@@ -174,7 +174,7 @@ void main() {
       worldScroll.position.jumpTo(maxScroll);
       await _pumpFrames(tester, 6);
       final compassionBox = tester.getRect(
-        find.byKey(const ValueKey('compassion')),
+        find.byKey(const ValueKey('label_compassion')),
       );
       final navBox = tester.getRect(
         find.byKey(const ValueKey('nav_home_profile_glass')),
@@ -350,7 +350,7 @@ void main() {
     await _pumpFrames(tester, 10);
     await snap(tester, boundary, '10b/11-en-dark-play');
 
-    final memoryTile = find.byKey(const ValueKey('memory'));
+    final memoryTile = find.byKey(const ValueKey('landmark_memory'));
     await tester.ensureVisible(memoryTile);
     await _pumpFrames(tester, 4);
     await tester.tap(memoryTile);
@@ -547,6 +547,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('mode_play')));
       await tester.pumpAndSettle();
+      await waitImages(tester);
       for (final place in [
         ...Place.values.where((p) => !p.isPlayablePilot),
         Place.memory,

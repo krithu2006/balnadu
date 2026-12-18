@@ -431,7 +431,6 @@ class _AboutHeader extends StatelessWidget {
       title: 'about_title'.tr,
       fitTitle: true,
       protectLensContent: true,
-      translucentOnScroll: true,
       titleStyle: _titleStyle(),
       backKey: const ValueKey('about_back_button'),
       titleKey: const ValueKey('about_page_title'),

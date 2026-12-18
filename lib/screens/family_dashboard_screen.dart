@@ -147,7 +147,6 @@ class FamilyDashboardScreen extends StatelessWidget {
                     title: 'family_dashboard'.tr,
                     fitTitle: true,
                     protectLensContent: true,
-                    translucentOnScroll: true,
                     backKey: const ValueKey('family_dashboard_back_button'),
                   ),
                   child: FloatingPageScrollView(

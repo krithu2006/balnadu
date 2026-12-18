@@ -604,7 +604,6 @@ class RoundGlassBackButton extends StatelessWidget {
   final String? semanticLabel;
   final bool clearMaterial;
   final bool liquidMaterial;
-  final Color? liquidBackingColor;
   final double liquidForegroundProtection;
 
   const RoundGlassBackButton({
@@ -616,7 +615,6 @@ class RoundGlassBackButton extends StatelessWidget {
     this.semanticLabel,
     this.clearMaterial = true,
     this.liquidMaterial = false,
-    this.liquidBackingColor,
     this.liquidForegroundProtection = 0,
   });
 
@@ -662,7 +660,6 @@ class RoundGlassBackButton extends StatelessWidget {
           if (liquidMaterial) {
             return LiquidNavigationGlass(
               borderRadius: radius,
-              backingColor: liquidBackingColor,
               foregroundProtection: liquidForegroundProtection,
               child: control,
             );
@@ -702,7 +699,6 @@ class LiquidNavigationGlass extends StatelessWidget {
     this.borderRadius = const BorderRadius.all(Radius.circular(24)),
     this.padding,
     this.strength = 1,
-    this.backingColor,
     this.foregroundProtection = 0,
   });
   final Widget child;
@@ -710,8 +706,6 @@ class LiquidNavigationGlass extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final double strength;
 
-  /// A local backing replaces backdrop sampling for a protected lens.
-  final Color? backingColor;
   final double foregroundProtection;
 
   // A small opposing halo keeps glyph edges legible when dark artwork passes
@@ -733,12 +727,11 @@ class LiquidNavigationGlass extends StatelessWidget {
     final tint = theme.colorScheme.surface.withValues(
       alpha: (dark ? .12 : .10) * materialStrength,
     );
-    final backing = backingColor;
     return GlassSurface(
-      blurSigma: backing == null ? 16 * materialStrength : 0,
+      blurSigma: 16 * materialStrength,
       borderRadius: borderRadius,
       padding: padding,
-      fill: backing == null ? tint : Color.alphaBlend(tint, backing),
+      fill: tint,
       sheen: foregroundProtection > 0,
       border: Border.all(
         color: Colors.white.withValues(
