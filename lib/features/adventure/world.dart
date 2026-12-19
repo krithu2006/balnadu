@@ -12,6 +12,8 @@ import '../../utils/request_accepted_haptic.dart';
 import '../../widgets/glass.dart';
 import '../../widgets/reading_access_gate.dart';
 import 'access.dart';
+import 'butterfly_trail/access.dart';
+import 'butterfly_trail/screen.dart';
 import 'lanchhana/access.dart';
 import 'lanchhana/screen.dart';
 import 'memory_garden_screen.dart';
@@ -96,7 +98,8 @@ enum Place {
   final QuizCopy description;
 
   bool get isPlayablePilot => this == Place.memory;
-  bool get forestAvailable => this == Place.symbols && lanchhanaReview;
+  bool get forestAvailable =>
+      this == Place.symbols && (butterflyTrailReview || lanchhanaReview);
 }
 
 class AdventureWorld extends StatefulWidget {
@@ -222,7 +225,9 @@ class _AdventureWorldState extends State<AdventureWorld>
             reverseTransitionDuration: _reduced(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 200),
-            pageBuilder: (_, _, _) => const LanchhanaForestScreen(),
+            pageBuilder: (_, _, _) => butterflyTrailReview
+                ? const ButterflyTrailScreen()
+                : const LanchhanaForestScreen(),
             transitionsBuilder: (_, animation, _, child) =>
                 FadeTransition(opacity: animation, child: child),
           ),

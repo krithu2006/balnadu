@@ -65,6 +65,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
 
   flutter_launcher_icons: ^0.14.1
   image: ^4.10.1 # Deterministic launcher composition and mask previews.
@@ -100,6 +102,7 @@ flutter:
     - assets/fonts/
     - assets/adventure/world/
     - assets/adventure/lanchhana/
+    - assets/adventure/butterfly_trail/
     - assets/stories/bahubali/
     - assets/stories/bahubali/story/
     - assets/stories/bahubali/comic/
