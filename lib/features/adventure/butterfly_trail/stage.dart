@@ -623,6 +623,12 @@ extension _TrailPresentation on _ButterflyTrailScreenState {
             runSpacing: 4,
             alignment: WrapAlignment.center,
             children: [
+              if (banyanFixtureReview)
+                _button(
+                  'fixture-grove',
+                  _t(('Fixture grove review', 'ಮಾದರಿ ತೋಪು', 'उपवन नमूना')),
+                  _openFixtureGrove,
+                ),
               _button('album', _t(_albumTitle), _openAlbum),
               _button(
                 'exit',

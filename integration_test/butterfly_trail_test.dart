@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:jain_stories_app/features/adventure/butterfly_trail/screen.dart';
+import 'package:jain_stories_app/features/adventure/banyan_grove/access.dart';
 import 'package:jain_stories_app/features/adventure/lanchhana/screen.dart';
 import 'package:jain_stories_app/screens/home_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
@@ -62,6 +63,47 @@ void main() {
     await press(tester, 'trail-skip');
     expect(find.text('Trail complete'), findsWidgets);
     expect(find.textContaining('Stream bend'), findsWidgets);
+
+    if (banyanFixtureReview) {
+      await press(tester, 'trail-fixture-grove');
+      for (var i = 0; i < 4; i++) {
+        await press(tester, 'grove-station-$i');
+        await press(tester, 'grove-reveal');
+        await press(tester, 'grove-return');
+      }
+      await press(tester, 'grove-match');
+      await press(tester, 'grove-name-fixture_a');
+      await press(tester, 'grove-picture-fixture_b');
+      expect(find.text('Try again'), findsOneWidget);
+      await press(tester, 'grove-picture-fixture_a');
+      expect(find.text('Connected'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back).first);
+      await advance(tester);
+      await press(tester, 'grove-sequence');
+      for (var i = 1; i < 4; i++) {
+        await press(tester, 'grove-next-$i');
+      }
+      expect(find.text('Path complete'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back).first);
+      await advance(tester);
+      await press(tester, 'grove-assessment');
+      for (var i = 0; i < 8; i++) {
+        await press(tester, 'grove-choice-fixture_a');
+        expect(find.text('Correct'), findsNothing);
+        expect(find.text('Review this station'), findsNothing);
+        await press(tester, 'grove-submit');
+        await press(tester, 'grove-next-question');
+      }
+      expect(find.text('Review complete'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back).first);
+      await advance(tester);
+      await press(tester, 'grove-album');
+      await press(tester, 'grove-album-0');
+      expect(find.text('Fixture A'), findsOneWidget);
+      await press(tester, 'grove-return');
+      await tester.tap(find.byIcon(Icons.arrow_back).first);
+      await advance(tester);
+    }
 
     await press(tester, 'trail-replay');
     await revealShared(tester);

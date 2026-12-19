@@ -11,6 +11,8 @@ import '../../../services/profile_service.dart';
 import '../../../theme/app_theme.dart';
 import '../../../utils/request_accepted_haptic.dart';
 import '../../../widgets/reading_access_gate.dart';
+import '../banyan_grove/access.dart';
+import '../banyan_grove/fixture_journey.dart';
 import 'access.dart';
 
 part 'stage.dart';
@@ -96,6 +98,7 @@ class _ButterflyTrailScreenState extends State<ButterflyTrailScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late final _profiles = Get.find<ProfileService>();
   late final String _owner = _profiles.activeProfileId.value;
+  late final bool Function() _workspace = _profiles.captureWorkspace();
   late final bool Function()? _target = Get.isRegistered<ParentService>()
       ? Get.find<ParentService>().captureTarget(includeSession: false)
       : null;
@@ -128,6 +131,7 @@ class _ButterflyTrailScreenState extends State<ButterflyTrailScreen>
   bool get _owns =>
       _owner.isNotEmpty &&
       _owner == _profiles.activeProfileId.value &&
+      _workspace() &&
       (_target?.call() ?? true);
   bool get _allowed =>
       _owns && !quietHoursBlockReading && !reachedDailyReadingLimit;
@@ -169,6 +173,7 @@ class _ButterflyTrailScreenState extends State<ButterflyTrailScreen>
     if (butterflyTrailReview && Get.isRegistered<ProfileService>()) {
       _owner;
       _target;
+      _workspace;
     }
     final binding = WidgetsBinding.instance;
     final lifecycle = binding.lifecycleState;
@@ -375,6 +380,22 @@ class _ButterflyTrailScreenState extends State<ButterflyTrailScreen>
 
   void _exit() {
     if (_canAct) Navigator.of(context).pop();
+  }
+
+  void _openFixtureGrove() {
+    if (!banyanFixtureReview || !_canAct) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Obx(
+          () => !mounted || !_allowed
+              ? const SizedBox.shrink()
+              : BanyanFixtureJourney(
+                  profileId: _owner,
+                  isCurrent: () => mounted && _allowed,
+                ),
+        ),
+      ),
+    );
   }
 
   void _replay() {
