@@ -405,7 +405,9 @@ class ForestLandmarkNode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = groveText(record.shortName, languageCode);
+    final fullName = groveText(record.shortName, languageCode);
+    final paren = fullName.indexOf(' (');
+    final name = paren > 0 ? fullName.substring(0, paren) : fullName;
     final exploredText = groveText((
       'explored',
       'ನೋಡಲಾಗಿದೆ',
@@ -415,8 +417,8 @@ class ForestLandmarkNode extends StatelessWidget {
     return Semantics(
       button: true,
       label: explored
-          ? '${record.sequence}. $name — ${groveText(record.lanchhana, languageCode)}, $exploredText'
-          : '${record.sequence}. $name',
+          ? '${record.sequence}. $fullName — ${groveText(record.lanchhana, languageCode)}, $exploredText'
+          : '${record.sequence}. $fullName',
       child: SpringPressFeedback(
         child: GestureDetector(
           onTap: onTap,

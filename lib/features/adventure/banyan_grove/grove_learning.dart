@@ -274,4 +274,48 @@ class BanyanGroveStore {
       if (identical(_pending[key], next)) _pending.remove(key);
     }
   }
+
+  /// Reads persisted discovery & two-way recall sets across every region for
+  /// live synchronization in the Region Selector and 24-entry Discovery Album.
+  static Future<
+    ({
+      Set<String> explored,
+      Set<String> recalled,
+      Map<String, (int done, int total)> regionCounts,
+    })
+  >
+  loadAllRegions(
+    SharedPreferences prefs,
+    String profileId,
+    bool Function() isCurrent,
+    List<BanyanGroveRecord> allRecords,
+  ) async {
+    final exploredAll = <String>{};
+    final recalledAll = <String>{};
+    final counts = <String, (int, int)>{};
+    final byRegion = <String, List<BanyanGroveRecord>>{};
+    for (final rec in allRecords) {
+      byRegion.putIfAbsent(rec.regionId, () => <BanyanGroveRecord>[]).add(rec);
+    }
+    for (final entry in byRegion.entries) {
+      final prog = BanyanGroveProgress(records: entry.value);
+      final store = BanyanGroveStore(
+        prefs,
+        profileId,
+        isCurrent,
+        regionId: entry.key,
+      );
+      await store.load(prog);
+      exploredAll.addAll(prog.explored);
+      for (final rec in entry.value) {
+        if (prog.recalledBothWays(rec.id)) recalledAll.add(rec.id);
+      }
+      counts[entry.key] = (prog.explored.length, entry.value.length);
+    }
+    return (
+      explored: exploredAll,
+      recalled: recalledAll,
+      regionCounts: counts,
+    );
+  }
 }

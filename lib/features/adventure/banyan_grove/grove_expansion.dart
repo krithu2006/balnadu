@@ -303,3 +303,81 @@ GroveStationConfig _station(_Candidate row) {
     ),
   );
 }
+
+/// Authoritative entry for the complete 24-Tirthankara Discovery Album.
+/// Uses the single shared catalog (never a duplicate hardcoded list).
+class ForestAlbumEntry {
+  const ForestAlbumEntry({
+    required this.sequence,
+    required this.id,
+    required this.regionId,
+    required this.name,
+    required this.lanchhana,
+    required this.sentence,
+    this.record,
+    this.artworkPending = false,
+  });
+
+  final int sequence;
+  final String id;
+  final String regionId;
+  final GroveCopy name;
+  final GroveCopy lanchhana;
+  final GroveCopy sentence;
+  final BanyanGroveRecord? record;
+  final bool artworkPending;
+
+  bool get playable => record != null && !artworkPending;
+}
+
+/// Returns all 24 Tirthankaras in canonical traditional sequence (1..24) from
+/// the single authoritative catalog (`banyanGroveCandidateRecords` + `_catalog`).
+/// Position #15 (Dharmanatha) stays explicitly marked `artworkPending: true`
+/// without exposing any unreviewed asset.
+List<ForestAlbumEntry> get allTwentyFourAlbumEntries {
+  final firstFour = <ForestAlbumEntry>[
+    for (final rec in banyanGroveCandidateRecords)
+      ForestAlbumEntry(
+        sequence: rec.sequence,
+        id: rec.id,
+        regionId: rec.regionId,
+        name: rec.name,
+        lanchhana: rec.lanchhana,
+        sentence: rec.sentence,
+        record: rec,
+      ),
+  ];
+  final byId = <String, BanyanGroveRecord>{
+    for (final rec in banyanExpansionRecords) rec.id: rec,
+  };
+  final rest = <ForestAlbumEntry>[
+    for (final row in _catalog)
+      if (byId.containsKey(row.$2))
+        ForestAlbumEntry(
+          sequence: row.$1,
+          id: row.$2,
+          regionId: byId[row.$2]!.regionId,
+          name: row.$3,
+          lanchhana: row.$4,
+          sentence: byId[row.$2]!.sentence,
+          record: byId[row.$2],
+        )
+      else
+        ForestAlbumEntry(
+          sequence: row.$1,
+          id: row.$2,
+          regionId: groveRegionIds[(row.$1 - 1) ~/ 4],
+          name: row.$3,
+          lanchhana: row.$4,
+          sentence: (
+            '${row.$3.$1} is Tirthankara ${row.$1}. His Lanchhana is the ${row.$4.$1.toLowerCase()}. Illustration is awaiting religious review.',
+            '${row.$3.$2} ${row.$1}ನೇ ತೀರ್ಥಂಕರರು. ಅವರ ಲಾಂಛನ ${row.$4.$2}. ಚಿತ್ರ ಧಾರ್ಮಿಕ ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ.',
+            '${row.$3.$3} ${banyanOrdinal(row.$1).$3} तीर्थंकर हैं। उनका लांछन ${row.$4.$3} है। चित्र धार्मिक समीक्षा में है।',
+          ),
+          artworkPending: true,
+        ),
+  ];
+  return List.unmodifiable(
+    [...firstFour, ...rest]..sort((a, b) => a.sequence.compareTo(b.sequence)),
+  );
+}

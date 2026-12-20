@@ -194,6 +194,7 @@ class _ForestTravelSceneState extends State<ForestTravelScene>
                   cacheWidth: 360,
                   excludeFromSemantics: true,
                   fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
             ),
@@ -442,19 +443,53 @@ class _ForestTravelSceneState extends State<ForestTravelScene>
                     ),
                   ],
                 ] else
-                  Text(
-                    _t((
-                      'Follow the butterfly along the sunlit path toward ${_t(widget.toRecord.shortName)}.',
-                      '${_t(widget.toRecord.shortName)} ತಾಣದತ್ತ ಚಿಟ್ಟೆಯೊಂದಿಗೆ ಸಾಗೋಣ.',
-                      '${_t(widget.toRecord.shortName)} के पड़ाव की ओर तितली के साथ चलें।',
-                    )),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: grovePaper,
-                      fontSize: 14.5,
-                      height: 1.35,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _t((
+                          'Follow the butterfly along the sunlit path toward ${_t(widget.toRecord.shortName)}.',
+                          '${_t(widget.toRecord.shortName)} ತಾಣದತ್ತ ಚಿಟ್ಟೆಯೊಂದಿಗೆ ಸಾಗೋಣ.',
+                          '${_t(widget.toRecord.shortName)} के पड़ाव की ओर तितली के साथ चलें।',
+                        )),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: grovePaper,
+                          fontSize: 14.5,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _t(
+                          widget.fromRecord.sequence % 3 == 1
+                              ? (
+                                  'Every living being deserves kindness. Let’s explore gently without disturbing them.',
+                                  'ಪ್ರತಿ ಜೀವಿಯೂ ದಯೆಗೆ ಅರ್ಹ. ಯಾರಿಗೂ ತೊಂದರೆ ಕೊಡದೆ ಶಾಂತವಾಗಿ ನೋಡೋಣ.',
+                                  'हर जीव दया का पात्र है। किसी को परेशान किए बिना शांत होकर देखें।',
+                                )
+                              : widget.fromRecord.sequence % 3 == 2
+                              ? (
+                                  'Patience helps us notice gentle details all around us.',
+                                  'ತಾಳ್ಮೆಯಿಂದ ನೋಡಿದರೆ ಸುತ್ತಲಿನ ಸಣ್ಣ ವಿವರಗಳೂ ಸ್ಪಷ್ಟವಾಗಿ ಕಾಣುತ್ತವೆ.',
+                                  'धैर्य से देखने पर आसपास की छोटी-छोटी सुंदर बातें दिखाई देती हैं।',
+                                )
+                              : (
+                                  'Let’s stay truthful, calm, and respectful as we learn.',
+                                  'ಸತ್ಯ, ಶಾಂತಿ ಮತ್ತು ಗೌರವದೊಂದಿಗೆ ಕಲಿಯೋಣ.',
+                                  'सच्चाई, शांति और सम्मान के साथ सीखते चलें।',
+                                ),
+                        ),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: groveGoldBright.withValues(alpha: 0.90),
+                          fontSize: 12.5,
+                          fontStyle: FontStyle.italic,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
                   ),
                 const SizedBox(height: 12),
                 SizedBox(
@@ -538,11 +573,12 @@ class _MiniRecallChoice extends StatelessWidget {
               Flexible(
                 child: Text(
                   groveText(record.lanchhana, languageCode),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: grovePaper,
-                    fontSize: 13.5,
+                    fontSize: 12.8,
+                    height: 1.18,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

@@ -14,9 +14,11 @@ import 'access.dart';
 import 'grove_album.dart';
 import 'grove_atmosphere.dart';
 import 'grove_butterfly.dart';
+import 'grove_complete_album.dart';
 import 'grove_config.dart';
 import 'grove_connection_board.dart';
 import 'grove_content.dart';
+import 'grove_expansion.dart';
 import 'grove_flora.dart';
 import 'grove_flow_viewport.dart';
 import 'grove_learning.dart';
@@ -85,6 +87,11 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     records: _records,
   );
   BanyanGroveStore? _store;
+  SharedPreferences? _prefs;
+  Set<String> _allExploredIds = <String>{};
+  Set<String> _allRecalledIds = <String>{};
+  Map<String, (int done, int total)> _regionCounts =
+      <String, (int done, int total)>{};
 
   late final AnimationController _ambient = AnimationController(
     vsync: this,
@@ -281,6 +288,19 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
       );
       await store.load(_progress);
       if (!mounted) return;
+      _prefs = prefs;
+      if (banyanExpansionReview) {
+        final summary = await BanyanGroveStore.loadAllRegions(
+          prefs,
+          _owner,
+          () => mounted && _allowed,
+          activeBanyanGroveRecords,
+        );
+        if (!mounted) return;
+        _allExploredIds = summary.explored;
+        _allRecalledIds = summary.recalled;
+        _regionCounts = summary.regionCounts;
+      }
       setState(() {
         _store = store;
         _loading = false;
@@ -308,9 +328,46 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     }
   }
 
+  void _syncLiveRegionSummary() {
+    if (!banyanExpansionReview) return;
+    _allExploredIds = {
+      ..._allExploredIds.where((id) => !_records.any((r) => r.id == id)),
+      ..._progress.explored,
+    };
+    _allRecalledIds = {
+      ..._allRecalledIds.where((id) => !_records.any((r) => r.id == id)),
+      for (final rec in _records)
+        if (_progress.recalledBothWays(rec.id)) rec.id,
+    };
+    _regionCounts = {
+      ..._regionCounts,
+      _region.id: (_progress.explored.length, _records.length),
+    };
+  }
+
+  Future<void> _refreshCrossRegionProgress() async {
+    final prefs = _prefs;
+    if (!banyanExpansionReview || prefs == null || !mounted || !_owns) return;
+    final summary = await BanyanGroveStore.loadAllRegions(
+      prefs,
+      _owner,
+      () => mounted && _allowed,
+      activeBanyanGroveRecords,
+    );
+    if (!mounted) return;
+    setState(() {
+      _allExploredIds = summary.explored;
+      _allRecalledIds = summary.recalled;
+      _regionCounts = summary.regionCounts;
+    });
+  }
+
   void _mutate(VoidCallback action) {
     if (!_allowed) return;
-    setState(action);
+    setState(() {
+      action();
+      _syncLiveRegionSummary();
+    });
     unawaited(_persist());
   }
 
@@ -615,21 +672,29 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     _GrovePage.complete => 'completion',
   };
 
+  String _compactPillLabel(GroveCopy copy) {
+    final raw = _t(copy);
+    if (raw == 'Traditional Jain swastika') return 'Jain swastika';
+    final paren = raw.indexOf(' (');
+    return paren > 4 ? raw.substring(0, paren) : raw;
+  }
+
   String get _headerTitle => switch (_page) {
     _GrovePage.entrance => _t(banyanSubtitle),
     _GrovePage.map => _t(groveRegionNames[groveRegionIds.indexOf(_region.id)]),
     _GrovePage.station =>
       _stationRevealed
-          ? '${_records[_stationIndex].sequence} · ${_t(_records[_stationIndex].lanchhana)}'
-          : '${_records[_stationIndex].sequence} · ${_t(_records[_stationIndex].shortName)}',
-    _GrovePage.travel => _t(banyanTitle),
+          ? '${_records[_stationIndex].sequence} · ${_compactPillLabel(_records[_stationIndex].lanchhana)}'
+          : '${_records[_stationIndex].sequence} · ${_compactPillLabel(_records[_stationIndex].shortName)}',
+    _GrovePage.travel ||
+    _GrovePage.complete =>
+      _t(groveRegionNames[groveRegionIds.indexOf(_region.id)]),
     _GrovePage.practice => _t(banyanPracticeLabel),
     _GrovePage.match => _t(banyanMatchLabel),
     _GrovePage.sequence => _t(banyanTrailLabel),
     _GrovePage.assessment ||
     _GrovePage.assessmentResult => _t(banyanAssessLabel),
     _GrovePage.album => _t(banyanAlbumTitle),
-    _GrovePage.complete => _t(banyanTitle),
   };
 
   @override
@@ -750,18 +815,22 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                               groveSceneArt(context, _plateForPage),
                         ),
                       )
-                    : _page == _GrovePage.sequence ||
+                    : _page == _GrovePage.map ||
+                          _page == _GrovePage.sequence ||
                           _page == _GrovePage.complete
                     ? SizedBox.expand(
-                        key: ValueKey('grove-plate-$_page'),
-                        child: Image.asset(
-                          '${groveAssets}bg_banyan_arch.webp',
-                          cacheWidth: 960,
-                          fit: BoxFit.cover,
-                          excludeFromSemantics: true,
-                          errorBuilder: (_, _, _) =>
-                              groveSceneArt(context, _plateForPage),
-                        ),
+                        key: ValueKey('grove-region-bg-${_region.id}-$_page'),
+                        child: _region.id == banyanFirstRegionId &&
+                                _page == _GrovePage.map
+                            ? groveSceneArt(context, 'fork')
+                            : Image.asset(
+                                '$groveAssets${groveRegionBackdrop(_region.id)}',
+                                cacheWidth: 960,
+                                fit: BoxFit.cover,
+                                excludeFromSemantics: true,
+                                errorBuilder: (_, _, _) =>
+                                    groveSceneArt(context, _plateForPage),
+                              ),
                       )
                     : SizedBox.expand(
                         key: ValueKey(_plateForPage),
@@ -933,9 +1002,17 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                         : AnimatedSwitcher(
                             duration: reduce
                                 ? Duration.zero
-                                : const Duration(milliseconds: 300),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeIn,
+                                : const Duration(milliseconds: 280),
+                            switchInCurve: const Interval(
+                              0.44,
+                              1.0,
+                              curve: Curves.easeOutCubic,
+                            ),
+                            switchOutCurve: const Interval(
+                              0.0,
+                              0.40,
+                              curve: Curves.easeIn,
+                            ),
                             layoutBuilder: (current, previous) => Stack(
                               fit: StackFit.expand,
                               children: [
@@ -961,9 +1038,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     );
   }
 
-  void _visitRegion(String id, {bool openAlbum = false}) {
+  Future<void> _visitRegion(String id, {bool openAlbum = false}) async {
     if (!_allowed) return;
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => BanyanGroveScreen(
           regionId: id,
@@ -975,6 +1052,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
         ),
       ),
     );
+    if (mounted) unawaited(_refreshCrossRegionProgress());
   }
 
   Widget _pageContent(Size size, bool wide) => switch (_page) {
@@ -987,6 +1065,15 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
               language: _lang,
               ambient: _ambient,
               reducedMotion: _reduced,
+              regionCounts: _regionCounts,
+              totalDiscovered: _allExploredIds.length,
+              totalPlayable: activeBanyanGroveRecords.length,
+              onOpenAlbum: () {
+                setState(() {
+                  _pageBeforeAlbum = _GrovePage.entrance;
+                  _page = _GrovePage.album;
+                });
+              },
               onSelect: _visitRegion,
             )
           : _buildEntrance(wide),
@@ -2976,17 +3063,44 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     ],
   );
 
-  // --- I. Premium Illustrated Discovery Book ---
+  // --- I. Premium Illustrated Discovery Book (Full 24 Tirthankaras in Expansion!) ---
   Widget _buildAlbum(bool wide) {
-    final book = GroveDiscoveryBook(
-      records: _records,
-      discovered: _progress.explored.contains,
-      recalled: _progress.recalledBothWays,
+    if (!banyanExpansionReview) {
+      return GroveDiscoveryBook(
+        records: _records,
+        discovered: _progress.explored.contains,
+        recalled: _progress.recalledBothWays,
+        languageCode: _lang,
+        initialIndex: _albumIndex,
+        wide: wide,
+        reducedMotion: _reduced,
+        headingBuilder: (text, {double size = 26, Color color = groveInk}) =>
+            groveDisplayHeading(
+              context,
+              text,
+              size: size,
+              color: color,
+              languageCode: _lang,
+            ),
+        onRevisitStation: _openStation,
+        revisitLabel: _t(('Visit station', 'ತಾಣ ನೋಡಿ', 'पड़ाव देखें')),
+        onPageChanged: (index) => setState(() => _albumIndex = index),
+      );
+    }
+    return CompleteForestAlbumBook(
+      entries: allTwentyFourAlbumEntries,
       languageCode: _lang,
-      initialIndex: _albumIndex,
+      exploredIds: {..._allExploredIds, ..._progress.explored},
+      recalledIds: {
+        ..._allRecalledIds,
+        for (final rec in _records)
+          if (_progress.recalledBothWays(rec.id)) rec.id,
+      },
+      regionCounts: _regionCounts,
+      initialRegionId: _region.id,
       wide: wide,
       reducedMotion: _reduced,
-      headingBuilder: (text, {double size = 26, Color color = groveInk}) =>
+      headingBuilder: (text, {double size = 22, Color color = groveInk}) =>
           groveDisplayHeading(
             context,
             text,
@@ -2994,52 +3108,15 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
             color: color,
             languageCode: _lang,
           ),
-      onRevisitStation: _openStation,
-      revisitLabel: _t(('Visit station', 'ತಾಣ ನೋಡಿ', 'पड़ाव देखें')),
-      onPageChanged: (index) => setState(() => _albumIndex = index),
+      onVisitEntry: (entry) {
+        if (entry.regionId == _region.id && entry.record != null) {
+          final idx = _records.indexWhere((r) => r.id == entry.id);
+          if (idx >= 0) _openStation(idx);
+        } else {
+          unawaited(_visitRegion(entry.regionId));
+        }
+      },
     );
-    if (!banyanExpansionReview) return book;
-    return Column(
-      children: [
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(end: 14),
-            child: GroveButton(
-              key: const ValueKey('grove-album-regions'),
-              compact: true,
-              leading: Icons.map_outlined,
-              label: _t(('Region index', 'ಪ್ರದೇಶಗಳ ಸೂಚಿ', 'क्षेत्र सूची')),
-              onPressed: _showAlbumIndex,
-            ),
-          ),
-        ),
-        Expanded(child: book),
-      ],
-    );
-  }
-
-  Future<void> _showAlbumIndex() async {
-    final available = activeBanyanGroveRecords
-        .map((record) => record.regionId)
-        .toSet();
-    final id = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(_t(banyanAlbumTitle)),
-        children: [
-          for (var i = 0; i < groveRegionIds.length; i++)
-            if (available.contains(groveRegionIds[i]))
-              SimpleDialogOption(
-                child: Text(_t(groveRegionNames[i])),
-                onPressed: () => Navigator.of(context).pop(groveRegionIds[i]),
-              ),
-        ],
-      ),
-    );
-    if (mounted && id != null && id != _region.id) {
-      _visitRegion(id, openAlbum: true);
-    }
   }
 
   // --- J. Peaceful Blooming Sunlit Completion ---
