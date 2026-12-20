@@ -75,6 +75,7 @@ class GroveIllustrationMatchBoard extends StatefulWidget {
     required this.resetLabel,
     this.reducedMotion = false,
     this.session,
+    this.rowBudget,
     this.reverseSelectedPrompt,
   });
 
@@ -89,6 +90,7 @@ class GroveIllustrationMatchBoard extends StatefulWidget {
   final String resetLabel;
   final bool reducedMotion;
   final GroveMatchSession? session;
+  final double? rowBudget;
   final String? reverseSelectedPrompt;
 
   @override
@@ -301,7 +303,10 @@ class _GroveIllustrationMatchBoardState
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context);
     final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final rowHeight = (104.0 * textScale.clamp(1.0, 1.45)).clamp(96.0, 148.0);
+    final fallback = (104.0 * textScale.clamp(1.0, 1.65)).clamp(96.0, 172.0);
+    final rowHeight = widget.rowBudget == null || _leftOrder.isEmpty
+        ? fallback
+        : (widget.rowBudget! / _leftOrder.length).clamp(68.0, 178.0);
     final totalHeight = _leftOrder.length * rowHeight;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final cacheW = (132 * dpr).round().clamp(200, 420);
@@ -398,30 +403,40 @@ class _GroveIllustrationMatchBoardState
           ),
         ),
         const SizedBox(height: 10),
-        AnimatedSwitcher(
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
-          child: Semantics(
-            key: ValueKey('$_feedback|$_lastWrong'),
-            liveRegion: true,
-            child: _feedback.isEmpty
-                ? const SizedBox(height: 22)
-                : Text(
-                    _feedback,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: _lastWrong
-                          ? const Color(0xffffd89e)
-                          : const Color(0xffe6f7dc),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      shadows: const [
-                        Shadow(color: Colors.black87, blurRadius: 8),
-                      ],
-                    ),
-                  ),
+        SizedBox(
+          height: (rowHeight < 85 ? 46 : 58) * textScale.clamp(1.0, 2.0),
+          child: Center(
+            child: SingleChildScrollView(
+              child: AnimatedSwitcher(
+                duration: reduce
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
+                child: Semantics(
+                  key: ValueKey('$_feedback|$_lastWrong'),
+                  liveRegion: true,
+                  child: _feedback.isEmpty
+                      ? const SizedBox(height: 22)
+                      : Text(
+                          _feedback,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: _lastWrong
+                                    ? const Color(0xffffd89e)
+                                    : const Color(0xffe6f7dc),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                                shadows: const [
+                                  Shadow(color: Colors.black87, blurRadius: 8),
+                                ],
+                              ),
+                        ),
+                ),
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 3),
         Wrap(
           spacing: 14,
           alignment: WrapAlignment.center,

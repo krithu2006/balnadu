@@ -8,6 +8,7 @@ import 'grove_butterfly.dart';
 import 'grove_config.dart';
 import 'grove_content.dart';
 import 'grove_flora.dart';
+import 'grove_flow_viewport.dart';
 import 'grove_flower_cover.dart';
 
 const String _kGroveAssets = 'assets/adventure/banyan_grove/';
@@ -134,7 +135,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
       0.0; // Locks opening polarity per gesture (prevents left-drag oscillation!)
   Offset? _lensPos;
   Offset? _butterflyTargetOverride;
-  bool _showBubble = true;
+  bool _showBubble = false;
 
   @override
   void didUpdateWidget(covariant InteractiveStationViewport oldWidget) {
@@ -146,7 +147,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
       _dragSign = 0.0;
       _lensPos = null;
       _butterflyTargetOverride = null;
-      _showBubble = true;
+      _showBubble = false;
       _open.value = widget.revealed ? 1.0 : 0.0;
     } else {
       if (!oldWidget.revealed && widget.revealed) {
@@ -157,7 +158,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
       }
       if (widget.revealed && _open.value < 1.0 && !_openingAnim) {
         _butterflyTargetOverride = null;
-        _showBubble = true;
+        _showBubble = false;
         _open.value = 1.0;
       }
     }
@@ -322,7 +323,10 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
             const SizedBox(width: 22),
             Expanded(
               flex: 5,
-              child: SingleChildScrollView(child: widget.lowerContent),
+              child: GroveFlowViewport(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                body: (_, _) => widget.lowerContent,
+              ),
             ),
           ],
         ),
@@ -331,16 +335,19 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
 
     return LayoutBuilder(
       builder: (context, bounds) {
-        final desired = (bounds.maxHeight * (widget.revealed ? 0.42 : 0.56))
-            .clamp(160.0, 440.0);
+        final standardText = MediaQuery.textScalerOf(context).scale(1) <= 1.25;
+        final fraction = widget.revealed
+            ? (standardText && bounds.maxHeight >= 630 ? 0.49 : 0.40)
+            : 0.58;
+        final desired = (bounds.maxHeight * fraction).clamp(130.0, 490.0);
         final stageHeight = math.min(bounds.maxHeight, desired);
         return Column(
           children: [
             SizedBox(height: stageHeight, width: double.infinity, child: stage),
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
-                child: widget.lowerContent,
+              child: GroveFlowViewport(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 10),
+                body: (_, _) => widget.lowerContent,
               ),
             ),
           ],
@@ -365,14 +372,12 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
     final butterflyAnchor =
         _butterflyTargetOverride ??
         (widget.revealed ? cfg.revealPerchAnchor : cfg.perchAnchor);
-    final bubbleMsg = groveText(
-      widget.revealed ? cfg.discoveredPrompt : cfg.guidePrompt,
-      widget.languageCode,
-    );
+    final bubbleMsg = groveText(rec.featureHint, widget.languageCode);
 
     final interactive = LayoutBuilder(
       builder: (context, bounds) {
         final vertical = mechanic.verticalDrag;
+        final lane = math.min(74.0, bounds.maxWidth * 0.24);
         final span = math.max(
           vertical ? bounds.maxHeight * 0.52 : bounds.maxWidth * 0.58,
           120.0,
@@ -401,7 +406,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                   padding: EdgeInsets.fromLTRB(
                     widget.wide ? 14 : 20,
                     widget.revealed ? 12 : 20,
-                    widget.wide ? 14 : 20,
+                    lane + 4,
                     cfg.animalBottomPadding,
                   ),
                   child: Opacity(
@@ -512,29 +517,36 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
               ),
             ),
             // 5. Living articulated 3D-flapping butterfly companion (non-blocking while mechanism closed)
-            ArticulatedButterfly(
-              key: ValueKey('station-butterfly-${rec.id}'),
-              anchor: butterflyAnchor,
-              flutter: widget.ambient,
-              reducedMotion: _reduce,
-              waypoints: widget.revealed ? null : cfg.pathWaypoints,
-              behavior: widget.revealed
-                  ? ButterflyBehavior.resting
-                  : ButterflyBehavior.guiding,
-              size: widget.revealed ? 58 : 66,
-              semanticsLabel: groveText((
-                'Butterfly companion',
-                'ಚಿಟ್ಟೆ ಮಿತ್ರ',
-                'तितली मित्र',
-              ), widget.languageCode),
-              onTap: widget.revealed
-                  ? () {
-                      setState(() {
-                        _showBubble = true;
-                        _butterflyTargetOverride = cfg.revealPerchAnchor;
-                      });
-                    }
-                  : null,
+            Positioned(
+              top: 4,
+              bottom: 4,
+              right: 2,
+              width: lane,
+              child: ArticulatedButterfly(
+                key: ValueKey('station-butterfly-${rec.id}'),
+                anchor: butterflyAnchor,
+                flutter: widget.ambient,
+                reducedMotion: _reduce,
+                waypoints: widget.revealed ? null : cfg.pathWaypoints,
+
+                behavior: widget.revealed
+                    ? ButterflyBehavior.resting
+                    : ButterflyBehavior.guiding,
+                size: math.min(lane - 12, widget.revealed ? 52 : 57),
+                semanticsLabel: groveText((
+                  'Butterfly companion',
+                  'ಚಿಟ್ಟೆ ಮಿತ್ರ',
+                  'तितली मित्र',
+                ), widget.languageCode),
+                onTap: widget.revealed
+                    ? () {
+                        setState(() {
+                          _showBubble = !_showBubble;
+                          _butterflyTargetOverride = cfg.revealPerchAnchor;
+                        });
+                      }
+                    : null,
+              ),
             ),
             if (mechanic.usesFlowerCover)
               IgnorePointer(

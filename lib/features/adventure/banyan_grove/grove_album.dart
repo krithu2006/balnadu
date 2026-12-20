@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'grove_atmosphere.dart';
 import 'grove_content.dart';
+import 'grove_flow_viewport.dart';
 import 'grove_station_stage.dart';
 
 /// Premium illustrated clothbound botanical reference book for Banyan Grove.
@@ -187,7 +188,8 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                           left: 4,
                           top: 0,
                           bottom: 0,
-                          child: Center(
+                          child: Align(
+                            alignment: Alignment(0, widget.wide ? 0 : -0.49),
                             child: _TurnArrow(
                               key: const ValueKey('album-prev'),
                               icon: Icons.chevron_left_rounded,
@@ -205,7 +207,8 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                           right: 4,
                           top: 0,
                           bottom: 0,
-                          child: Center(
+                          child: Align(
+                            alignment: Alignment(0, widget.wide ? 0 : -0.49),
                             child: _TurnArrow(
                               key: const ValueKey('album-next'),
                               icon: Icons.chevron_right_rounded,
@@ -478,9 +481,10 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
             ),
           ),
         ),
-        SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(28, 18, 28, 18),
-          child: Column(
+        GroveFlowViewport(
+          padding: const EdgeInsets.fromLTRB(26, 12, 26, 8),
+          footer: _visitButton(idx),
+          body: (context, viewport) => Column(
             children: [
               // Subtle botanical rule header
               Row(
@@ -503,7 +507,12 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
               ),
               const SizedBox(height: 8),
               SizedBox(
-                height: 215,
+                height:
+                    (viewport.maxHeight *
+                            (MediaQuery.textScalerOf(context).scale(1) > 1.25
+                                ? 0.32
+                                : 0.44))
+                        .clamp(112.0, 305.0),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -537,7 +546,7 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                 ),
               ),
               const SizedBox(height: 8),
-              _manuscriptBody(rec, idx, compact: false),
+              _manuscriptBody(rec, idx, compact: false, showVisit: false),
             ],
           ),
         ),
@@ -549,6 +558,7 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
     BanyanGroveRecord rec,
     int index, {
     required bool compact,
+    bool showVisit = true,
   }) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -626,20 +636,21 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
         textAlign: TextAlign.center,
         style: const TextStyle(color: groveInk, fontWeight: FontWeight.w700),
       ),
-      SizedBox(height: compact ? 2 : 8),
-      TextButton.icon(
-        style: TextButton.styleFrom(
-          foregroundColor: groveTeak,
-          minimumSize: const Size(48, 48),
-        ),
-        onPressed: () => widget.onRevisitStation(index),
-        icon: const Icon(Icons.explore_outlined, size: 19),
-        label: Text(
-          widget.revisitLabel,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
+      if (showVisit) _visitButton(index),
     ],
+  );
+
+  Widget _visitButton(int index) => TextButton.icon(
+    style: TextButton.styleFrom(
+      foregroundColor: groveTeak,
+      minimumSize: const Size(48, 48),
+    ),
+    onPressed: () => widget.onRevisitStation(index),
+    icon: const Icon(Icons.explore_outlined, size: 19),
+    label: Text(
+      widget.revisitLabel,
+      style: const TextStyle(fontWeight: FontWeight.w700),
+    ),
   );
 }
 

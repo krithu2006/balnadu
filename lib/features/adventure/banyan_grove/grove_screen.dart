@@ -18,6 +18,7 @@ import 'grove_config.dart';
 import 'grove_connection_board.dart';
 import 'grove_content.dart';
 import 'grove_flora.dart';
+import 'grove_flow_viewport.dart';
 import 'grove_learning.dart';
 import 'grove_regions.dart';
 import 'grove_region_map.dart';
@@ -1664,7 +1665,6 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
         ? _records.indexOf(nextRec)
         : (_stationIndex + 1) % _records.length;
     final hasUnvisited = nextRec != null;
-    final cfg = groveStationConfigFor(record);
 
     final info = Column(
       mainAxisSize: MainAxisSize.min,
@@ -1749,7 +1749,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
           groveDisplayHeading(
             context,
             _t(record.name),
-            size: wide ? 28 : 30,
+            size: wide ? 27 : 28,
             align: wide ? TextAlign.left : TextAlign.center,
             languageCode: _lang,
           ),
@@ -1831,20 +1831,6 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                           ? () => _openPage(_GrovePage.match)
                           : () => _openPage(_GrovePage.map)),
               ),
-              if (hasUnvisited && cfg.nextStepPrompt.$1.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    _t(cfg.nextStepPrompt),
-                    textAlign: wide ? TextAlign.left : TextAlign.center,
-                    style: const TextStyle(
-                      color: groveGoldBright,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
-                    ),
-                  ),
-                ),
             ],
           ),
         ],
@@ -1872,166 +1858,162 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     final target = _records.firstWhere((r) => r.id == q.recordId);
     final isForward = q.direction == GroveRecallDirection.forward;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: wide ? 760 : 540),
-          child: Column(
-            children: [
-              // Sleek translucent botanical emerald prompt sign (NO heavy brown box!)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 11,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xa8123121),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: groveGoldBright.withValues(alpha: 0.58),
-                    width: 1.3,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x4006160d),
-                      blurRadius: 16,
-                      offset: Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      isForward
-                          ? _t((
-                              'Find the Lanchhana of',
-                              'ಇವರ ಲಾಂಛನವನ್ನು ಹುಡುಕಿ',
-                              'इनका लांछन ढूँढें',
-                            ))
-                          : _t((
-                              'Who has this Lanchhana?',
-                              'ಈ ಲಾಂಛನ ಯಾರದು?',
-                              'यह लांछन किसका है?',
-                            )),
-                      style: const TextStyle(
-                        color: groveGoldBright,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (isForward) ...[
-                      const SizedBox(height: 2),
-                      groveDisplayHeading(
-                        context,
-                        _t(target.name),
-                        size: 26,
-                        languageCode: _lang,
-                      ),
-                    ],
-                  ],
-                ),
+    return GroveFlowViewport(
+      maxWidth: wide ? 760 : 540,
+      body: (context, viewport) => Column(
+        children: [
+          // Sleek translucent botanical emerald prompt sign (NO heavy brown box!)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+            decoration: BoxDecoration(
+              color: const Color(0xa8123121),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: groveGoldBright.withValues(alpha: 0.58),
+                width: 1.3,
               ),
-              if (!isForward) ...[
-                const SizedBox(height: 12),
-                AnimalStudyFrame(
-                  record: target,
-                  languageCode: _lang,
-                  maxHeight: 205,
-                  showSpotlight: _practiceUsedHint,
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x4006160d),
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
                 ),
               ],
-              const SizedBox(height: 14),
-              // Open sunlit animal clearings / carved wooden stepping plaques
-              Wrap(
-                spacing: wide ? 18 : 12,
-                runSpacing: wide ? 14 : 12,
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final cid in q.choices)
-                    _buildSpotterChoice(
-                      _records.firstWhere((r) => r.id == cid),
-                      isForward,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              if (_practiceCorrect != null)
-                Semantics(
-                  liveRegion: true,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: groveInk.withValues(alpha: 0.86),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: _practiceCorrect! ? groveGoldBright : groveAmber,
-                        width: 1.6,
-                      ),
-                    ),
-                    child: Text(
-                      _practiceCorrect!
-                          ? _t(target.sentence)
-                          : _t(target.featureHint),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: grovePaper,
-                        fontSize: 15.5,
-                        height: 1.42,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isForward
+                      ? _t((
+                          'Find the Lanchhana of',
+                          'ಇವರ ಲಾಂಛನವನ್ನು ಹುಡುಕಿ',
+                          'इनका लांछन ढूँढें',
+                        ))
+                      : _t((
+                          'Who has this Lanchhana?',
+                          'ಈ ಲಾಂಛನ ಯಾರದು?',
+                          'यह लांछन किसका है?',
+                        )),
+                  style: const TextStyle(
+                    color: groveGoldBright,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: [
-                  if (_practiceCorrect != true)
-                    GroveButton(
-                      key: const ValueKey('grove-practice-hint'),
-                      label: _t(banyanHintLabel),
-                      compact: true,
-                      leading: Icons.lightbulb_outline_rounded,
-                      onPressed: () => setState(() => _practiceUsedHint = true),
-                    ),
-                  if (_practiceUsedHint && _practiceCorrect != true)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text(
-                        _t(target.featureHint),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: groveGoldBright,
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  if (_practiceCorrect == true)
-                    GroveButton(
-                      key: const ValueKey('grove-practice-next'),
-                      label: _t(('Next spotter', 'ಮುಂದಿನದು', 'अगला')),
-                      primary: true,
-                      leading: Icons.arrow_forward_rounded,
-                      onPressed: _nextPractice,
-                    ),
+                if (isForward) ...[
+                  const SizedBox(height: 2),
+                  groveDisplayHeading(
+                    context,
+                    _t(target.name),
+                    size: 26,
+                    languageCode: _lang,
+                  ),
                 ],
-              ),
+              ],
+            ),
+          ),
+          if (!isForward) ...[
+            const SizedBox(height: 12),
+            AnimalStudyFrame(
+              record: target,
+              languageCode: _lang,
+              maxHeight: 205,
+              showSpotlight: _practiceUsedHint,
+            ),
+          ],
+          const SizedBox(height: 14),
+          // Open sunlit animal clearings / carved wooden stepping plaques
+          Wrap(
+            spacing: wide ? 18 : 12,
+            runSpacing: wide ? 14 : 12,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final cid in q.choices)
+                _buildSpotterChoice(
+                  _records.firstWhere((r) => r.id == cid),
+                  isForward,
+                  math.min(158.0, (viewport.maxWidth - (wide ? 18 : 12)) / 2),
+                ),
             ],
           ),
-        ),
+          const SizedBox(height: 14),
+          if (_practiceCorrect != null)
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: groveInk.withValues(alpha: 0.86),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: _practiceCorrect! ? groveGoldBright : groveAmber,
+                    width: 1.6,
+                  ),
+                ),
+                child: Text(
+                  _practiceCorrect!
+                      ? _t(target.sentence)
+                      : _t(target.featureHint),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: grovePaper,
+                    fontSize: 15.5,
+                    height: 1.42,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      footer: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        alignment: WrapAlignment.center,
+        children: [
+          if (_practiceCorrect != true)
+            GroveButton(
+              key: const ValueKey('grove-practice-hint'),
+              label: _t(banyanHintLabel),
+              compact: true,
+              leading: Icons.lightbulb_outline_rounded,
+              onPressed: () => setState(() => _practiceUsedHint = true),
+            ),
+          if (_practiceUsedHint && _practiceCorrect != true)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Text(
+                _t(target.featureHint),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: groveGoldBright,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          if (_practiceCorrect == true)
+            GroveButton(
+              key: const ValueKey('grove-practice-next'),
+              label: _t(('Next spotter', 'ಮುಂದಿನದು', 'अगला')),
+              primary: true,
+              leading: Icons.arrow_forward_rounded,
+              onPressed: _nextPractice,
+            ),
+        ],
       ),
     );
   }
 
-  Widget _buildSpotterChoice(BanyanGroveRecord rec, bool showAnimal) {
+  Widget _buildSpotterChoice(
+    BanyanGroveRecord rec,
+    bool showAnimal,
+    double width,
+  ) {
     final isSelected = _practiceChoice == rec.id;
     final isRight = isSelected && _practiceCorrect == true;
     final isWrong = isSelected && _practiceCorrect == false;
@@ -2054,7 +2036,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                   : const Duration(milliseconds: 220),
               curve: Curves.easeOutBack,
               child: SizedBox(
-                width: 158,
+                width: width,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -2173,94 +2155,102 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     final taught = _records
         .where((r) => _progress.explored.contains(r.id))
         .toList();
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 22),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: wide ? 680 : 540),
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0x9a112d1e),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: grovePaper.withValues(alpha: 0.24)),
-                ),
-                child: Text(
-                  _t((
-                    'Start on the left and weave a thread between each Tirthankara and their Lanchhana.',
-                    'ಎಡದಿಂದ ಪ್ರಾರಂಭಿಸಿ, ಪ್ರತಿ ತೀರ್ಥಂಕರರನ್ನು ಅವರ ಲಾಂಛನಕ್ಕೆ ಜೋಡಿಸಿ.',
-                    'बाईं ओर से शुरू करें और हर तीर्थंकर को उनके लांछन से जोड़ें।',
-                  )),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: grovePaper,
-                    fontSize: 15,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              GroveIllustrationMatchBoard(
-                records: taught,
-                session: _matchSession,
-                reverseSelectedPrompt: _t((
-                  'Connect this emblem to its Tirthankara name.',
-                  'ಈ ಲಾಂಛನವನ್ನು ಅದರ ತೀರ್ಥಂಕರರ ಹೆಸರಿಗೆ ಜೋಡಿಸಿ.',
-                  'इस लांछन को उसके तीर्थंकर के नाम से जोड़ें।',
-                )),
-                languageCode: _lang,
-                reducedMotion: _reduced,
-                selectedPrompt: _t((
-                  'Now tap or drag to the matching picture.',
-                  'ಈಗ ಸರಿಯಾದ ಲಾಂಛನದ ಚಿತ್ರವನ್ನು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ.',
-                  'अब सही लांछन के चित्र तक ले जाएँ या छुएँ।',
-                )),
-                matchedPrompt: _t((
-                  'Thread woven!',
-                  'ಸರಿಯಾಗಿ ಜೋಡಿಸಿದ್ದೀರಿ!',
-                  'सही मिलान!',
-                )),
-                retryPrompt: _t((
-                  'Look closely and try another picture.',
-                  'ಹತ್ತಿರದಿಂದ ನೋಡಿ, ಇನ್ನೊಂದು ಚಿತ್ರ ಪ್ರಯತ್ನಿಸಿ.',
-                  'ध्यान से देखकर दूसरा चित्र चुनें।',
-                )),
-                undoLabel: _t(banyanUndoLabel),
-                resetLabel: _t(('Reset', 'ಮತ್ತೆ ಆರಂಭಿಸಿ', 'फिर से')),
-                onAttempt: (nameId, pictureId, correct) {
-                  if (correct) {
-                    requestAcceptedLightHaptic();
-                  } else {
-                    requestAcceptedSelectionHaptic();
-                  }
-                  _mutate(
-                    () => _progress.recordMatchAttempt(
-                      nameId,
-                      pictureId,
-                      correct,
-                    ),
-                  );
-                },
-                onAllMatched: () => requestAcceptedLightHaptic(),
-              ),
-              const SizedBox(height: 8),
-              GroveButton(
-                label: _t(('Back to Grove', 'ತೋಪಿಗೆ ಮರಳಿ', 'उपवन लौटें')),
-                leading: Icons.map_outlined,
-                onPressed: () => _openPage(_GrovePage.map),
-              ),
-            ],
-          ),
+    final standardText = MediaQuery.textScalerOf(context).scale(1) <= 1.25;
+    final instructions = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0x9a112d1e),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: grovePaper.withValues(alpha: 0.24)),
+      ),
+      child: Text(
+        _t((
+          'Weave a thread from left to right to match each pair.',
+          'ಪ್ರತಿ ಜೋಡಿಯನ್ನು ಎಡದಿಂದ ಬಲಕ್ಕೆ ದಾರದಿಂದ ಜೋಡಿಸಿ.',
+          'हर जोड़ी को बाएँ से दाएँ धागे से जोड़ें।',
+        )),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+          color: grovePaper,
+          fontSize: 15,
+          height: 1.35,
         ),
       ),
     );
+    final back = GroveButton(
+      label: _t(('Back to Grove', 'ತೋಪಿಗೆ ಮರಳಿ', 'उपवन लौटें')),
+      leading: Icons.map_outlined,
+      onPressed: () => _openPage(_GrovePage.map),
+    );
+    Widget board(double rowBudget) => GroveIllustrationMatchBoard(
+      records: taught,
+      rowBudget: standardText ? rowBudget : null,
+      session: _matchSession,
+      reverseSelectedPrompt: _t((
+        'Connect this emblem to its Tirthankara name.',
+        'ಈ ಲಾಂಛನವನ್ನು ಅದರ ತೀರ್ಥಂಕರರ ಹೆಸರಿಗೆ ಜೋಡಿಸಿ.',
+        'इस लांछन को उसके तीर्थंकर के नाम से जोड़ें।',
+      )),
+      languageCode: _lang,
+      reducedMotion: _reduced,
+      selectedPrompt: _t((
+        'Now tap or drag to the matching picture.',
+        'ಈಗ ಸರಿಯಾದ ಲಾಂಛನದ ಚಿತ್ರವನ್ನು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ.',
+        'अब सही लांछन के चित्र तक ले जाएँ या छुएँ।',
+      )),
+      matchedPrompt: _t((
+        'Thread woven!',
+        'ಸರಿಯಾಗಿ ಜೋಡಿಸಿದ್ದೀರಿ!',
+        'सही मिलान!',
+      )),
+      retryPrompt: _t((
+        'Look closely and try another picture.',
+        'ಹತ್ತಿರದಿಂದ ನೋಡಿ, ಇನ್ನೊಂದು ಚಿತ್ರ ಪ್ರಯತ್ನಿಸಿ.',
+        'ध्यान से देखकर दूसरा चित्र चुनें।',
+      )),
+      undoLabel: _t(banyanUndoLabel),
+      resetLabel: _t(('Reset', 'ಮತ್ತೆ ಆರಂಭಿಸಿ', 'फिर से')),
+      onAttempt: (nameId, pictureId, correct) {
+        if (correct) {
+          requestAcceptedLightHaptic();
+        } else {
+          requestAcceptedSelectionHaptic();
+        }
+        _mutate(() => _progress.recordMatchAttempt(nameId, pictureId, correct));
+      },
+      onAllMatched: () => requestAcceptedLightHaptic(),
+    );
+
+    return GroveFlowViewport(
+      maxWidth: wide ? 900 : 540,
+      footer: wide ? null : back,
+      body: (_, viewport) {
+        if (wide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(flex: 3, child: board(viewport.maxHeight - 122)),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  children: [instructions, const SizedBox(height: 12), back],
+                ),
+              ),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            instructions,
+            const SizedBox(height: 8),
+            board(viewport.maxHeight - 218),
+          ],
+        );
+      },
+    );
   }
 
+  // --- G. Sequence Trail ---
   Offset _sequenceAnchor(
     BanyanGroveRecord r,
     bool wide, {
@@ -2619,127 +2609,121 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     final allAnswered = _assessmentSelections.length == _assessment.length;
     final last = _assessmentIndex == _assessment.length - 1;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: wide ? 720 : 540),
-          child: Column(
+    return GroveFlowViewport(
+      maxWidth: wide ? 720 : 540,
+      body: (context, viewport) => Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0x9c113020),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: groveGoldBright.withValues(alpha: 0.35),
+              ),
+            ),
+            child: _assessment.length > 10
+                ? Text(
+                    '${_assessmentIndex + 1} / ${_assessment.length}',
+                    style: const TextStyle(color: grovePaper),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var i = 0; i < _assessment.length; i++)
+                        Container(
+                          width: i == _assessmentIndex ? 20 : 8,
+                          height: 8,
+                          margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(6),
+                            color: _assessmentSelections.containsKey(i)
+                                ? groveGoldBright
+                                : grovePaper.withValues(alpha: 0.35),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            isForward
+                ? _t((
+                    'Choose the matching Lanchhana',
+                    'ಸರಿಯಾದ ಲಾಂಛನ ಆರಿಸಿ',
+                    'सही लांछन चुनें',
+                  ))
+                : _t((
+                    'Choose the matching Tirthankara',
+                    'ಸರಿಯಾದ ತೀರ್ಥಂಕರರನ್ನು ಆರಿಸಿ',
+                    'सही तीर्थंकर चुनें',
+                  )),
+            style: const TextStyle(color: grovePaper, fontSize: 15),
+          ),
+          const SizedBox(height: 8),
+          if (isForward)
+            groveDisplayHeading(
+              context,
+              _t(target.name),
+              size: 28,
+              languageCode: _lang,
+            )
+          else
+            AnimalStudyFrame(
+              record: target,
+              languageCode: _lang,
+              maxHeight: 195,
+            ),
+          const SizedBox(height: 14),
+          // Strictly neutral selection state until final submission!
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0x9c113020),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: groveGoldBright.withValues(alpha: 0.35),
+              for (final cid in q.choices)
+                _buildNeutralAssessmentChoice(
+                  _records.firstWhere((r) => r.id == cid),
+                  isForward,
+                  picked == cid,
+                  math.min(
+                    isForward ? 156.0 : 174.0,
+                    (viewport.maxWidth - 12) / 2,
                   ),
                 ),
-                child: _assessment.length > 10
-                    ? Text(
-                        '${_assessmentIndex + 1} / ${_assessment.length}',
-                        style: const TextStyle(color: grovePaper),
-                      )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (var i = 0; i < _assessment.length; i++)
-                            Container(
-                              width: i == _assessmentIndex ? 20 : 8,
-                              height: 8,
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: 2.5,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(6),
-                                color: _assessmentSelections.containsKey(i)
-                                    ? groveGoldBright
-                                    : grovePaper.withValues(alpha: 0.35),
-                              ),
-                            ),
-                        ],
-                      ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                isForward
-                    ? _t((
-                        'Choose the matching Lanchhana',
-                        'ಸರಿಯಾದ ಲಾಂಛನ ಆರಿಸಿ',
-                        'सही लांछन चुनें',
-                      ))
-                    : _t((
-                        'Choose the matching Tirthankara',
-                        'ಸರಿಯಾದ ತೀರ್ಥಂಕರರನ್ನು ಆರಿಸಿ',
-                        'सही तीर्थंकर चुनें',
-                      )),
-                style: const TextStyle(color: grovePaper, fontSize: 15),
-              ),
-              const SizedBox(height: 8),
-              if (isForward)
-                groveDisplayHeading(
-                  context,
-                  _t(target.name),
-                  size: 28,
-                  languageCode: _lang,
-                )
-              else
-                AnimalStudyFrame(
-                  record: target,
-                  languageCode: _lang,
-                  maxHeight: 195,
-                ),
-              const SizedBox(height: 14),
-              // Strictly neutral selection state until final submission!
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final cid in q.choices)
-                    _buildNeutralAssessmentChoice(
-                      _records.firstWhere((r) => r.id == cid),
-                      isForward,
-                      picked == cid,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  GroveButton(
-                    label: _t(banyanBackLabel),
-                    compact: true,
-                    onPressed: _assessmentIndex > 0
-                        ? () => setState(() => _assessmentIndex--)
-                        : null,
-                  ),
-                  const SizedBox(width: 12),
-                  if (!last)
-                    GroveButton(
-                      key: const ValueKey('assess-next'),
-                      label: _t(banyanContinueLabel),
-                      primary: picked != null,
-                      onPressed: picked != null
-                          ? () => setState(() => _assessmentIndex++)
-                          : null,
-                    )
-                  else
-                    GroveButton(
-                      key: const ValueKey('assess-submit'),
-                      label: _t(('Submit check', 'ಸಲ್ಲಿಸಿ', 'जाँच पूरी करें')),
-                      primary: allAnswered,
-                      onPressed: allAnswered ? _submitAssessment : null,
-                    ),
-                ],
-              ),
             ],
           ),
-        ),
+        ],
+      ),
+      footer: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 12,
+        runSpacing: 6,
+        children: [
+          GroveButton(
+            label: _t(banyanBackLabel),
+            compact: true,
+            onPressed: _assessmentIndex > 0
+                ? () => setState(() => _assessmentIndex--)
+                : null,
+          ),
+          if (!last)
+            GroveButton(
+              key: const ValueKey('assess-next'),
+              label: _t(banyanContinueLabel),
+              primary: picked != null,
+              onPressed: picked != null
+                  ? () => setState(() => _assessmentIndex++)
+                  : null,
+            )
+          else
+            GroveButton(
+              key: const ValueKey('assess-submit'),
+              label: _t(('Submit check', 'ಸಲ್ಲಿಸಿ', 'जाँच पूरी करें')),
+              primary: allAnswered,
+              onPressed: allAnswered ? _submitAssessment : null,
+            ),
+        ],
       ),
     );
   }
@@ -2748,9 +2732,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     BanyanGroveRecord rec,
     bool showAnimal,
     bool selected,
+    double width,
   ) {
     return SizedBox(
-      width: showAnimal ? 156 : 174,
+      width: width,
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(18),
@@ -2840,138 +2825,132 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     final toRevise = _records
         .where((r) => !_progress.recalledBothWays(r.id))
         .toList();
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
-            children: [
-              groveDisplayHeading(
-                context,
-                _t(('Recall Summary', 'ನೆನಪು ಸಾರಾಂಶ', 'याद सारांश')),
-                size: 30,
-                languageCode: _lang,
-              ),
-              const SizedBox(height: 14),
-              GlassSurface.chrome(
+    return GroveFlowViewport(
+      maxWidth: wide ? 720 : 540,
+      body: (context, viewport) => Column(
+        children: [
+          groveDisplayHeading(
+            context,
+            _t(('Recall Summary', 'ನೆನಪು ಸಾರಾಂಶ', 'याद सारांश')),
+            size: 30,
+            languageCode: _lang,
+          ),
+          const SizedBox(height: 14),
+          GlassSurface.chrome(
+            borderRadius: BorderRadius.circular(24),
+            fill: Colors.transparent,
+            border: Border.all(color: groveGold.withValues(alpha: 0.55)),
+            padding: EdgeInsets.zero,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xb0123020),
                 borderRadius: BorderRadius.circular(24),
-                fill: Colors.transparent,
-                border: Border.all(color: groveGold.withValues(alpha: 0.55)),
-                padding: EdgeInsets.zero,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: const Color(0xb0123020),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      children: [
-                        _summaryRow(
-                          _t((
-                            'Stations explored',
-                            'ನೋಡಿದ ತಾಣಗಳು',
-                            'देखे गए पड़ाव',
-                          )),
-                          '${_progress.explored.length} / ${_records.length}',
-                        ),
-                        const SizedBox(height: 10),
-                        _summaryRow(
-                          _t((
-                            'Questions recalled',
-                            'ನೆನಪಿದ್ದ ಪ್ರಶ್ನೆಗಳು',
-                            'सही याद उत्तर',
-                          )),
-                          '$_assessmentCorrectCount / ${_assessment.length}',
-                        ),
-                        const SizedBox(height: 10),
-                        _summaryRow(
-                          _t((
-                            'Both-way recall',
-                            'ಎರಡೂ ದಿಕ್ಕಿನಲ್ಲಿ ನೆನಪು',
-                            'दोनों दिशाओं में याद',
-                          )),
-                          '$_assessmentIndependentPairs / ${_records.length}',
-                        ),
-                        const SizedBox(height: 10),
-                        _summaryRow(
-                          _t(('Sequence trail', 'ಕ್ರಮದ ಹಾದಿ', 'क्रम राह')),
-                          _progress.sequenceCompleted
-                              ? _t(('Completed', 'ಪೂರ್ಣ', 'पूर्ण'))
-                              : _t(('Open', 'ಬಾಕಿ', 'शेष')),
-                        ),
-                      ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    _summaryRow(
+                      _t((
+                        'Stations explored',
+                        'ನೋಡಿದ ತಾಣಗಳು',
+                        'देखे गए पड़ाव',
+                      )),
+                      '${_progress.explored.length} / ${_records.length}',
                     ),
-                  ),
+                    const SizedBox(height: 10),
+                    _summaryRow(
+                      _t((
+                        'Questions recalled',
+                        'ನೆನಪಿದ್ದ ಪ್ರಶ್ನೆಗಳು',
+                        'सही याद उत्तर',
+                      )),
+                      '$_assessmentCorrectCount / ${_assessment.length}',
+                    ),
+                    const SizedBox(height: 10),
+                    _summaryRow(
+                      _t((
+                        'Both-way recall',
+                        'ಎರಡೂ ದಿಕ್ಕಿನಲ್ಲಿ ನೆನಪು',
+                        'दोनों दिशाओं में याद',
+                      )),
+                      '$_assessmentIndependentPairs / ${_records.length}',
+                    ),
+                    const SizedBox(height: 10),
+                    _summaryRow(
+                      _t(('Sequence trail', 'ಕ್ರಮದ ಹಾದಿ', 'क्रम राह')),
+                      _progress.sequenceCompleted
+                          ? _t(('Completed', 'ಪೂರ್ಣ', 'पूर्ण'))
+                          : _t(('Open', 'ಬಾಕಿ', 'शेष')),
+                    ),
+                  ],
                 ),
               ),
-              if (toRevise.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xab113020),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: groveGoldBright.withValues(alpha: 0.38),
+            ),
+          ),
+          if (toRevise.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              decoration: BoxDecoration(
+                color: const Color(0xab113020),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: groveGoldBright.withValues(alpha: 0.38),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    _t((
+                      'Worth revisiting:',
+                      'ಮತ್ತೆ ನೋಡಲು ಉಪಯುಕ್ತ:',
+                      'इन्हें फिर से देखें:',
+                    )),
+                    style: const TextStyle(
+                      color: groveGoldBright,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  child: Column(
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
                     children: [
-                      Text(
-                        _t((
-                          'Worth revisiting:',
-                          'ಮತ್ತೆ ನೋಡಲು ಉಪಯುಕ್ತ:',
-                          'इन्हें फिर से देखें:',
-                        )),
-                        style: const TextStyle(
-                          color: groveGoldBright,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                      for (final rec in toRevise)
+                        GroveButton(
+                          label: '${rec.sequence}. ${_t(rec.shortName)}',
+                          compact: true,
+                          onPressed: () => _openStation(_records.indexOf(rec)),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        alignment: WrapAlignment.center,
-                        children: [
-                          for (final rec in toRevise)
-                            GroveButton(
-                              label: '${rec.sequence}. ${_t(rec.shortName)}',
-                              compact: true,
-                              onPressed: () =>
-                                  _openStation(_records.indexOf(rec)),
-                            ),
-                        ],
-                      ),
                     ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                alignment: WrapAlignment.center,
-                children: [
-                  GroveButton(
-                    key: const ValueKey('assess-finish-complete'),
-                    label: _t(banyanContinueLabel),
-                    primary: true,
-                    onPressed: () => _openPage(_GrovePage.complete),
-                  ),
-                  GroveButton(
-                    label: _t(banyanAlbumTitle),
-                    leading: Icons.auto_stories_outlined,
-                    onPressed: () => _openAlbum(0),
                   ),
                 ],
               ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: [
+              GroveButton(
+                key: const ValueKey('assess-finish-complete'),
+                label: _t(banyanContinueLabel),
+                primary: true,
+                onPressed: () => _openPage(_GrovePage.complete),
+              ),
+              GroveButton(
+                label: _t(banyanAlbumTitle),
+                leading: Icons.auto_stories_outlined,
+                onPressed: () => _openAlbum(0),
+              ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'grove_butterfly.dart';
 import 'grove_config.dart';
 import 'grove_content.dart';
 import 'grove_flora.dart';
+import 'grove_flow_viewport.dart';
 import 'grove_station_stage.dart';
 import 'grove_widgets.dart';
 
@@ -319,160 +320,155 @@ class _ForestTravelSceneState extends State<ForestTravelScene>
           ),
         ),
         // 6. Header caption + optional quick delayed-recall card + skippable Arrive CTA
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 66, 18, 18),
+        GroveFlowViewport(
+          maxWidth: 620,
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+          gap: 12,
+          body: (_, _) => Column(
+            children: [
+              Text(
+                _t((
+                  'Travelling through the grove',
+                  'ತೋಪಿನ ಹಾದಿಯಲ್ಲಿ ಸಾಗೋಣ',
+                  'उपवन की राह पर आगे बढ़ें',
+                )),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: groveGoldBright,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 2,
+                children: [
+                  groveDisplayHeading(
+                    context,
+                    _t(widget.fromRecord.shortName),
+                    size: widget.wide ? 21 : 22,
+                    languageCode: widget.languageCode,
+                  ),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: groveGoldBright,
+                    size: 20,
+                  ),
+                  groveDisplayHeading(
+                    context,
+                    _t(widget.toRecord.shortName),
+                    size: widget.wide ? 21 : 22,
+                    languageCode: widget.languageCode,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          footer: // Compact optional mid-journey delayed-recall card
+          Container(
+            constraints: const BoxConstraints(maxWidth: 430),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            decoration: BoxDecoration(
+              color: const Color(0xb8102f20),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: groveGoldBright.withValues(alpha: 0.52),
+              ),
+            ),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Column(
-                  children: [
+                if (showRecall) ...[
+                  Text(
+                    _t((
+                      'Along the path: remember ${_t(widget.fromRecord.shortName)}’s emblem?',
+                      'ಹಾದಿಯಲ್ಲಿ ನೆನಪಿಸಿಕೊಳ್ಳಿ: ${_t(widget.fromRecord.shortName)} ಲಾಂಛನ ಯಾವುದು?',
+                      'रास्ते में याद करें: ${_t(widget.fromRecord.shortName)} का लांछन?',
+                    )),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: grovePaper,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      for (var i = 0; i < choices.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 10),
+                        Expanded(
+                          child: _MiniRecallChoice(
+                            record: choices[i],
+                            languageCode: widget.languageCode,
+                            selected: _recalledChoice == choices[i].id,
+                            correct: _recallMatched == null
+                                ? null
+                                : choices[i].id == widget.fromRecord.id,
+                            onTap: () => setState(() {
+                              _recalledChoice = choices[i].id;
+                              _recallMatched =
+                                  choices[i].id == widget.fromRecord.id;
+                            }),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (_recallMatched != null) ...[
+                    const SizedBox(height: 8),
                     Text(
-                      _t((
-                        'Travelling through the grove',
-                        'ತೋಪಿನ ಹಾದಿಯಲ್ಲಿ ಸಾಗೋಣ',
-                        'उपवन की राह पर आगे बढ़ें',
-                      )),
+                      _recallMatched!
+                          ? _t((
+                              'Yes — ${_t(widget.fromRecord.lanchhana)}!',
+                              'ಹೌದು — ${_t(widget.fromRecord.lanchhana)}!',
+                              'हाँ — ${_t(widget.fromRecord.lanchhana)}!',
+                            ))
+                          : _t((
+                              'It is the ${_t(widget.fromRecord.lanchhana)}. Ready ahead!',
+                              'ಅದು ${_t(widget.fromRecord.lanchhana)}. ಮುಂದೆ ಸಾಗೋಣ!',
+                              'वह ${_t(widget.fromRecord.lanchhana)} है। आगे चलें!',
+                            )),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: groveGoldBright,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
-                        shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 2,
-                      children: [
-                        groveDisplayHeading(
-                          context,
-                          _t(widget.fromRecord.shortName),
-                          size: widget.wide ? 21 : 22,
-                          languageCode: widget.languageCode,
-                        ),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          color: groveGoldBright,
-                          size: 20,
-                        ),
-                        groveDisplayHeading(
-                          context,
-                          _t(widget.toRecord.shortName),
-                          size: widget.wide ? 21 : 22,
-                          languageCode: widget.languageCode,
-                        ),
-                      ],
                     ),
                   ],
-                ),
-                // Compact optional mid-journey delayed-recall card
-                Container(
-                  constraints: const BoxConstraints(maxWidth: 430),
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xb8102f20),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: groveGoldBright.withValues(alpha: 0.52),
+                ] else
+                  Text(
+                    _t((
+                      'Follow the butterfly along the sunlit path toward ${_t(widget.toRecord.shortName)}.',
+                      '${_t(widget.toRecord.shortName)} ತಾಣದತ್ತ ಚಿಟ್ಟೆಯೊಂದಿಗೆ ಸಾಗೋಣ.',
+                      '${_t(widget.toRecord.shortName)} के पड़ाव की ओर तितली के साथ चलें।',
+                    )),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: grovePaper,
+                      fontSize: 14.5,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (showRecall) ...[
-                        Text(
-                          _t((
-                            'Along the path: remember ${_t(widget.fromRecord.shortName)}’s emblem?',
-                            'ಹಾದಿಯಲ್ಲಿ ನೆನಪಿಸಿಕೊಳ್ಳಿ: ${_t(widget.fromRecord.shortName)} ಲಾಂಛನ ಯಾವುದು?',
-                            'रास्ते में याद करें: ${_t(widget.fromRecord.shortName)} का लांछन?',
-                          )),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: grovePaper,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            for (var i = 0; i < choices.length; i++) ...[
-                              if (i > 0) const SizedBox(width: 10),
-                              Expanded(
-                                child: _MiniRecallChoice(
-                                  record: choices[i],
-                                  languageCode: widget.languageCode,
-                                  selected: _recalledChoice == choices[i].id,
-                                  correct: _recallMatched == null
-                                      ? null
-                                      : choices[i].id == widget.fromRecord.id,
-                                  onTap: () => setState(() {
-                                    _recalledChoice = choices[i].id;
-                                    _recallMatched =
-                                        choices[i].id == widget.fromRecord.id;
-                                  }),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        if (_recallMatched != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            _recallMatched!
-                                ? _t((
-                                    'Yes — ${_t(widget.fromRecord.lanchhana)}!',
-                                    'ಹೌದು — ${_t(widget.fromRecord.lanchhana)}!',
-                                    'हाँ — ${_t(widget.fromRecord.lanchhana)}!',
-                                  ))
-                                : _t((
-                                    'It is the ${_t(widget.fromRecord.lanchhana)}. Ready ahead!',
-                                    'ಅದು ${_t(widget.fromRecord.lanchhana)}. ಮುಂದೆ ಸಾಗೋಣ!',
-                                    'वह ${_t(widget.fromRecord.lanchhana)} है। आगे चलें!',
-                                  )),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: groveGoldBright,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ] else
-                        Text(
-                          _t((
-                            'Follow the butterfly along the sunlit path toward ${_t(widget.toRecord.shortName)}.',
-                            '${_t(widget.toRecord.shortName)} ತಾಣದತ್ತ ಚಿಟ್ಟೆಯೊಂದಿಗೆ ಸಾಗೋಣ.',
-                            '${_t(widget.toRecord.shortName)} के पड़ाव की ओर तितली के साथ चलें।',
-                          )),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: grovePaper,
-                            fontSize: 14.5,
-                            height: 1.35,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: GroveButton(
-                          key: const ValueKey('grove-travel-arrive'),
-                          label: _t((
-                            'Arrive at ${_t(widget.toRecord.shortName)}',
-                            '${_t(widget.toRecord.shortName)} ತಾಣಕ್ಕೆ ಬನ್ನಿ',
-                            '${_t(widget.toRecord.shortName)} पर पहुँचें',
-                          )),
-                          primary: true,
-                          leading: Icons.arrow_forward_rounded,
-                          onPressed: _completeTravel,
-                        ),
-                      ),
-                    ],
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: GroveButton(
+                    key: const ValueKey('grove-travel-arrive'),
+                    label: _t((
+                      'Arrive at ${_t(widget.toRecord.shortName)}',
+                      '${_t(widget.toRecord.shortName)} ತಾಣಕ್ಕೆ ಬನ್ನಿ',
+                      '${_t(widget.toRecord.shortName)} पर पहुँचें',
+                    )),
+                    primary: true,
+                    leading: Icons.arrow_forward_rounded,
+                    onPressed: _completeTravel,
                   ),
                 ),
               ],

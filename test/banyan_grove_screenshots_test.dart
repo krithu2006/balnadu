@@ -9,6 +9,7 @@ import 'package:jain_stories_app/features/adventure/banyan_grove/access.dart';
 import 'package:jain_stories_app/features/adventure/banyan_grove/grove_screen.dart';
 import 'package:jain_stories_app/features/adventure/banyan_grove/grove_content.dart';
 import 'package:jain_stories_app/features/adventure/banyan_grove/grove_regions.dart';
+import 'package:jain_stories_app/features/adventure/banyan_grove/grove_learning.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _capture = bool.fromEnvironment('CAPTURE_BANYAN_SHOTS');
@@ -674,4 +675,92 @@ void main() {
         !(const bool.fromEnvironment('CAPTURE_POLISH') &&
             banyanExpansionReview),
   );
+
+  testWidgets('responsive matrix checks board, book and station at eight viewports', (tester) async {
+    await _loadAppFonts();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final regionId = groveRegionIds[1];
+    final records = activeBanyanGroveRecords.where((r) => r.regionId == regionId).toList();
+    final progress = BanyanGroveProgress(records: records);
+    for (final record in records) {
+      progress.markExplored(record.id);
+    }
+    final store = BanyanGroveStore(prefs, 'layout-matrix', () => true, regionId: regionId);
+    expect(await store.save(progress), isTrue);
+
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final boundary = GlobalKey();
+    for (final (width, height, language, scale) in <(double, double, String, double)>[
+      (320, 568, 'en', 1),
+      (360, 640, 'kn', 1),
+      (390, 844, 'en', 1),
+      (412, 915, 'hi', 1),
+      (430, 932, 'kn', 1),
+      (768, 1024, 'hi', 1),
+      (1024, 768, 'en', 1),
+      (844, 390, 'kn', 1),
+      (320, 568, 'hi', 1.6),
+    ]) {
+      tester.view.physicalSize = Size(width, height);
+      final name = '${width.toInt()}x${height.toInt()}_${language}_${scale.toString().replaceAll('.', '')}';
+      await tester.pumpWidget(RepaintBoundary(
+        key: boundary,
+        child: MaterialApp(
+          key: ValueKey(name),
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(fontFamily: 'Nunito', fontFamilyFallback: const [
+            'NotoSansKannada', 'NotoSansDevanagari',
+          ]),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(scale),
+              disableAnimations: true,
+            ),
+            child: child!,
+          ),
+          home: BanyanGroveScreen(
+            regionId: regionId,
+            startAtMap: true,
+            profileIdOverride: 'layout-matrix',
+            isCurrentOverride: () => true,
+            initialLocaleOverride: Locale(language),
+          ),
+        ),
+      ));
+      await _pumpSettled(tester);
+      final match = find.byKey(const ValueKey('grove-dock-match'));
+      await tester.ensureVisible(match);
+      await tester.tap(match);
+      await _pumpSettled(tester);
+      final reset = find.byKey(const ValueKey('match-reset'));
+      expect(reset, findsOneWidget, reason: name);
+      await _snap(tester, boundary, 'matrix_${name}_match');
+      await tester.ensureVisible(reset);
+      expect(reset.hitTestable(), findsOneWidget, reason: name);
+      expect(tester.takeException(), isNull, reason: '$name matching');
+      await tester.tap(find.byKey(const ValueKey('grove-header-album')));
+      await _pumpSettled(tester);
+      await tester.tap(find.byKey(const ValueKey('album-tab-2')));
+      await _pumpSettled(tester);
+      expect(find.byKey(const ValueKey('album-progress-suparshvanatha')), findsOneWidget);
+      await _snap(tester, boundary, 'matrix_${name}_album');
+      expect(tester.takeException(), isNull, reason: '$name album');
+      await tester.tap(find.byKey(const ValueKey('grove-back')));
+      await _pumpSettled(tester);
+      await tester.tap(find.byKey(const ValueKey('grove-back')));
+      await _pumpSettled(tester);
+      final station = find.byKey(const ValueKey('grove-station-2'));
+      await tester.ensureVisible(station);
+      await tester.tap(station);
+      await _pumpSettled(tester);
+      expect(find.byKey(const ValueKey('station-butterfly-suparshvanatha')), findsOneWidget);
+      if (width == 390 || width == 844 || scale > 1) {
+        await _snap(tester, boundary, 'matrix_${name}_station');
+      }
+      expect(tester.takeException(), isNull, reason: '$name station');
+    }
+  }, skip: !(const bool.fromEnvironment('CAPTURE_LAYOUT_MATRIX') && banyanExpansionReview));
 }
