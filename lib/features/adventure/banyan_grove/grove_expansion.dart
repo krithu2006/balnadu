@@ -269,7 +269,7 @@ GroveStationConfig _station(_Candidate row) {
     recordId: record.id,
     category: row.$6,
     backgroundAsset: '$_assets${groveRegionBackdrop(record.regionId)}',
-    pathWaypoints: const [Offset(0.20, 0.35), Offset(0.45, 0.56)],
+    pathWaypoints: const [Offset(0.20, 0.81), Offset(0.46, 0.86)],
     perchAnchor: switch (row.$7) {
       StationMechanic.lotusWater => const Offset(0.29, 0.76),
       StationMechanic.floweringArch ||
@@ -277,7 +277,7 @@ GroveStationConfig _station(_Candidate row) {
       StationMechanic.skyWindow => const Offset(0.25, 0.41),
       _ => const Offset(0.30, 0.66),
     },
-    revealPerchAnchor: const Offset(0.88, 0.24),
+    revealPerchAnchor: const Offset(0.88, 0.84),
     groundShadowY: 0.82,
     shadowOpacity: row.$6 == LanchhanaCategory.animal ? 0.26 : 0,
     animalBottomPadding: 20,
@@ -285,7 +285,7 @@ GroveStationConfig _station(_Candidate row) {
     flora: const [
       GroveFloraSpec(
         id: 'edge-bloom',
-        anchor: Offset(0.12, 0.82),
+        anchor: Offset(0.88, 0.84),
         kind: GroveFloraKind.pinkHibiscus,
         scale: 0.86,
         foreground: true,

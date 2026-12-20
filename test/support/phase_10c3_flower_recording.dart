@@ -25,6 +25,16 @@ void main() {
     final heading = FontLoader('Lora')
       ..addFont(rootBundle.load('assets/fonts/Lora-Regular.ttf'))
       ..addFont(rootBundle.load('assets/fonts/Lora-Bold.ttf'));
+    final iconFile = File(
+      const String.fromEnvironment(
+        'FLUTTER_MATERIAL_ICONS',
+        defaultValue:
+            r'C:\flutter\bin\cache\artifacts\material_fonts\MaterialIcons-Regular.otf',
+      ),
+    );
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.sublistView(iconFile.readAsBytesSync())));
+    await icons.load();
     await font.load();
     await heading.load();
 

@@ -213,7 +213,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
     _dragging = true;
     _dragSign = 0.0;
     if (widget.record.mechanic.usesFlowerCover) {
-      setState(() => _butterflyTargetOverride = const Offset(0.84, 0.22));
+      setState(() => _butterflyTargetOverride = const Offset(0.89, 0.84));
     }
   }
 
