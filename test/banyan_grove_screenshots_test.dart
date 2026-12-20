@@ -267,14 +267,17 @@ void main() {
     await _pumpSettled(tester);
     await tester.tap(find.byKey(const ValueKey('grove-dock-match')));
     await _pumpSettled(tester);
-    await tester.tap(find.byKey(const ValueKey('match-name-adinatha')));
-    await tester.pump(const Duration(milliseconds: 80));
-    await tester.tap(find.byKey(const ValueKey('match-pic-adinatha')));
-    await _pumpSettled(tester);
-    await tester.tap(find.byKey(const ValueKey('match-name-ajitanatha')));
-    await tester.pump(const Duration(milliseconds: 80));
-    await tester.tap(find.byKey(const ValueKey('match-pic-ajitanatha')));
-    await _pumpSettled(tester);
+    final shownIds = banyanGroveCandidateRecords
+        .where((r) => find.byKey(ValueKey('match-name-${r.id}')).evaluate().isNotEmpty)
+        .take(2)
+        .map((r) => r.id)
+        .toList();
+    for (final id in shownIds) {
+      await tester.tap(find.byKey(ValueKey('match-name-$id')));
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tap(find.byKey(ValueKey('match-pic-$id')));
+      await _pumpSettled(tester);
+    }
     await _snap(tester, boundaryKey, '17_en_weave_match_board');
 
     // 6. Walk the Grove Path Sequence Trail (2/4 guided, shuffled plaques)
@@ -370,7 +373,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('grove-header-album')));
     await tester.pump(const Duration(milliseconds: 220));
     await _snap(tester, boundaryKey, '28_hi_album_large_text');
-  }, skip: !(_capture && banyanPrivateReview && !banyanExpansionReview));
+  }, skip: !(_capture && banyanPrivateReview && !banyanExpansionReview) || const bool.fromEnvironment('CAPTURE_POLISH'));
 
   testWidgets('capture every playable region and station in expanded review', (
     tester,
@@ -533,4 +536,142 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   }, skip: !(_capture && banyanExpansionReview));
+  testWidgets(
+    'polish capture keeps rows stable and records three distinct rounds',
+    (tester) async {
+      await _loadAppFonts();
+      SharedPreferences.setMockInitialValues({});
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final boundary = GlobalKey();
+      Widget app() => RepaintBoundary(
+        key: boundary,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(fontFamily: 'Nunito'),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: false),
+            child: child!,
+          ),
+          home: BanyanGroveScreen(
+            regionId: groveRegionIds[1],
+            startAtMap: true,
+            profileIdOverride: 'polish-review',
+            isCurrentOverride: () => true,
+            initialLocaleOverride: const Locale('en'),
+          ),
+        ),
+      );
+      await tester.pumpWidget(app());
+      await _pumpSettled(tester);
+      final records = activeBanyanGroveRecords
+          .where((record) => record.regionId == groveRegionIds[1])
+          .toList();
+      await tester.tap(find.byKey(const ValueKey('grove-header-album')));
+      await _pumpSettled(tester);
+      expect(
+        find.byKey(ValueKey('album-progress-${records.first.id}')),
+        findsOneWidget,
+      );
+      expect(find.text('Ready to explore'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('grove-back')));
+      await _pumpSettled(tester);
+      for (final (index, record) in records.indexed) {
+        final station = find.byKey(ValueKey('grove-station-$index'));
+        await tester.ensureVisible(station);
+        await tester.tap(station);
+        await _pumpSettled(tester);
+        final reveal = find.byKey(ValueKey('station-mechanic-${record.id}'));
+        await tester.tap(reveal);
+        await _pumpSettled(tester);
+        if (record.id == 'suparshvanatha') {
+          await _snap(tester, boundary, 'swastika_station');
+        }
+        await tester.tap(find.byKey(const ValueKey('grove-back')));
+        await _pumpSettled(tester);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(app());
+      await _pumpSettled(tester);
+      await tester.tap(find.byKey(const ValueKey('grove-header-album')));
+      await _pumpSettled(tester);
+      expect(find.text('Discovered'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('album-tab-2')));
+      await _pumpSettled(tester);
+      await _snap(tester, boundary, 'swastika_album');
+      await tester.tap(find.byKey(const ValueKey('grove-back')));
+      await _pumpSettled(tester);
+      await tester.tap(find.byKey(const ValueKey('grove-dock-match')));
+      await _pumpSettled(tester);
+      var frameNumber = 0;
+      Future<void> frames(int count) async {
+        for (var i = 0; i < count; i++) {
+          await tester.pump(const Duration(milliseconds: 80));
+          await tester.runAsync(() async {
+            final render = boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+            final image = await render.toImage();
+            final data = await image.toByteData(format: ui.ImageByteFormat.png);
+            image.dispose();
+            final dir = Directory('$_outDir/frames')..createSync(recursive: true);
+            final index = (frameNumber++).toString().padLeft(4, '0');
+            File('${dir.path}/frame-$index.png')
+                .writeAsBytesSync(data!.buffer.asUint8List());
+          });
+        }
+      }
+      final orders = <String>{};
+      for (var i = 0; i < 3; i++) {
+        final tiles = [
+          for (final record in records)
+            for (final kind in ['name', 'pic'])
+              if (find
+                  .byKey(ValueKey('match-$kind-${record.id}'))
+                  .evaluate()
+                  .isNotEmpty)
+                find.byKey(ValueKey('match-$kind-${record.id}')),
+        ];
+        final positions = {
+          for (final tile in tiles) tile: tester.getCenter(tile),
+        };
+        final order = tiles
+            .map((tile) => '$tile:${positions[tile]}')
+            .join();
+        expect(orders.add(order), isTrue);
+        await frames(9);
+        await _snap(tester, boundary, 'match_attempt_${i + 1}');
+        final kind = i.isEven ? 'name' : 'pic';
+        final source = records.firstWhere(
+          (r) =>
+              find.byKey(ValueKey('match-$kind-${r.id}')).evaluate().isNotEmpty,
+        );
+        final left = find.byKey(ValueKey('match-$kind-${source.id}'));
+        final right = find.byKey(
+          ValueKey('match-${i.isEven ? 'pic' : 'name'}-${source.id}'),
+        );
+        expect(tester.getCenter(left).dx, lessThan(tester.getCenter(right).dx));
+        await tester.tap(left);
+        await tester.pump();
+        await tester.tap(right);
+        await frames(16);
+        expect(find.text('Thread woven!'), findsOneWidget);
+        for (final tile in tiles) {
+          expect(tester.getCenter(tile), positions[tile]);
+        }
+        await _snap(tester, boundary, 'match_connected_${i + 1}');
+        if (i < 2) {
+          final next = find.byKey(const ValueKey('match-reset'));
+          await tester.ensureVisible(next);
+          await tester.tap(next);
+          await _pumpSettled(tester);
+        }
+      }
+      expect(tester.takeException(), isNull);
+    },
+    skip:
+        !(const bool.fromEnvironment('CAPTURE_POLISH') &&
+            banyanExpansionReview),
+  );
 }

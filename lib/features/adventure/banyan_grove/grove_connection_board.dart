@@ -1,7 +1,59 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import 'grove_atmosphere.dart';
 import 'grove_content.dart';
+
+/// Kept by the regional screen so leaving and reopening cannot repeat a board.
+class GroveMatchSession {
+  GroveMatchSession({Random? random}) : _random = random ?? Random();
+
+  final Random _random;
+  List<String> _previousLeft = [];
+  List<String> _previousRight = [];
+  List<String> _previousSubset = [];
+  bool _reverseNext = false;
+
+  (List<BanyanGroveRecord>, List<BanyanGroveRecord>, bool) next(
+    List<BanyanGroveRecord> taught,
+  ) {
+    final pool = [...taught]..shuffle(_random);
+    final left = pool.take(3).toList();
+    final subset = left.map((record) => record.id).toList()..sort();
+    if (pool.length > left.length && listEquals(subset, _previousSubset)) {
+      left[left.length - 1] = pool[left.length];
+    }
+    final right = [...left]..shuffle(_random);
+    if (right.length > 1) {
+      // Keep diagonal answers out, including on a two-item review.
+      for (var i = 0; i < right.length; i++) {
+        if (left[i].id == right[i].id) {
+          final j = (i + 1) % right.length;
+          final displaced = right[i];
+          right[i] = right[j];
+          right[j] = displaced;
+        }
+      }
+      if (listEquals(_previousLeft, left.map((r) => r.id).toList()) &&
+          listEquals(_previousRight, right.map((r) => r.id).toList())) {
+        final firstLeft = left[0];
+        left[0] = left[1];
+        left[1] = firstLeft;
+        final firstRight = right[0];
+        right[0] = right[1];
+        right[1] = firstRight;
+      }
+    }
+    _previousLeft = left.map((r) => r.id).toList();
+    _previousRight = right.map((r) => r.id).toList();
+    _previousSubset = [..._previousLeft]..sort();
+    final reverse = _reverseNext;
+    _reverseNext = !_reverseNext;
+    return (left, right, reverse);
+  }
+}
 
 /// "Weave the Grove" — premium interactive matching puzzle pairing carved
 /// teak-wood Tirthankara name plaques with large sunlit ordinary animal
@@ -22,6 +74,8 @@ class GroveIllustrationMatchBoard extends StatefulWidget {
     required this.undoLabel,
     required this.resetLabel,
     this.reducedMotion = false,
+    this.session,
+    this.reverseSelectedPrompt,
   });
 
   final List<BanyanGroveRecord> records;
@@ -34,6 +88,8 @@ class GroveIllustrationMatchBoard extends StatefulWidget {
   final String undoLabel;
   final String resetLabel;
   final bool reducedMotion;
+  final GroveMatchSession? session;
+  final String? reverseSelectedPrompt;
 
   @override
   State<GroveIllustrationMatchBoard> createState() =>
@@ -47,7 +103,13 @@ class _GroveIllustrationMatchBoardState
   String? _draggingNameId;
   Offset? _dragPointer;
   final List<String> _connected = <String>[];
+  late final _session = widget.session ?? GroveMatchSession();
+  late List<BanyanGroveRecord> _leftOrder;
   late List<BanyanGroveRecord> _rightOrder;
+  late bool _reverse;
+  String get _prompt => _reverse
+      ? widget.reverseSelectedPrompt ?? widget.selectedPrompt
+      : widget.selectedPrompt;
   String _feedback = '';
   bool _lastWrong = false;
   String? _wrongPictureId;
@@ -55,27 +117,14 @@ class _GroveIllustrationMatchBoardState
   @override
   void initState() {
     super.initState();
-    _rightOrder = _deranged(widget.records);
+    _newArrangement();
   }
 
-  @override
-  void didUpdateWidget(covariant GroveIllustrationMatchBoard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final oldIds = oldWidget.records.map((r) => r.id).join('|');
-    final newIds = widget.records.map((r) => r.id).join('|');
-    if (oldIds != newIds) {
-      _rightOrder = _deranged(widget.records);
-      final validIds = widget.records.map((r) => r.id).toSet();
-      _connected.removeWhere((id) => !validIds.contains(id));
-      if (!validIds.contains(_selectedNameId)) _selectedNameId = null;
-      _draggingNameId = null;
-      _dragPointer = null;
-    }
-  }
-
-  List<BanyanGroveRecord> _deranged(List<BanyanGroveRecord> source) {
-    if (source.length < 2) return List<BanyanGroveRecord>.of(source);
-    return <BanyanGroveRecord>[source.last, ...source.take(source.length - 1)];
+  void _newArrangement() {
+    final (left, right, reverse) = _session.next(widget.records);
+    _leftOrder = left;
+    _rightOrder = right;
+    _reverse = reverse;
   }
 
   void _selectName(BanyanGroveRecord record) {
@@ -84,7 +133,7 @@ class _GroveIllustrationMatchBoardState
       _selectedNameId = record.id;
       _wrongPictureId = null;
       _lastWrong = false;
-      _feedback = widget.selectedPrompt;
+      _feedback = _prompt;
     });
   }
 
@@ -109,13 +158,19 @@ class _GroveIllustrationMatchBoardState
       } else {
         _wrongPictureId = picture.id;
         _lastWrong = true;
-        _feedback = widget.retryPrompt;
+        final source = _leftOrder.firstWhere((record) => record.id == nameId);
+        _feedback =
+            '${widget.retryPrompt} ${groveText(source.featureHint, widget.languageCode)}';
       }
       _draggingNameId = null;
       _dragPointer = null;
     });
-    widget.onAttempt(nameId, picture.id, correct);
-    if (correct && _connected.length == widget.records.length) {
+    widget.onAttempt(
+      _reverse ? picture.id : nameId,
+      _reverse ? nameId : picture.id,
+      correct,
+    );
+    if (correct && _connected.length == _leftOrder.length) {
       widget.onAllMatched();
     }
   }
@@ -150,6 +205,8 @@ class _GroveIllustrationMatchBoardState
   static const int _kLeftFlex = 14;
   static const int _kRightFlex = 10;
   static const double _kEyeletSize = 14.0;
+  int get _leftFlex => _reverse ? _kRightFlex : _kLeftFlex;
+  int get _rightFlex => _reverse ? _kLeftFlex : _kRightFlex;
 
   void _handleDragEnd(double rowHeight, double boardWidth) {
     final nameId = _draggingNameId;
@@ -162,7 +219,7 @@ class _GroveIllustrationMatchBoardState
       return;
     }
     final rightStart =
-        (boardWidth - _kGap) * (_kLeftFlex / (_kLeftFlex + _kRightFlex)) +
+        (boardWidth - _kGap) * (_leftFlex / (_leftFlex + _rightFlex)) +
         _kGap * 0.7;
     if (ptr.dx >= rightStart &&
         ptr.dy >= 0 &&
@@ -173,7 +230,7 @@ class _GroveIllustrationMatchBoardState
       setState(() {
         _draggingNameId = null;
         _dragPointer = null;
-        _feedback = widget.selectedPrompt;
+        _feedback = _prompt;
       });
     }
   }
@@ -198,8 +255,43 @@ class _GroveIllustrationMatchBoardState
       _wrongPictureId = null;
       _lastWrong = false;
       _feedback = '';
-      _rightOrder = _deranged(widget.records);
+      _newArrangement();
     });
+  }
+
+  Widget _tile(
+    BanyanGroveRecord record,
+    bool left,
+    int cacheWidth,
+    bool reduce,
+  ) {
+    final isName = left != _reverse;
+    final matched = _connected.contains(record.id);
+    final selected = left && _selectedNameId == record.id;
+    void select() => left ? _selectName(record) : _selectPicture(record);
+    return isName
+        ? _TeakNamePlaque(
+            key: ValueKey('match-name-${record.id}'),
+            record: record,
+            languageCode: widget.languageCode,
+            selected: selected || (!left && _wrongPictureId == record.id),
+            matched: matched,
+            reduceMotion: reduce,
+            reverse: _reverse,
+            onTap: select,
+          )
+        : _SunlitAnimalPeg(
+            key: ValueKey('match-pic-${record.id}'),
+            record: record,
+            languageCode: widget.languageCode,
+            cacheWidth: cacheWidth,
+            matched: matched,
+            wrong: !left && _wrongPictureId == record.id,
+            waiting: selected || (!left && _selectedNameId != null),
+            reduceMotion: reduce,
+            reverse: _reverse,
+            onTap: select,
+          );
   }
 
   @override
@@ -210,7 +302,7 @@ class _GroveIllustrationMatchBoardState
         MediaQuery.accessibleNavigationOf(context);
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final rowHeight = (104.0 * textScale.clamp(1.0, 1.45)).clamp(96.0, 148.0);
-    final totalHeight = widget.records.length * rowHeight;
+    final totalHeight = _leftOrder.length * rowHeight;
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final cacheW = (132 * dpr).round().clamp(200, 420);
 
@@ -235,7 +327,8 @@ class _GroveIllustrationMatchBoardState
                     curve: Curves.easeOutCubic,
                     builder: (_, progress, _) => CustomPaint(
                       painter: _SilkThreadPainter(
-                        leftIds: widget.records.map((r) => r.id).toList(),
+                        leftFraction: _leftFlex / (_leftFlex + _rightFlex),
+                        leftIds: _leftOrder.map((r) => r.id).toList(),
                         rightIds: _rightOrder.map((r) => r.id).toList(),
                         connectedIds: List<String>.of(_connected),
                         progress: progress,
@@ -249,44 +342,36 @@ class _GroveIllustrationMatchBoardState
                   children: [
                     // Left column: Carved teak-wood name plaques with brass eyelets
                     Expanded(
-                      flex: _kLeftFlex,
+                      flex: _leftFlex,
                       child: Column(
                         children: [
-                          for (final record in widget.records)
+                          for (final record in _leftOrder)
                             SizedBox(
                               height: rowHeight,
-                                child: GestureDetector(
-                                  onPanStart: _connected.contains(record.id)
-                                      ? null
-                                      : (d) => _handleDragStart(
-                                          record,
-                                          d.globalPosition,
-                                        ),
-                                  onPanUpdate: _connected.contains(record.id)
-                                      ? null
-                                      : (d) =>
+                              child: GestureDetector(
+                                onPanStart: _connected.contains(record.id)
+                                    ? null
+                                    : (d) => _handleDragStart(
+                                        record,
+                                        d.globalPosition,
+                                      ),
+                                onPanUpdate: _connected.contains(record.id)
+                                    ? null
+                                    : (d) =>
                                           _handleDragUpdate(d.globalPosition),
-                                  onPanEnd: _connected.contains(record.id)
-                                      ? null
-                                      : (_) => _handleDragEnd(
-                                          rowHeight,
-                                          bounds.maxWidth,
-                                        ),
-                                  onPanCancel: _connected.contains(record.id)
-                                      ? null
-                                      : () => setState(() {
-                                          _draggingNameId = null;
-                                          _dragPointer = null;
-                                        }),
-                                child: _TeakNamePlaque(
-                                  key: ValueKey('match-name-${record.id}'),
-                                  record: record,
-                                  languageCode: widget.languageCode,
-                                  selected: _selectedNameId == record.id,
-                                  matched: _connected.contains(record.id),
-                                  reduceMotion: reduce,
-                                  onTap: () => _selectName(record),
-                                ),
+                                onPanEnd: _connected.contains(record.id)
+                                    ? null
+                                    : (_) => _handleDragEnd(
+                                        rowHeight,
+                                        bounds.maxWidth,
+                                      ),
+                                onPanCancel: _connected.contains(record.id)
+                                    ? null
+                                    : () => setState(() {
+                                        _draggingNameId = null;
+                                        _dragPointer = null;
+                                      }),
+                                child: _tile(record, true, cacheW, reduce),
                               ),
                             ),
                         ],
@@ -295,23 +380,13 @@ class _GroveIllustrationMatchBoardState
                     const SizedBox(width: _kGap),
                     // Right column: Open sunlit botanical portraits with brass eyelets
                     Expanded(
-                      flex: _kRightFlex,
+                      flex: _rightFlex,
                       child: Column(
                         children: [
                           for (final record in _rightOrder)
                             SizedBox(
                               height: rowHeight,
-                              child: _SunlitAnimalPeg(
-                                key: ValueKey('match-pic-${record.id}'),
-                                record: record,
-                                languageCode: widget.languageCode,
-                                cacheWidth: cacheW,
-                                matched: _connected.contains(record.id),
-                                wrong: _wrongPictureId == record.id,
-                                waiting: _selectedNameId != null,
-                                reduceMotion: reduce,
-                                onTap: () => _selectPicture(record),
-                              ),
+                              child: _tile(record, false, cacheW, reduce),
                             ),
                         ],
                       ),
@@ -369,7 +444,7 @@ class _GroveIllustrationMatchBoardState
                 disabledForegroundColor: grovePaper.withValues(alpha: 0.35),
                 minimumSize: const Size(48, 48),
               ),
-              onPressed: _connected.isEmpty ? null : _reset,
+              onPressed: _leftOrder.length < 2 ? null : _reset,
               icon: const Icon(Icons.refresh_rounded, size: 19),
               label: Text(widget.resetLabel),
             ),
@@ -389,6 +464,7 @@ class _TeakNamePlaque extends StatelessWidget {
     required this.matched,
     required this.reduceMotion,
     required this.onTap,
+    required this.reverse,
   });
 
   final BanyanGroveRecord record;
@@ -397,6 +473,7 @@ class _TeakNamePlaque extends StatelessWidget {
   final bool matched;
   final bool reduceMotion;
   final VoidCallback onTap;
+  final bool reverse;
 
   @override
   Widget build(BuildContext context) {
@@ -419,6 +496,7 @@ class _TeakNamePlaque extends StatelessWidget {
         onTap: matched ? null : onTap,
         child: ExcludeSemantics(
           child: Row(
+            textDirection: reverse ? TextDirection.rtl : TextDirection.ltr,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
@@ -530,6 +608,7 @@ class _SunlitAnimalPeg extends StatelessWidget {
     required this.waiting,
     required this.reduceMotion,
     required this.onTap,
+    required this.reverse,
   });
 
   final BanyanGroveRecord record;
@@ -540,6 +619,7 @@ class _SunlitAnimalPeg extends StatelessWidget {
   final bool waiting;
   final bool reduceMotion;
   final VoidCallback onTap;
+  final bool reverse;
 
   @override
   Widget build(BuildContext context) {
@@ -561,6 +641,7 @@ class _SunlitAnimalPeg extends StatelessWidget {
         onTap: matched ? null : onTap,
         child: ExcludeSemantics(
           child: Row(
+            textDirection: reverse ? TextDirection.rtl : TextDirection.ltr,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Burnished brass eyelet pin seated flush on inner left edge
@@ -580,12 +661,12 @@ class _SunlitAnimalPeg extends StatelessWidget {
                         // Frameless sunlit morning mist bloom directly over the forest
                         gradient: RadialGradient(
                           colors: [
-                            const Color(0xfffffaee).withValues(
-                              alpha: matched ? 0.78 : 0.62,
-                            ),
-                            const Color(0xfff1e4c6).withValues(
-                              alpha: matched ? 0.34 : 0.22,
-                            ),
+                            const Color(
+                              0xfffffaee,
+                            ).withValues(alpha: matched ? 0.78 : 0.62),
+                            const Color(
+                              0xfff1e4c6,
+                            ).withValues(alpha: matched ? 0.34 : 0.22),
                             Colors.transparent,
                           ],
                           stops: const [0.0, 0.64, 1.0],
@@ -625,7 +706,7 @@ class _SunlitAnimalPeg extends StatelessWidget {
                             ),
                             child: Text(
                               label,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.bodySmall
@@ -675,6 +756,7 @@ class _BrassEyelet extends StatelessWidget {
 
 class _SilkThreadPainter extends CustomPainter {
   const _SilkThreadPainter({
+    required this.leftFraction,
     required this.leftIds,
     required this.rightIds,
     required this.connectedIds,
@@ -683,6 +765,7 @@ class _SilkThreadPainter extends CustomPainter {
     this.dragPointer,
   });
 
+  final double leftFraction;
   final List<String> leftIds;
   final List<String> rightIds;
   final List<String> connectedIds;
@@ -693,15 +776,9 @@ class _SilkThreadPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (leftIds.isEmpty) return;
-    final contentWidth =
-        size.width - _GroveIllustrationMatchBoardState._kGap;
-    final leftFrac =
-        _GroveIllustrationMatchBoardState._kLeftFlex /
-        (_GroveIllustrationMatchBoardState._kLeftFlex +
-            _GroveIllustrationMatchBoardState._kRightFlex);
-    final leftEdge = contentWidth * leftFrac;
-    final leftX =
-        leftEdge - _GroveIllustrationMatchBoardState._kEyeletSize / 2;
+    final contentWidth = size.width - _GroveIllustrationMatchBoardState._kGap;
+    final leftEdge = contentWidth * leftFraction;
+    final leftX = leftEdge - _GroveIllustrationMatchBoardState._kEyeletSize / 2;
     final rightX =
         leftEdge +
         _GroveIllustrationMatchBoardState._kGap +
@@ -727,14 +804,7 @@ class _SilkThreadPainter extends CustomPainter {
       final end = Offset(rightX, size.height * (to + 0.5) / rightIds.length);
       final path = Path()
         ..moveTo(start.dx, start.dy)
-        ..cubicTo(
-          start.dx + 24,
-          start.dy,
-          end.dx - 24,
-          end.dy,
-          end.dx,
-          end.dy,
-        );
+        ..cubicTo(start.dx + 24, start.dy, end.dx - 24, end.dy, end.dx, end.dy);
       final metric = path.computeMetrics().first;
       final t = id == connectedIds.last ? progress : 1.0;
       final drawn = metric.extractPath(0, metric.length * t);
@@ -750,7 +820,10 @@ class _SilkThreadPainter extends CustomPainter {
     if (dragId != null && ptr != null) {
       final from = leftIds.indexOf(dragId);
       if (from >= 0) {
-        final start = Offset(leftX, size.height * (from + 0.5) / leftIds.length);
+        final start = Offset(
+          leftX,
+          size.height * (from + 0.5) / leftIds.length,
+        );
         final path = Path()
           ..moveTo(start.dx, start.dy)
           ..quadraticBezierTo(
@@ -769,6 +842,7 @@ class _SilkThreadPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SilkThreadPainter old) =>
       old.progress != progress ||
+      old.leftFraction != leftFraction ||
       old.connectedIds.join('|') != connectedIds.join('|') ||
       old.leftIds.join('|') != leftIds.join('|') ||
       old.rightIds.join('|') != rightIds.join('|') ||

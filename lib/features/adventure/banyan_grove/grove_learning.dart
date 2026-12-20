@@ -88,6 +88,8 @@ class BanyanGroveProgress {
     if (allExplored) sequenceCompleted = true;
   }
 
+  final Map<(String, GroveRecallDirection), int> _lastAnswerPositions = {};
+
   GroveQuestion? buildQuestion(
     String id,
     GroveRecallDirection direction, {
@@ -96,8 +98,16 @@ class BanyanGroveProgress {
     if (!explored.contains(id) || explored.length < 2) return null;
     final distractors = explored.where((value) => value != id).toList()
       ..shuffle(_random);
-    final choices = <String>[id, ...distractors.take(maxChoices - 1)]
-      ..shuffle(_random);
+    final choices = distractors.take(maxChoices - 1).toList();
+    final key = (id, direction);
+    final oldPosition = _lastAnswerPositions[key];
+    final available = [
+      for (var i = 0; i <= choices.length; i++)
+        if (i != oldPosition || choices.isEmpty) i,
+    ];
+    final position = available[_random.nextInt(available.length)];
+    choices.insert(position, id);
+    _lastAnswerPositions[key] = position;
     return GroveQuestion(id, direction, List<String>.unmodifiable(choices));
   }
 

@@ -313,6 +313,8 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     unawaited(_persist());
   }
 
+  final _matchSession = GroveMatchSession();
+
   void _openPage(_GrovePage next) {
     if (!_allowed) return;
     requestAcceptedSelectionHaptic();
@@ -360,10 +362,13 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
         .toList();
     // Rebuild a balanced non-repeating deck whenever explored set changes or wraps
     final expectedLen = exploredIds.length * 2;
-    if (_practiceDeck.length != expectedLen ||
+    if (_page != _GrovePage.practice ||
+        _practiceCursor >= expectedLen ||
+        _practiceDeck.length != expectedLen ||
         _practiceDeck.any((e) => !exploredIds.contains(e.$1))) {
       // Interleave forward/reverse with offset +2 (for n>=3) so no record
       // ever repeats back-to-back, including across the wrap boundary.
+      exploredIds.shuffle();
       final n = exploredIds.length;
       final shift = n >= 3 ? 2 : 1;
       _practiceDeck = <(String, GroveRecallDirection)>[
@@ -2187,9 +2192,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                 ),
                 child: Text(
                   _t((
-                    'Weave a golden thread from each Tirthankara name to the matching Lanchhana.',
-                    'ಪ್ರತಿ ತೀರ್ಥಂಕರರ ಹೆಸರಿನಿಂದ ಸರಿಯಾದ ಲಾಂಛನಕ್ಕೆ ಚಿನ್ನದ ದಾರ ಜೋಡಿಸಿ.',
-                    'हर तीर्थंकर के नाम से सही लांछन तक सुनहरा धागा जोड़ें।',
+                    'Start on the left and weave a thread between each Tirthankara and their Lanchhana.',
+                    'ಎಡದಿಂದ ಪ್ರಾರಂಭಿಸಿ, ಪ್ರತಿ ತೀರ್ಥಂಕರರನ್ನು ಅವರ ಲಾಂಛನಕ್ಕೆ ಜೋಡಿಸಿ.',
+                    'बाईं ओर से शुरू करें और हर तीर्थंकर को उनके लांछन से जोड़ें।',
                   )),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -2202,6 +2207,12 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
               const SizedBox(height: 12),
               GroveIllustrationMatchBoard(
                 records: taught,
+                session: _matchSession,
+                reverseSelectedPrompt: _t((
+                  'Connect this emblem to its Tirthankara name.',
+                  'ಈ ಲಾಂಛನವನ್ನು ಅದರ ತೀರ್ಥಂಕರರ ಹೆಸರಿಗೆ ಜೋಡಿಸಿ.',
+                  'इस लांछन को उसके तीर्थंकर के नाम से जोड़ें।',
+                )),
                 languageCode: _lang,
                 reducedMotion: _reduced,
                 selectedPrompt: _t((
@@ -2990,6 +3001,8 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   Widget _buildAlbum(bool wide) {
     final book = GroveDiscoveryBook(
       records: _records,
+      discovered: _progress.explored.contains,
+      recalled: _progress.recalledBothWays,
       languageCode: _lang,
       initialIndex: _albumIndex,
       wide: wide,

@@ -24,9 +24,13 @@ class GroveDiscoveryBook extends StatefulWidget {
     required this.onRevisitStation,
     required this.revisitLabel,
     this.onPageChanged,
+    required this.discovered,
+    required this.recalled,
   });
 
   final List<BanyanGroveRecord> records;
+  final bool Function(String id) discovered;
+  final bool Function(String id) recalled;
   final String languageCode;
   final int initialIndex;
   final bool wide;
@@ -42,10 +46,15 @@ class GroveDiscoveryBook extends StatefulWidget {
 
 class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
   late final PageController _pager = PageController(
-    initialPage: widget.initialIndex.clamp(0, math.max(0, widget.records.length - 1)),
+    initialPage: widget.initialIndex.clamp(
+      0,
+      math.max(0, widget.records.length - 1),
+    ),
   );
-  late int _currentIndex =
-      widget.initialIndex.clamp(0, math.max(0, widget.records.length - 1));
+  late int _currentIndex = widget.initialIndex.clamp(
+    0,
+    math.max(0, widget.records.length - 1),
+  );
   double _pagePosition = 0;
 
   @override
@@ -118,9 +127,7 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: widget.wide ? 820 : 480,
-                ),
+                constraints: BoxConstraints(maxWidth: widget.wide ? 820 : 480),
                 child: _bookShell(
                   child: Stack(
                     fit: StackFit.expand,
@@ -136,7 +143,10 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                         },
                         itemBuilder: (context, index) {
                           final rec = widget.records[index];
-                          final delta = (index - _pagePosition).clamp(-1.0, 1.0);
+                          final delta = (index - _pagePosition).clamp(
+                            -1.0,
+                            1.0,
+                          );
                           final page = widget.wide
                               ? _landscapeSpread(rec)
                               : _portraitFolio(rec);
@@ -144,8 +154,10 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                           final matrix = Matrix4.identity()
                             ..setEntry(3, 2, 0.0012)
                             ..rotateY(delta * 0.24);
-                          final opacity =
-                              (1.0 - delta.abs() * 0.28).clamp(0.65, 1.0);
+                          final opacity = (1.0 - delta.abs() * 0.28).clamp(
+                            0.65,
+                            1.0,
+                          );
                           return Opacity(
                             opacity: opacity,
                             child: Transform(
@@ -179,10 +191,11 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                             child: _TurnArrow(
                               key: const ValueKey('album-prev'),
                               icon: Icons.chevron_left_rounded,
-                              label: groveText(
-                                ('Previous page', 'ಹಿಂದಿನ ಪುಟ', 'पिछला पृष्ठ'),
-                                widget.languageCode,
-                              ),
+                              label: groveText((
+                                'Previous page',
+                                'ಹಿಂದಿನ ಪುಟ',
+                                'पिछला पृष्ठ',
+                              ), widget.languageCode),
                               onTap: () => _goToPage(_currentIndex - 1),
                             ),
                           ),
@@ -196,10 +209,11 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                             child: _TurnArrow(
                               key: const ValueKey('album-next'),
                               icon: Icons.chevron_right_rounded,
-                              label: groveText(
-                                ('Next page', 'ಮುಂದಿನ ಪುಟ', 'अगला पृष्ठ'),
-                                widget.languageCode,
-                              ),
+                              label: groveText((
+                                'Next page',
+                                'ಮುಂದಿನ ಪುಟ',
+                                'अगला पृष्ठ',
+                              ), widget.languageCode),
                               onTap: () => _goToPage(_currentIndex + 1),
                             ),
                           ),
@@ -239,7 +253,10 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                           shape: BoxShape.circle,
                           gradient: i == _currentIndex
                               ? const LinearGradient(
-                                  colors: [Color(0xfff5cb7c), Color(0xffd79e4d)],
+                                  colors: [
+                                    Color(0xfff5cb7c),
+                                    Color(0xffd79e4d),
+                                  ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 )
@@ -472,7 +489,7 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Text(
-                      '${groveText(('Plate', 'ಚಿತ್ರ', 'चित्र'), widget.languageCode)} ${_roman(rec.sequence)} · ${rec.sequence} / ${widget.records.length}',
+                      '${groveText(('Plate', 'ಚಿತ್ರ', 'चित्र'), widget.languageCode)} ${_roman(rec.sequence)} · ${idx + 1} / ${widget.records.length}',
                       style: TextStyle(
                         color: groveTeak.withValues(alpha: 0.78),
                         fontSize: 12,
@@ -590,6 +607,24 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
           fontSize: compact ? 10.8 : 12.5,
           height: compact ? 1.24 : 1.32,
         ),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        groveText(
+          widget.recalled(rec.id)
+              ? (
+                  'Recalled both ways',
+                  'ಎರಡೂ ರೀತಿಯಲ್ಲಿ ನೆನಪಿಸಿಕೊಂಡಿದೆ',
+                  'दोनों तरह से याद किया',
+                )
+              : widget.discovered(rec.id)
+              ? ('Discovered', 'ಕಂಡುಹಿಡಿದಿದೆ', 'खोज पूरी हुई')
+              : ('Ready to explore', 'ಅನ್ವೇಷಣೆಗೆ ಸಿದ್ಧ', 'खोजने के लिए तैयार'),
+          widget.languageCode,
+        ),
+        key: ValueKey('album-progress-${rec.id}'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: groveInk, fontWeight: FontWeight.w700),
       ),
       SizedBox(height: compact ? 2 : 8),
       TextButton.icon(
