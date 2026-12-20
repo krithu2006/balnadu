@@ -225,17 +225,19 @@ class _ForestTravelSceneState extends State<ForestTravelScene>
           animation: widget.ambient,
           enabled: !widget.reducedMotion,
         ),
-        // 2. Curved mossy forest pathway rendered between the two habitats
-        IgnorePointer(
-          child: AnimatedBuilder(
-            animation: _travel,
-            builder: (_, _) => CustomPaint(
-              painter: _TravelPathPainter(
-                progress: widget.reducedMotion ? 1.0 : _travel.value,
+        // 2. Hide artificial curve during normal travel; render a faint dotted
+        // guidance path only when accessibility navigation is explicitly enabled.
+        if (MediaQuery.accessibleNavigationOf(context))
+          IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _travel,
+              builder: (_, _) => CustomPaint(
+                painter: _TravelPathPainter(
+                  progress: widget.reducedMotion ? 1.0 : _travel.value,
+                ),
               ),
             ),
           ),
-        ),
         // 3. Swaying foreground flowers along the travel path (butterfly can land!)
         InteractiveFloraLayer(
           specs: const <GroveFloraSpec>[
@@ -281,24 +283,32 @@ class _ForestTravelSceneState extends State<ForestTravelScene>
             if (spec.isPerch) _butterfly.respondToFlower(spec.anchor);
           },
         ),
-        // 4. Continuously travelling articulated butterfly companion
-        ListenableBuilder(
-          listenable: _butterfly,
-          builder: (_, _) => ArticulatedButterfly(
-            key: const ValueKey('grove-travel-butterfly'),
-            anchor: _butterfly.anchor,
-            waypoints: _butterfly.waypoints,
-            flutter: widget.ambient,
-            reducedMotion: widget.reducedMotion,
-            behavior: _butterfly.behavior,
-            size: widget.wide ? 78 : 68,
-            semanticsLabel: _t((
-              'Butterfly leading to ${_t(widget.toRecord.shortName)}',
-              '${_t(widget.toRecord.shortName)} ಕಡೆಗೆ ಕರೆದೊಯ್ಯುವ ಚಿಟ್ಟೆ',
-              '${_t(widget.toRecord.shortName)} की ओर ले जाती तितली',
-            )),
-            onTap: _completeTravel,
-          ),
+        // 4. Continuously travelling articulated butterfly with depth-aware scale
+        AnimatedBuilder(
+          animation: _travel,
+          builder: (_, _) {
+            final t = widget.reducedMotion ? 1.0 : _travel.value;
+            final depthScale =
+                0.76 + math.sin(t * math.pi) * 0.36; // closer mid-clearing!
+            return ListenableBuilder(
+              listenable: _butterfly,
+              builder: (_, _) => ArticulatedButterfly(
+                key: const ValueKey('grove-travel-butterfly'),
+                anchor: _butterfly.anchor,
+                waypoints: _butterfly.waypoints,
+                flutter: widget.ambient,
+                reducedMotion: widget.reducedMotion,
+                behavior: _butterfly.behavior,
+                size: (widget.wide ? 72 : 62) * depthScale,
+                semanticsLabel: _t((
+                  'Butterfly leading to ${_t(widget.toRecord.shortName)}',
+                  '${_t(widget.toRecord.shortName)} ಕಡೆಗೆ ಕರೆದೊಯ್ಯುವ ಚಿಟ್ಟೆ',
+                  '${_t(widget.toRecord.shortName)} की ओर ले जाती तितली',
+                )),
+                onTap: _completeTravel,
+              ),
+            );
+          },
         ),
         // 5. Foreground occluding leafy spray (butterfly glides behind then emerges!)
         IgnorePointer(
@@ -618,14 +628,19 @@ class _TravelPathPainter extends CustomPainter {
     final metrics = p.computeMetrics();
     for (final m in metrics) {
       final len = math.max(0.0, m.length * progress.clamp(0.0, 1.0));
-      canvas.drawPath(
-        m.extractPath(0, len),
-        Paint()
-          ..color = const Color(0xd8ffe399)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.2
-          ..strokeCap = StrokeCap.round,
-      );
+      var dist = 0.0;
+      while (dist < len) {
+        final end = math.min(len, dist + 6.0);
+        canvas.drawPath(
+          m.extractPath(dist, end),
+          Paint()
+            ..color = const Color(0x66ffe8a8)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.0
+            ..strokeCap = StrokeCap.round,
+        );
+        dist += 16.0;
+      }
     }
   }
 

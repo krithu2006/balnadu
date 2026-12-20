@@ -13,20 +13,19 @@ import 'package:jain_stories_app/features/adventure/banyan_grove/grove_screen.da
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('allTwentyFourAlbumEntries stays authoritative and keeps #15 pending', () {
+  test('allTwentyFourAlbumEntries covers all 24 canonical records including Vajra-Danda', () {
     final entries = allTwentyFourAlbumEntries;
     expect(entries, hasLength(24));
     expect(entries.map((e) => e.sequence).toList(), List.generate(24, (i) => i + 1));
 
-    final pending = entries.where((e) => e.artworkPending).toList();
-    expect(pending, hasLength(1));
-    expect(pending.single.sequence, 15);
-    expect(pending.single.id, 'dharmanatha');
-    expect(pending.single.playable, isFalse);
-    expect(pending.single.record, isNull);
+    final dharma = entries.singleWhere((e) => e.sequence == 15);
+    expect(dharma.id, 'dharmanatha');
+    expect(dharma.playable, isTrue);
+    expect(dharma.artworkPending, isFalse);
+    expect(dharma.record?.assetPath, 'assets/adventure/banyan_grove/emblem_vajra.webp');
 
     final playable = entries.where((e) => e.playable).toList();
-    expect(playable, hasLength(23));
+    expect(playable, hasLength(24));
     expect(
       playable.every((e) => e.record != null && e.record!.assetPath.isNotEmpty),
       isTrue,
@@ -75,7 +74,7 @@ void main() {
               groveRegionIds[0]: (1, 4),
               groveRegionIds[1]: (1, 4),
               groveRegionIds[2]: (0, 4),
-              groveRegionIds[3]: (0, 3),
+              groveRegionIds[3]: (0, 4),
               groveRegionIds[4]: (0, 4),
               groveRegionIds[5]: (0, 4),
             },
@@ -91,19 +90,28 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('2 / 23 discovered'), findsOneWidget);
+    expect(find.textContaining('2 discovered · 24 available · 24 total'), findsOneWidget);
     expect(find.textContaining('Banyan Grove 1/4'), findsOneWidget);
     expect(find.textContaining('Rishabhanatha'), findsWidgets);
 
-    // Jump to Sandstone Glade (contains #15 Dharmanatha pending review)
+    // Quick-check toggle on discovered entry hides and re-reveals emblem badge
+    final quickCheck = find.byKey(const ValueKey('album-24-recall-adinatha'));
+    await tester.tap(quickCheck);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Show emblem'), findsWidgets);
+    await tester.tap(quickCheck);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Quick check'), findsOneWidget);
+
+    // Jump to Wisdom Woods (contains #15 Dharmanatha with Vajra-Danda!)
     final regionList = find.byType(Scrollable).first;
-    final sandstoneTab = find.byKey(ValueKey('album-region-${groveRegionIds[3]}'));
+    final woodsTab = find.byKey(ValueKey('album-region-${groveRegionIds[3]}'));
     await tester.scrollUntilVisible(
-      sandstoneTab,
+      woodsTab,
       140,
       scrollable: regionList,
     );
-    await tester.tap(sandstoneTab);
+    await tester.tap(woodsTab);
     await tester.pumpAndSettle();
 
     // Tap entry #15 directly from chip strip
@@ -113,9 +121,9 @@ void main() {
     await tester.tap(chip15);
     await tester.pumpAndSettle();
     expect(find.textContaining('Dharmanatha'), findsWidgets);
-    expect(find.textContaining('Artwork under review'), findsOneWidget);
+    expect(find.textContaining('Vajra-Danda'), findsWidgets);
 
-    // Jump to Lotus Wetlands and check #7 Swastika entry
+    // Jump to Lotus Wetlands and check #7 Jain Swastika entry
     final lotusTab = find.byKey(ValueKey('album-region-${groveRegionIds[1]}'));
     await tester.scrollUntilVisible(
       lotusTab,
@@ -129,7 +137,7 @@ void main() {
     await tester.tap(chip7);
     await tester.pumpAndSettle();
     expect(find.textContaining('Suparshvanatha'), findsWidgets);
-    expect(find.textContaining('Traditional Jain swastika'), findsWidgets);
+    expect(find.textContaining('Jain Swastika'), findsWidgets);
 
     expect(tester.takeException(), isNull);
   });
@@ -199,16 +207,44 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('grove-enter')));
       await tester.pump(const Duration(milliseconds: 450));
 
-      // Region map opens with live progress and 24-entry album shortcut
+      // Region map opens with live progress and natural Discovery Album shortcut
       expect(find.byKey(const ValueKey('grove-region-map')), findsOneWidget);
-      expect(find.textContaining('0 / 23 discovered'), findsOneWidget);
+      expect(find.textContaining('0 / 24 discovered'), findsOneWidget);
       expect(find.byKey(const ValueKey('grove-region-open-album')), findsOneWidget);
 
-      // Enter Banyan Grove and reveal Station 1 (Bull)
+      // Opening Discovery Album from Region Map and pressing Back returns to Region Map (not Entrance!)
+      await tester.tap(find.byKey(const ValueKey('grove-region-open-album')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.textContaining('0 discovered · 24 available · 24 total'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('grove-back')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('grove-region-map')), findsOneWidget);
+
+      // Enter Banyan Grove and verify Ahimsa interactive value moment works
       await tester.tap(find.byKey(ValueKey('grove-region-${groveRegionIds[0]}')));
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 120));
       }
+      await tester.tap(find.byKey(const ValueKey('grove-dock-value')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('value-scene-ahimsa')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('value-action-ahimsa')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.textContaining('Every living being deserves kindness'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('value-continue')));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      // Reveal Station 1 (Bull)
       await tester.tap(find.byKey(const ValueKey('grove-station-0')));
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -218,12 +254,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
 
-      // Open album directly from station header -> live progress updated to 1 / 23!
+      // Open album directly from station header -> live progress updated to 1 discovered · 24 available!
       await tester.tap(find.byKey(const ValueKey('grove-header-album')));
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.textContaining('1 / 23 discovered'), findsOneWidget);
+      expect(find.textContaining('1 discovered · 24 available · 24 total'), findsOneWidget);
       expect(find.textContaining('Banyan Grove 1/4'), findsOneWidget);
 
       // Simulate offline app restart by mounting a fresh screen against same prefs
@@ -235,7 +271,7 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.textContaining('1 / 23 discovered'), findsOneWidget);
+      expect(find.textContaining('1 / 24 discovered'), findsOneWidget);
 
       // Verify loadAllRegions agrees
       final prefs = await SharedPreferences.getInstance();

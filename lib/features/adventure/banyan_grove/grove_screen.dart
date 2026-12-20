@@ -26,6 +26,7 @@ import 'grove_regions.dart';
 import 'grove_region_map.dart';
 import 'grove_station_stage.dart';
 import 'grove_travel.dart';
+import 'grove_value_moment.dart';
 import 'grove_widgets.dart';
 
 enum _GrovePage {
@@ -626,6 +627,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   }
 
   void _handleBack() {
+    if (_page == _GrovePage.album) {
+      setState(() => _page = _pageBeforeAlbum);
+      return;
+    }
     if (_showRegionMap) {
       setState(() => _showRegionMap = false);
       return;
@@ -636,10 +641,6 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     }
     if (!_allowed || _page == _GrovePage.entrance) {
       Navigator.of(context).maybePop();
-      return;
-    }
-    if (_page == _GrovePage.album) {
-      setState(() => _page = _pageBeforeAlbum);
       return;
     }
     if (_page == _GrovePage.map) {
@@ -674,7 +675,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 
   String _compactPillLabel(GroveCopy copy) {
     final raw = _t(copy);
-    if (raw == 'Traditional Jain swastika') return 'Jain swastika';
+    if (raw == 'Traditional Jain swastika') return 'Jain Swastika';
     final paren = raw.indexOf(' (');
     return paren > 4 ? raw.substring(0, paren) : raw;
   }
@@ -1600,6 +1601,40 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                 leading: Icons.task_alt_rounded,
                 onPressed: _progress.canAssess ? _startAssessment : null,
               ),
+              if (valueMomentForRegion(_region.id) != null)
+                GroveButton(
+                  key: const ValueKey('grove-dock-value'),
+                  label: _t(switch (valueMomentForRegion(_region.id)!) {
+                    GroveValueMomentKind.ahimsa => (
+                      'Kindness',
+                      'ದಯೆ',
+                      'दया',
+                    ),
+                    GroveValueMomentKind.patience => (
+                      'Patience',
+                      'ತಾಳ್ಮೆ',
+                      'धैर्य',
+                    ),
+                    GroveValueMomentKind.compassion => (
+                      'Care',
+                      'ಕರುಣೆ',
+                      'करुणा',
+                    ),
+                  }),
+                  compact: true,
+                  leading: Icons.volunteer_activism_outlined,
+                  onPressed: () {
+                    final kind = valueMomentForRegion(_region.id);
+                    if (kind == null) return;
+                    showGroveValueMomentSheet(
+                      context: context,
+                      kind: kind,
+                      languageCode: _lang,
+                      ambient: _ambient,
+                      reducedMotion: _reduced,
+                    );
+                  },
+                ),
               Semantics(
                 button: true,
                 label: _mapListMode

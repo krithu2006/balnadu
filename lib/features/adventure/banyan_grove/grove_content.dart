@@ -254,15 +254,15 @@ List<BanyanGroveRecord> get activeBanyanGroveRecords => [
 
 /// Shared respectful educational framing (never equates animal with Tirthankara).
 const GroveCopy banyanLanchhanaIntro = (
-  'A Lanchhana is an identifying emblem associated with a Tirthankara. Observing an illustration helps us recognize it.',
-  'ಲಾಂಛನವು ತೀರ್ಥಂಕರರಿಗೆ ಸಂಬಂಧಿಸಿದ ಗುರುತಿನ ಚಿಹ್ನೆ. ಚಿತ್ರವನ್ನು ಗಮನಿಸುವುದರಿಂದ ಅದನ್ನು ಗುರುತಿಸಲು ಸಹಾಯವಾಗುತ್ತದೆ.',
-  'लांछन किसी तीर्थंकर से जुड़ा पहचान-चिह्न है। चित्र को देखकर हम उसे पहचानना सीखते हैं।',
+  'A Lanchhana is an identifying emblem associated with a Tirthankara. Looking carefully at its illustration helps us recognize it with respect.',
+  'ಲಾಂಛನವು ತೀರ್ಥಂಕರರಿಗೆ ಸಂಬಂಧಿಸಿದ ಗುರುತಿನ ಚಿಹ್ನೆ. ಅದರ ಚಿತ್ರವನ್ನು ಗೌರವದಿಂದ ಗಮನಿಸಿದಾಗ ಸುಲಭವಾಗಿ ಗುರುತಿಸಬಹುದು.',
+  'लांछन किसी तीर्थंकर से जुड़ा पहचान-चिह्न है। उसके चित्र को आदरपूर्वक देखने से हम उसे आसानी से पहचान सकते हैं।',
 );
 
 const GroveCopy banyanAidDisclaimer = (
-  'This emblem illustration is an educational aid.',
-  'ಈ ಲಾಂಛನದ ಚಿತ್ರವು ಕಲಿಕೆಗೆ ನೆರವಾಗುತ್ತದೆ.',
-  'यह लांछन चित्र सीखने में सहायक है।',
+  'This illustration is an educational aid for recognizing the emblem.',
+  'ಈ ಚಿತ್ರವು ಲಾಂಛನವನ್ನು ಗುರುತಿಸಲು ನೆರವಾಗುವ ಕಲಿಕಾ ಸಾಧನವಾಗಿದೆ.',
+  'यह चित्र लांछन को पहचानने में सहायक एक शैक्षिक माध्यम है।',
 );
 
 const GroveCopy banyanReviewBanner = (

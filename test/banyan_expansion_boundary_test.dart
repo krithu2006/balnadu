@@ -22,8 +22,7 @@ void main() {
       return;
     }
     expect(records.map((r) => r.sequence), [
-      for (var n = 1; n <= 24; n++)
-        if (n != 15) n,
+      for (var n = 1; n <= 24; n++) n,
     ]);
     expect(records.map((r) => r.regionId).toSet(), groveRegionIds.toSet());
     for (final record in records) {

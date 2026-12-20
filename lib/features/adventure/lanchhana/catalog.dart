@@ -100,12 +100,12 @@ const forestCatalog =
       Lanchhana(
         "suparshvanatha",
         7,
-        ("Suparshvanatha", "ಸುಪಾರ್ಶ್ವನಾಥ", "सुपार्श्वनाथ"),
+        ("Suparshvanatha", "ಸುಪಾರ್ಶ್ವನಾಥರು", "सुपार्श्वनाथ"),
         ("Jain swastika", "ಜೈನ ಸ್ವಸ್ತಿಕ", "जैन स्वस्तिक"),
         (
-          "This traditional Jain emblem has four bent arms.",
-          "ಈ ಸಾಂಪ್ರದಾಯಿಕ ಜೈನ ಲಾಂಛನಕ್ಕೆ ನಾಲ್ಕು ಬಾಗಿದ ಭುಜಗಳಿವೆ.",
-          "इस पारंपरिक जैन लांछन की चार मुड़ी हुई भुजाएँ हैं।",
+          "Notice the four evenly bent arms of the sacred Jain Swastika.",
+          "ಪವಿತ್ರ ಜೈನ ಸ್ವಸ್ತಿಕದ ನಾಲ್ಕು ಸಮವಾಗಿ ಬಾಗಿದ ಭುಜಗಳನ್ನು ಗಮನಿಸಿ.",
+          "पवित्र जैन स्वस्तिक की चारों बराबर मुड़ी हुई भुजाएँ देखिए।",
         ),
       ),
       Lanchhana(
@@ -192,12 +192,12 @@ const forestCatalog =
       Lanchhana(
         "dharmanatha",
         15,
-        ("Dharmanatha", "ಧರ್ಮನಾಥ", "धर्मनाथ"),
+        ("Dharmanatha", "ಧರ್ಮನಾಥರು", "धर्मनाथ"),
         ("Vajra staff", "ವಜ್ರದಂಡ", "वज्रदंड"),
         (
-          "The vajra staff has a narrow handle and shaped ends.",
-          "ವಜ್ರದಂಡಕ್ಕೆ ತೆಳುವಾದ ಹಿಡಿ ಮತ್ತು ಅಲಂಕೃತ ತುದಿಗಳಿವೆ.",
-          "वज्रदंड की पकड़ पतली और दोनों सिरे आकारदार हैं।",
+          "The vajra-danda has a ringed central shaft and symmetrical diamond-shaped ends.",
+          "ವಜ್ರದಂಡಕ್ಕೆ ಉಂಗುರಗಳಿರುವ ಮಧ್ಯದ ಹಿಡಿ ಮತ್ತು ಎರಡೂ ಕಡೆ ಸಮರೂಪದ ತುದಿಗಳಿವೆ.",
+          "वज्रदंड की बीच की छड़ छल्लेदार है और दोनों सिरे एक-से हीराकार हैं।",
         ),
       ),
       Lanchhana(

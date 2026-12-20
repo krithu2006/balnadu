@@ -18,7 +18,7 @@ class GroveRegionMap extends StatelessWidget {
     required this.onSelect,
     this.regionCounts = const <String, (int, int)>{},
     this.totalDiscovered = 0,
-    this.totalPlayable = 23,
+    this.totalPlayable = 24,
     this.onOpenAlbum,
   });
 
@@ -69,7 +69,13 @@ class GroveRegionMap extends StatelessWidget {
                   ),
                 ),
               ),
-              // Live overall progress strip & 24-Tirthankara Discovery Album shortcut
+              // Soft curving valley trail visually connecting all 6 regions
+              IgnorePointer(
+                child: CustomPaint(
+                  painter: _RegionValleyPathPainter(wide: wide),
+                ),
+              ),
+              // Live overall progress strip & natural Discovery Album shortcut
               Positioned(
                 top: 10,
                 left: 14,
@@ -111,11 +117,7 @@ class GroveRegionMap extends StatelessWidget {
                           key: const ValueKey('grove-region-open-album'),
                           compact: true,
                           leading: Icons.auto_stories_outlined,
-                          label: groveText((
-                            '24-Entry Album',
-                            '24 ಲಾಂಛನಗಳ ಪುಸ್ತಕ',
-                            '24 लांछन पुस्तक',
-                          ), language),
+                          label: groveText(banyanAlbumTitle, language),
                           onPressed: onOpenAlbum,
                         ),
                     ],
@@ -171,4 +173,64 @@ class GroveRegionMap extends StatelessWidget {
       );
     },
   );
+}
+
+class _RegionValleyPathPainter extends CustomPainter {
+  const _RegionValleyPathPainter({required this.wide});
+  final bool wide;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pts = wide
+        ? const [
+            Offset(0.14, 0.78),
+            Offset(0.50, 0.78),
+            Offset(0.86, 0.78),
+            Offset(0.86, 0.34),
+            Offset(0.50, 0.34),
+            Offset(0.14, 0.34),
+          ]
+        : const [
+            Offset(0.24, 0.86),
+            Offset(0.76, 0.80),
+            Offset(0.24, 0.58),
+            Offset(0.76, 0.52),
+            Offset(0.24, 0.32),
+            Offset(0.76, 0.26),
+          ];
+    final path = Path()..moveTo(pts.first.dx * size.width, pts.first.dy * size.height);
+    for (var i = 1; i < pts.length; i++) {
+      final prev = pts[i - 1];
+      final cur = pts[i];
+      final mid = Offset(
+        (prev.dx + cur.dx) * 0.5 * size.width,
+        (prev.dy + cur.dy) * 0.5 * size.height + (i.isEven ? -14 : 14),
+      );
+      path.quadraticBezierTo(
+        mid.dx,
+        mid.dy,
+        cur.dx * size.width,
+        cur.dy * size.height,
+      );
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0x4a0c2015)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0x88f4d28b)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RegionValleyPathPainter old) => old.wide != wide;
 }
