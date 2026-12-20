@@ -10,7 +10,7 @@ import 'package:jain_stories_app/features/adventure/banyan_grove/grove_screen.da
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _capture = bool.fromEnvironment('CAPTURE_BANYAN_SHOTS');
-const _outDir = r'C:\Users\jaink\.balnadu-review\phase-10c1f-banyan-grove\shots';
+const _outDir = r'C:\Users\jaink\.balnadu-review\phase-10c1g-butterfly-adventure\shots';
 
 Future<void> _loadAppFonts() async {
   Future<void> loadFamily(String family, List<String> files) async {
@@ -123,7 +123,7 @@ Future<void> _captureMidDrag(
 }
 
 void main() {
-  testWidgets('capture real rendered Phase 10C.1F screenshots', (tester) async {
+  testWidgets('capture real rendered Phase 10C.1G screenshots', (tester) async {
     await _loadAppFonts();
     SharedPreferences.setMockInitialValues({});
     tester.view.devicePixelRatio = 1.0;
@@ -281,7 +281,7 @@ void main() {
     await _pumpSettled(tester);
     await _snap(tester, boundaryKey, '20_en_album_book_elephant');
 
-    // 8. Neutral Assessment
+    // 8. Neutral Assessment (forward & reverse over sunlit meadow — ZERO brown cabinet!) + Result + Completion
     await tester.tap(find.byKey(const ValueKey('grove-back')));
     await _pumpSettled(tester);
     await tester.tap(find.byKey(const ValueKey('grove-back')));
@@ -289,6 +289,33 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('grove-dock-assess')));
     await _pumpSettled(tester);
     await _snap(tester, boundaryKey, '21_en_assessment_neutral');
+
+    // Also answer all 8 items to capture the blooming Completion clearing!
+    for (var i = 0; i < 8; i++) {
+      final choices = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('assess-choice-'),
+      );
+      await tester.ensureVisible(choices.first);
+      await tester.tap(choices.first);
+      await tester.pump(const Duration(milliseconds: 60));
+      if (i < 7) {
+        final next = find.byKey(const ValueKey('assess-next'));
+        await tester.ensureVisible(next);
+        await tester.tap(next);
+        await tester.pump(const Duration(milliseconds: 60));
+      } else {
+        final submit = find.byKey(const ValueKey('assess-submit'));
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await _pumpSettled(tester);
+      }
+    }
+    await _snap(tester, boundaryKey, '29_en_recall_summary');
+    await tester.tap(find.byKey(const ValueKey('assess-finish-complete')));
+    await _pumpSettled(tester);
+    await _snap(tester, boundaryKey, '30_en_blooming_completion');
 
     // 9. Landscape: Asymmetric Entrance + Map + Two-page open Discovery Book!
     tester.view.physicalSize = const Size(844, 390);

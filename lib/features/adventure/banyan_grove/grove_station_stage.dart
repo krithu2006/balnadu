@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
 import 'grove_atmosphere.dart';
+import 'grove_butterfly.dart';
+import 'grove_config.dart';
 import 'grove_content.dart';
+import 'grove_flora.dart';
 
 const String _kGroveAssets = 'assets/adventure/banyan_grove/';
 
@@ -128,19 +131,35 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
     duration: const Duration(milliseconds: 560),
     value: widget.revealed ? 1.0 : 0.0,
   );
-  bool _animating = false;
+  bool _openingAnim = false;
+  int _animGen = 0;
   bool _dragging = false;
   double _dragSign = 0.0; // Locks opening polarity per gesture (prevents left-drag oscillation!)
+  Offset? _lensPos;
+  Offset? _butterflyTargetOverride;
+  bool _showBubble = true;
 
   @override
   void didUpdateWidget(covariant InteractiveStationViewport oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.record.id != widget.record.id) {
-      _animating = false;
+      _animGen++;
+      _openingAnim = false;
       _dragging = false;
+      _dragSign = 0.0;
+      _lensPos = null;
+      _butterflyTargetOverride = null;
+      _showBubble = true;
       _open.value = widget.revealed ? 1.0 : 0.0;
-    } else if (widget.revealed && _open.value < 1.0 && !_animating) {
-      _open.value = 1.0;
+    } else {
+      if (oldWidget.spotlight && !widget.spotlight) {
+        _lensPos = null;
+      }
+      if (widget.revealed && _open.value < 1.0 && !_openingAnim) {
+        _butterflyTargetOverride = null;
+        _showBubble = true;
+        _open.value = 1.0;
+      }
     }
   }
 
@@ -156,13 +175,15 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
       MediaQuery.accessibleNavigationOf(context);
 
   Future<void> _triggerReveal({double velocity = 0.0}) async {
-    if (_animating || widget.revealed) return;
+    if (_openingAnim || widget.revealed) return;
     if (_reduce) {
       _open.value = 1.0;
       widget.onRevealed();
       return;
     }
-    _animating = true;
+    _open.stop();
+    final gen = ++_animGen;
+    _openingAnim = true;
     try {
       const spring = SpringDescription(mass: 1.0, stiffness: 155, damping: 21);
       await _open
@@ -176,18 +197,19 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
             ),
           )
           .orCancel;
-      if (mounted) widget.onRevealed();
+      if (mounted && gen == _animGen) widget.onRevealed();
     } on TickerCanceled {
       // Interrupted safely.
     } finally {
-      _animating = false;
+      if (gen == _animGen) _openingAnim = false;
     }
   }
 
   void _onDragStart() {
     if (widget.revealed || _reduce) return;
+    _animGen++;
     _open.stop();
-    _animating = false;
+    _openingAnim = false;
     _dragging = true;
     _dragSign = 0.0;
   }
@@ -217,7 +239,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
       _open.value = 0.0;
       return;
     }
-    _animating = true;
+    final gen = ++_animGen;
     try {
       const spring = SpringDescription(mass: 1.0, stiffness: 210, damping: 24);
       await _open
@@ -232,9 +254,10 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
           )
           .orCancel;
     } on TickerCanceled {
-      // Interrupted safely by user re-grab.
+      // Interrupted safely by user re-grab or reveal tap.
     } finally {
-      _animating = false;
+      // Keeps close settle non-blocking for subsequent reveal taps.
+      if (gen == _animGen) _openingAnim = false;
     }
   }
 
@@ -336,12 +359,20 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
     required String prompt,
     required String hint,
   }) {
+    final cfg = groveStationConfigFor(rec);
     final animalOpacity = widget.revealed
         ? 1.0
         : ((t - 0.14) / 0.56).clamp(0.0, 1.0);
     final animalScale = widget.revealed
         ? 1.0
         : 0.92 + 0.08 * Curves.easeOutCubic.transform(t.clamp(0.0, 1.0));
+    final butterflyAnchor =
+        _butterflyTargetOverride ??
+        (widget.revealed ? cfg.revealPerchAnchor : cfg.perchAnchor);
+    final bubbleMsg = groveText(
+      widget.revealed ? cfg.discoveredPrompt : cfg.guidePrompt,
+      widget.languageCode,
+    );
 
     final interactive = LayoutBuilder(
       builder: (context, bounds) {
@@ -350,60 +381,57 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
           fit: StackFit.expand,
           clipBehavior: Clip.none,
           children: [
-            // 1. Soft grounded contact shadow + sunlit aura (zero rectangular card!)
+            // 1. Soft unclipped elliptical contact shadow beneath hooves/paws
             if (animalOpacity > 0.02)
               Opacity(
                 opacity: animalOpacity,
                 child: Align(
-                  alignment: Alignment(
-                    0,
-                    mechanic == StationMechanic.foliageCanopy ? 0.50 : 0.72,
-                  ),
-                  child: Container(
-                    width: math.min(bounds.maxWidth * 0.62, 260),
-                    height: 36,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(100),
-                      gradient: RadialGradient(
-                        colors: [
-                          const Color(0xff1b2b14).withValues(
-                            alpha: mechanic == StationMechanic.foliageCanopy
-                                ? 0.24
-                                : 0.42,
-                          ),
-                          Colors.transparent,
-                        ],
-                        radius: 0.95,
-                      ),
+                  alignment: Alignment(0, cfg.groundShadowY * 2 - 1),
+                  child: CustomPaint(
+                    size: Size(math.min(bounds.maxWidth * 0.62, 260), 26),
+                    painter: _ContactShadowPainter(
+                      alpha: mechanic == StationMechanic.foliageCanopy
+                          ? 0.20
+                          : 0.42,
                     ),
                   ),
                 ),
               ),
-            // 2. High-res ordinary animal standing directly in the sunlit clearing
+            // 2. High-res ordinary animal with subtle respectful breathing idle
             if (animalOpacity > 0.01)
               Positioned.fill(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
-                    widget.wide ? 12 : 18,
-                    widget.revealed ? 8 : 16,
-                    widget.wide ? 12 : 18,
-                    mechanic == StationMechanic.foliageCanopy ? 18 : 10,
+                    widget.wide ? 14 : 20,
+                    widget.revealed ? 12 : 20,
+                    widget.wide ? 14 : 20,
+                    cfg.animalBottomPadding,
                   ),
                   child: Opacity(
                     opacity: animalOpacity,
                     child: Transform.scale(
                       scale: animalScale,
+                      alignment: Alignment.bottomCenter,
                       child: DiscoveryRipple(
                         active: widget.revealed && !widget.spotlight,
                         reducedMotion: _reduce,
                         child: _AnimalInHabitat(
                           record: rec,
+                          config: cfg,
                           languageCode: widget.languageCode,
                           cacheWidth: cacheW,
+                          ambient: widget.ambient,
                           showSpotlight: widget.revealed && widget.spotlight,
                           reducedMotion: _reduce,
+                          lensPos: widget.revealed ? _lensPos : null,
+                          onLensDrag: widget.revealed && !_reduce
+                              ? (p) => setState(() => _lensPos = p)
+                              : null,
                           onTap: widget.revealed
-                              ? widget.onToggleSpotlight
+                              ? () {
+                                  setState(() => _lensPos = null);
+                                  widget.onToggleSpotlight();
+                                }
                               : null,
                         ),
                       ),
@@ -411,7 +439,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                   ),
                 ),
               ),
-            // 3. Direct-manipulation environmental mechanism (NO outer cabinet box!)
+            // 3. Direct-manipulation environmental mechanism (physically anchored!)
             if (!widget.revealed)
               Semantics(
                 label: prompt,
@@ -440,59 +468,81 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                   ),
                 ),
               ),
-            // 4. Floating sleek translucent drag/tap affordance pill (only when closed)
-            if (!widget.revealed && t < 0.24)
+            // 4. Interactive swaying wildflowers & riverbank lotus pads (never block closed mechanism!)
+            IgnorePointer(
+              ignoring: !widget.revealed,
+              child: InteractiveFloraLayer(
+                specs: cfg.flora,
+                ambient: widget.ambient,
+                reducedMotion: _reduce,
+                foregroundOnly: true,
+                flowerLabel: groveText(
+                  ('Garden flower', 'ಹೂವು', 'फूल'),
+                  widget.languageCode,
+                ),
+                foliageLabel: groveText(
+                  ('Foliage', 'ಎಲೆಗಳು', 'पत्तियाँ'),
+                  widget.languageCode,
+                ),
+                onFloraTap: widget.revealed
+                    ? (spec) {
+                        if (spec.isPerch) {
+                          setState(() => _butterflyTargetOverride = spec.anchor);
+                        }
+                      }
+                    : null,
+              ),
+            ),
+            // 5. Living articulated 3D-flapping butterfly companion (non-blocking while mechanism closed)
+            ArticulatedButterfly(
+              key: ValueKey('station-butterfly-${rec.id}'),
+              anchor: butterflyAnchor,
+              flutter: widget.ambient,
+              reducedMotion: _reduce,
+              waypoints: widget.revealed ? null : cfg.pathWaypoints,
+              behavior: widget.revealed
+                  ? ButterflyBehavior.resting
+                  : ButterflyBehavior.guiding,
+              size: widget.revealed ? 58 : 66,
+              semanticsLabel: groveText(
+                ('Butterfly companion', 'ಚಿಟ್ಟೆ ಮಿತ್ರ', 'तितली मित्र'),
+                widget.languageCode,
+              ),
+              onTap: widget.revealed
+                  ? () {
+                      setState(() {
+                        _showBubble = true;
+                        _butterflyTargetOverride = cfg.revealPerchAnchor;
+                      });
+                    }
+                  : null,
+            ),
+            // 6. Foreground occluding foliage (butterfly can glide behind it; excluded from TalkBack!)
+            IgnorePointer(
+              child: ExcludeSemantics(
+                child: InteractiveFloraLayer(
+                  specs: cfg.flora,
+                  ambient: widget.ambient,
+                  reducedMotion: _reduce,
+                  occlusionOnly: true,
+                ),
+              ),
+            ),
+            // 7. Compact dismissible butterfly narration pill after reveal (never blocks closed mechanism or duplicates instruction)
+            if (widget.revealed && _showBubble)
               Positioned(
-                left: 16,
-                right: 16,
-                bottom: 8,
-                child: IgnorePointer(
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xc8122b1e),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: groveGoldBright.withValues(alpha: 0.72),
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x4406150c),
-                            blurRadius: 12,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            mechanic == StationMechanic.woodenSlider
-                                ? Icons.swipe_right_rounded
-                                : Icons.swipe_rounded,
-                            color: groveGoldBright,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 7),
-                          Flexible(
-                            child: Text(
-                              prompt,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: grovePaper,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                left: 12,
+                right: 12,
+                top: 6,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ButterflyHintBubble(
+                    message: bubbleMsg,
+                    dismissLabel: groveText(
+                      ('Dismiss', 'ಮುಚ್ಚಿ', 'बंद करें'),
+                      widget.languageCode,
                     ),
+                    onDismiss: () => setState(() => _showBubble = false),
                   ),
                 ),
               ),
@@ -528,6 +578,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                       cacheWidth: 460,
                       fit: BoxFit.contain,
                       excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                   ),
                 ),
@@ -545,6 +596,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                       cacheWidth: 460,
                       fit: BoxFit.contain,
                       excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                   ),
                 ),
@@ -569,6 +621,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                     cacheWidth: 200,
                     fit: BoxFit.contain,
                     excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
                   ),
                 ),
               ),
@@ -578,10 +631,23 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
     ];
   }
 
-  /// Station 2 — Carved honey-teak panel riding along slim open-air bamboo-and-
-  /// brass rails right across the sparkling sunlit riverbank (NO cabinet box!).
+  /// Station 2 — Carved honey-teak panel riding along grounded mossy timber
+  /// posts and slim brass-tipped rails across the sunlit riverbank.
   List<Widget> _riverbankSlider(double t) {
+    Widget post() => Container(
+      width: 10,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xff4a2d1b), Color(0xff7d5030), Color(0xff3c2313)],
+        ),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: groveGold.withValues(alpha: 0.45), width: 0.8),
+      ),
+    );
     return [
+      // Grounded left & right timber posts anchoring rails into the grassy bank
+      Positioned(left: 16, top: 14, bottom: 18, child: post()),
+      Positioned(right: 16, top: 14, bottom: 18, child: post()),
       Positioned(
         left: 22,
         right: 22,
@@ -602,6 +668,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                       cacheWidth: 720,
                       fit: BoxFit.cover,
                       excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                     // Soft left shadow rim giving natural wood-plank depth
                     Positioned(
@@ -706,6 +773,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                           cacheWidth: 140,
                           fit: BoxFit.contain,
                           excludeFromSemantics: true,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
                         ),
                       ),
                     ),
@@ -736,6 +804,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
               cacheWidth: 640,
               fit: BoxFit.contain,
               excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
         ),
@@ -870,18 +939,26 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
 class _AnimalInHabitat extends StatelessWidget {
   const _AnimalInHabitat({
     required this.record,
+    required this.config,
     required this.languageCode,
     required this.cacheWidth,
+    required this.ambient,
     required this.showSpotlight,
     required this.reducedMotion,
+    this.lensPos,
+    this.onLensDrag,
     this.onTap,
   });
 
   final BanyanGroveRecord record;
+  final GroveStationConfig config;
   final String languageCode;
   final int cacheWidth;
+  final Animation<double> ambient;
   final bool showSpotlight;
   final bool reducedMotion;
+  final Offset? lensPos;
+  final ValueChanged<Offset>? onLensDrag;
   final VoidCallback? onTap;
 
   @override
@@ -897,102 +974,149 @@ class _AnimalInHabitat extends StatelessWidget {
             final spotY = (record.spotlight.dy * bounds.maxHeight - 27)
                 .clamp(0.0, math.max(0.0, bounds.maxHeight - 54))
                 .toDouble();
-            return Stack(
-              fit: StackFit.expand,
-              clipBehavior: Clip.none,
-              children: [
-                // Subtle sunlit mist halo directly behind the silhouette so it reads
-                // effortlessly over foliage while blending naturally into daylight.
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      colors: [
-                        const Color(0xfffffaea).withValues(alpha: 0.42),
-                        const Color(0xfffff2cd).withValues(alpha: 0.14),
-                        Colors.transparent,
-                      ],
-                      stops: const [0.0, 0.52, 0.90],
-                      radius: 0.96,
+            final activeLens = lensPos;
+            final distToFeature = activeLens == null
+                ? 999.0
+                : (activeLens - record.spotlight).distance;
+            final featureLit = showSpotlight || distToFeature < 0.16;
+
+            return GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onPanUpdate:
+                  onLensDrag == null ||
+                      bounds.maxWidth <= 0 ||
+                      bounds.maxHeight <= 0
+                  ? null
+                  : (d) => onLensDrag!(
+                      Offset(
+                        (d.localPosition.dx / bounds.maxWidth).clamp(0.05, 0.95),
+                        (d.localPosition.dy / bounds.maxHeight).clamp(0.05, 0.95),
+                      ),
                     ),
-                  ),
-                ),
-                Image.asset(
-                  record.assetPath,
-                  cacheWidth: cacheWidth,
-                  fit: BoxFit.contain,
-                  semanticLabel: groveText(record.lanchhana, languageCode),
-                  errorBuilder: (_, _, _) => Center(
-                    child: Text(
-                      groveText(record.lanchhana, languageCode),
-                      style: const TextStyle(
-                        color: grovePaper,
-                        fontWeight: FontWeight.w700,
+              child: Stack(
+                fit: StackFit.expand,
+                clipBehavior: Clip.none,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        colors: [
+                          const Color(0xfffffaea).withValues(alpha: 0.36),
+                          const Color(0xfffff2cd).withValues(alpha: 0.10),
+                          Colors.transparent,
+                        ],
+                        stops: const [0.0, 0.54, 0.90],
+                        radius: 0.96,
                       ),
                     ),
                   ),
-                ),
-                if (onTap != null)
-                  Positioned(
-                    left: spotX,
-                    top: spotY,
-                    child: IgnorePointer(
-                      child: AnimatedScale(
-                        scale: showSpotlight ? 1.0 : 0.72,
-                        duration: reducedMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 280),
-                        curve: Curves.easeOutBack,
-                        child: Container(
-                          width: 54,
-                          height: 54,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: showSpotlight
-                                  ? groveAmber
-                                  : groveGoldBright.withValues(alpha: 0.78),
-                              width: showSpotlight ? 3.2 : 1.9,
-                            ),
-                            color: showSpotlight
-                                ? const Color(0x36ffd273)
-                                : const Color(0x22fff6dc),
+                  // Gentle breathing idle motion anchored at feet (never distorts anatomy)
+                  AnimatedBuilder(
+                    animation: ambient,
+                    builder: (_, child) {
+                      final breathe =
+                          (reducedMotion ||
+                              config.idleMotion !=
+                                  EmblemIdleMotion.gentleBreathing)
+                          ? 1.0
+                          : 1.0 +
+                                0.014 *
+                                    math.sin(ambient.value * math.pi * 2 * 1.1);
+                      return Transform.scale(
+                        scaleX: 1.0,
+                        scaleY: breathe,
+                        alignment: Alignment.bottomCenter,
+                        child: child,
+                      );
+                    },
+                    child: Image.asset(
+                      record.assetPath,
+                      cacheWidth: cacheWidth,
+                      fit: BoxFit.contain,
+                      semanticLabel: groveText(record.lanchhana, languageCode),
+                      errorBuilder: (_, _, _) => Center(
+                        child: Text(
+                          groveText(record.lanchhana, languageCode),
+                          style: const TextStyle(
+                            color: grovePaper,
+                            fontWeight: FontWeight.w700,
                           ),
-                          child: showSpotlight
-                              ? null
-                              : const Icon(
-                                  Icons.search_rounded,
-                                  size: 20,
-                                  color: groveInk,
-                                ),
                         ),
                       ),
                     ),
                   ),
-                if (showSpotlight)
-                  Positioned(
-                    right: 4,
-                    bottom: 4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 13,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xd8102a1d),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: groveGoldBright),
-                      ),
-                      child: Text(
-                        groveText(record.featureLabel, languageCode),
-                        style: const TextStyle(
-                          color: groveGoldBright,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                  // Movable discovery lens ring (drag anywhere OR tap hotspot!)
+                  if (onTap != null)
+                    Positioned(
+                      left: activeLens != null
+                          ? (activeLens.dx * bounds.maxWidth - 30)
+                                .clamp(0.0, math.max(0.0, bounds.maxWidth - 60))
+                                .toDouble()
+                          : spotX,
+                      top: activeLens != null
+                          ? (activeLens.dy * bounds.maxHeight - 30)
+                                .clamp(0.0, math.max(0.0, bounds.maxHeight - 60))
+                                .toDouble()
+                          : spotY,
+                      child: IgnorePointer(
+                        child: AnimatedScale(
+                          scale: featureLit ? 1.08 : 0.78,
+                          duration: reducedMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 260),
+                          curve: Curves.easeOutBack,
+                          child: Container(
+                            width: activeLens != null ? 60 : 54,
+                            height: activeLens != null ? 60 : 54,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: featureLit
+                                    ? groveGoldBright
+                                    : groveGoldBright.withValues(alpha: 0.78),
+                                width: featureLit ? 3.2 : 2.0,
+                              ),
+                              color: featureLit
+                                  ? const Color(0x28ffd878)
+                                  : const Color(0x46102a1d),
+                            ),
+                            child: featureLit
+                                ? null
+                                : const Icon(
+                                    Icons.search_rounded,
+                                    size: 20,
+                                    color: groveGoldBright,
+                                  ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                  if (featureLit)
+                    Positioned(
+                      right: 4,
+                      bottom: 4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xd8102a1d),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: groveGoldBright),
+                        ),
+                        child: Text(
+                          groveText(record.featureLabel, languageCode),
+                          style: const TextStyle(
+                            color: groveGoldBright,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             );
           },
         ),
@@ -1006,4 +1130,35 @@ class _AnimalInHabitat extends StatelessWidget {
       child: GestureDetector(onTap: onTap, child: content),
     );
   }
+}
+
+class _ContactShadowPainter extends CustomPainter {
+  const _ContactShadowPainter({required this.alpha});
+  final double alpha;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final rx = size.width * 0.48;
+    final ry = size.height * 0.42;
+    if (rx <= 0 || ry <= 0) return;
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(1.0, ry / rx);
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xff142611).withValues(alpha: alpha),
+          const Color(0xff142611).withValues(alpha: alpha * 0.42),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.52, 1.0],
+      ).createShader(Rect.fromCircle(center: Offset.zero, radius: rx));
+    canvas.drawCircle(Offset.zero, rx, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ContactShadowPainter old) =>
+      old.alpha != alpha;
 }

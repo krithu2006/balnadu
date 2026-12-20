@@ -13,8 +13,11 @@ import '../../../widgets/reading_access_gate.dart';
 import 'access.dart';
 import 'grove_album.dart';
 import 'grove_atmosphere.dart';
+import 'grove_butterfly.dart';
+import 'grove_config.dart';
 import 'grove_connection_board.dart';
 import 'grove_content.dart';
+import 'grove_flora.dart';
 import 'grove_learning.dart';
 import 'grove_station_stage.dart';
 import 'grove_widgets.dart';
@@ -83,12 +86,16 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   bool _warmedAssets = false;
   bool _saveFailed = false;
 
-  // Guided practice ("Forest Spotter") state.
+  // Guided practice ("Forest Spotter") state — non-repeating shuffled deck!
   GroveQuestion? _practiceQuestion;
   String? _practiceChoice;
   bool? _practiceCorrect;
   bool _practiceUsedHint = false;
   int _practiceCursor = 0;
+  List<(String, GroveRecallDirection)> _practiceDeck =
+      const <(String, GroveRecallDirection)>[];
+  bool _showEntranceGuide = true;
+  Offset? _entranceButterflyOverride;
 
   // Sequence trail ("Walk the Grove Path") state.
   int _sequenceStep = 0;
@@ -293,14 +300,28 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 
   void _startPractice() {
     if (!_progress.canPractice) return;
-    final exploredList = _records
+    final exploredIds = _records
         .where((r) => _progress.explored.contains(r.id))
+        .map((r) => r.id)
         .toList();
-    final rec = exploredList[_practiceCursor % exploredList.length];
-    final dir = _practiceCursor.isEven
-        ? GroveRecallDirection.forward
-        : GroveRecallDirection.reverse;
-    final q = _progress.buildQuestion(rec.id, dir);
+    // Rebuild a balanced non-repeating deck whenever explored set changes or wraps
+    final expectedLen = exploredIds.length * 2;
+    if (_practiceDeck.length != expectedLen ||
+        _practiceDeck.any((e) => !exploredIds.contains(e.$1))) {
+      // Interleave forward/reverse with offset +2 (for n>=3) so no record
+      // ever repeats back-to-back, including across the wrap boundary.
+      final n = exploredIds.length;
+      final shift = n >= 3 ? 2 : 1;
+      _practiceDeck = <(String, GroveRecallDirection)>[
+        for (var i = 0; i < n; i++) ...[
+          (exploredIds[i], GroveRecallDirection.forward),
+          (exploredIds[(i + shift) % n], GroveRecallDirection.reverse),
+        ],
+      ];
+      _practiceCursor = 0;
+    }
+    final (recId, dir) = _practiceDeck[_practiceCursor % _practiceDeck.length];
+    final q = _progress.buildQuestion(recId, dir);
     if (q == null) return;
     setState(() {
       _practiceQuestion = q;
@@ -598,14 +619,24 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
         return Stack(
           fit: StackFit.expand,
           children: [
-            // Full-bleed illustrated 2.5D forest scenery with gentle crossfade.
+            // Full-bleed illustrated 2.5D forest scenery with smooth butterfly camera crossfade.
             RepaintBoundary(
               child: AnimatedSwitcher(
                 duration: reduce
                     ? Duration.zero
-                    : const Duration(milliseconds: 420),
-                switchInCurve: Curves.easeOut,
+                    : const Duration(milliseconds: 520),
+                switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, anim) => reduce
+                    ? child
+                    : FadeTransition(
+                        opacity: anim,
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 1.045, end: 1.0)
+                              .animate(anim),
+                          child: child,
+                        ),
+                      ),
                 child: _page == _GrovePage.station
                     ? SizedBox.expand(
                         key: ValueKey('station-bg-${_records[_stationIndex].id}'),
@@ -618,7 +649,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                               groveSceneArt(context, _plateForPage),
                         ),
                       )
-                    : _page == _GrovePage.practice || _page == _GrovePage.match
+                    : _page == _GrovePage.practice ||
+                          _page == _GrovePage.match ||
+                          _page == _GrovePage.assessment ||
+                          _page == _GrovePage.assessmentResult
                     ? SizedBox.expand(
                         key: ValueKey('grove-plate-$_page'),
                         child: Image.asset(
@@ -630,9 +664,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                               groveSceneArt(context, _plateForPage),
                         ),
                       )
-                    : _page == _GrovePage.sequence
+                    : _page == _GrovePage.sequence ||
+                          _page == _GrovePage.complete
                     ? SizedBox.expand(
-                        key: const ValueKey('grove-plate-sequence'),
+                        key: ValueKey('grove-plate-$_page'),
                         child: Image.asset(
                           '${groveAssets}bg_banyan_arch.webp',
                           cacheWidth: 960,
@@ -729,6 +764,32 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
               animation: _ambient,
               enabled: !reduce && _foreground,
             ),
+            // Gentle rippling lotus blossoms strictly on the blue river water band of Station 2!
+            if (_page == _GrovePage.station &&
+                _records.isNotEmpty &&
+                _stationIndex < _records.length &&
+                _records[_stationIndex].mechanic == StationMechanic.woodenSlider)
+              InteractiveFloraLayer(
+                specs: const <GroveFloraSpec>[
+                  GroveFloraSpec(
+                    id: 'river_lotus_left',
+                    anchor: Offset(0.14, 0.90),
+                    kind: GroveFloraKind.waterLotus,
+                    scale: 0.92,
+                    foreground: true,
+                  ),
+                  GroveFloraSpec(
+                    id: 'river_lotus_right',
+                    anchor: Offset(0.86, 0.92),
+                    kind: GroveFloraKind.waterLotus,
+                    scale: 0.84,
+                    foreground: true,
+                  ),
+                ],
+                ambient: _ambient,
+                reducedMotion: reduce,
+                foregroundOnly: true,
+              ),
             // Foreground safe-area chrome + page content with transition safety.
             SafeArea(
               child: Column(
@@ -750,8 +811,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                       progressDone: _progress.explored.length,
                       progressTotal: _records.length,
                       showProgress:
-                          _page != _GrovePage.entrance &&
-                          _page != _GrovePage.album,
+                          _page == _GrovePage.map ||
+                          _page == _GrovePage.practice ||
+                          _page == _GrovePage.match ||
+                          _page == _GrovePage.sequence,
                     ),
                   ),
                   if (_saveFailed)
@@ -928,7 +991,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Direct-tap sunlit path / butterfly entrance affordance
+        // Direct-tap sunlit path entrance affordance
         Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
@@ -937,12 +1000,75 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
             child: const SizedBox.expand(),
           ),
         ),
-        CurvedButterflyGuide(
-          anchor: butterflyAnchor,
+        // Interactive border flowers anchored beside stone pillars (clear of text, path, and button!)
+        InteractiveFloraLayer(
+          specs: wide
+              ? const <GroveFloraSpec>[
+                  GroveFloraSpec(
+                    id: 'ent_marigold_right',
+                    anchor: Offset(0.94, 0.56),
+                    kind: GroveFloraKind.yellowMarigold,
+                    scale: 0.80,
+                    foreground: true,
+                    isPerch: true,
+                  ),
+                ]
+              : const <GroveFloraSpec>[
+                  GroveFloraSpec(
+                    id: 'ent_hibiscus_left',
+                    anchor: Offset(0.06, 0.62),
+                    kind: GroveFloraKind.pinkHibiscus,
+                    scale: 0.82,
+                    foreground: true,
+                    isPerch: true,
+                  ),
+                  GroveFloraSpec(
+                    id: 'ent_marigold_right',
+                    anchor: Offset(0.94, 0.61),
+                    kind: GroveFloraKind.yellowMarigold,
+                    scale: 0.82,
+                    foreground: true,
+                    isPerch: true,
+                  ),
+                ],
+          ambient: _ambient,
+          reducedMotion: _reduced,
+          foregroundOnly: true,
+          flowerLabel: _t(('Garden flower', 'ಹೂವು', 'फूल')),
+          foliageLabel: _t(('Foliage', 'ಎಲೆಗಳು', 'पत्तियाँ')),
+          onFloraTap: (spec) =>
+              setState(() => _entranceButterflyOverride = spec.anchor),
+        ),
+        ArticulatedButterfly(
+          anchor: _entranceButterflyOverride ?? butterflyAnchor,
           flutter: _ambient,
           reducedMotion: _reduced,
-          size: wide ? 82 : 72,
+          behavior: ButterflyBehavior.resting,
+          size: wide ? 86 : 76,
+          semanticsLabel: _t((
+            'Follow the butterfly into Banyan Grove',
+            'ಚಿಟ್ಟೆಯೊಂದಿಗೆ ಆಲದ ತೋಪಿಗೆ ಬನ್ನಿ',
+            'तितली के साथ बरगद उपवन चलें',
+          )),
+          onTap: () => _openPage(_GrovePage.map),
         ),
+        if (_showEntranceGuide && !wide)
+          Positioned(
+            left: 16,
+            right: 16,
+            top: 235,
+            child: Center(
+              child: ButterflyHintBubble(
+                message: _t((
+                  'Tap me or the path to begin!',
+                  'ಆರಂಭಿಸಲು ನನ್ನನ್ನು ಅಥವಾ ದಾರಿಯನ್ನು ಮುಟ್ಟಿ!',
+                  'शुरू करने के लिए मुझे या राह को छुएँ!',
+                )),
+                dismissLabel: _t(('Dismiss', 'ಮುಚ್ಚಿ', 'बंद करें')),
+                onDismiss: () => setState(() => _showEntranceGuide = false),
+              ),
+            ),
+          ),
         LayoutBuilder(
           builder: (context, bounds) => SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
@@ -1046,6 +1172,11 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                                   rec.assetPath,
                                   cacheWidth: 140,
                                   fit: BoxFit.contain,
+                                  excludeFromSemantics: true,
+                                  errorBuilder: (_, _, _) => const Icon(
+                                    Icons.park_outlined,
+                                    color: groveGoldBright,
+                                  ),
                                 )
                               : CircleAvatar(
                                   backgroundColor: groveTeak,
@@ -1124,12 +1255,6 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                               ),
                             ),
                           ),
-                          CurvedButterflyGuide(
-                            anchor: butterflyPos,
-                            flutter: _ambient,
-                            reducedMotion: _reduced,
-                            size: 56,
-                          ),
                           for (var i = 0; i < _records.length; i++)
                             _positionedLandmark(
                               canvasSize,
@@ -1138,6 +1263,17 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                               wide,
                               compact: compact,
                             ),
+                          // Rendered visually in front for 2.5D depth, non-blocking
+                          // so taps never miss the station landmark right beneath it.
+                          ExcludeSemantics(
+                            child: ArticulatedButterfly(
+                              anchor: butterflyPos,
+                              flutter: _ambient,
+                              reducedMotion: _reduced,
+                              behavior: ButterflyBehavior.guiding,
+                              size: 62,
+                            ),
+                          ),
                         ],
                       ),
                     );
@@ -1328,6 +1464,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
         ? _records.indexOf(nextRec)
         : (_stationIndex + 1) % _records.length;
     final hasUnvisited = nextRec != null;
+    final cfg = groveStationConfigFor(record);
 
     final info = Column(
       mainAxisSize: MainAxisSize.min,
@@ -1473,16 +1610,38 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
               GroveButton(
                 key: const ValueKey('grove-next-station'),
                 label: hasUnvisited
-                    ? _t(('Next station', 'ಮುಂದಿನ ತಾಣ', 'अगला पड़ाव'))
-                    : _t(('Back to Grove', 'ತೋಪಿಗೆ ಮರಳಿ', 'उपवन लौटें')),
+                    ? _t((
+                        'Fly to ${_t(nextRec.shortName)}',
+                        '${_t(nextRec.shortName)} ಕಡೆಗೆ',
+                        '${_t(nextRec.shortName)} की ओर',
+                      ))
+                    : (_progress.canMatch
+                          ? _t(('Weave & match', 'ಜೋಡಿಸಿ ಆಡಿ', 'मिलान खेलें'))
+                          : _t(('Back to Grove', 'ತೋಪಿಗೆ ಮರಳಿ', 'उपवन लौटें'))),
                 primary: true,
                 leading: hasUnvisited
                     ? Icons.arrow_forward_rounded
-                    : Icons.map_outlined,
+                    : Icons.gesture_rounded,
                 onPressed: hasUnvisited
                     ? () => _openStation(nextIndex)
-                    : () => _openPage(_GrovePage.map),
+                    : (_progress.canMatch
+                          ? () => _openPage(_GrovePage.match)
+                          : () => _openPage(_GrovePage.map)),
               ),
+              if (hasUnvisited && cfg.nextStepPrompt.$1.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    _t(cfg.nextStepPrompt),
+                    textAlign: wide ? TextAlign.left : TextAlign.center,
+                    style: const TextStyle(
+                      color: groveGoldBright,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
+                    ),
+                  ),
+                ),
             ],
           ),
         ],
@@ -1961,11 +2120,12 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                         ),
                       ),
                     ),
-                    CurvedButterflyGuide(
+                    ArticulatedButterfly(
                       anchor: butterflyAnchor,
                       flutter: _ambient,
                       reducedMotion: _reduced,
-                      size: 56,
+                      behavior: ButterflyBehavior.guiding,
+                      size: 62,
                     ),
                     for (var i = 0; i < _records.length; i++)
                       _trailWaypost(canvasSize, i, wide, compact: compact),
@@ -2112,6 +2272,11 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     cacheWidth: 96,
                     fit: BoxFit.contain,
                     excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.park_outlined,
+                      size: 18,
+                      color: groveGoldBright,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 7),
@@ -2194,6 +2359,11 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                       rec.assetPath,
                       cacheWidth: 160,
                       fit: BoxFit.contain,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.park_outlined,
+                        color: groveTeak,
+                      ),
                     ),
                   )
                 : Text(
@@ -2248,22 +2418,32 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
           constraints: BoxConstraints(maxWidth: wide ? 720 : 540),
           child: Column(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _assessment.length; i++)
-                    Container(
-                      width: i == _assessmentIndex ? 20 : 8,
-                      height: 8,
-                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(6),
-                        color: _assessmentSelections.containsKey(i)
-                            ? groveGoldBright
-                            : grovePaper.withValues(alpha: 0.30),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0x9c113020),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: groveGoldBright.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < _assessment.length; i++)
+                      Container(
+                        width: i == _assessmentIndex ? 20 : 8,
+                        height: 8,
+                        margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          color: _assessmentSelections.containsKey(i)
+                              ? groveGoldBright
+                              : grovePaper.withValues(alpha: 0.35),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 10),
               Text(
@@ -2370,21 +2550,30 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
               gradient: showAnimal
                   ? RadialGradient(
                       colors: selected
-                          ? const [Color(0xfff5e2b5), Color(0xffe1c88f)]
-                          : const [Color(0xfffff8e8), Color(0xfff0dfbb)],
+                          ? const [Color(0xfffffaeb), Color(0xffe7d29d)]
+                          : const [Color(0xe6fffbf0), Color(0xc8f0e2be)],
                     )
                   : LinearGradient(
                       colors: selected
-                          ? const [Color(0xff426a51), Color(0xff2c4b38)]
-                          : const [Color(0xff5e3920), Color(0xff3c2212)],
+                          ? const [Color(0xd82b6e4d), Color(0xcc1a4832)]
+                          : const [Color(0xb0123322), Color(0xa00d261a)],
                     ),
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(
                 color: selected
                     ? groveGoldBright
-                    : groveGold.withValues(alpha: 0.45),
-                width: selected ? 2.8 : 1.2,
+                    : grovePaper.withValues(alpha: 0.36),
+                width: selected ? 2.6 : 1.2,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: selected
+                      ? const Color(0x66ffe08c)
+                      : const Color(0x3606150c),
+                  blurRadius: selected ? 14 : 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: showAnimal
                 ? Column(
@@ -2490,31 +2679,46 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
               ),
               if (toRevise.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Text(
-                  _t((
-                    'Worth revisiting:',
-                    'ಮತ್ತೆ ನೋಡಲು ಉಪಯುಕ್ತ:',
-                    'इन्हें फिर से देखें:',
-                  )),
-                  style: const TextStyle(
-                    color: groveGoldBright,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xab113020),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: groveGoldBright.withValues(alpha: 0.38),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    for (final rec in toRevise)
-                      GroveButton(
-                        label: '${rec.sequence}. ${_t(rec.shortName)}',
-                        compact: true,
-                        onPressed: () => _openStation(_records.indexOf(rec)),
+                  child: Column(
+                    children: [
+                      Text(
+                        _t((
+                          'Worth revisiting:',
+                          'ಮತ್ತೆ ನೋಡಲು ಉಪಯುಕ್ತ:',
+                          'इन्हें फिर से देखें:',
+                        )),
+                        style: const TextStyle(
+                          color: groveGoldBright,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                  ],
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (final rec in toRevise)
+                            GroveButton(
+                              label: '${rec.sequence}. ${_t(rec.shortName)}',
+                              compact: true,
+                              onPressed: () =>
+                                  _openStation(_records.indexOf(rec)),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
               const SizedBox(height: 18),
@@ -2584,86 +2788,173 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     onPageChanged: (index) => setState(() => _albumIndex = index),
   );
 
-  // --- J. Respectful Completion ---
+  // --- J. Peaceful Blooming Sunlit Completion ---
   Widget _buildComplete(bool wide) {
     return Stack(
       fit: StackFit.expand,
       children: [
-        CurvedButterflyGuide(
-          anchor: const Offset(0.50, 0.22),
+        InteractiveFloraLayer(
+          specs: const <GroveFloraSpec>[
+            GroveFloraSpec(
+              id: 'cmp_jasmine_l',
+              anchor: Offset(0.08, 0.94),
+              kind: GroveFloraKind.whiteJasmine,
+              scale: 0.88,
+              foreground: true,
+            ),
+            GroveFloraSpec(
+              id: 'cmp_marigold_r',
+              anchor: Offset(0.92, 0.94),
+              kind: GroveFloraKind.yellowMarigold,
+              scale: 0.88,
+              foreground: true,
+            ),
+          ],
+          ambient: _ambient,
+          reducedMotion: _reduced,
+          foregroundOnly: true,
+        ),
+        ArticulatedButterfly(
+          anchor: const Offset(0.50, 0.16),
           flutter: _ambient,
           reducedMotion: _reduced,
-          size: 72,
+          behavior: ButterflyBehavior.resting,
+          size: 78,
         ),
         Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 82, 22, 24),
+            padding: const EdgeInsets.fromLTRB(20, 76, 20, 28),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 500),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  groveDisplayHeading(
-                    context,
-                    _t((
-                      'Banyan Grove Visited',
-                      'ಆಲದ ತೋಪು ಪೂರ್ಣವಾಯಿತು',
-                      'बरगद उपवन पूर्ण हुआ',
-                    )),
-                    size: 32,
-                    languageCode: _lang,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+                decoration: BoxDecoration(
+                  color: const Color(0xbc102e1f),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: groveGoldBright.withValues(alpha: 0.56),
+                    width: 1.4,
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _t((
-                      'You explored ${_progress.explored.length} of ${_records.length} stations and recalled ${_progress.recalledCount} of ${_records.length} associations both ways.',
-                      'ನೀವು ${_records.length} ರಲ್ಲಿ ${_progress.explored.length} ತಾಣಗಳನ್ನು ನೋಡಿ, ${_progress.recalledCount} ಸಂಬಂಧಗಳನ್ನು ಎರಡೂ ದಿಕ್ಕಿನಲ್ಲಿ ನೆನಪಿಸಿಕೊಂಡಿದ್ದೀರಿ.',
-                      'आपने ${_records.length} में से ${_progress.explored.length} पड़ाव देखे और ${_progress.recalledCount} संबंध दोनों दिशाओं में याद किए।',
-                    )),
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: grovePaper,
-                      fontSize: 16.5,
-                      height: 1.45,
-                      shadows: const [
-                        Shadow(color: Colors.black87, blurRadius: 8),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x5506150c),
+                      blurRadius: 24,
+                      offset: Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    groveDisplayHeading(
+                      context,
+                      _t((
+                        'Banyan Grove Visited',
+                        'ಆಲದ ತೋಪು ಪೂರ್ಣವಾಯಿತು',
+                        'बरगद उपवन पूर्ण हुआ',
+                      )),
+                      size: 30,
+                      languageCode: _lang,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      _t((
+                        'You explored ${_progress.explored.length} of ${_records.length} stations and recalled ${_progress.recalledCount} of ${_records.length} associations both ways.',
+                        'ನೀವು ${_records.length} ರಲ್ಲಿ ${_progress.explored.length} ತಾಣಗಳನ್ನು ನೋಡಿ, ${_progress.recalledCount} ಸಂಬಂಧಗಳನ್ನು ಎರಡೂ ದಿಕ್ಕಿನಲ್ಲಿ ನೆನಪಿಸಿಕೊಂಡಿದ್ದೀರಿ.',
+                        'आपने ${_records.length} में से ${_progress.explored.length} पड़ाव देखे और ${_progress.recalledCount} संबंध दोनों दिशाओं में याद किए।',
+                      )),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: grovePaper,
+                        fontSize: 15.5,
+                        height: 1.42,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    // Compact visual recap of the four discovered ordinary animal emblems
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final r in _records)
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 58,
+                                height: 58,
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xe8fffbf0),
+                                  border: Border.all(
+                                    color: _progress.recalledBothWays(r.id)
+                                        ? groveGoldBright
+                                        : grovePaper.withValues(alpha: 0.45),
+                                    width: _progress.recalledBothWays(r.id)
+                                        ? 2.4
+                                        : 1.2,
+                                  ),
+                                ),
+                                child: Image.asset(
+                                  r.assetPath,
+                                  cacheWidth: 160,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, _, _) => const Icon(
+                                    Icons.park_outlined,
+                                    color: groveInk,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                _t(r.lanchhana),
+                                style: const TextStyle(
+                                  color: groveGoldBright,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 22),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      GroveButton(
-                        label: _t((
-                          'Revisit stations',
-                          'ತಾಣಗಳನ್ನು ಮತ್ತೆ ನೋಡಿ',
-                          'पड़ाव फिर देखें',
-                        )),
-                        primary: true,
-                        leading: Icons.explore_outlined,
-                        onPressed: () => _openPage(_GrovePage.map),
-                      ),
-                      GroveButton(
-                        label: _t(banyanAlbumTitle),
-                        leading: Icons.auto_stories_outlined,
-                        onPressed: () => _openAlbum(0),
-                      ),
-                      GroveButton(
-                        label: _t(('Practice again', 'ಮತ್ತೆ ಅಭ್ಯಾಸ', 'फिर अभ्यास')),
-                        leading: Icons.refresh_rounded,
-                        onPressed: _progress.canPractice ? _startPractice : null,
-                      ),
-                      GroveButton(
-                        label: _t(('Leave grove', 'ಹೊರಡಿ', 'उपवन से लौटें')),
-                        leading: Icons.arrow_back_rounded,
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                    ],
-                  ),
-                ],
+                    const SizedBox(height: 18),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        GroveButton(
+                          label: _t((
+                            'Revisit stations',
+                            'ತಾಣಗಳನ್ನು ಮತ್ತೆ ನೋಡಿ',
+                            'पड़ाव फिर देखें',
+                          )),
+                          primary: true,
+                          leading: Icons.explore_outlined,
+                          onPressed: () => _openPage(_GrovePage.map),
+                        ),
+                        GroveButton(
+                          label: _t(banyanAlbumTitle),
+                          leading: Icons.auto_stories_outlined,
+                          onPressed: () => _openAlbum(0),
+                        ),
+                        GroveButton(
+                          label: _t(('Practice again', 'ಮತ್ತೆ ಅಭ್ಯಾಸ', 'फिर अभ्यास')),
+                          leading: Icons.refresh_rounded,
+                          onPressed: _progress.canPractice ? _startPractice : null,
+                        ),
+                        GroveButton(
+                          label: _t(('Leave grove', 'ಹೊರಡಿ', 'उपवन से लौटें')),
+                          leading: Icons.arrow_back_rounded,
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

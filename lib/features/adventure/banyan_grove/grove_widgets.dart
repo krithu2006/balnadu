@@ -157,7 +157,7 @@ class GroveGlassHeader extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         Expanded(
           child: Center(
             child: GlassSurface.chrome(
@@ -165,7 +165,7 @@ class GroveGlassHeader extends StatelessWidget {
               fill: glassFill,
               border: rim,
               boxShadow: const [],
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -176,12 +176,13 @@ class GroveGlassHeader extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         color: grovePaper,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                   if (showProgress && progressTotal > 0) ...[
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 7),
                     Semantics(
                       label: '$progressDone / $progressTotal',
                       child: Row(
@@ -189,9 +190,9 @@ class GroveGlassHeader extends StatelessWidget {
                         children: [
                           for (var i = 0; i < progressTotal; i++)
                             Container(
-                              width: 8,
-                              height: 8,
-                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              width: 6.5,
+                              height: 6.5,
+                              margin: const EdgeInsets.symmetric(horizontal: 1.5),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: i < progressDone
@@ -580,6 +581,7 @@ class ForestLandmarkNode extends StatelessWidget {
             cacheWidth: 120,
             fit: BoxFit.contain,
             excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
         ),
         Expanded(
@@ -588,6 +590,7 @@ class ForestLandmarkNode extends StatelessWidget {
             cacheWidth: 120,
             fit: BoxFit.contain,
             excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
         ),
       ],
@@ -600,6 +603,7 @@ class ForestLandmarkNode extends StatelessWidget {
           cacheWidth: 160,
           fit: BoxFit.cover,
           excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
         ),
         Center(
           child: SizedBox(
@@ -609,6 +613,7 @@ class ForestLandmarkNode extends StatelessWidget {
               '${groveTrailAssets}knob.webp',
               cacheWidth: 64,
               excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
         ),
@@ -619,6 +624,7 @@ class ForestLandmarkNode extends StatelessWidget {
       cacheWidth: 160,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
     ),
     StationMechanic.foliageCanopy => Stack(
       fit: StackFit.expand,
@@ -628,6 +634,7 @@ class ForestLandmarkNode extends StatelessWidget {
           cacheWidth: 160,
           fit: BoxFit.cover,
           excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
         ),
         Transform.flip(
           flipX: true,
@@ -636,6 +643,7 @@ class ForestLandmarkNode extends StatelessWidget {
             cacheWidth: 160,
             fit: BoxFit.cover,
             excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
         ),
       ],
@@ -732,43 +740,44 @@ class AnimalStudyFrame extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Interactive anatomy observation hotspot directly on the ordinary animal
-                  Positioned(
-                    left: spotX,
-                    top: spotY,
-                    child: IgnorePointer(
-                      child: AnimatedScale(
-                        scale: showSpotlight ? 1.0 : 0.72,
-                        duration: reduce
-                            ? Duration.zero
-                            : const Duration(milliseconds: 280),
-                        curve: Curves.easeOutBack,
-                        child: Container(
-                          width: 54,
-                          height: 54,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
+                  // Interactive anatomy observation hotspot (hidden on static non-tappable assessment previews)
+                  if (showSpotlight || onTap != null)
+                    Positioned(
+                      left: spotX,
+                      top: spotY,
+                      child: IgnorePointer(
+                        child: AnimatedScale(
+                          scale: showSpotlight ? 1.0 : 0.72,
+                          duration: reduce
+                              ? Duration.zero
+                              : const Duration(milliseconds: 280),
+                          curve: Curves.easeOutBack,
+                          child: Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: showSpotlight
+                                    ? groveAmber
+                                    : groveGold.withValues(alpha: 0.70),
+                                width: showSpotlight ? 3.2 : 1.8,
+                              ),
                               color: showSpotlight
-                                  ? groveAmber
-                                  : groveGold.withValues(alpha: 0.70),
-                              width: showSpotlight ? 3.2 : 1.8,
+                                  ? const Color(0x30ffcf6e)
+                                  : const Color(0x18fff2cc),
                             ),
-                            color: showSpotlight
-                                ? const Color(0x30ffcf6e)
-                                : const Color(0x18fff2cc),
+                            child: showSpotlight
+                                ? null
+                                : const Icon(
+                                    Icons.search_rounded,
+                                    size: 20,
+                                    color: groveTeak,
+                                  ),
                           ),
-                          child: showSpotlight
-                              ? null
-                              : const Icon(
-                                  Icons.search_rounded,
-                                  size: 20,
-                                  color: groveTeak,
-                                ),
                         ),
                       ),
                     ),
-                  ),
                   if (showSpotlight)
                     Positioned(
                       right: 6,
