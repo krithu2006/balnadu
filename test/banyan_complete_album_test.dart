@@ -119,7 +119,10 @@ void main() {
       140,
       scrollable: regionList,
     );
-    await tester.tap(woodsTab);
+    await tester.ensureVisible(woodsTab);
+    await tester.pumpAndSettle();
+    expect(woodsTab.hitTestable(), findsOneWidget);
+    await tester.tap(woodsTab.hitTestable());
     await tester.pumpAndSettle();
 
     // Tap entry #15 directly from chip strip
@@ -138,7 +141,10 @@ void main() {
       -140,
       scrollable: regionList,
     );
-    await tester.tap(lotusTab);
+    await tester.ensureVisible(lotusTab);
+    await tester.pumpAndSettle();
+    expect(lotusTab.hitTestable(), findsOneWidget);
+    await tester.tap(lotusTab.hitTestable());
     await tester.pumpAndSettle();
     final chip7 = find.byKey(const ValueKey('album-entry-7'));
     await tester.scrollUntilVisible(chip7, -100, scrollable: chipList);

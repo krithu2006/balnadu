@@ -32,6 +32,7 @@ class CompleteForestAlbumBook extends StatefulWidget {
     required this.recalledIds,
     required this.regionCounts,
     required this.initialRegionId,
+    this.initialEntryId,
     required this.wide,
     required this.reducedMotion,
     required this.headingBuilder,
@@ -44,6 +45,7 @@ class CompleteForestAlbumBook extends StatefulWidget {
   final Set<String> recalledIds;
   final Map<String, (int done, int total)> regionCounts;
   final String initialRegionId;
+  final String? initialEntryId;
   final bool wide;
   final bool reducedMotion;
   final Widget Function(String text, {double size, Color color}) headingBuilder;
@@ -55,12 +57,19 @@ class CompleteForestAlbumBook extends StatefulWidget {
 }
 
 class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
-  late int _currentIndex = _firstIndexForRegion(widget.initialRegionId);
+  late int _currentIndex = _initialIndex();
   late final PageController _pager = PageController(initialPage: _currentIndex);
   final Set<String> _quickCheckHidden = <String>{};
   double _pagePosition = 0;
 
   String _t(GroveCopy copy) => groveText(copy, widget.languageCode);
+
+  int _initialIndex() {
+    final index = widget.entries.indexWhere(
+      (entry) => entry.id == widget.initialEntryId,
+    );
+    return index < 0 ? _firstIndexForRegion(widget.initialRegionId) : index;
+  }
 
   int _firstIndexForRegion(String regionId) {
     final idx = widget.entries.indexWhere((e) => e.regionId == regionId);
@@ -444,7 +453,11 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
             'चित्र समीक्षा में है',
           ))
         : recalled
-        ? _t(('Both-way recalled', 'ಎರಡೂ ದಿಕ್ಕಿನಲ್ಲಿ ನೆನಪು', 'दोनों दिशाओं में याद'))
+        ? _t((
+            'Both-way recalled',
+            'ಎರಡೂ ದಿಕ್ಕಿನಲ್ಲಿ ನೆನಪು',
+            'दोनों दिशाओं में याद',
+          ))
         : discovered
         ? _t(('Discovered', 'ನೋಡಲಾಗಿದೆ', 'खोजा गया'))
         : _t(('Not explored yet', 'ಇನ್ನೂ ಅನ್ವೇಷಿಸಿಲ್ಲ', 'अभी खोजा नहीं गया'));
@@ -629,11 +642,7 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
                     key: ValueKey('album-24-visit-${entry.id}'),
                     label: discovered
                         ? _t(('Visit station', 'ತಾಣ ನೋಡಿ', 'पड़ाव देखें'))
-                        : _t((
-                            'Explore',
-                            'ಅನ್ವೇಷಿಸಿ',
-                            'खोजें',
-                          )),
+                        : _t(('Explore', 'ಅನ್ವೇಷಿಸಿ', 'खोजें')),
                     compact: true,
                     leading: Icons.explore_outlined,
                     onPressed: () => widget.onVisitEntry(entry),
@@ -689,7 +698,11 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
                   ),
                 ),
                 const SizedBox(height: 4),
-                widget.headingBuilder(_t(entry.name), size: 22, color: groveInk),
+                widget.headingBuilder(
+                  _t(entry.name),
+                  size: 22,
+                  color: groveInk,
+                ),
                 const SizedBox(height: 8),
                 if (!hidden)
                   Text(
@@ -776,7 +789,11 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.hourglass_empty_rounded, size: 38, color: groveTeak),
+              const Icon(
+                Icons.hourglass_empty_rounded,
+                size: 38,
+                color: groveTeak,
+              ),
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -809,7 +826,8 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
             cacheWidth: 520,
             fit: BoxFit.cover,
             excludeFromSemantics: true,
-            errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xffdce7d1)),
+            errorBuilder: (_, _, _) =>
+                const ColoredBox(color: Color(0xffdce7d1)),
           ),
           if (discovered)
             Padding(

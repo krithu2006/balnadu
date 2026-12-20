@@ -82,10 +82,67 @@ class GroveFlowerCover extends StatelessWidget {
           child: Stack(
             key: const ValueKey('flower-discovery-cover'),
             clipBehavior: Clip.none,
-            children: [spray(left, false), spray(right, true)],
+            children: [
+              if (mechanic == StationMechanic.floweringArch)
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _ArchBranches(progress, artHeight),
+                  ),
+                ),
+              spray(left, false),
+              spray(right, true),
+            ],
           ),
         );
       },
     );
   }
+}
+
+/// Flexible stems join the side canopy to the moving foliage sprays.
+class _ArchBranches extends CustomPainter {
+  const _ArchBranches(this.progress, this.artHeight);
+
+  final double progress;
+  final double artHeight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bark = Paint()
+      ..color = const Color(0xff4e4828)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 5;
+    final light = Paint()
+      ..color = const Color(0xff7c7847)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.4;
+    for (final right in [false, true]) {
+      final direction = right ? -1.0 : 1.0;
+      final rootX = right ? size.width + 5 : -5.0;
+      final end = Offset(
+        size.width * (right ? 0.64 + 0.37 * progress : 0.36 - 0.37 * progress),
+        size.height * (0.14 + 0.07 * progress) +
+            artHeight * (right ? 0.43 : 0.32),
+      );
+      final rootY = size.height * (right ? 0.12 : 0.05);
+      final limb = Path()
+        ..moveTo(rootX, rootY)
+        ..cubicTo(
+          rootX + direction * size.width * 0.10,
+          rootY - 7,
+          end.dx - direction * size.width * 0.09,
+          end.dy + 9,
+          end.dx,
+          end.dy,
+        );
+      canvas.drawPath(limb, bark);
+      canvas.drawPath(limb.shift(const Offset(0, -1)), light);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ArchBranches oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.artHeight != artHeight;
 }

@@ -10,6 +10,7 @@ import 'package:jain_stories_app/features/adventure/banyan_grove/grove_screen.da
 import 'package:jain_stories_app/features/adventure/banyan_grove/grove_content.dart';
 import 'package:jain_stories_app/features/adventure/banyan_grove/grove_regions.dart';
 import 'package:jain_stories_app/features/adventure/banyan_grove/grove_learning.dart';
+import 'package:jain_stories_app/features/adventure/banyan_grove/grove_complete_album.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _capture = bool.fromEnvironment('CAPTURE_BANYAN_SHOTS');
@@ -763,4 +764,74 @@ void main() {
       expect(tester.takeException(), isNull, reason: '$name station');
     }
   }, skip: !(const bool.fromEnvironment('CAPTURE_LAYOUT_MATRIX') && banyanExpansionReview));
+
+  testWidgets('station album opens the exact reference without recording discovery', (tester) async {
+    final capture = const bool.fromEnvironment('CAPTURE_FINAL_HANDOVER');
+    if (capture) await _loadAppFonts();
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final boundary = GlobalKey();
+    var frame = 0;
+    Future<void> recordFrames(int count) async {
+      if (!capture) return;
+      final folder = Directory('$_outDir/station-frames')..createSync(recursive: true);
+      for (var i = 0; i < count; i++) {
+        await tester.pump(const Duration(milliseconds: 80));
+        await tester.runAsync(() async {
+          final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final image = await render.toImage();
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          image.dispose();
+          final number = (frame++).toString().padLeft(3, '0');
+          File('${folder.path}/frame-$number.png').writeAsBytesSync(data!.buffer.asUint8List());
+        });
+      }
+    }
+    for (final language in ['en', 'kn', 'hi']) {
+      await tester.pumpWidget(RepaintBoundary(
+        key: boundary,
+        child: MaterialApp(
+          key: ValueKey(language),
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            fontFamily: 'Nunito',
+            fontFamilyFallback: const ['NotoSansKannada', 'NotoSansDevanagari'],
+          ),
+          home: BanyanGroveScreen(
+            regionId: groveRegionIds[3],
+            startAtMap: true,
+            profileIdOverride: 'handover-$language',
+            isCurrentOverride: () => true,
+            initialLocaleOverride: Locale(language),
+          ),
+        ),
+      ));
+      await _pumpSettled(tester);
+      final station = find.byKey(const ValueKey('grove-station-2'));
+      await tester.ensureVisible(station);
+      await tester.tap(station.hitTestable());
+      await _pumpSettled(tester);
+      final cover = find.byKey(const ValueKey('station-mechanic-dharmanatha'));
+      expect(cover, findsOneWidget);
+      if (capture && language == 'en') {
+        await _snap(tester, boundary, 'after_closed_flowering_arch');
+        await recordFrames(12);
+      }
+      await tester.tap(find.byKey(const ValueKey('grove-header-album')));
+      if (language == 'en') await recordFrames(16);
+      await _pumpSettled(tester);
+      final book = find.byType(CompleteForestAlbumBook);
+      expect(tester.widget<CompleteForestAlbumBook>(book).exploredIds, isEmpty);
+      expect(find.byKey(const ValueKey('album-24-visit-dharmanatha')).hitTestable(), findsOneWidget);
+      if (capture) await _snap(tester, boundary, 'after_dharmanatha_album_$language');
+      await tester.tap(find.byKey(const ValueKey('grove-back')));
+      await _pumpSettled(tester);
+      expect(cover, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      if (language == 'en') await recordFrames(10);
+    }
+  }, skip: !banyanExpansionReview);
 }

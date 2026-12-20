@@ -146,6 +146,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 
   // Album index.
   int _albumIndex = 0;
+  String? _albumEntryId;
 
   bool get _hasAccess => banyanPrivateReview || banyanReligiousContentApproved;
 
@@ -534,10 +535,14 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   void _openAlbum([int? index]) {
     if (!_allowed) return;
     final maxIdx = _records.isEmpty ? 0 : _records.length - 1;
-    final target = (index ?? _albumIndex).clamp(0, maxIdx).toInt();
+    final fromStation = index == null && _page == _GrovePage.station;
+    final target = (index ?? (fromStation ? _stationIndex : _albumIndex))
+        .clamp(0, maxIdx)
+        .toInt();
     setState(() {
       if (_page != _GrovePage.album) _pageBeforeAlbum = _page;
       _albumIndex = target;
+      _albumEntryId = fromStation ? _records[target].id : null;
       _page = _GrovePage.album;
     });
   }
@@ -687,9 +692,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
       _stationRevealed
           ? '${_records[_stationIndex].sequence} · ${_compactPillLabel(_records[_stationIndex].lanchhana)}'
           : '${_records[_stationIndex].sequence} · ${_compactPillLabel(_records[_stationIndex].shortName)}',
-    _GrovePage.travel ||
-    _GrovePage.complete =>
-      _t(groveRegionNames[groveRegionIds.indexOf(_region.id)]),
+    _GrovePage.travel || _GrovePage.complete => _t(
+      groveRegionNames[groveRegionIds.indexOf(_region.id)],
+    ),
     _GrovePage.practice => _t(banyanPracticeLabel),
     _GrovePage.match => _t(banyanMatchLabel),
     _GrovePage.sequence => _t(banyanTrailLabel),
@@ -821,7 +826,8 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                           _page == _GrovePage.complete
                     ? SizedBox.expand(
                         key: ValueKey('grove-region-bg-${_region.id}-$_page'),
-                        child: _region.id == banyanFirstRegionId &&
+                        child:
+                            _region.id == banyanFirstRegionId &&
                                 _page == _GrovePage.map
                             ? groveSceneArt(context, 'fork')
                             : Image.asset(
@@ -1069,12 +1075,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
               regionCounts: _regionCounts,
               totalDiscovered: _allExploredIds.length,
               totalPlayable: activeBanyanGroveRecords.length,
-              onOpenAlbum: () {
-                setState(() {
-                  _pageBeforeAlbum = _GrovePage.entrance;
-                  _page = _GrovePage.album;
-                });
-              },
+              onOpenAlbum: _openAlbum,
               onSelect: _visitRegion,
             )
           : _buildEntrance(wide),
@@ -1605,11 +1606,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                 GroveButton(
                   key: const ValueKey('grove-dock-value'),
                   label: _t(switch (valueMomentForRegion(_region.id)!) {
-                    GroveValueMomentKind.ahimsa => (
-                      'Kindness',
-                      'ದಯೆ',
-                      'दया',
-                    ),
+                    GroveValueMomentKind.ahimsa => ('Kindness', 'ದಯೆ', 'दया'),
                     GroveValueMomentKind.patience => (
                       'Patience',
                       'ತಾಳ್ಮೆ',
@@ -2768,19 +2765,33 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                   ),
           ),
           const SizedBox(height: 10),
-          Text(
-            isForward
-                ? _t((
-                    'Choose the matching Lanchhana',
-                    'ಸರಿಯಾದ ಲಾಂಛನ ಆರಿಸಿ',
-                    'सही लांछन चुनें',
-                  ))
-                : _t((
-                    'Choose the matching Tirthankara',
-                    'ಸರಿಯಾದ ತೀರ್ಥಂಕರರನ್ನು ಆರಿಸಿ',
-                    'सही तीर्थंकर चुनें',
-                  )),
-            style: const TextStyle(color: grovePaper, fontSize: 15),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xe6103223),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Text(
+                isForward
+                    ? _t((
+                        'Choose the matching Lanchhana',
+                        'ಸರಿಯಾದ ಲಾಂಛನ ಆರಿಸಿ',
+                        'सही लांछन चुनें',
+                      ))
+                    : _t((
+                        'Choose the matching Tirthankara',
+                        'ಸರಿಯಾದ ತೀರ್ಥಂಕರರನ್ನು ಆರಿಸಿ',
+                        'सही तीर्थंकर चुनें',
+                      )),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: grovePaper,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           if (isForward)
@@ -3133,6 +3144,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
       },
       regionCounts: _regionCounts,
       initialRegionId: _region.id,
+      initialEntryId: _albumEntryId,
       wide: wide,
       reducedMotion: _reduced,
       headingBuilder: (text, {double size = 22, Color color = groveInk}) =>

@@ -457,8 +457,8 @@ class ForestAlbumEntry {
 
 /// Returns all 24 Tirthankaras in canonical traditional sequence (1..24) from
 /// the single authoritative catalog (`banyanGroveCandidateRecords` + `_catalog`).
-/// Position #15 (Dharmanatha) stays explicitly marked `artworkPending: true`
-/// without exposing any unreviewed asset.
+/// Position #15 (Dharmanatha) uses the Vajra-Danda draft in private review.
+/// Religious and artwork approval are still required before public release.
 List<ForestAlbumEntry> get allTwentyFourAlbumEntries {
   final firstFour = <ForestAlbumEntry>[
     for (final rec in banyanGroveCandidateRecords)

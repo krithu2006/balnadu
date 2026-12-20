@@ -187,7 +187,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byKey(const ValueKey('grove-look-closer')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('grove-look-closer')));
+      final closer = find.byKey(const ValueKey('grove-look-closer'));
+      await tester.ensureVisible(closer);
+      await tester.pump();
+      expect(closer.hitTestable(), findsOneWidget);
+      await tester.tap(closer.hitTestable());
       await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.byKey(const ValueKey('grove-back')));
       await tester.pump(const Duration(milliseconds: 350));
