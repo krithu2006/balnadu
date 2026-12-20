@@ -19,6 +19,7 @@ import 'grove_connection_board.dart';
 import 'grove_content.dart';
 import 'grove_flora.dart';
 import 'grove_learning.dart';
+import 'grove_regions.dart';
 import 'grove_station_stage.dart';
 import 'grove_travel.dart';
 import 'grove_widgets.dart';
@@ -46,12 +47,14 @@ enum _GrovePage {
 class BanyanGroveScreen extends StatefulWidget {
   const BanyanGroveScreen({
     super.key,
+    this.regionId = banyanFirstRegionId,
     this.profileIdOverride,
     this.isCurrentOverride,
     this.initialLocaleOverride,
   });
 
   /// Optional test harness hooks; normal navigation captures [ProfileService].
+  final String regionId;
   final String? profileIdOverride;
   final bool Function()? isCurrentOverride;
   final Locale? initialLocaleOverride;
@@ -67,8 +70,14 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   late final bool Function() _workspace;
   late final bool Function()? _parentTarget;
 
-  late final List<BanyanGroveRecord> _records = activeBanyanGroveRecords;
-  late final BanyanGroveProgress _progress = BanyanGroveProgress(records: _records);
+  late final GroveRegion _region = GroveRegion(
+    id: widget.regionId,
+    availableRecords: activeBanyanGroveRecords,
+  );
+  List<BanyanGroveRecord> get _records => _region.records;
+  late final BanyanGroveProgress _progress = BanyanGroveProgress(
+    records: _records,
+  );
   BanyanGroveStore? _store;
 
   late final AnimationController _ambient = AnimationController(
@@ -199,17 +208,22 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 
   Future<void> _precacheUpcoming() async {
     if (!mounted || !_foreground) return;
-    for (final file in const ['clearing', 'fork', 'canopy-wide', 'completion']) {
+    for (final file in const [
+      'clearing',
+      'fork',
+      'canopy-wide',
+      'completion',
+    ]) {
       if (!mounted || !_foreground) return;
       await precacheImage(groveSceneImage(context, file), context);
     }
-    for (final path in const [
-      '${groveAssets}bg_banyan_arch.webp',
-      '${groveAssets}bg_riverside_bank.webp',
-      '${groveAssets}bg_meadow_arch.webp',
-      '${groveAssets}bg_woodland_canopy.webp',
+    for (final path in [
+      ..._records.map(groveStationBgAsset),
       '${groveAssets}wooden_slider_door.webp',
       '${groveAssets}foliage_curtain_left.webp',
+      '${groveAssets}butterfly_wing_left.webp',
+      '${groveAssets}butterfly_wing_right.webp',
+      '${groveAssets}butterfly_body.webp',
     ]) {
       if (!mounted || !_foreground) return;
       await precacheImage(
@@ -247,15 +261,28 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   }
 
   Future<void> _loadProgress() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted || !_owns) return;
-    final store = BanyanGroveStore(prefs, _owner, () => mounted && _allowed);
-    await store.load(_progress);
-    if (!mounted) return;
-    setState(() {
-      _store = store;
-      _loading = false;
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || !_owns) return;
+      final store = BanyanGroveStore(
+        prefs,
+        _owner,
+        () => mounted && _allowed,
+        regionId: _region.id,
+      );
+      await store.load(_progress);
+      if (!mounted) return;
+      setState(() {
+        _store = store;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _saveFailed = true;
+      });
+    }
   }
 
   Future<void> _persist() async {
@@ -452,71 +479,75 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
           padding: const EdgeInsets.all(14),
           child: SingleChildScrollView(
             child: GlassSurface.chrome(
-            borderRadius: BorderRadius.circular(26),
-            fill: Colors.transparent,
-            border: Border.all(color: groveGold.withValues(alpha: 0.55)),
-            padding: EdgeInsets.zero,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: const Color(0xcc123020),
-                borderRadius: BorderRadius.circular(26),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    groveDisplayHeading(
-                      ctx,
-                      _t(('About Lanchhanas', 'ಲಾಂಛನದ ಬಗ್ಗೆ', 'लांछन के बारे में')),
-                      size: 22,
-                      languageCode: _lang,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _t(banyanLanchhanaIntro),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: grovePaper,
-                        fontSize: 15.5,
-                        height: 1.45,
+              borderRadius: BorderRadius.circular(26),
+              fill: Colors.transparent,
+              border: Border.all(color: groveGold.withValues(alpha: 0.55)),
+              padding: EdgeInsets.zero,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xcc123020),
+                  borderRadius: BorderRadius.circular(26),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      groveDisplayHeading(
+                        ctx,
+                        _t((
+                          'About Lanchhanas',
+                          'ಲಾಂಛನದ ಬಗ್ಗೆ',
+                          'लांछन के बारे में',
+                        )),
+                        size: 22,
+                        languageCode: _lang,
                       ),
-                    ),
-                const SizedBox(height: 8),
-                Text(
-                  _t(banyanAidDisclaimer),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: groveGoldBright.withValues(alpha: 0.90),
-                    fontStyle: FontStyle.italic,
-                    fontSize: 13.5,
-                    height: 1.38,
+                      const SizedBox(height: 10),
+                      Text(
+                        _t(banyanLanchhanaIntro),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: grovePaper,
+                          fontSize: 15.5,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _t(banyanAidDisclaimer),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: groveGoldBright.withValues(alpha: 0.90),
+                          fontStyle: FontStyle.italic,
+                          fontSize: 13.5,
+                          height: 1.38,
+                        ),
+                      ),
+                      if (!banyanReligiousContentApproved) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          _t(banyanReviewBanner),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: groveGoldBright,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      GroveButton(
+                        label: _t(banyanCloseLabel),
+                        primary: true,
+                        compact: true,
+                        onPressed: () => Navigator.of(ctx).pop(),
+                      ),
+                    ],
                   ),
                 ),
-                if (!banyanReligiousContentApproved) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    _t(banyanReviewBanner),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: groveGoldBright,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                GroveButton(
-                  label: _t(banyanCloseLabel),
-                  primary: true,
-                  compact: true,
-                  onPressed: () => Navigator.of(ctx).pop(),
-                ),
-              ],
+              ),
             ),
-            ),
-            ),
-          ),
           ),
         ),
       ),
@@ -551,7 +582,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     _GrovePage.entrance => 'entrance',
     _GrovePage.map => 'fork',
     _GrovePage.station =>
-      _records[_stationIndex].mechanic == StationMechanic.woodenSlider
+      groveStationConfigFor(_records[_stationIndex]).hasWaterShimmer
           ? 'stream'
           : 'clearing',
     _GrovePage.travel => 'clearing',
@@ -565,14 +596,16 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   String get _headerTitle => switch (_page) {
     _GrovePage.entrance => _t(banyanSubtitle),
     _GrovePage.map => _t(banyanTitle),
-    _GrovePage.station => _stationRevealed
-        ? '${_records[_stationIndex].sequence} · ${_t(_records[_stationIndex].lanchhana)}'
-        : '${_records[_stationIndex].sequence} · ${_t(_records[_stationIndex].shortName)}',
+    _GrovePage.station =>
+      _stationRevealed
+          ? '${_records[_stationIndex].sequence} · ${_t(_records[_stationIndex].lanchhana)}'
+          : '${_records[_stationIndex].sequence} · ${_t(_records[_stationIndex].shortName)}',
     _GrovePage.travel => _t(banyanTitle),
     _GrovePage.practice => _t(banyanPracticeLabel),
     _GrovePage.match => _t(banyanMatchLabel),
     _GrovePage.sequence => _t(banyanTrailLabel),
-    _GrovePage.assessment || _GrovePage.assessmentResult => _t(banyanAssessLabel),
+    _GrovePage.assessment ||
+    _GrovePage.assessmentResult => _t(banyanAssessLabel),
     _GrovePage.album => _t(banyanAlbumTitle),
     _GrovePage.complete => _t(banyanTitle),
   };
@@ -654,14 +687,18 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     : FadeTransition(
                         opacity: anim,
                         child: ScaleTransition(
-                          scale: Tween<double>(begin: 1.045, end: 1.0)
-                              .animate(anim),
+                          scale: Tween<double>(
+                            begin: 1.045,
+                            end: 1.0,
+                          ).animate(anim),
                           child: child,
                         ),
                       ),
                 child: _page == _GrovePage.station
                     ? SizedBox.expand(
-                        key: ValueKey('station-bg-${_records[_stationIndex].id}'),
+                        key: ValueKey(
+                          'station-bg-${_records[_stationIndex].id}',
+                        ),
                         child: Image.asset(
                           groveStationBgAsset(_records[_stationIndex]),
                           cacheWidth: 960,
@@ -717,8 +754,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                   !reduce &&
                   _foreground &&
                   _page == _GrovePage.station &&
-                  _records[_stationIndex].mechanic ==
-                      StationMechanic.woodenSlider,
+                  groveStationConfigFor(
+                    _records[_stationIndex],
+                  ).hasWaterShimmer,
             ),
             // Lightweight daylight-preserving scrim (keeps forest bright & crisp!).
             IgnorePointer(
@@ -784,14 +822,13 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
             ),
             AmbientPollenLayer(
               animation: _ambient,
-              enabled:
-                  !reduce && _foreground && _page != _GrovePage.travel,
+              enabled: !reduce && _foreground && _page != _GrovePage.travel,
             ),
             // Touch-responsive water ripples strictly on Station 2's turquoise stream band!
             if (_page == _GrovePage.station &&
                 _records.isNotEmpty &&
                 _stationIndex < _records.length &&
-                _records[_stationIndex].mechanic == StationMechanic.woodenSlider)
+                groveStationConfigFor(_records[_stationIndex]).hasWaterShimmer)
               Positioned(
                 left: 0,
                 right: 0,
@@ -799,31 +836,22 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                 height: 180,
                 child: InteractiveWaterRippleZone(
                   reducedMotion: reduce,
-                  semanticsLabel: _t(('River water', 'ನದಿ ನೀರು', 'नदी का पानी')),
+                  semanticsLabel: _t((
+                    'River water',
+                    'ನದಿ ನೀರು',
+                    'नदी का पानी',
+                  )),
                 ),
               ),
             // Gentle rippling lotus blossoms strictly on the blue river water band of Station 2!
             if (_page == _GrovePage.station &&
                 _records.isNotEmpty &&
                 _stationIndex < _records.length &&
-                _records[_stationIndex].mechanic == StationMechanic.woodenSlider)
+                groveStationConfigFor(_records[_stationIndex]).hasWaterShimmer)
               InteractiveFloraLayer(
-                specs: const <GroveFloraSpec>[
-                  GroveFloraSpec(
-                    id: 'river_lotus_left',
-                    anchor: Offset(0.14, 0.90),
-                    kind: GroveFloraKind.waterLotus,
-                    scale: 0.92,
-                    foreground: true,
-                  ),
-                  GroveFloraSpec(
-                    id: 'river_lotus_right',
-                    anchor: Offset(0.86, 0.92),
-                    kind: GroveFloraKind.waterLotus,
-                    scale: 0.84,
-                    foreground: true,
-                  ),
-                ],
+                specs: groveStationConfigFor(
+                  _records[_stationIndex],
+                ).waterFlora,
                 ambient: _ambient,
                 reducedMotion: reduce,
                 foregroundOnly: true,
@@ -933,8 +961,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 
   // --- A. Playable Living Forest Entrance (Stage A Benchmark) ---
   Widget _buildEntrance(bool wide) {
-    final defaultAnchor =
-        wide ? const Offset(0.72, 0.34) : const Offset(0.50, 0.44);
+    final defaultAnchor = wide
+        ? const Offset(0.72, 0.34)
+        : const Offset(0.50, 0.44);
     final perches = wide
         ? const <Offset>[
             Offset(0.72, 0.34),
@@ -991,8 +1020,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 
     final titleBlock = Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment:
-          wide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment: wide
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         if (!banyanReligiousContentApproved)
           Container(
@@ -1023,8 +1053,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
         const SizedBox(height: 6),
         Row(
           mainAxisSize: wide ? MainAxisSize.min : MainAxisSize.max,
-          mainAxisAlignment:
-              wide ? MainAxisAlignment.start : MainAxisAlignment.center,
+          mainAxisAlignment: wide
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.center,
           children: [
             if (!wide)
               const SizedBox(
@@ -1142,11 +1173,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     )
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        titleBlock,
-                        const SizedBox(height: 28),
-                        intro,
-                      ],
+                      children: [titleBlock, const SizedBox(height: 28), intro],
                     ),
             ),
           ),
@@ -1229,21 +1256,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 
   // --- B. Interactive Forest Map (Handcrafted Environmental Landmarks) ---
   Offset _mapAnchor(BanyanGroveRecord r, bool wide, {bool compact = false}) =>
-      wide
-      ? switch (r.sequence) {
-          1 => const Offset(0.14, 0.44),
-          2 => const Offset(0.38, 0.25),
-          3 => const Offset(0.62, 0.44),
-          _ => const Offset(0.86, 0.25),
-        }
-      : compact
-      ? switch (r.sequence) {
-          1 => const Offset(0.25, 0.74),
-          2 => const Offset(0.75, 0.74),
-          3 => const Offset(0.25, 0.24),
-          _ => const Offset(0.75, 0.24),
-        }
-      : r.stationAnchor;
+      _region.anchor(r, wide: wide, compact: compact);
 
   Widget _buildForestMap(bool wide) {
     final nextRec = _progress.nextToExplore ?? _records.first;
@@ -1337,8 +1350,11 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                       compact ? 290.0 : 320.0,
                     );
                     final canvasSize = Size(bounds.maxWidth, canvasH);
-                    final nextAnchor =
-                        _mapAnchor(nextRec, wide, compact: compact);
+                    final nextAnchor = _mapAnchor(
+                      nextRec,
+                      wide,
+                      compact: compact,
+                    );
                     final butterflyPos = wide
                         ? Offset(
                             (nextAnchor.dx + 0.06).clamp(0.08, 0.90),
@@ -1361,8 +1377,11 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                             child: CustomPaint(
                               painter: _ForestPathPainter(
                                 points: _records.map((r) {
-                                  final a =
-                                      _mapAnchor(r, wide, compact: compact);
+                                  final a = _mapAnchor(
+                                    r,
+                                    wide,
+                                    compact: compact,
+                                  );
                                   return Offset(
                                     a.dx * canvasSize.width,
                                     a.dy * canvasSize.height,
@@ -1445,8 +1464,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     : _t(('Show list', 'ಪಟ್ಟಿ ತೋರಿಸಿ', 'सूची दिखाएँ')),
                 child: IconButton(
                   key: const ValueKey('grove-map-toggle'),
-                  onPressed: () =>
-                      setState(() => _mapListMode = !_mapListMode),
+                  onPressed: () => setState(() => _mapListMode = !_mapListMode),
                   constraints: const BoxConstraints(
                     minWidth: 48,
                     minHeight: 48,
@@ -1509,7 +1527,11 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                             scrollDirection: Axis.horizontal,
                             child: Row(
                               children: [
-                                for (var i = 0; i < dockActions.length; i++) ...[
+                                for (
+                                  var i = 0;
+                                  i < dockActions.length;
+                                  i++
+                                ) ...[
                                   if (i > 0) const SizedBox(width: 7),
                                   dockActions[i],
                                 ],
@@ -1544,9 +1566,15 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   }) {
     final record = _records[index];
     final anchor = _mapAnchor(record, wide, compact: compact);
-    final nodeWidth = (area.width * (wide ? 0.23 : compact ? 0.44 : 0.42))
-        .clamp(124.0, 184.0)
-        .toDouble();
+    final nodeWidth =
+        (area.width *
+                (wide
+                    ? 0.23
+                    : compact
+                    ? 0.44
+                    : 0.42))
+            .clamp(124.0, 184.0)
+            .toDouble();
     final minCx = math.min(nodeWidth / 2 + 6, area.width / 2);
     final maxCx = math.max(minCx, area.width - nodeWidth / 2 - 6);
     final cx = (anchor.dx * area.width).clamp(minCx, maxCx).toDouble();
@@ -1585,8 +1613,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 
     final info = Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment:
-          wide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment: wide
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         if (!_stationRevealed) ...[
           Text(
@@ -1675,7 +1704,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
             decoration: BoxDecoration(
               color: const Color(0xa8123121),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: groveGoldBright.withValues(alpha: 0.72)),
+              border: Border.all(
+                color: groveGoldBright.withValues(alpha: 0.72),
+              ),
             ),
             child: Text(
               '${_t(('Lanchhana', 'ಲಾಂಛನ', 'लांछन'))} — ${_t(record.lanchhana)}',
@@ -1883,9 +1914,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                       color: groveInk.withValues(alpha: 0.86),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: _practiceCorrect!
-                            ? groveGoldBright
-                            : groveAmber,
+                        color: _practiceCorrect! ? groveGoldBright : groveAmber,
                         width: 1.6,
                       ),
                     ),
@@ -1915,8 +1944,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                       label: _t(banyanHintLabel),
                       compact: true,
                       leading: Icons.lightbulb_outline_rounded,
-                      onPressed: () =>
-                          setState(() => _practiceUsedHint = true),
+                      onPressed: () => setState(() => _practiceUsedHint = true),
                     ),
                   if (_practiceUsedHint && _practiceCorrect != true)
                     Padding(
@@ -1966,8 +1994,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
             onTap: () => _answerPractice(rec.id),
             child: AnimatedScale(
               scale: isRight ? 1.07 : (isWrong ? 0.96 : 1.0),
-              duration:
-                  _reduced ? Duration.zero : const Duration(milliseconds: 220),
+              duration: _reduced
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
               curve: Curves.easeOutBack,
               child: SizedBox(
                 width: 158,
@@ -1998,10 +2027,8 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                         rec.assetPath,
                         cacheWidth: 360,
                         fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.park_outlined,
-                          color: groveTeak,
-                        ),
+                        errorBuilder: (_, _, _) =>
+                            const Icon(Icons.park_outlined, color: groveTeak),
                       ),
                     ),
                     Container(
@@ -2088,8 +2115,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 
   // --- F. "Weave the Grove" Animated Matching Puzzle ---
   Widget _buildMatch(bool wide) {
-    final taught =
-        _records.where((r) => _progress.explored.contains(r.id)).toList();
+    final taught = _records
+        .where((r) => _progress.explored.contains(r.id))
+        .toList();
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 22),
       child: Center(
@@ -2105,9 +2133,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                 decoration: BoxDecoration(
                   color: const Color(0x9a112d1e),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: grovePaper.withValues(alpha: 0.24),
-                  ),
+                  border: Border.all(color: grovePaper.withValues(alpha: 0.24)),
                 ),
                 child: Text(
                   _t((
@@ -2130,8 +2156,8 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                 reducedMotion: _reduced,
                 selectedPrompt: _t((
                   'Now tap or drag to the matching picture.',
-                  'ಈಗ ಸರಿಯಾದ ಪ್ರಾಣಿ ಚಿತ್ರವನ್ನು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ.',
-                  'अब सही पशु चित्र तक ले जाएँ या छुएँ।',
+                  'ಈಗ ಸರಿಯಾದ ಲಾಂಛನದ ಚಿತ್ರವನ್ನು ಮುಟ್ಟಿ ಅಥವಾ ಎಳೆಯಿರಿ.',
+                  'अब सही लांछन के चित्र तक ले जाएँ या छुएँ।',
                 )),
                 matchedPrompt: _t((
                   'Thread woven!',
@@ -2152,7 +2178,11 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     requestAcceptedSelectionHaptic();
                   }
                   _mutate(
-                    () => _progress.recordMatchAttempt(nameId, pictureId, correct),
+                    () => _progress.recordMatchAttempt(
+                      nameId,
+                      pictureId,
+                      correct,
+                    ),
                   );
                 },
                 onAllMatched: () => requestAcceptedLightHaptic(),
@@ -2170,33 +2200,11 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     );
   }
 
-  String _hiOrdinalOblique(int seq) => switch (seq) {
-    1 => 'पहले',
-    2 => 'दूसरे',
-    3 => 'तीसरे',
-    _ => 'चौथे',
-  };
-
-  // --- G. "Walk the Grove Path" Spatial Sequence Trail ---
   Offset _sequenceAnchor(
     BanyanGroveRecord r,
     bool wide, {
     bool compact = false,
-  }) => wide
-      ? switch (r.sequence) {
-          1 => const Offset(0.14, 0.56),
-          2 => const Offset(0.38, 0.32),
-          3 => const Offset(0.62, 0.56),
-          _ => const Offset(0.86, 0.32),
-        }
-      : compact
-      ? switch (r.sequence) {
-          1 => const Offset(0.24, 0.74),
-          2 => const Offset(0.76, 0.74),
-          3 => const Offset(0.24, 0.24),
-          _ => const Offset(0.76, 0.24),
-        }
-      : r.trailAnchor;
+  }) => _region.anchor(r, wide: wide, compact: compact, trail: true);
 
   Widget _buildSequence(bool wide) {
     final done = _sequenceStep >= _records.length;
@@ -2208,10 +2216,16 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
           child: LayoutBuilder(
             builder: (context, bounds) {
               final compact = !wide && bounds.maxHeight < 280;
-              final canvasH = math.max(bounds.maxHeight, compact ? 230.0 : 250.0);
+              final canvasH = math.max(
+                bounds.maxHeight,
+                compact ? 230.0 : 250.0,
+              );
               final canvasSize = Size(bounds.maxWidth, canvasH);
-              final curAnchor =
-                  _sequenceAnchor(currentRec, wide, compact: compact);
+              final curAnchor = _sequenceAnchor(
+                currentRec,
+                wide,
+                compact: compact,
+              );
               final butterflyAnchor = Offset(
                 (curAnchor.dx + (wide ? 0.05 : 0.12)).clamp(0.08, 0.90),
                 (curAnchor.dy - (wide ? 0.15 : 0.09)).clamp(0.08, 0.80),
@@ -2226,8 +2240,11 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                       child: CustomPaint(
                         painter: _ForestPathPainter(
                           points: _records.map((r) {
-                            final a =
-                                _sequenceAnchor(r, wide, compact: compact);
+                            final a = _sequenceAnchor(
+                              r,
+                              wide,
+                              compact: compact,
+                            );
                             return Offset(
                               a.dx * canvasSize.width,
                               a.dy * canvasSize.height,
@@ -2277,78 +2294,87 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     Text(
                       done
                           ? _t((
-                              'You guided the butterfly from 1st to 4th!',
-                              '1 ರಿಂದ 4 ರ ಕ್ರಮವನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದಿರಿ!',
-                              'आपने 1 से 4 का पूरा क्रम पूरा किया!',
+                              'You guided the butterfly from ${_t(banyanOrdinal(_records.first.sequence))} to ${_t(banyanOrdinal(_records.last.sequence))}!',
+                              '${_records.first.sequence} ರಿಂದ ${_records.last.sequence} ರ ಕ್ರಮವನ್ನು ಪೂರ್ಣಗೊಳಿಸಿದಿರಿ!',
+                              'आपने ${_records.first.sequence} से ${_records.last.sequence} का क्रम पूरा किया!',
                             ))
                           : _t((
-                              'Guide the butterfly to the ${_t(banyanOrdinal(_sequenceStep + 1))} station',
-                              '${_t(banyanOrdinal(_sequenceStep + 1))} ತೀರ್ಥಂಕರರ ತಾಣ ಆರಿಸಿ',
-                              '${_hiOrdinalOblique(_sequenceStep + 1)} तीर्थंकर का पड़ाव चुनें',
+                              'Guide the butterfly to the ${_t(banyanOrdinal(currentRec.sequence))} station',
+                              '${_t(banyanOrdinal(currentRec.sequence))} ತೀರ್ಥಂಕರರ ತಾಣ ಆರಿಸಿ',
+                              '${banyanHindiOrdinalOblique(currentRec.sequence)} तीर्थंकर का पड़ाव चुनें',
                             )),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: groveGoldBright,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15.5,
-                  ),
-                ),
-                if (_sequenceRetry && !done) ...[
-                  const SizedBox(height: 5),
-                  Text(
-                    _t((
-                      'Look for the ${_t(banyanOrdinal(_sequenceStep + 1))} Lanchhana: ${_t(currentRec.lanchhana)}.',
-                      '${_t(banyanOrdinal(_sequenceStep + 1))} ಲಾಂಛನ: ${_t(currentRec.lanchhana)}.',
-                      '${_t(banyanOrdinal(_sequenceStep + 1))} लांछन: ${_t(currentRec.lanchhana)}।',
-                    )),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: grovePaper, fontSize: 13.5),
-                  ),
-                ],
-                if (_sequenceHint && !done) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    _t(currentRec.featureHint),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: grovePaper, fontSize: 13),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                if (!done) ...[
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      for (final idx in const [2, 0, 3, 1])
-                        if (idx < _records.length)
-                          _buildTrailPlaque(_records[idx]),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  TextButton.icon(
-                    onPressed: () => setState(() => _sequenceHint = true),
-                    style: TextButton.styleFrom(
-                      foregroundColor: groveGoldBright,
-                      minimumSize: const Size(48, 48),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: groveGoldBright,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15.5,
+                      ),
                     ),
-                    icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
-                    label: Text(_t(banyanHintLabel)),
-                  ),
-                ] else
-                  GroveButton(
-                    key: const ValueKey('seq-done-btn'),
-                    label: _progress.canAssess
-                        ? _t(banyanAssessLabel)
-                        : _t(('Back to Grove', 'ತೋಪಿಗೆ ಮರಳಿ', 'उपवन लौटें')),
-                    primary: true,
-                    onPressed: _progress.canAssess
-                        ? _startAssessment
-                        : () => _openPage(_GrovePage.map),
-                  ),
-              ],
-            ),
-            ),
+                    if (_sequenceRetry && !done) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        _t((
+                          'Look for the ${_t(banyanOrdinal(currentRec.sequence))} Lanchhana: ${_t(currentRec.lanchhana)}.',
+                          '${_t(banyanOrdinal(currentRec.sequence))} ಲಾಂಛನ: ${_t(currentRec.lanchhana)}.',
+                          '${_t(banyanOrdinal(currentRec.sequence))} लांछन: ${_t(currentRec.lanchhana)}।',
+                        )),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: grovePaper,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ],
+                    if (_sequenceHint && !done) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        _t(currentRec.featureHint),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: grovePaper, fontSize: 13),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    if (!done) ...[
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (final record in _region.trailChoices)
+                            _buildTrailPlaque(record),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      TextButton.icon(
+                        onPressed: () => setState(() => _sequenceHint = true),
+                        style: TextButton.styleFrom(
+                          foregroundColor: groveGoldBright,
+                          minimumSize: const Size(48, 48),
+                        ),
+                        icon: const Icon(
+                          Icons.lightbulb_outline_rounded,
+                          size: 18,
+                        ),
+                        label: Text(_t(banyanHintLabel)),
+                      ),
+                    ] else
+                      GroveButton(
+                        key: const ValueKey('seq-done-btn'),
+                        label: _progress.canAssess
+                            ? _t(banyanAssessLabel)
+                            : _t((
+                                'Back to Grove',
+                                'ತೋಪಿಗೆ ಮರಳಿ',
+                                'उपवन लौटें',
+                              )),
+                        primary: true,
+                        onPressed: _progress.canAssess
+                            ? _startAssessment
+                            : () => _openPage(_GrovePage.map),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -2442,81 +2468,81 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
         behavior: HitTestBehavior.translucent,
         onTap: placed ? null : () => _pickSequence(rec),
         child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 62,
-            height: 62,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: placed
-                  ? const RadialGradient(
-                      colors: [Color(0xfffffaed), Color(0xffe7d5a8)],
-                    )
-                  : const LinearGradient(
-                      colors: [Color(0xc8173c2a), Color(0xb80e251a)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-              border: Border.all(
-                color: active || placed
-                    ? groveGoldBright
-                    : grovePaper.withValues(alpha: 0.55),
-                width: active ? 3 : 2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: active ? const Color(0x99ffe08c) : const Color(0x6606150c),
-                  blurRadius: active ? 18 : 10,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: placed
+                    ? const RadialGradient(
+                        colors: [Color(0xfffffaed), Color(0xffe7d5a8)],
+                      )
+                    : const LinearGradient(
+                        colors: [Color(0xc8173c2a), Color(0xb80e251a)],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                border: Border.all(
+                  color: active || placed
+                      ? groveGoldBright
+                      : grovePaper.withValues(alpha: 0.55),
+                  width: active ? 3 : 2,
                 ),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: placed
-                ? Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Image.asset(
-                      rec.assetPath,
-                      cacheWidth: 160,
-                      fit: BoxFit.contain,
-                      excludeFromSemantics: true,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.park_outlined,
-                        color: groveTeak,
+                boxShadow: [
+                  BoxShadow(
+                    color: active
+                        ? const Color(0x99ffe08c)
+                        : const Color(0x6606150c),
+                    blurRadius: active ? 18 : 10,
+                  ),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: placed
+                  ? Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Image.asset(
+                        rec.assetPath,
+                        cacheWidth: 160,
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) =>
+                            const Icon(Icons.park_outlined, color: groveTeak),
+                      ),
+                    )
+                  : Text(
+                      '${rec.sequence}',
+                      style: TextStyle(
+                        color: active ? groveGoldBright : grovePaper,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 22,
                       ),
                     ),
-                  )
-                : Text(
-                    '${rec.sequence}',
-                    style: TextStyle(
-                      color: active ? groveGoldBright : grovePaper,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 22,
-                    ),
+            ),
+            if (placed) ...[
+              const SizedBox(height: 3),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: groveInk.withValues(alpha: 0.88),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: groveGold.withValues(alpha: 0.65)),
+                ),
+                child: Text(
+                  _t(rec.shortName),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: grovePaper,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
                   ),
-          ),
-          if (placed) ...[
-            const SizedBox(height: 3),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: groveInk.withValues(alpha: 0.88),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: groveGold.withValues(alpha: 0.65)),
-              ),
-              child: Text(
-                _t(rec.shortName),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: grovePaper,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
+            ],
           ],
-        ],
         ),
       ),
     );
@@ -2540,7 +2566,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
           child: Column(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0x9c113020),
                   borderRadius: BorderRadius.circular(18),
@@ -2548,23 +2577,30 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     color: groveGoldBright.withValues(alpha: 0.35),
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < _assessment.length; i++)
-                      Container(
-                        width: i == _assessmentIndex ? 20 : 8,
-                        height: 8,
-                        margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(6),
-                          color: _assessmentSelections.containsKey(i)
-                              ? groveGoldBright
-                              : grovePaper.withValues(alpha: 0.35),
-                        ),
+                child: _assessment.length > 10
+                    ? Text(
+                        '${_assessmentIndex + 1} / ${_assessment.length}',
+                        style: const TextStyle(color: grovePaper),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < _assessment.length; i++)
+                            Container(
+                              width: i == _assessmentIndex ? 20 : 8,
+                              height: 8,
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 2.5,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(6),
+                                color: _assessmentSelections.containsKey(i)
+                                    ? groveGoldBright
+                                    : grovePaper.withValues(alpha: 0.35),
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
               ),
               const SizedBox(height: 10),
               Text(
@@ -2706,10 +2742,8 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                           rec.assetPath,
                           cacheWidth: 320,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => const Icon(
-                            Icons.park_outlined,
-                            color: groveTeak,
-                          ),
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.park_outlined, color: groveTeak),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -2742,8 +2776,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   }
 
   Widget _buildAssessmentResult(bool wide) {
-    final toRevise =
-        _records.where((r) => !_progress.recalledBothWays(r.id)).toList();
+    final toRevise = _records
+        .where((r) => !_progress.recalledBothWays(r.id))
+        .toList();
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
       child: Center(
@@ -2773,17 +2808,29 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     child: Column(
                       children: [
                         _summaryRow(
-                          _t(('Stations explored', 'ನೋಡಿದ ತಾಣಗಳು', 'देखे गए पड़ाव')),
+                          _t((
+                            'Stations explored',
+                            'ನೋಡಿದ ತಾಣಗಳು',
+                            'देखे गए पड़ाव',
+                          )),
                           '${_progress.explored.length} / ${_records.length}',
                         ),
                         const SizedBox(height: 10),
                         _summaryRow(
-                          _t(('Questions recalled', 'ನೆನಪಿದ್ದ ಪ್ರಶ್ನೆಗಳು', 'सही याद उत्तर')),
+                          _t((
+                            'Questions recalled',
+                            'ನೆನಪಿದ್ದ ಪ್ರಶ್ನೆಗಳು',
+                            'सही याद उत्तर',
+                          )),
                           '$_assessmentCorrectCount / ${_assessment.length}',
                         ),
                         const SizedBox(height: 10),
                         _summaryRow(
-                          _t(('Both-way recall', 'ಎರಡೂ ದಿಕ್ಕಿನಲ್ಲಿ ನೆನಪು', 'दोनों दिशाओं में याद')),
+                          _t((
+                            'Both-way recall',
+                            'ಎರಡೂ ದಿಕ್ಕಿನಲ್ಲಿ ನೆನಪು',
+                            'दोनों दिशाओं में याद',
+                          )),
                           '$_assessmentIndependentPairs / ${_records.length}',
                         ),
                         const SizedBox(height: 10),
@@ -3063,9 +3110,15 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                           onPressed: () => _openAlbum(0),
                         ),
                         GroveButton(
-                          label: _t(('Practice again', 'ಮತ್ತೆ ಅಭ್ಯಾಸ', 'फिर अभ्यास')),
+                          label: _t((
+                            'Practice again',
+                            'ಮತ್ತೆ ಅಭ್ಯಾಸ',
+                            'फिर अभ्यास',
+                          )),
                           leading: Icons.refresh_rounded,
-                          onPressed: _progress.canPractice ? _startPractice : null,
+                          onPressed: _progress.canPractice
+                              ? _startPractice
+                              : null,
                         ),
                         GroveButton(
                           label: _t(('Leave grove', 'ಹೊರಡಿ', 'उपवन से लौटें')),
@@ -3086,10 +3139,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 }
 
 class _ForestPathPainter extends CustomPainter {
-  const _ForestPathPainter({
-    required this.points,
-    required this.exploredCount,
-  });
+  const _ForestPathPainter({required this.points, required this.exploredCount});
 
   final List<Offset> points;
   final int exploredCount;
@@ -3116,8 +3166,10 @@ class _ForestPathPainter extends CustomPainter {
     for (var i = 0; i < points.length - 1; i++) {
       final a = points[i];
       final b = points[i + 1];
-      final mid =
-          Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2 + (i.isEven ? 20 : -20));
+      final mid = Offset(
+        (a.dx + b.dx) / 2,
+        (a.dy + b.dy) / 2 + (i.isEven ? 20 : -20),
+      );
       final path = Path()
         ..moveTo(a.dx, a.dy)
         ..quadraticBezierTo(mid.dx, mid.dy, b.dx, b.dy);

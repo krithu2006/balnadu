@@ -118,7 +118,9 @@ class _ForestTravelSceneState extends State<ForestTravelScene>
               r.id != widget.fromRecord.id && widget.exploredIds.contains(r.id),
         )
         .toList();
-    final showRecall = otherTaught.isNotEmpty;
+    final showRecall =
+        otherTaught.isNotEmpty &&
+        widget.exploredIds.contains(widget.fromRecord.id);
     final choices = showRecall
         ? <BanyanGroveRecord>[widget.fromRecord, otherTaught.first]
         : const <BanyanGroveRecord>[];
@@ -141,7 +143,8 @@ class _ForestTravelSceneState extends State<ForestTravelScene>
               fit: StackFit.expand,
               children: [
                 Transform.scale(
-                  scale: 1.0 + p * 0.08,
+                  scale: 1.0 + p * 0.22,
+                  alignment: Alignment(0.84 - 1.68 * p, -0.25),
                   child: Image.asset(
                     fromBg,
                     cacheWidth: 960,
@@ -154,7 +157,8 @@ class _ForestTravelSceneState extends State<ForestTravelScene>
                 Opacity(
                   opacity: p.clamp(0.0, 1.0),
                   child: Transform.scale(
-                    scale: 1.08 - p * 0.08,
+                    scale: 1.23 - p * 0.23,
+                    alignment: Alignment(-0.85 + 1.70 * p, -0.25),
                     child: Image.asset(
                       toBg,
                       cacheWidth: 960,

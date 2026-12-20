@@ -40,8 +40,7 @@ class BanyanGroveProgress {
 
   Set<String> get _ids => _records.map((r) => r.id).toSet();
 
-  bool get allExplored =>
-      _ids.isNotEmpty && explored.containsAll(_ids);
+  bool get allExplored => _ids.isNotEmpty && explored.containsAll(_ids);
 
   bool get canPractice => explored.length >= 2;
   bool get canMatch => explored.length >= 2;
@@ -51,8 +50,7 @@ class BanyanGroveProgress {
   bool recalledBothWays(String id) =>
       forwardCorrect.contains(id) && reverseCorrect.contains(id);
 
-  int get recalledCount =>
-      _ids.where(recalledBothWays).length;
+  int get recalledCount => _ids.where(recalledBothWays).length;
 
   /// Next recommended unvisited station for butterfly guidance.
   BanyanGroveRecord? get nextToExplore {
@@ -210,12 +208,16 @@ class BanyanGroveProgress {
 /// Local profile- and cloud-space-scoped storage (never synced to cloud or
 /// reading progress).
 class BanyanGroveStore {
-  BanyanGroveStore(this._prefs, String profileId, this.isCurrent)
-    : _space = _prefs.getString('cloud_sync_active_space_v1'),
-      key = ProfileService.scopedKeyFor(
-        profileId,
-        'banyan_grove_review_v1_${Uri.encodeComponent(_prefs.getString('cloud_sync_active_space_v1') ?? 'device')}',
-      );
+  BanyanGroveStore(
+    this._prefs,
+    String profileId,
+    this.isCurrent, {
+    String regionId = banyanFirstRegionId,
+  }) : _space = _prefs.getString('cloud_sync_active_space_v1'),
+       key = ProfileService.scopedKeyFor(
+         profileId,
+         'banyan_grove_review_v1_${Uri.encodeComponent(_prefs.getString('cloud_sync_active_space_v1') ?? 'device')}${regionId == banyanFirstRegionId ? '' : ':region:${Uri.encodeComponent(regionId)}'}',
+       );
 
   final SharedPreferences _prefs;
   final bool Function() isCurrent;

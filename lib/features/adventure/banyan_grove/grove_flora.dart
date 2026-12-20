@@ -48,10 +48,16 @@ class InteractiveFloraLayer extends StatelessWidget {
           for (final spec in visible)
             Positioned(
               left: (spec.anchor.dx * bounds.maxWidth - 44 * spec.scale)
-                  .clamp(-24.0, math.max(-24.0, bounds.maxWidth - 44 * spec.scale))
+                  .clamp(
+                    -24.0,
+                    math.max(-24.0, bounds.maxWidth - 44 * spec.scale),
+                  )
                   .toDouble(),
               top: (spec.anchor.dy * bounds.maxHeight - 44 * spec.scale)
-                  .clamp(-24.0, math.max(-24.0, bounds.maxHeight - 44 * spec.scale))
+                  .clamp(
+                    -24.0,
+                    math.max(-24.0, bounds.maxHeight - 44 * spec.scale),
+                  )
                   .toDouble(),
               child: _SwayingFloraNode(
                 spec: spec,
@@ -156,10 +162,22 @@ class _SwayingFloraNodeState extends State<_SwayingFloraNode>
           ],
         );
       },
-      child: CustomPaint(
-        size: Size(dim, dim),
-        painter: _BotanicalPainter(widget.spec.kind),
-      ),
+      child: widget.spec.kind == GroveFloraKind.pinkHibiscus
+          ? Image.asset(
+              'assets/adventure/banyan_grove/flora_hibiscus.webp',
+              width: dim,
+              height: dim,
+              fit: BoxFit.contain,
+              alignment: Alignment.bottomCenter,
+              errorBuilder: (_, _, _) => CustomPaint(
+                size: Size(dim, dim),
+                painter: _BotanicalPainter(widget.spec.kind),
+              ),
+            )
+          : CustomPaint(
+              size: Size(dim, dim),
+              painter: _BotanicalPainter(widget.spec.kind),
+            ),
     );
     if (widget.onTap == null) {
       return ExcludeSemantics(child: RepaintBoundary(child: painted));
@@ -263,9 +281,7 @@ class _BotanicalPainter extends CustomPainter {
       canvas.drawOval(
         rect,
         Paint()
-          ..shader = RadialGradient(
-            colors: [inner, outer],
-          ).createShader(rect),
+          ..shader = RadialGradient(colors: [inner, outer]).createShader(rect),
       );
       canvas.restore();
     }
@@ -277,7 +293,13 @@ class _BotanicalPainter extends CustomPainter {
     );
   }
 
-  void _drawSoftPad(Canvas canvas, Offset center, double w, double h, Color fill) {
+  void _drawSoftPad(
+    Canvas canvas,
+    Offset center,
+    double w,
+    double h,
+    Color fill,
+  ) {
     final rect = Rect.fromCenter(center: center, width: w, height: h);
     canvas.drawOval(
       rect.shift(const Offset(0, 2.5)),
@@ -287,10 +309,7 @@ class _BotanicalPainter extends CustomPainter {
       rect,
       Paint()
         ..shader = RadialGradient(
-          colors: [
-            Color.lerp(fill, const Color(0xff7ca871), 0.30)!,
-            fill,
-          ],
+          colors: [Color.lerp(fill, const Color(0xff7ca871), 0.30)!, fill],
           center: const Alignment(-0.2, -0.3),
         ).createShader(rect),
     );
@@ -304,36 +323,232 @@ class _BotanicalPainter extends CustomPainter {
 
     switch (kind) {
       case GroveFloraKind.pinkHibiscus:
-        _drawLeaf(canvas, base, -0.78, size.height * 0.50, r * 0.58, const Color(0xff1e472a), const Color(0xff467540));
-        _drawLeaf(canvas, base, 0.72, size.height * 0.48, r * 0.58, const Color(0xff1e472a), const Color(0xff4d7e45));
-        _drawLeaf(canvas, base, -0.15, size.height * 0.42, r * 0.48, const Color(0xff235231), const Color(0xff59894c));
-        _drawBlossom(canvas, c.translate(-r * 0.10, -r * 0.06), r * 0.92, 5, const Color(0xffb5596d), const Color(0xfff1c4cb), const Color(0xffd9a74c));
-        _drawBlossom(canvas, c.translate(r * 0.62, r * 0.34), r * 0.54, 5, const Color(0xffbf6b7e), const Color(0xfff4d5db), const Color(0xffdbb05e));
+        _drawLeaf(
+          canvas,
+          base,
+          -0.78,
+          size.height * 0.50,
+          r * 0.58,
+          const Color(0xff1e472a),
+          const Color(0xff467540),
+        );
+        _drawLeaf(
+          canvas,
+          base,
+          0.72,
+          size.height * 0.48,
+          r * 0.58,
+          const Color(0xff1e472a),
+          const Color(0xff4d7e45),
+        );
+        _drawLeaf(
+          canvas,
+          base,
+          -0.15,
+          size.height * 0.42,
+          r * 0.48,
+          const Color(0xff235231),
+          const Color(0xff59894c),
+        );
+        _drawBlossom(
+          canvas,
+          c.translate(-r * 0.10, -r * 0.06),
+          r * 0.92,
+          5,
+          const Color(0xffb5596d),
+          const Color(0xfff1c4cb),
+          const Color(0xffd9a74c),
+        );
+        _drawBlossom(
+          canvas,
+          c.translate(r * 0.62, r * 0.34),
+          r * 0.54,
+          5,
+          const Color(0xffbf6b7e),
+          const Color(0xfff4d5db),
+          const Color(0xffdbb05e),
+        );
       case GroveFloraKind.yellowMarigold:
-        _drawLeaf(canvas, base, -0.66, size.height * 0.46, r * 0.46, const Color(0xff214b2b), const Color(0xff4f7e42));
-        _drawLeaf(canvas, base, 0.62, size.height * 0.44, r * 0.46, const Color(0xff214b2b), const Color(0xff568547));
-        _drawBlossom(canvas, c.translate(0, -r * 0.04), r * 0.86, 8, const Color(0xffc98524), const Color(0xfff4d57a), const Color(0xff9e5415));
-        _drawBlossom(canvas, c.translate(-r * 0.62, r * 0.30), r * 0.50, 7, const Color(0xffd39432), const Color(0xfff6e09a), const Color(0xffae601c));
+        _drawLeaf(
+          canvas,
+          base,
+          -0.66,
+          size.height * 0.46,
+          r * 0.46,
+          const Color(0xff214b2b),
+          const Color(0xff4f7e42),
+        );
+        _drawLeaf(
+          canvas,
+          base,
+          0.62,
+          size.height * 0.44,
+          r * 0.46,
+          const Color(0xff214b2b),
+          const Color(0xff568547),
+        );
+        _drawBlossom(
+          canvas,
+          c.translate(0, -r * 0.04),
+          r * 0.86,
+          8,
+          const Color(0xffc98524),
+          const Color(0xfff4d57a),
+          const Color(0xff9e5415),
+        );
+        _drawBlossom(
+          canvas,
+          c.translate(-r * 0.62, r * 0.30),
+          r * 0.50,
+          7,
+          const Color(0xffd39432),
+          const Color(0xfff6e09a),
+          const Color(0xffae601c),
+        );
       case GroveFloraKind.whiteJasmine:
-        _drawLeaf(canvas, base, -0.78, size.height * 0.50, r * 0.52, const Color(0xff1b4328), const Color(0xff3e6f3d));
-        _drawLeaf(canvas, base, 0.72, size.height * 0.46, r * 0.50, const Color(0xff1b4328), const Color(0xff477844));
-        _drawBlossom(canvas, c.translate(-r * 0.32, -r * 0.14), r * 0.60, 6, const Color(0xffd8d1b8), const Color(0xfffbf8ee), const Color(0xffd9b452));
-        _drawBlossom(canvas, c.translate(r * 0.38, r * 0.12), r * 0.52, 6, const Color(0xffd8d1b8), const Color(0xfffbf8ee), const Color(0xffd9b452));
-        _drawBlossom(canvas, c.translate(r * 0.04, r * 0.44), r * 0.38, 5, const Color(0xffd8d1b8), const Color(0xfffbf8ee), const Color(0xffd9b452));
+        _drawLeaf(
+          canvas,
+          base,
+          -0.78,
+          size.height * 0.50,
+          r * 0.52,
+          const Color(0xff1b4328),
+          const Color(0xff3e6f3d),
+        );
+        _drawLeaf(
+          canvas,
+          base,
+          0.72,
+          size.height * 0.46,
+          r * 0.50,
+          const Color(0xff1b4328),
+          const Color(0xff477844),
+        );
+        _drawBlossom(
+          canvas,
+          c.translate(-r * 0.32, -r * 0.14),
+          r * 0.60,
+          6,
+          const Color(0xffd8d1b8),
+          const Color(0xfffbf8ee),
+          const Color(0xffd9b452),
+        );
+        _drawBlossom(
+          canvas,
+          c.translate(r * 0.38, r * 0.12),
+          r * 0.52,
+          6,
+          const Color(0xffd8d1b8),
+          const Color(0xfffbf8ee),
+          const Color(0xffd9b452),
+        );
+        _drawBlossom(
+          canvas,
+          c.translate(r * 0.04, r * 0.44),
+          r * 0.38,
+          5,
+          const Color(0xffd8d1b8),
+          const Color(0xfffbf8ee),
+          const Color(0xffd9b452),
+        );
       case GroveFloraKind.purpleWildflower:
-        _drawLeaf(canvas, base, -0.68, size.height * 0.46, r * 0.48, const Color(0xff1e492e), const Color(0xff467644));
-        _drawLeaf(canvas, base, 0.65, size.height * 0.42, r * 0.48, const Color(0xff1e492e), const Color(0xff4c7f48));
-        _drawBlossom(canvas, c.translate(0, -r * 0.16), r * 0.70, 6, const Color(0xff775da3), const Color(0xffcfc2e8), const Color(0xffdaba62));
-        _drawBlossom(canvas, c.translate(r * 0.58, r * 0.24), r * 0.48, 6, const Color(0xff896fb4), const Color(0xffded4f1), const Color(0xffdaba62));
+        _drawLeaf(
+          canvas,
+          base,
+          -0.68,
+          size.height * 0.46,
+          r * 0.48,
+          const Color(0xff1e492e),
+          const Color(0xff467644),
+        );
+        _drawLeaf(
+          canvas,
+          base,
+          0.65,
+          size.height * 0.42,
+          r * 0.48,
+          const Color(0xff1e492e),
+          const Color(0xff4c7f48),
+        );
+        _drawBlossom(
+          canvas,
+          c.translate(0, -r * 0.16),
+          r * 0.70,
+          6,
+          const Color(0xff775da3),
+          const Color(0xffcfc2e8),
+          const Color(0xffdaba62),
+        );
+        _drawBlossom(
+          canvas,
+          c.translate(r * 0.58, r * 0.24),
+          r * 0.48,
+          6,
+          const Color(0xff896fb4),
+          const Color(0xffded4f1),
+          const Color(0xffdaba62),
+        );
       case GroveFloraKind.waterLotus:
-        _drawSoftPad(canvas, Offset(size.width * 0.35, size.height * 0.65), size.width * 0.52, size.height * 0.22, const Color(0xff2a5d42));
-        _drawSoftPad(canvas, Offset(size.width * 0.65, size.height * 0.67), size.width * 0.44, size.height * 0.20, const Color(0xff356e4e));
-        _drawBlossom(canvas, Offset(size.width * 0.50, size.height * 0.52), r * 0.78, 7, const Color(0xffc97a8e), const Color(0xfff9e4ea), const Color(0xffe0b653));
+        _drawSoftPad(
+          canvas,
+          Offset(size.width * 0.35, size.height * 0.65),
+          size.width * 0.52,
+          size.height * 0.22,
+          const Color(0xff2a5d42),
+        );
+        _drawSoftPad(
+          canvas,
+          Offset(size.width * 0.65, size.height * 0.67),
+          size.width * 0.44,
+          size.height * 0.20,
+          const Color(0xff356e4e),
+        );
+        _drawBlossom(
+          canvas,
+          Offset(size.width * 0.50, size.height * 0.52),
+          r * 0.78,
+          7,
+          const Color(0xffc97a8e),
+          const Color(0xfff9e4ea),
+          const Color(0xffe0b653),
+        );
       case GroveFloraKind.leafySpray:
-        _drawLeaf(canvas, base, -0.45, size.height * 0.70, r * 0.68, const Color(0xff183e23), const Color(0xff3e733b));
-        _drawLeaf(canvas, base, 0.25, size.height * 0.76, r * 0.72, const Color(0xff1d4929), const Color(0xff4b8243));
-        _drawLeaf(canvas, base, 0.82, size.height * 0.54, r * 0.56, const Color(0xff21512e), const Color(0xff5b914c));
-        _drawBlossom(canvas, Offset(size.width * 0.56, size.height * 0.42), r * 0.30, 5, const Color(0xffd8d1b8), const Color(0xfffaf6ea), const Color(0xffd9b452));
+        _drawLeaf(
+          canvas,
+          base,
+          -0.45,
+          size.height * 0.70,
+          r * 0.68,
+          const Color(0xff183e23),
+          const Color(0xff3e733b),
+        );
+        _drawLeaf(
+          canvas,
+          base,
+          0.25,
+          size.height * 0.76,
+          r * 0.72,
+          const Color(0xff1d4929),
+          const Color(0xff4b8243),
+        );
+        _drawLeaf(
+          canvas,
+          base,
+          0.82,
+          size.height * 0.54,
+          r * 0.56,
+          const Color(0xff21512e),
+          const Color(0xff5b914c),
+        );
+        _drawBlossom(
+          canvas,
+          Offset(size.width * 0.56, size.height * 0.42),
+          r * 0.30,
+          5,
+          const Color(0xffd8d1b8),
+          const Color(0xfffaf6ea),
+          const Color(0xffd9b452),
+        );
     }
   }
 

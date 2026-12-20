@@ -13,12 +13,8 @@ const String _kGroveAssets = 'assets/adventure/banyan_grove/';
 
 /// Maps each of the four candidate stations to its unique sunlit 2.5D
 /// environmental background plate under `assets/adventure/banyan_grove/`.
-String groveStationBgAsset(BanyanGroveRecord record) => switch (record.mechanic) {
-  StationMechanic.copperShutters => '${_kGroveAssets}bg_banyan_arch.webp',
-  StationMechanic.woodenSlider => '${_kGroveAssets}bg_riverside_bank.webp',
-  StationMechanic.copperScreen => '${_kGroveAssets}bg_meadow_arch.webp',
-  StationMechanic.foliageCanopy => '${_kGroveAssets}bg_woodland_canopy.webp',
-};
+String groveStationBgAsset(BanyanGroveRecord record) =>
+    groveStationConfigFor(record).backgroundAsset;
 
 /// Gentle animated morning sunlight reflections rippling across the turquoise
 /// forest stream in Station 2 (riverside elephant habitat).
@@ -39,9 +35,8 @@ class RiverShimmerLayer extends StatelessWidget {
       child: RepaintBoundary(
         child: AnimatedBuilder(
           animation: animation,
-          builder: (_, _) => CustomPaint(
-            painter: _RiverShimmerPainter(animation.value),
-          ),
+          builder: (_, _) =>
+              CustomPaint(painter: _RiverShimmerPainter(animation.value)),
         ),
       ),
     );
@@ -134,7 +129,8 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
   bool _openingAnim = false;
   int _animGen = 0;
   bool _dragging = false;
-  double _dragSign = 0.0; // Locks opening polarity per gesture (prevents left-drag oscillation!)
+  double _dragSign =
+      0.0; // Locks opening polarity per gesture (prevents left-drag oscillation!)
   Offset? _lensPos;
   Offset? _butterflyTargetOverride;
   bool _showBubble = true;
@@ -333,11 +329,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
         final stageHeight = math.min(bounds.maxHeight, desired);
         return Column(
           children: [
-            SizedBox(
-              height: stageHeight,
-              width: double.infinity,
-              child: stage,
-            ),
+            SizedBox(height: stageHeight, width: double.infinity, child: stage),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
@@ -382,18 +374,15 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
           clipBehavior: Clip.none,
           children: [
             // 1. Soft unclipped elliptical contact shadow beneath hooves/paws
-            if (animalOpacity > 0.02)
+            if (animalOpacity > 0.02 &&
+                cfg.category != LanchhanaCategory.celestial)
               Opacity(
                 opacity: animalOpacity,
                 child: Align(
                   alignment: Alignment(0, cfg.groundShadowY * 2 - 1),
                   child: CustomPaint(
                     size: Size(math.min(bounds.maxWidth * 0.62, 260), 26),
-                    painter: _ContactShadowPainter(
-                      alpha: mechanic == StationMechanic.foliageCanopy
-                          ? 0.20
-                          : 0.42,
-                    ),
+                    painter: _ContactShadowPainter(alpha: cfg.shadowOpacity),
                   ),
                 ),
               ),
@@ -476,18 +465,22 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                 ambient: widget.ambient,
                 reducedMotion: _reduce,
                 foregroundOnly: true,
-                flowerLabel: groveText(
-                  ('Garden flower', 'ಹೂವು', 'फूल'),
-                  widget.languageCode,
-                ),
-                foliageLabel: groveText(
-                  ('Foliage', 'ಎಲೆಗಳು', 'पत्तियाँ'),
-                  widget.languageCode,
-                ),
+                flowerLabel: groveText((
+                  'Garden flower',
+                  'ಹೂವು',
+                  'फूल',
+                ), widget.languageCode),
+                foliageLabel: groveText((
+                  'Foliage',
+                  'ಎಲೆಗಳು',
+                  'पत्तियाँ',
+                ), widget.languageCode),
                 onFloraTap: widget.revealed
                     ? (spec) {
                         if (spec.isPerch) {
-                          setState(() => _butterflyTargetOverride = spec.anchor);
+                          setState(
+                            () => _butterflyTargetOverride = spec.anchor,
+                          );
                         }
                       }
                     : null,
@@ -504,10 +497,11 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                   ? ButterflyBehavior.resting
                   : ButterflyBehavior.guiding,
               size: widget.revealed ? 58 : 66,
-              semanticsLabel: groveText(
-                ('Butterfly companion', 'ಚಿಟ್ಟೆ ಮಿತ್ರ', 'तितली मित्र'),
-                widget.languageCode,
-              ),
+              semanticsLabel: groveText((
+                'Butterfly companion',
+                'ಚಿಟ್ಟೆ ಮಿತ್ರ',
+                'तितली मित्र',
+              ), widget.languageCode),
               onTap: widget.revealed
                   ? () {
                       setState(() {
@@ -538,10 +532,11 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                   alignment: Alignment.topCenter,
                   child: ButterflyHintBubble(
                     message: bubbleMsg,
-                    dismissLabel: groveText(
-                      ('Dismiss', 'ಮುಚ್ಚಿ', 'बंद करें'),
-                      widget.languageCode,
-                    ),
+                    dismissLabel: groveText((
+                      'Dismiss',
+                      'ಮುಚ್ಚಿ',
+                      'बंद करें',
+                    ), widget.languageCode),
                     onDismiss: () => setState(() => _showBubble = false),
                   ),
                 ),
@@ -641,7 +636,10 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
           colors: [Color(0xff4a2d1b), Color(0xff7d5030), Color(0xff3c2313)],
         ),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: groveGold.withValues(alpha: 0.45), width: 0.8),
+        border: Border.all(
+          color: groveGold.withValues(alpha: 0.45),
+          width: 0.8,
+        ),
       ),
     );
     return [
@@ -699,10 +697,16 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xff5b371e), Color(0xff9a6739), Color(0xff5b371e)],
+                      colors: [
+                        Color(0xff5b371e),
+                        Color(0xff9a6739),
+                        Color(0xff5b371e),
+                      ],
                     ),
                     border: Border(
-                      bottom: BorderSide(color: groveGold.withValues(alpha: 0.65)),
+                      bottom: BorderSide(
+                        color: groveGold.withValues(alpha: 0.65),
+                      ),
                     ),
                   ),
                 ),
@@ -715,7 +719,11 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xff5b371e), Color(0xff9a6739), Color(0xff5b371e)],
+                      colors: [
+                        Color(0xff5b371e),
+                        Color(0xff9a6739),
+                        Color(0xff5b371e),
+                      ],
                     ),
                     border: Border(
                       top: BorderSide(color: groveGold.withValues(alpha: 0.65)),
@@ -822,11 +830,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
           shaderCallback: (rect) => const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Colors.white,
-              Colors.white,
-              Colors.transparent,
-            ],
+            colors: [Colors.white, Colors.white, Colors.transparent],
             stops: [0.0, 0.72, 1.0],
           ).createShader(rect),
           blendMode: BlendMode.dstIn,
@@ -834,16 +838,77 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
             child: Stack(
               fit: StackFit.expand,
               children: [
-              // Midground soft-parallax leafy veil (0.58x speed)
-              if (veilFade > 0.01)
-                Opacity(
-                  opacity: veilFade,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: FractionalTranslation(
-                          translation: Offset(-t * 0.72, -t * 0.03),
+                // Midground soft-parallax leafy veil (0.58x speed)
+                if (veilFade > 0.01)
+                  Opacity(
+                    opacity: veilFade,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: FractionalTranslation(
+                            translation: Offset(-t * 0.72, -t * 0.03),
+                            child: Transform.flip(
+                              flipX: true,
+                              child: Image.asset(
+                                '${_kGroveAssets}foliage_curtain_left.webp',
+                                height: double.infinity,
+                                cacheWidth: 520,
+                                fit: BoxFit.cover,
+                                alignment: Alignment.centerLeft,
+                                excludeFromSemantics: true,
+                                errorBuilder: (_, _, _) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: FractionalTranslation(
+                            translation: Offset(t * 0.72, -t * 0.03),
+                            child: Image.asset(
+                              '${_kGroveAssets}foliage_curtain_left.webp',
+                              height: double.infinity,
+                              cacheWidth: 520,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.centerLeft,
+                              excludeFromSemantics: true,
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox.shrink(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                // Foreground banyan arches parting faster (1.0x speed) with lift
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: FractionalTranslation(
+                        translation: Offset(-t * 1.12, -t * 0.06),
+                        child: Transform.rotate(
+                          angle: -t * 0.16,
+                          alignment: Alignment.topLeft,
+                          child: Image.asset(
+                            '${_kGroveAssets}foliage_curtain_left.webp',
+                            height: double.infinity,
+                            cacheWidth: 520,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.centerLeft,
+                            excludeFromSemantics: true,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: FractionalTranslation(
+                        translation: Offset(t * 1.12, -t * 0.06),
+                        child: Transform.rotate(
+                          angle: t * 0.16,
+                          alignment: Alignment.topRight,
                           child: Transform.flip(
                             flipX: true,
                             child: Image.asset(
@@ -859,71 +924,9 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                           ),
                         ),
                       ),
-                      Expanded(
-                        child: FractionalTranslation(
-                          translation: Offset(t * 0.72, -t * 0.03),
-                          child: Image.asset(
-                            '${_kGroveAssets}foliage_curtain_left.webp',
-                            height: double.infinity,
-                            cacheWidth: 520,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.centerLeft,
-                            excludeFromSemantics: true,
-                            errorBuilder: (_, _, _) =>
-                                const SizedBox.shrink(),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              // Foreground banyan arches parting faster (1.0x speed) with lift
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: FractionalTranslation(
-                      translation: Offset(-t * 1.12, -t * 0.06),
-                      child: Transform.rotate(
-                        angle: -t * 0.16,
-                        alignment: Alignment.topLeft,
-                        child: Image.asset(
-                          '${_kGroveAssets}foliage_curtain_left.webp',
-                          height: double.infinity,
-                          cacheWidth: 520,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.centerLeft,
-                          excludeFromSemantics: true,
-                          errorBuilder: (_, _, _) =>
-                              const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: FractionalTranslation(
-                      translation: Offset(t * 1.12, -t * 0.06),
-                      child: Transform.rotate(
-                        angle: t * 0.16,
-                        alignment: Alignment.topRight,
-                        child: Transform.flip(
-                          flipX: true,
-                          child: Image.asset(
-                            '${_kGroveAssets}foliage_curtain_left.webp',
-                            height: double.infinity,
-                            cacheWidth: 520,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.centerLeft,
-                            excludeFromSemantics: true,
-                            errorBuilder: (_, _, _) =>
-                                const SizedBox.shrink(),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
               ],
             ),
           ),
@@ -975,6 +978,13 @@ class _AnimalInHabitat extends StatelessWidget {
                 .clamp(0.0, math.max(0.0, bounds.maxHeight - 54))
                 .toDouble();
             final activeLens = lensPos;
+            final lensX =
+                ((activeLens?.dx ?? record.spotlight.dx) * bounds.maxWidth - 30)
+                    .clamp(0.0, math.max(0.0, bounds.maxWidth - 60));
+            final lensY =
+                ((activeLens?.dy ?? record.spotlight.dy) * bounds.maxHeight -
+                        30)
+                    .clamp(0.0, math.max(0.0, bounds.maxHeight - 60));
             final distToFeature = activeLens == null
                 ? 999.0
                 : (activeLens - record.spotlight).distance;
@@ -989,8 +999,14 @@ class _AnimalInHabitat extends StatelessWidget {
                   ? null
                   : (d) => onLensDrag!(
                       Offset(
-                        (d.localPosition.dx / bounds.maxWidth).clamp(0.05, 0.95),
-                        (d.localPosition.dy / bounds.maxHeight).clamp(0.05, 0.95),
+                        (d.localPosition.dx / bounds.maxWidth).clamp(
+                          0.05,
+                          0.95,
+                        ),
+                        (d.localPosition.dy / bounds.maxHeight).clamp(
+                          0.05,
+                          0.95,
+                        ),
                       ),
                     ),
               child: Stack(
@@ -1048,16 +1064,8 @@ class _AnimalInHabitat extends StatelessWidget {
                   // Movable discovery lens ring (drag anywhere OR tap hotspot!)
                   if (onTap != null)
                     Positioned(
-                      left: activeLens != null
-                          ? (activeLens.dx * bounds.maxWidth - 30)
-                                .clamp(0.0, math.max(0.0, bounds.maxWidth - 60))
-                                .toDouble()
-                          : spotX,
-                      top: activeLens != null
-                          ? (activeLens.dy * bounds.maxHeight - 30)
-                                .clamp(0.0, math.max(0.0, bounds.maxHeight - 60))
-                                .toDouble()
-                          : spotY,
+                      left: activeLens != null ? lensX.toDouble() : spotX,
+                      top: activeLens != null ? lensY.toDouble() : spotY,
                       child: IgnorePointer(
                         child: AnimatedScale(
                           scale: featureLit ? 1.08 : 0.78,
@@ -1070,6 +1078,13 @@ class _AnimalInHabitat extends StatelessWidget {
                             height: activeLens != null ? 60 : 54,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x5509180e),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
                               border: Border.all(
                                 color: featureLit
                                     ? groveGoldBright
@@ -1080,7 +1095,42 @@ class _AnimalInHabitat extends StatelessWidget {
                                   ? const Color(0x28ffd878)
                                   : const Color(0x46102a1d),
                             ),
-                            child: featureLit
+                            child: activeLens != null
+                                ? ClipOval(
+                                    child: Stack(
+                                      clipBehavior: Clip.hardEdge,
+                                      children: [
+                                        Positioned(
+                                          left: -lensX.toDouble(),
+                                          top: -lensY.toDouble(),
+                                          width: bounds.maxWidth,
+                                          height: bounds.maxHeight,
+                                          child: Transform.scale(
+                                            scale: 1.55,
+                                            alignment: Alignment(
+                                              (lensX + 30) *
+                                                      2 /
+                                                      bounds.maxWidth -
+                                                  1,
+                                              (lensY + 30) *
+                                                      2 /
+                                                      bounds.maxHeight -
+                                                  1,
+                                            ),
+                                            child: Image.asset(
+                                              record.assetPath,
+                                              cacheWidth: cacheWidth,
+                                              fit: BoxFit.contain,
+                                              excludeFromSemantics: true,
+                                              errorBuilder: (_, _, _) =>
+                                                  const SizedBox.shrink(),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : featureLit
                                 ? null
                                 : const Icon(
                                     Icons.search_rounded,
@@ -1159,8 +1209,7 @@ class _ContactShadowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ContactShadowPainter old) =>
-      old.alpha != alpha;
+  bool shouldRepaint(covariant _ContactShadowPainter old) => old.alpha != alpha;
 }
 
 /// Touch-responsive riverbank water zone (Station 2): tapping anywhere on the
@@ -1248,11 +1297,7 @@ class _WaterTouchRipplePainter extends CustomPainter {
         ..strokeWidth = 2.0 * (1.0 - rt * 0.5)
         ..color = const Color(0xfffff9e2).withValues(alpha: alpha);
       canvas.drawOval(
-        Rect.fromCenter(
-          center: c,
-          width: 24 + rt * 116,
-          height: 10 + rt * 40,
-        ),
+        Rect.fromCenter(center: c, width: 24 + rt * 116, height: 10 + rt * 40),
         paint,
       );
     }

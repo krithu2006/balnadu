@@ -256,9 +256,7 @@ class _ArticulatedButterflyState extends State<ArticulatedButterfly>
                   ButterflyBehavior.hiddenBehindFoliage ||
                   ButterflyBehavior.flying => 4.2,
                 };
-          final flapAmp = airborne
-              ? 1.12
-              : (resting ? 0.28 : 0.76);
+          final flapAmp = airborne ? 1.12 : (resting ? 0.28 : 0.76);
           final flapAngle = widget.reducedMotion
               ? 0.14
               : (0.08 + flapAmp * (0.5 + 0.5 * math.sin(phase * flapHz)));
@@ -366,7 +364,11 @@ class _ArticulatedButterflyState extends State<ArticulatedButterfly>
               : _samplePath(_flight.value);
           return Align(
             alignment: Alignment(pos.dx * 2 - 1, pos.dy * 2 - 1),
-            child: child,
+            child: Transform.scale(
+              scale: widget.reducedMotion ? 1.0 : 0.72 + pos.dy * 0.34,
+              transformHitTests: false,
+              child: child,
+            ),
           );
         },
         child: widget.onTap == null

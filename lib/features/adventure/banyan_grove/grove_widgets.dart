@@ -104,7 +104,7 @@ class GroveGlassHeader extends StatelessWidget {
     required this.albumLabel,
     required this.onAlbum,
     this.progressDone = 0,
-    this.progressTotal = 4,
+    this.progressTotal = 0,
     this.showProgress = true,
     this.infoLabel,
     this.onInfo,
@@ -124,10 +124,7 @@ class GroveGlassHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glassFill = const Color(0x4c143424);
-    final rim = Border.all(
-      color: grovePaper.withValues(alpha: 0.34),
-      width: 1,
-    );
+    final rim = Border.all(color: grovePaper.withValues(alpha: 0.34), width: 1);
 
     return Row(
       children: [
@@ -185,23 +182,30 @@ class GroveGlassHeader extends StatelessWidget {
                     const SizedBox(width: 7),
                     Semantics(
                       label: '$progressDone / $progressTotal',
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (var i = 0; i < progressTotal; i++)
-                            Container(
-                              width: 6.5,
-                              height: 6.5,
-                              margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: i < progressDone
-                                    ? groveGoldBright
-                                    : grovePaper.withValues(alpha: 0.28),
-                              ),
+                      child: progressTotal > 6
+                          ? Text(
+                              '$progressDone / $progressTotal',
+                              style: const TextStyle(color: grovePaper),
+                            )
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < progressTotal; i++)
+                                  Container(
+                                    width: 6.5,
+                                    height: 6.5,
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: i < progressDone
+                                          ? groveGoldBright
+                                          : grovePaper.withValues(alpha: 0.28),
+                                    ),
+                                  ),
+                              ],
                             ),
-                        ],
-                      ),
                     ),
                   ],
                 ],
@@ -402,10 +406,11 @@ class ForestLandmarkNode extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = groveText(record.shortName, languageCode);
-    final exploredText = groveText(
-      ('explored', 'ನೋಡಲಾಗಿದೆ', 'देखा गया'),
-      languageCode,
-    );
+    final exploredText = groveText((
+      'explored',
+      'ನೋಡಲಾಗಿದೆ',
+      'देखा गया',
+    ), languageCode);
 
     return Semantics(
       button: true,
@@ -470,9 +475,8 @@ class ForestLandmarkNode extends StatelessWidget {
                               cacheWidth: 260,
                               fit: BoxFit.cover,
                               excludeFromSemantics: true,
-                              errorBuilder: (_, _, _) => const ColoredBox(
-                                color: Color(0xff2c5c3e),
-                              ),
+                              errorBuilder: (_, _, _) =>
+                                  const ColoredBox(color: Color(0xff2c5c3e)),
                             ),
                             if (explored)
                               Padding(
@@ -844,4 +848,3 @@ class AnimalStudyFrame extends StatelessWidget {
     );
   }
 }
-

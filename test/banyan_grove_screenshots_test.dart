@@ -10,7 +10,10 @@ import 'package:jain_stories_app/features/adventure/banyan_grove/grove_screen.da
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _capture = bool.fromEnvironment('CAPTURE_BANYAN_SHOTS');
-const _outDir = r'C:\Users\jaink\.balnadu-review\phase-10c1h-interactive-adventure\shots';
+const _outDir = String.fromEnvironment(
+  'BANYAN_SHOTS_DIR',
+  defaultValue: 'build/banyan_grove_shots',
+);
 
 Future<void> _loadAppFonts() async {
   Future<void> loadFamily(String family, List<String> files) async {
@@ -70,13 +73,11 @@ Future<void> _loadAppFonts() async {
   }
 }
 
-Future<void> _snap(
-  WidgetTester tester,
-  GlobalKey key,
-  String name,
-) async {
+Future<void> _snap(WidgetTester tester, GlobalKey key, String name) async {
   await tester.pump(const Duration(milliseconds: 60));
-  await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 140)));
+  await tester.runAsync(
+    () => Future.delayed(const Duration(milliseconds: 140)),
+  );
   await tester.pump(const Duration(milliseconds: 60));
   await tester.runAsync(() async {
     final boundary =
@@ -140,15 +141,14 @@ void main() {
     }) => RepaintBoundary(
       key: boundaryKey,
       child: MaterialApp(
-        key: ValueKey('${locale.languageCode}_${textScale}_${disableAnimations}_$tag'),
+        key: ValueKey(
+          '${locale.languageCode}_${textScale}_${disableAnimations}_$tag',
+        ),
         debugShowCheckedModeBanner: false,
         locale: locale,
         theme: ThemeData(
           fontFamily: 'Nunito',
-          fontFamilyFallback: const [
-            'NotoSansKannada',
-            'NotoSansDevanagari',
-          ],
+          fontFamilyFallback: const ['NotoSansKannada', 'NotoSansDevanagari'],
           brightness: Brightness.dark,
         ),
         builder: (ctx, child) => MediaQuery(
@@ -168,7 +168,9 @@ void main() {
 
     // 1. Entrance & Sunlit Portal Forest Map (interactive animations live!)
     await tester.pumpWidget(app(const Locale('en')));
-    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 160)));
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 160)),
+    );
     await _pumpSettled(tester);
     await _snap(tester, boundaryKey, '01_en_entrance_portrait');
 

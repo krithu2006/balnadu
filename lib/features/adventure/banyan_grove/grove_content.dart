@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import 'access.dart';
 
+const banyanFirstRegionId = 'banyan-grove';
+
 /// `(English, Kannada, Hindi)` triple for live localized Flutter text.
 typedef GroveCopy = (String, String, String);
 
@@ -30,6 +32,7 @@ enum StationMechanic {
 class BanyanGroveRecord {
   const BanyanGroveRecord({
     required this.id,
+    this.regionId = banyanFirstRegionId,
     required this.sequence,
     required this.name,
     required this.shortName,
@@ -48,6 +51,7 @@ class BanyanGroveRecord {
   });
 
   final String id;
+  final String regionId;
   final int sequence;
   final GroveCopy name;
   final GroveCopy shortName;
@@ -81,7 +85,11 @@ const List<BanyanGroveRecord> banyanGroveCandidateRecords = <BanyanGroveRecord>[
   BanyanGroveRecord(
     id: 'adinatha',
     sequence: 1,
-    name: ('Rishabhanatha (Adinatha)', 'ಋಷಭನಾಥರು (ಆದಿನಾಥರು)', 'ऋषभनाथ (आदिनाथ)'),
+    name: (
+      'Rishabhanatha (Adinatha)',
+      'ಋಷಭನಾಥರು (ಆದಿನಾಥರು)',
+      'ऋषभनाथ (आदिनाथ)',
+    ),
     shortName: ('Rishabhanatha', 'ಋಷಭನಾಥರು', 'ऋषभनाथ'),
     lanchhana: ('Bull', 'ಎತ್ತು', 'बैल'),
     sentence: (
@@ -246,20 +254,60 @@ const GroveCopy banyanReviewBanner = (
   'निजी समीक्षा संस्करण · दिगंबर स्वीकृति शेष',
 );
 
-GroveCopy banyanOrdinal(int sequence) => switch (sequence) {
-  1 => ('1st', '1ನೇ', 'पहला'),
-  2 => ('2nd', '2ನೇ', 'दूसरा'),
-  3 => ('3rd', '3ನೇ', 'तीसरा'),
-  4 => ('4th', '4ನೇ', 'चौथा'),
-  _ => ('$sequence', '$sequence', '$sequence'),
-};
+const _hindiOrdinals = [
+  'पहला',
+  'दूसरा',
+  'तीसरा',
+  'चौथा',
+  'पाँचवाँ',
+  'छठा',
+  'सातवाँ',
+  'आठवाँ',
+  'नौवाँ',
+  'दसवाँ',
+  'ग्यारहवाँ',
+  'बारहवाँ',
+  'तेरहवाँ',
+  'चौदहवाँ',
+  'पंद्रहवाँ',
+  'सोलहवाँ',
+  'सत्रहवाँ',
+  'अठारहवाँ',
+  'उन्नीसवाँ',
+  'बीसवाँ',
+  'इक्कीसवाँ',
+  'बाईसवाँ',
+  'तेईसवाँ',
+  'चौबीसवाँ',
+];
+
+GroveCopy banyanOrdinal(int sequence) {
+  final suffix = switch ((sequence % 100, sequence % 10)) {
+    (>= 11 && <= 13, _) => 'th',
+    (_, 1) => 'st',
+    (_, 2) => 'nd',
+    (_, 3) => 'rd',
+    _ => 'th',
+  };
+  final hindi = sequence >= 1 && sequence <= _hindiOrdinals.length
+      ? _hindiOrdinals[sequence - 1]
+      : '$sequence';
+  return ('$sequence$suffix', '$sequenceನೇ', hindi);
+}
+
+String banyanHindiOrdinalOblique(int sequence) {
+  final ordinal = banyanOrdinal(sequence).$3;
+  if (ordinal.endsWith('वाँ')) {
+    return '${ordinal.substring(0, ordinal.length - 2)}ें';
+  }
+  if (ordinal.endsWith('ा')) {
+    return '${ordinal.substring(0, ordinal.length - 1)}े';
+  }
+  return ordinal;
+}
 
 const GroveCopy banyanTitle = ('Banyan Grove', 'ಆಲದ ತೋಪು', 'बरगद उपवन');
-const GroveCopy banyanSubtitle = (
-  'Lanchhana Forest',
-  'ಲಾಂಛನಗಳ ವನ',
-  'लांछन वन',
-);
+const GroveCopy banyanSubtitle = ('Lanchhana Forest', 'ಲಾಂಛನಗಳ ವನ', 'लांछन वन');
 const GroveCopy banyanAlbumTitle = (
   'Discovery Album',
   'ಅನ್ವೇಷಣೆಯ ಪುಸ್ತಕ',
@@ -268,7 +316,11 @@ const GroveCopy banyanAlbumTitle = (
 const GroveCopy banyanPracticeLabel = ('Practice', 'ಅಭ್ಯಾಸ', 'अभ्यास');
 const GroveCopy banyanMatchLabel = ('Match', 'ಜೋಡಿಸಿ', 'मिलान');
 const GroveCopy banyanTrailLabel = ('Trail', 'ಹಾದಿ', 'राह');
-const GroveCopy banyanAssessLabel = ('Recall Check', 'ನೆನಪು ಪರೀಕ್ಷೆ', 'याद जाँच');
+const GroveCopy banyanAssessLabel = (
+  'Recall Check',
+  'ನೆನಪು ಪರೀಕ್ಷೆ',
+  'याद जाँच',
+);
 const GroveCopy banyanHintLabel = ('Hint', 'ಸುಳಿವು', 'संकेत');
 const GroveCopy banyanBackLabel = ('Back', 'ಹಿಂದಕ್ಕೆ', 'वापस');
 const GroveCopy banyanContinueLabel = ('Continue', 'ಮುಂದುವರಿಸಿ', 'आगे बढ़ें');

@@ -6,19 +6,11 @@ import 'grove_content.dart';
 /// (records 5–24, including **non-animal** Lanchhanas such as plants, objects,
 /// or celestial emblems) plug into the exact same adventure engine without
 /// rewriting screen or butterfly code.
-enum LanchhanaCategory {
-  animal,
-  plant,
-  object,
-  celestial,
-}
+enum LanchhanaCategory { animal, plant, object, celestial }
 
 /// Optional species/emblem-specific idle motion. Only subtle, respectful
 /// micro-motion is permitted for ordinary educational animal illustrations.
-enum EmblemIdleMotion {
-  none,
-  gentleBreathing,
-}
+enum EmblemIdleMotion { none, gentleBreathing }
 
 /// Normalized placement and visual styling for one interactive ordinary flower
 /// or foliage cluster inside a forest scene (zero plucking, Ahimsa-safe).
@@ -64,10 +56,12 @@ class GroveStationConfig {
     required this.perchAnchor,
     required this.revealPerchAnchor,
     required this.groundShadowY,
+    this.shadowOpacity = 0.42,
     required this.animalBottomPadding,
     required this.idleMotion,
     required this.flora,
     required this.hasWaterShimmer,
+    this.waterFlora = const [],
     required this.guidePrompt,
     required this.discoveredPrompt,
     required this.nextStepPrompt,
@@ -80,10 +74,12 @@ class GroveStationConfig {
   final Offset perchAnchor;
   final Offset revealPerchAnchor;
   final double groundShadowY;
+  final double shadowOpacity;
   final double animalBottomPadding;
   final EmblemIdleMotion idleMotion;
   final List<GroveFloraSpec> flora;
   final bool hasWaterShimmer;
+  final List<GroveFloraSpec> waterFlora;
   final GroveCopy guidePrompt;
   final GroveCopy discoveredPrompt;
   final GroveCopy nextStepPrompt;
@@ -110,7 +106,7 @@ const List<GroveStationConfig> banyanStationConfigs = <GroveStationConfig>[
     revealPerchAnchor: Offset(0.76, 0.24),
     groundShadowY: 0.80,
     animalBottomPadding: 6,
-    idleMotion: EmblemIdleMotion.gentleBreathing,
+    idleMotion: EmblemIdleMotion.none,
     hasWaterShimmer: false,
     flora: <GroveFloraSpec>[
       GroveFloraSpec(
@@ -168,8 +164,24 @@ const List<GroveStationConfig> banyanStationConfigs = <GroveStationConfig>[
     revealPerchAnchor: Offset(0.24, 0.25),
     groundShadowY: 0.76,
     animalBottomPadding: 14,
-    idleMotion: EmblemIdleMotion.gentleBreathing,
+    idleMotion: EmblemIdleMotion.none,
     hasWaterShimmer: true,
+    waterFlora: <GroveFloraSpec>[
+      GroveFloraSpec(
+        id: 'river_lotus_left',
+        anchor: Offset(0.14, 0.90),
+        kind: GroveFloraKind.waterLotus,
+        scale: 0.92,
+        foreground: true,
+      ),
+      GroveFloraSpec(
+        id: 'river_lotus_right',
+        anchor: Offset(0.86, 0.92),
+        kind: GroveFloraKind.waterLotus,
+        scale: 0.84,
+        foreground: true,
+      ),
+    ],
     flora: <GroveFloraSpec>[
       GroveFloraSpec(
         id: 'ele_purple_bank',
@@ -217,7 +229,7 @@ const List<GroveStationConfig> banyanStationConfigs = <GroveStationConfig>[
     revealPerchAnchor: Offset(0.84, 0.26),
     groundShadowY: 0.86,
     animalBottomPadding: 2,
-    idleMotion: EmblemIdleMotion.gentleBreathing,
+    idleMotion: EmblemIdleMotion.none,
     hasWaterShimmer: false,
     flora: <GroveFloraSpec>[
       GroveFloraSpec(
@@ -265,8 +277,9 @@ const List<GroveStationConfig> banyanStationConfigs = <GroveStationConfig>[
     perchAnchor: Offset(0.80, 0.34),
     revealPerchAnchor: Offset(0.80, 0.24),
     groundShadowY: 0.66,
+    shadowOpacity: 0.20,
     animalBottomPadding: 14,
-    idleMotion: EmblemIdleMotion.gentleBreathing,
+    idleMotion: EmblemIdleMotion.none,
     hasWaterShimmer: false,
     flora: <GroveFloraSpec>[
       GroveFloraSpec(
@@ -306,15 +319,12 @@ const List<GroveStationConfig> banyanStationConfigs = <GroveStationConfig>[
       'चौथे तीर्थंकर — अभिनंदननाथ, जिनका लांछन बंदर है।',
     ),
     nextStepPrompt: (
-      'All four discovered! Ready to weave and recall?',
-      'ನಾಲ್ಕೂ ತಾಣಗಳು ಪೂರ್ಣ! ಈಗ ಜೋಡಿಸಿ ನೆನಪಿಸಿಕೊಳ್ಳೋಣವೇ?',
-      'चारों खोज पूरी हुईं! अब मिलान और याद जाँच करें?',
+      'Ready to weave and recall?',
+      'ಈಗ ಜೋಡಿಸಿ ನೆನಪಿಸಿಕೊಳ್ಳೋಣವೇ?',
+      'अब मिलान और याद जाँच करें?',
     ),
   ),
 ];
 
 GroveStationConfig groveStationConfigFor(BanyanGroveRecord record) =>
-    banyanStationConfigs.firstWhere(
-      (c) => c.recordId == record.id,
-      orElse: () => banyanStationConfigs.first,
-    );
+    banyanStationConfigs.firstWhere((c) => c.recordId == record.id);
