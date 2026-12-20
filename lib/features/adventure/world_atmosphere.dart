@@ -11,10 +11,12 @@ class AdventureWorldAtmosphere extends StatefulWidget {
     super.key,
     required this.artwork,
     required this.guide,
+    this.hideAmbientButterfly = false,
   });
 
   final WorldArtwork artwork;
   final bool guide;
+  final bool hideAmbientButterfly;
 
   @override
   State<AdventureWorldAtmosphere> createState() =>
@@ -90,6 +92,7 @@ class _AdventureWorldAtmosphereState extends State<AdventureWorldAtmosphere>
           clock: _clock,
           reduced: _reduced,
           guide: widget.guide,
+          hideAmbientButterfly: widget.hideAmbientButterfly,
         ),
       ),
     ),
@@ -102,12 +105,14 @@ class _WorldAtmospherePainter extends CustomPainter {
     required this.clock,
     required this.reduced,
     required this.guide,
+    this.hideAmbientButterfly = false,
   }) : super(repaint: clock);
 
   final WorldArtwork artwork;
   final Animation<double> clock;
   final bool reduced;
   final bool guide;
+  final bool hideAmbientButterfly;
 
   Size? _size;
   late PathMetric _waterfall;
@@ -171,7 +176,7 @@ class _WorldAtmospherePainter extends CustomPainter {
         unit,
         opacity,
       );
-    } else if (!reduced && !artwork.night) {
+    } else if (!reduced && !artwork.night && !hideAmbientButterfly) {
       final p = ((t - .24) / .27).clamp(0.0, 1.0);
       final opacity = math.sin(p * math.pi);
       final center = _point(artwork.pond.center, size);

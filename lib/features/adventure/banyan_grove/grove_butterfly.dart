@@ -12,9 +12,89 @@ enum ButterflyBehavior {
   resting,
   hovering,
   flying,
+  exploring,
+  landing,
   guiding,
   waiting,
   responding,
+  hiddenBehindFoliage,
+}
+
+/// Reusable, context-aware companion controller shared across the Play map,
+/// Lanchhana Forest entrance, continuous forest travel, and learning stations.
+///
+/// Tracks bounded perch targets, curved route waypoints, and spatial continuity
+/// without creating duplicate animation controllers or teleporting randomly.
+class ButterflyCompanionController extends ChangeNotifier {
+  ButterflyCompanionController({
+    required Offset initialAnchor,
+    this.behavior = ButterflyBehavior.resting,
+  }) : _anchor = initialAnchor;
+
+  Offset _anchor;
+  ButterflyBehavior behavior;
+  List<Offset> _waypoints = const <Offset>[];
+  int _perchIndex = 0;
+  int _interactions = 0;
+
+  Offset get anchor => _anchor;
+  List<Offset> get waypoints => _waypoints;
+  int get interactions => _interactions;
+  bool get isHidden => behavior == ButterflyBehavior.hiddenBehindFoliage;
+
+  void flyTo(
+    Offset target, {
+    List<Offset> waypoints = const <Offset>[],
+    ButterflyBehavior nextBehavior = ButterflyBehavior.resting,
+  }) {
+    _anchor = target;
+    _waypoints = waypoints;
+    behavior = nextBehavior;
+    notifyListeners();
+  }
+
+  /// Cycles predictably across curated environmental perches (never random).
+  void cyclePerches(List<Offset> perches) {
+    if (perches.isEmpty) return;
+    _interactions++;
+    _perchIndex = (_perchIndex + 1) % perches.length;
+    final target = perches[_perchIndex];
+    final nextBehavior = _perchIndex == perches.length - 1
+        ? ButterflyBehavior.exploring
+        : ButterflyBehavior.responding;
+    flyTo(target, nextBehavior: nextBehavior);
+  }
+
+  /// Calls the butterfly softly over to inspect a flower the child tapped.
+  void respondToFlower(Offset flowerAnchor) {
+    _interactions++;
+    flyTo(
+      Offset(
+        flowerAnchor.dx.clamp(0.08, 0.92),
+        (flowerAnchor.dy - 0.04).clamp(0.08, 0.88),
+      ),
+      nextBehavior: ButterflyBehavior.landing,
+    );
+  }
+
+  void guideTo(Offset target, {List<Offset> waypoints = const <Offset>[]}) {
+    flyTo(
+      target,
+      waypoints: waypoints,
+      nextBehavior: ButterflyBehavior.guiding,
+    );
+  }
+
+  void resetTo(
+    Offset target, {
+    ButterflyBehavior nextBehavior = ButterflyBehavior.resting,
+  }) {
+    _anchor = target;
+    _waypoints = const <Offset>[];
+    behavior = nextBehavior;
+    _perchIndex = 0;
+    notifyListeners();
+  }
 }
 
 /// Reusable articulated 3D-flapping Indian Plain Tiger butterfly companion.
@@ -165,8 +245,20 @@ class _ArticulatedButterflyState extends State<ArticulatedButterfly>
           // slow calm wing-breathing when resting on a flower!
           final flapHz = airborne
               ? 11.0
-              : (widget.behavior == ButterflyBehavior.guiding ? 6.5 : 1.6);
-          final flapAmp = airborne ? 1.12 : (resting ? 0.28 : 0.72);
+              : switch (widget.behavior) {
+                  ButterflyBehavior.guiding ||
+                  ButterflyBehavior.exploring => 6.5,
+                  ButterflyBehavior.responding ||
+                  ButterflyBehavior.landing => 8.0,
+                  ButterflyBehavior.resting => 1.6,
+                  ButterflyBehavior.hovering ||
+                  ButterflyBehavior.waiting ||
+                  ButterflyBehavior.hiddenBehindFoliage ||
+                  ButterflyBehavior.flying => 4.2,
+                };
+          final flapAmp = airborne
+              ? 1.12
+              : (resting ? 0.28 : 0.76);
           final flapAngle = widget.reducedMotion
               ? 0.14
               : (0.08 + flapAmp * (0.5 + 0.5 * math.sin(phase * flapHz)));
@@ -288,14 +380,19 @@ class _ArticulatedButterflyState extends State<ArticulatedButterfly>
                   behavior: HitTestBehavior.opaque,
                   onTap: _handleTap,
                   child: Padding(
-                    // Ensures >= 48dp accessible touch target even at small sizes
+                    // Ensures >= 48dp accessible touch target WITHOUT expanding
+                    // across the full parent Stack (widthFactor/heightFactor: 1)!
                     padding: const EdgeInsets.all(8),
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(
                         minWidth: 48,
                         minHeight: 48,
                       ),
-                      child: Center(child: butterflyBody),
+                      child: Center(
+                        widthFactor: 1.0,
+                        heightFactor: 1.0,
+                        child: butterflyBody,
+                      ),
                     ),
                   ),
                 ),

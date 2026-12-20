@@ -420,34 +420,36 @@ class ForestLandmarkNode extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Organic circular sunlit habitat portal (shows each station's real ecosystem!)
+                // Organic arched forest-habitat vignette (replaces rigid circular portal button!)
                 AnimatedContainer(
                   duration: reducedMotion
                       ? Duration.zero
                       : const Duration(milliseconds: 280),
-                  width: recommended ? 88 : 82,
-                  height: recommended ? 88 : 82,
-                  padding: const EdgeInsets.all(3),
+                  width: recommended ? 104 : 96,
+                  height: recommended ? 96 : 88,
+                  padding: const EdgeInsets.all(2.5),
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: grovePaper.withValues(
-                      alpha: recommended ? 0.32 : 0.18,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(52),
+                      bottom: Radius.circular(18),
                     ),
-                    border: Border.all(
-                      color: recommended
-                          ? groveGoldBright
-                          : explored
-                          ? groveGold
-                          : grovePaper.withValues(alpha: 0.72),
-                      width: recommended ? 2.8 : 2.0,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        recommended
+                            ? groveGoldBright.withValues(alpha: 0.72)
+                            : grovePaper.withValues(alpha: 0.44),
+                        const Color(0x883b4a33),
+                      ],
                     ),
                     boxShadow: [
                       BoxShadow(
                         color: recommended
-                            ? const Color(0x99ffe190)
+                            ? const Color(0x88ffe190)
                             : const Color(0x660b1d12),
-                        blurRadius: recommended ? 20 : 12,
-                        offset: const Offset(0, 5),
+                        blurRadius: recommended ? 18 : 10,
+                        offset: const Offset(0, 6),
                       ),
                     ],
                   ),
@@ -455,14 +457,17 @@ class ForestLandmarkNode extends StatelessWidget {
                     fit: StackFit.expand,
                     clipBehavior: Clip.none,
                     children: [
-                      ClipOval(
+                      ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(49),
+                          bottom: Radius.circular(15),
+                        ),
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            // Station's real sunlit ecosystem plate as the portal backdrop
                             Image.asset(
                               groveStationBgAsset(record),
-                              cacheWidth: 240,
+                              cacheWidth: 260,
                               fit: BoxFit.cover,
                               excludeFromSemantics: true,
                               errorBuilder: (_, _, _) => const ColoredBox(
@@ -471,11 +476,12 @@ class ForestLandmarkNode extends StatelessWidget {
                             ),
                             if (explored)
                               Padding(
-                                padding: const EdgeInsets.all(6),
+                                padding: const EdgeInsets.fromLTRB(6, 10, 6, 4),
                                 child: Image.asset(
                                   record.assetPath,
                                   cacheWidth: 200,
                                   fit: BoxFit.contain,
+                                  excludeFromSemantics: true,
                                   errorBuilder: (_, _, _) => const Icon(
                                     Icons.park_outlined,
                                     color: grovePaper,
@@ -496,38 +502,58 @@ class ForestLandmarkNode extends StatelessWidget {
                                   child: _miniMechanismArt(),
                                 ),
                               ),
+                            // Soft mossy ground edge anchoring the vignette into the path
+                            const Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              height: 16,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.transparent,
+                                      Color(0x90152b1b),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      // Subtle sequence badge pinned cleanly along bottom-right rim
+                      // Tiny leaf-tag indicator tucked unobtrusively into bottom corner
                       Positioned(
-                        right: -2,
-                        bottom: -2,
+                        right: 4,
+                        bottom: 4,
                         child: Container(
-                          width: 24,
-                          height: 24,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
                             color: explored
-                                ? const Color(0xff245b42)
-                                : const Color(0xdc122d1f),
+                                ? const Color(0xdc21553b)
+                                : const Color(0xcc11281b),
+                            borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: groveGoldBright,
-                              width: 1.5,
+                              color: groveGoldBright.withValues(alpha: 0.78),
+                              width: 1.0,
                             ),
                           ),
-                          alignment: Alignment.center,
                           child: recalled
                               ? const Icon(
-                                  Icons.verified_rounded,
-                                  size: 13,
+                                  Icons.check_rounded,
+                                  size: 12,
                                   color: groveGoldBright,
                                 )
                               : Text(
                                   '${record.sequence}',
                                   style: const TextStyle(
                                     color: groveGoldBright,
-                                    fontSize: 12,
+                                    fontSize: 10.5,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),

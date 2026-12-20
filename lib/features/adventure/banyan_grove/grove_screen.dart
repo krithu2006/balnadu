@@ -20,12 +20,14 @@ import 'grove_content.dart';
 import 'grove_flora.dart';
 import 'grove_learning.dart';
 import 'grove_station_stage.dart';
+import 'grove_travel.dart';
 import 'grove_widgets.dart';
 
 enum _GrovePage {
   entrance,
   map,
   station,
+  travel,
   practice,
   match,
   sequence,
@@ -95,7 +97,14 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   List<(String, GroveRecallDirection)> _practiceDeck =
       const <(String, GroveRecallDirection)>[];
   bool _showEntranceGuide = true;
-  Offset? _entranceButterflyOverride;
+  bool _entrancePlayed = false;
+  late final ButterflyCompanionController _entranceButterfly =
+      ButterflyCompanionController(
+        initialAnchor: const Offset(0.50, 0.44),
+        behavior: ButterflyBehavior.resting,
+      );
+  int _travelFromIndex = 0;
+  int _travelToIndex = 1;
 
   // Sequence trail ("Walk the Grove Path") state.
   int _sequenceStep = 0;
@@ -285,6 +294,16 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
       _spotlight = false;
       _showMechanicHint = false;
       _page = _GrovePage.station;
+    });
+  }
+
+  void _travelToStation(int targetIndex) {
+    if (!_allowed || targetIndex < 0 || targetIndex >= _records.length) return;
+    requestAcceptedSelectionHaptic();
+    setState(() {
+      _travelFromIndex = _stationIndex;
+      _travelToIndex = targetIndex;
+      _page = _GrovePage.travel;
     });
   }
 
@@ -524,6 +543,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ambient.dispose();
+    _entranceButterfly.dispose();
     super.dispose();
   }
 
@@ -534,6 +554,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
       _records[_stationIndex].mechanic == StationMechanic.woodenSlider
           ? 'stream'
           : 'clearing',
+    _GrovePage.travel => 'clearing',
     _GrovePage.practice || _GrovePage.match => 'canopy-wide',
     _GrovePage.sequence => 'completion',
     _GrovePage.assessment || _GrovePage.assessmentResult => 'clearing',
@@ -547,6 +568,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     _GrovePage.station => _stationRevealed
         ? '${_records[_stationIndex].sequence} · ${_t(_records[_stationIndex].lanchhana)}'
         : '${_records[_stationIndex].sequence} · ${_t(_records[_stationIndex].shortName)}',
+    _GrovePage.travel => _t(banyanTitle),
     _GrovePage.practice => _t(banyanPracticeLabel),
     _GrovePage.match => _t(banyanMatchLabel),
     _GrovePage.sequence => _t(banyanTrailLabel),
@@ -762,8 +784,24 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
             ),
             AmbientPollenLayer(
               animation: _ambient,
-              enabled: !reduce && _foreground,
+              enabled:
+                  !reduce && _foreground && _page != _GrovePage.travel,
             ),
+            // Touch-responsive water ripples strictly on Station 2's turquoise stream band!
+            if (_page == _GrovePage.station &&
+                _records.isNotEmpty &&
+                _stationIndex < _records.length &&
+                _records[_stationIndex].mechanic == StationMechanic.woodenSlider)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 180,
+                child: InteractiveWaterRippleZone(
+                  reducedMotion: reduce,
+                  semanticsLabel: _t(('River water', 'ನದಿ ನೀರು', 'नदी का पानी')),
+                ),
+              ),
             // Gentle rippling lotus blossoms strictly on the blue river water band of Station 2!
             if (_page == _GrovePage.station &&
                 _records.isNotEmpty &&
@@ -872,6 +910,18 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     _GrovePage.entrance => _buildEntrance(wide),
     _GrovePage.map => _buildForestMap(wide),
     _GrovePage.station => _buildStation(wide),
+    _GrovePage.travel => ForestTravelScene(
+      key: ValueKey('travel-$_travelFromIndex-$_travelToIndex'),
+      fromRecord: _records[_travelFromIndex],
+      toRecord: _records[_travelToIndex],
+      allRecords: _records,
+      exploredIds: _progress.explored,
+      languageCode: _lang,
+      ambient: _ambient,
+      reducedMotion: _reduced,
+      wide: wide,
+      onArrive: () => _openStation(_travelToIndex),
+    ),
     _GrovePage.practice => _buildPractice(wide),
     _GrovePage.match => _buildMatch(wide),
     _GrovePage.sequence => _buildSequence(wide),
@@ -881,10 +931,24 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     _GrovePage.complete => _buildComplete(wide),
   };
 
-  // --- A. Cinematic Entrance ---
+  // --- A. Playable Living Forest Entrance (Stage A Benchmark) ---
   Widget _buildEntrance(bool wide) {
-    final butterflyAnchor =
-        wide ? const Offset(0.72, 0.34) : const Offset(0.52, 0.44);
+    final defaultAnchor =
+        wide ? const Offset(0.72, 0.34) : const Offset(0.50, 0.44);
+    final perches = wide
+        ? const <Offset>[
+            Offset(0.72, 0.34),
+            Offset(0.90, 0.50),
+            Offset(0.60, 0.46),
+            Offset(0.95, 0.30),
+          ]
+        : const <Offset>[
+            Offset(0.50, 0.44),
+            Offset(0.11, 0.56),
+            Offset(0.89, 0.55),
+            Offset(0.05, 0.43), // briefly hides behind foreground leafy spray!
+          ];
+    final hasProgress = _progress.explored.isNotEmpty;
     final intro = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 440),
       child: Column(
@@ -905,11 +969,17 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
             width: wide ? null : double.infinity,
             child: GroveButton(
               key: const ValueKey('grove-enter'),
-              label: _t((
-                'Explore the grove',
-                'ತೋಪನ್ನು ಅನ್ವೇಷಿಸಿ',
-                'उपवन की खोज करें',
-              )),
+              label: hasProgress
+                  ? _t((
+                      'Continue grove',
+                      'ತೋಪಿನಲ್ಲಿ ಮುಂದುವರಿಯಿರಿ',
+                      'उपवन में आगे बढ़ें',
+                    ))
+                  : _t((
+                      'Explore the grove',
+                      'ತೋಪನ್ನು ಅನ್ವೇಷಿಸಿ',
+                      'उपवन की खोज करें',
+                    )),
               primary: true,
               leading: Icons.explore_rounded,
               onPressed: () => _openPage(_GrovePage.map),
@@ -988,87 +1058,57 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
       ],
     );
 
+    final entranceFlora = wide
+        ? const <GroveFloraSpec>[
+            GroveFloraSpec(
+              id: 'ent_marigold_right',
+              anchor: Offset(0.94, 0.56),
+              kind: GroveFloraKind.yellowMarigold,
+              scale: 0.80,
+              foreground: true,
+              isPerch: true,
+            ),
+            GroveFloraSpec(
+              id: 'ent_spray_right',
+              anchor: Offset(0.96, 0.30),
+              kind: GroveFloraKind.leafySpray,
+              scale: 0.90,
+              foreground: true,
+              occludesButterfly: true,
+            ),
+          ]
+        : const <GroveFloraSpec>[
+            GroveFloraSpec(
+              id: 'ent_hibiscus_left',
+              anchor: Offset(0.06, 0.62),
+              kind: GroveFloraKind.pinkHibiscus,
+              scale: 0.84,
+              foreground: true,
+              isPerch: true,
+            ),
+            GroveFloraSpec(
+              id: 'ent_marigold_right',
+              anchor: Offset(0.94, 0.61),
+              kind: GroveFloraKind.yellowMarigold,
+              scale: 0.84,
+              foreground: true,
+              isPerch: true,
+            ),
+            GroveFloraSpec(
+              id: 'ent_spray_left',
+              anchor: Offset(0.05, 0.44),
+              kind: GroveFloraKind.leafySpray,
+              scale: 0.92,
+              foreground: true,
+              occludesButterfly: true,
+            ),
+          ];
+
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Direct-tap sunlit path entrance affordance
-        Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            excludeFromSemantics: true,
-            onTap: () => _openPage(_GrovePage.map),
-            child: const SizedBox.expand(),
-          ),
-        ),
-        // Interactive border flowers anchored beside stone pillars (clear of text, path, and button!)
-        InteractiveFloraLayer(
-          specs: wide
-              ? const <GroveFloraSpec>[
-                  GroveFloraSpec(
-                    id: 'ent_marigold_right',
-                    anchor: Offset(0.94, 0.56),
-                    kind: GroveFloraKind.yellowMarigold,
-                    scale: 0.80,
-                    foreground: true,
-                    isPerch: true,
-                  ),
-                ]
-              : const <GroveFloraSpec>[
-                  GroveFloraSpec(
-                    id: 'ent_hibiscus_left',
-                    anchor: Offset(0.06, 0.62),
-                    kind: GroveFloraKind.pinkHibiscus,
-                    scale: 0.82,
-                    foreground: true,
-                    isPerch: true,
-                  ),
-                  GroveFloraSpec(
-                    id: 'ent_marigold_right',
-                    anchor: Offset(0.94, 0.61),
-                    kind: GroveFloraKind.yellowMarigold,
-                    scale: 0.82,
-                    foreground: true,
-                    isPerch: true,
-                  ),
-                ],
-          ambient: _ambient,
-          reducedMotion: _reduced,
-          foregroundOnly: true,
-          flowerLabel: _t(('Garden flower', 'ಹೂವು', 'फूल')),
-          foliageLabel: _t(('Foliage', 'ಎಲೆಗಳು', 'पत्तियाँ')),
-          onFloraTap: (spec) =>
-              setState(() => _entranceButterflyOverride = spec.anchor),
-        ),
-        ArticulatedButterfly(
-          anchor: _entranceButterflyOverride ?? butterflyAnchor,
-          flutter: _ambient,
-          reducedMotion: _reduced,
-          behavior: ButterflyBehavior.resting,
-          size: wide ? 86 : 76,
-          semanticsLabel: _t((
-            'Follow the butterfly into Banyan Grove',
-            'ಚಿಟ್ಟೆಯೊಂದಿಗೆ ಆಲದ ತೋಪಿಗೆ ಬನ್ನಿ',
-            'तितली के साथ बरगद उपवन चलें',
-          )),
-          onTap: () => _openPage(_GrovePage.map),
-        ),
-        if (_showEntranceGuide && !wide)
-          Positioned(
-            left: 16,
-            right: 16,
-            top: 235,
-            child: Center(
-              child: ButterflyHintBubble(
-                message: _t((
-                  'Tap me or the path to begin!',
-                  'ಆರಂಭಿಸಲು ನನ್ನನ್ನು ಅಥವಾ ದಾರಿಯನ್ನು ಮುಟ್ಟಿ!',
-                  'शुरू करने के लिए मुझे या राह को छुएँ!',
-                )),
-                dismissLabel: _t(('Dismiss', 'ಮುಚ್ಚಿ', 'बंद करें')),
-                onDismiss: () => setState(() => _showEntranceGuide = false),
-              ),
-            ),
-          ),
+        // Scrollable title & primary CTA sit underneath the mid-band interactive
+        // butterfly/flowers so empty transparent scroll space never swallows taps!
         LayoutBuilder(
           builder: (context, bounds) => SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
@@ -1111,6 +1151,78 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
             ),
           ),
         ),
+        // Interactive border flowers anchored beside stone pillars (butterfly visits when tapped!)
+        InteractiveFloraLayer(
+          specs: entranceFlora,
+          ambient: _ambient,
+          reducedMotion: _reduced,
+          foregroundOnly: true,
+          flowerLabel: _t(('Garden flower', 'ಹೂವು', 'फूल')),
+          foliageLabel: _t(('Foliage', 'ಎಲೆಗಳು', 'पत्तियाँ')),
+          onFloraTap: (spec) {
+            requestAcceptedSelectionHaptic();
+            setState(() => _entrancePlayed = true);
+            _entranceButterfly.respondToFlower(spec.anchor);
+          },
+        ),
+        ListenableBuilder(
+          listenable: _entranceButterfly,
+          builder: (_, _) => ArticulatedButterfly(
+            key: const ValueKey('entrance-interactive-butterfly'),
+            anchor: _entranceButterfly.interactions == 0
+                ? defaultAnchor
+                : _entranceButterfly.anchor,
+            waypoints: _entranceButterfly.waypoints,
+            flutter: _ambient,
+            reducedMotion: _reduced,
+            behavior: _entranceButterfly.behavior,
+            size: wide ? 86 : 76,
+            semanticsLabel: _t((
+              'Tap the butterfly to watch it visit flowers in the grove',
+              'ಹೂವುಗಳ ಮೇಲೆ ಹಾರಾಡುವುದನ್ನು ನೋಡಲು ಚಿಟ್ಟೆಯನ್ನು ಮುಟ್ಟಿ',
+              'फूलों पर उड़ती तितली को देखने के लिए उसे छुएँ',
+            )),
+            onTap: () {
+              requestAcceptedSelectionHaptic();
+              setState(() => _entrancePlayed = true);
+              _entranceButterfly.cyclePerches(perches);
+            },
+          ),
+        ),
+        // Foreground occluding leafy spray so the butterfly glides behind leaves & emerges!
+        IgnorePointer(
+          child: ExcludeSemantics(
+            child: InteractiveFloraLayer(
+              specs: entranceFlora,
+              ambient: _ambient,
+              reducedMotion: _reduced,
+              occlusionOnly: true,
+            ),
+          ),
+        ),
+        if (_showEntranceGuide && !wide)
+          Positioned(
+            left: 16,
+            right: 16,
+            top: 235,
+            child: Center(
+              child: ButterflyHintBubble(
+                message: _entrancePlayed
+                    ? _t((
+                        'Ready? Tap Explore the grove below.',
+                        'ಸಿದ್ಧವೇ? ಕೆಳಗಿನ ತೋಪನ್ನು ಅನ್ವೇಷಿಸಿ ಒತ್ತಿ.',
+                        'तैयार हैं? नीचे उपवन की खोज करें दबाएँ।',
+                      ))
+                    : _t((
+                        'Tap me or a flower to play!',
+                        'ಆಡಲು ನನ್ನನ್ನು ಅಥವಾ ಹೂವನ್ನು ಮುಟ್ಟಿ!',
+                        'खेलने के लिए मुझे या फूल को छुएँ!',
+                      )),
+                dismissLabel: _t(('Dismiss', 'ಮುಚ್ಚಿ', 'बंद करें')),
+                onDismiss: () => setState(() => _showEntranceGuide = false),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1119,10 +1231,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   Offset _mapAnchor(BanyanGroveRecord r, bool wide, {bool compact = false}) =>
       wide
       ? switch (r.sequence) {
-          1 => const Offset(0.14, 0.58),
-          2 => const Offset(0.38, 0.34),
-          3 => const Offset(0.62, 0.58),
-          _ => const Offset(0.86, 0.34),
+          1 => const Offset(0.14, 0.44),
+          2 => const Offset(0.38, 0.25),
+          3 => const Offset(0.62, 0.44),
+          _ => const Offset(0.86, 0.25),
         }
       : compact
       ? switch (r.sequence) {
@@ -1227,12 +1339,17 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     final canvasSize = Size(bounds.maxWidth, canvasH);
                     final nextAnchor =
                         _mapAnchor(nextRec, wide, compact: compact);
-                    final butterflyPos = Offset(
-                      (nextAnchor.dx + (wide ? 0.05 : 0.11))
-                          .clamp(0.08, 0.90),
-                      (nextAnchor.dy - (wide ? 0.15 : 0.11))
-                          .clamp(0.08, 0.80),
-                    );
+                    final butterflyPos = wide
+                        ? Offset(
+                            (nextAnchor.dx + 0.06).clamp(0.08, 0.90),
+                            (nextAnchor.dy - 0.14).clamp(0.08, 0.80),
+                          )
+                        : switch (nextRec.sequence) {
+                            1 => const Offset(0.49, 0.66),
+                            2 => const Offset(0.51, 0.44),
+                            3 => const Offset(0.52, 0.30),
+                            _ => const Offset(0.48, 0.18),
+                          };
                     final mapCanvas = SizedBox(
                       width: bounds.maxWidth,
                       height: canvasH,
@@ -1623,7 +1740,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     ? Icons.arrow_forward_rounded
                     : Icons.gesture_rounded,
                 onPressed: hasUnvisited
-                    ? () => _openStation(nextIndex)
+                    ? () => _travelToStation(nextIndex)
                     : (_progress.canMatch
                           ? () => _openPage(_GrovePage.match)
                           : () => _openPage(_GrovePage.map)),
@@ -2321,7 +2438,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
       left: x - 64,
       top: y - 40,
       width: 128,
-      child: Column(
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: placed ? null : () => _pickSequence(rec),
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -2397,6 +2517,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
             ),
           ],
         ],
+        ),
       ),
     );
   }

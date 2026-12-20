@@ -10,7 +10,7 @@ import 'package:jain_stories_app/features/adventure/banyan_grove/grove_screen.da
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _capture = bool.fromEnvironment('CAPTURE_BANYAN_SHOTS');
-const _outDir = r'C:\Users\jaink\.balnadu-review\phase-10c1g-butterfly-adventure\shots';
+const _outDir = r'C:\Users\jaink\.balnadu-review\phase-10c1h-interactive-adventure\shots';
 
 Future<void> _loadAppFonts() async {
   Future<void> loadFamily(String family, List<String> files) async {
@@ -123,7 +123,7 @@ Future<void> _captureMidDrag(
 }
 
 void main() {
-  testWidgets('capture real rendered Phase 10C.1G screenshots', (tester) async {
+  testWidgets('capture real rendered Phase 10C.1H screenshots', (tester) async {
     await _loadAppFonts();
     SharedPreferences.setMockInitialValues({});
     tester.view.devicePixelRatio = 1.0;
@@ -172,6 +172,11 @@ void main() {
     await _pumpSettled(tester);
     await _snap(tester, boundaryKey, '01_en_entrance_portrait');
 
+    // Interactive entrance: tapping the butterfly flies it to a flower WITHOUT leaving entrance!
+    await tester.tap(find.byKey(const ValueKey('grove-butterfly-companion')));
+    await _pumpSettled(tester);
+    await _snap(tester, boundaryKey, '31_en_entrance_butterfly_responded');
+
     await tester.tap(find.byKey(const ValueKey('grove-enter')));
     await _pumpSettled(tester);
     await _snap(tester, boundaryKey, '02_en_forest_map_portals');
@@ -192,10 +197,13 @@ void main() {
     await _pumpSettled(tester);
     await _snap(tester, boundaryKey, '05_en_station1_bull_revealed');
 
-    // Station 2: Elephant — sunlit riverbank + carved teak slider
-    await tester.tap(find.byKey(const ValueKey('grove-back')));
-    await _pumpSettled(tester);
-    await tester.tap(find.byKey(const ValueKey('grove-station-1')));
+    // Continuous butterfly-guided forest travel: Station 1 (Bull) → Station 2 (Elephant)
+    await tester.tap(find.byKey(const ValueKey('grove-next-station')));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 140));
+    }
+    await _snap(tester, boundaryKey, '32_en_travel_bull_to_elephant');
+    await tester.tap(find.byKey(const ValueKey('grove-travel-arrive')));
     await _pumpSettled(tester);
     await _snap(tester, boundaryKey, '06_en_station2_elephant_closed');
     await _captureMidDrag(
@@ -207,10 +215,13 @@ void main() {
     );
     await _snap(tester, boundaryKey, '08_en_station2_elephant_revealed');
 
-    // Station 3: Horse — sunlit sandstone meadow arch + copper fern screen
-    await tester.tap(find.byKey(const ValueKey('grove-back')));
-    await _pumpSettled(tester);
-    await tester.tap(find.byKey(const ValueKey('grove-station-2')));
+    // Continuous travel 2→3 showing taught-only delayed-recall card (Bull & Elephant!)
+    await tester.tap(find.byKey(const ValueKey('grove-next-station')));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 140));
+    }
+    await _snap(tester, boundaryKey, '33_en_travel_recall_2_to_3');
+    await tester.tap(find.byKey(const ValueKey('grove-travel-arrive')));
     await _pumpSettled(tester);
     await _snap(tester, boundaryKey, '09_en_station3_horse_closed');
     await _captureMidDrag(

@@ -13,6 +13,7 @@ import '../../widgets/glass.dart';
 import '../../widgets/reading_access_gate.dart';
 import 'access.dart';
 import 'banyan_grove/access.dart';
+import 'banyan_grove/grove_butterfly.dart';
 import 'banyan_grove/grove_screen.dart';
 import 'butterfly_trail/access.dart';
 import 'butterfly_trail/screen.dart';
@@ -114,17 +115,26 @@ class AdventureWorld extends StatefulWidget {
 }
 
 class _AdventureWorldState extends State<AdventureWorld>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   bool list = false;
   bool _exploring = false;
   bool _foreground = true;
   bool _currentRoute = true;
   bool _guide = false;
   final _guideStart = GlobalKey();
+  late final ButterflyCompanionController _worldButterfly =
+      ButterflyCompanionController(
+        initialAnchor: const Offset(0.50, 0.41),
+        behavior: ButterflyBehavior.resting,
+      );
 
   late final AnimationController _cameraController = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 360),
+  );
+  late final AnimationController _butterflyClock = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 10),
   );
 
   String get _previewBadge => gameCopy(('Preview', 'ಮುನ್ನೋಟ', 'पूर्वावलोकन'));
@@ -148,17 +158,29 @@ class _AdventureWorldState extends State<AdventureWorld>
     _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
   }
 
+  void _syncButterflyClock() {
+    if (!mounted) return;
+    final active = _foreground && _currentRoute && !_reduced(context);
+    if (active) {
+      if (!_butterflyClock.isAnimating) _butterflyClock.repeat();
+    } else {
+      _butterflyClock.stop();
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _currentRoute = ModalRoute.isCurrentOf(context) ?? true;
     if (!_currentRoute || _reduced(context)) _stopCamera();
+    _syncButterflyClock();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
     if (!_foreground) _stopCamera();
+    _syncButterflyClock();
   }
 
   void _stopCamera() {
@@ -169,6 +191,8 @@ class _AdventureWorldState extends State<AdventureWorld>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _cameraController.dispose();
+    _butterflyClock.dispose();
+    _worldButterfly.dispose();
     super.dispose();
   }
 
@@ -559,8 +583,34 @@ class _AdventureWorldState extends State<AdventureWorld>
     });
   }
 
+  List<Offset> _worldPerches(WorldArtwork artwork) => switch (artwork) {
+    WorldArtwork.tallSun => const [
+      Offset(0.50, 0.41),
+      Offset(0.45, 0.37),
+      Offset(0.55, 0.67),
+    ],
+    WorldArtwork.tallMoon => const [
+      Offset(0.52, 0.42),
+      Offset(0.48, 0.36),
+      Offset(0.54, 0.70),
+    ],
+    WorldArtwork.wideSun => const [
+      Offset(0.49, 0.41),
+      Offset(0.39, 0.38),
+      Offset(0.64, 0.70),
+    ],
+    WorldArtwork.wideMoon => const [
+      Offset(0.50, 0.40),
+      Offset(0.40, 0.38),
+      Offset(0.63, 0.69),
+    ],
+  };
+
   Widget _paintedMap(WorldArtwork artwork, Widget image, Size size) {
     final garden = artwork.landmarks[Place.memory.index].$1.center;
+    final perches = _worldPerches(artwork);
+    final showButterfly =
+        adventureReview && (banyanPrivateReview || butterflyTrailReview);
     return ClipRect(
       child: AnimatedBuilder(
         animation: _cameraController,
@@ -592,7 +642,11 @@ class _AdventureWorldState extends State<AdventureWorld>
               ),
             ),
             Positioned.fill(
-              child: AdventureWorldAtmosphere(artwork: artwork, guide: _guide),
+              child: AdventureWorldAtmosphere(
+                artwork: artwork,
+                guide: _guide,
+                hideAmbientButterfly: showButterfly,
+              ),
             ),
             if (adventureReview)
               Positioned(
@@ -601,6 +655,27 @@ class _AdventureWorldState extends State<AdventureWorld>
                 child: SizedBox(key: _guideStart),
               ),
             for (final place in Place.values) _landmark(place, artwork, size),
+            if (showButterfly && !_guide)
+              ListenableBuilder(
+                listenable: _worldButterfly,
+                builder: (_, _) => ArticulatedButterfly(
+                  key: const ValueKey('world_interactive_butterfly'),
+                  anchor: _worldButterfly.anchor,
+                  flutter: _butterflyClock,
+                  reducedMotion: _reduced(context),
+                  behavior: _worldButterfly.behavior,
+                  size: artwork.wide ? 54 : 50,
+                  semanticsLabel: gameCopy((
+                    'Butterfly guide — tap to watch it flutter near Lanchhana Forest',
+                    'ಚಿಟ್ಟೆ ಮಿತ್ರ — ಲಾಂಛನಗಳ ವನದ ಬಳಿ ಹಾರಾಡುವುದನ್ನು ನೋಡಲು ಮುಟ್ಟಿ',
+                    'तितली मित्र — लांछन वन के पास उड़ते देखने के लिए छुएँ',
+                  )),
+                  onTap: () {
+                    requestAcceptedSelectionHaptic();
+                    _worldButterfly.cyclePerches(perches);
+                  },
+                ),
+              ),
             for (final place in Place.values)
               _LandmarkLettering(
                 key: ValueKey('label_${place.name}'),

@@ -1162,3 +1162,103 @@ class _ContactShadowPainter extends CustomPainter {
   bool shouldRepaint(covariant _ContactShadowPainter old) =>
       old.alpha != alpha;
 }
+
+/// Touch-responsive riverbank water zone (Station 2): tapping anywhere on the
+/// turquoise stream spawns gentle concentric sunlit ripple rings (Ahimsa-safe
+/// environmental feedback, never intercepts controls above the water band).
+class InteractiveWaterRippleZone extends StatefulWidget {
+  const InteractiveWaterRippleZone({
+    super.key,
+    required this.reducedMotion,
+    this.semanticsLabel = 'River water',
+  });
+
+  final bool reducedMotion;
+  final String semanticsLabel;
+
+  @override
+  State<InteractiveWaterRippleZone> createState() =>
+      _InteractiveWaterRippleZoneState();
+}
+
+class _InteractiveWaterRippleZoneState extends State<InteractiveWaterRippleZone>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ripple = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 950),
+  );
+  Offset _origin = const Offset(0.5, 0.5);
+
+  void _spawn(TapDownDetails d, Size size) {
+    if (size.width <= 0 || size.height <= 0 || widget.reducedMotion) return;
+    _origin = Offset(
+      (d.localPosition.dx / size.width).clamp(0.08, 0.92),
+      (d.localPosition.dy / size.height).clamp(0.15, 0.85),
+    );
+    _ripple.forward(from: 0.0);
+  }
+
+  @override
+  void dispose() {
+    _ripple.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (_, bounds) {
+        final sz = Size(bounds.maxWidth, bounds.maxHeight);
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          excludeFromSemantics: true,
+          onTapDown: (d) => _spawn(d, sz),
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _ripple,
+              builder: (_, _) => CustomPaint(
+                painter: _WaterTouchRipplePainter(
+                  t: _ripple.value,
+                  origin: _origin,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _WaterTouchRipplePainter extends CustomPainter {
+  const _WaterTouchRipplePainter({required this.t, required this.origin});
+  final double t;
+  final Offset origin;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0 || t >= 1 || size.isEmpty) return;
+    final c = Offset(origin.dx * size.width, origin.dy * size.height);
+    for (var ring = 0; ring < 2; ring++) {
+      final rt = ((t - ring * 0.22) / 0.78).clamp(0.0, 1.0);
+      if (rt <= 0) continue;
+      final alpha = (1.0 - rt) * 0.62;
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0 * (1.0 - rt * 0.5)
+        ..color = const Color(0xfffff9e2).withValues(alpha: alpha);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: c,
+          width: 24 + rt * 116,
+          height: 10 + rt * 40,
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WaterTouchRipplePainter old) =>
+      old.t != t || old.origin != origin;
+}

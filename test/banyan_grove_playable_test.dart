@@ -261,4 +261,68 @@ void main() {
       }, skip: !banyanPrivateReview);
     }
   }
+
+  testWidgets('entrance butterfly and continuous forest travel respond cleanly', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BanyanGroveScreen(
+          profileIdOverride: 'companion_child',
+          isCurrentOverride: () => true,
+          initialLocaleOverride: const Locale('en'),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    // Tapping entrance butterfly stays on entrance and plays with it.
+    await tester.tap(find.byKey(const ValueKey('grove-butterfly-companion')));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byKey(const ValueKey('grove-enter')), findsOneWidget);
+    expect(find.textContaining('Explore the grove below'), findsOneWidget);
+
+    // Enter map -> reveal Station 1 -> travel continuously to Station 2.
+    await tester.tap(find.byKey(const ValueKey('grove-enter')));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byKey(const ValueKey('grove-station-0')));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byKey(const ValueKey('station-mechanic-adinatha')));
+    for (var tick = 0; tick < 12; tick++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.ensureVisible(find.byKey(const ValueKey('grove-next-station')));
+    await tester.tap(find.byKey(const ValueKey('grove-next-station')));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const ValueKey('grove-travel-arrive')), findsOneWidget);
+
+    // Travel 1->2 shows only taught-only arrival guidance (never untaught animals!).
+    expect(find.textContaining('sunlit path toward Ajitanatha'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('grove-travel-arrive')));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const ValueKey('station-mechanic-ajitanatha')), findsOneWidget);
+
+    // Reveal Station 2 -> Travel 2->3 shows taught-only delayed recall (Bull & Elephant).
+    await tester.tap(find.byKey(const ValueKey('station-mechanic-ajitanatha')));
+    for (var tick = 0; tick < 12; tick++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.ensureVisible(find.byKey(const ValueKey('grove-next-station')));
+    await tester.tap(find.byKey(const ValueKey('grove-next-station')));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byKey(const ValueKey('travel-recall-ajitanatha')));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(find.textContaining('Yes — Elephant!'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('grove-travel-arrive')));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byKey(const ValueKey('station-mechanic-sambhavanatha')), findsOneWidget);
+
+    expect(tester.takeException(), isNull);
+  }, skip: !banyanPrivateReview);
 }
