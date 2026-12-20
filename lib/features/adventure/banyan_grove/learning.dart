@@ -4,9 +4,11 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../services/profile_service.dart';
+import 'access.dart';
 
-/// Approval is intentionally hard coded off. No sacred catalogue is wired in.
-const bool banyanReligiousContentApprovedV1 = false;
+/// Consolidated alias to [banyanReligiousContentApproved] so inconsistent flags
+/// can never accidentally expose unapproved religious content.
+const bool banyanReligiousContentApprovedV1 = banyanReligiousContentApproved;
 
 class LearningRecord {
   const LearningRecord(this.id, this.sequence);

@@ -12,6 +12,8 @@ import '../../utils/request_accepted_haptic.dart';
 import '../../widgets/glass.dart';
 import '../../widgets/reading_access_gate.dart';
 import 'access.dart';
+import 'banyan_grove/access.dart';
+import 'banyan_grove/grove_screen.dart';
 import 'butterfly_trail/access.dart';
 import 'butterfly_trail/screen.dart';
 import 'lanchhana/access.dart';
@@ -99,7 +101,8 @@ enum Place {
 
   bool get isPlayablePilot => this == Place.memory;
   bool get forestAvailable =>
-      this == Place.symbols && (butterflyTrailReview || lanchhanaReview);
+      this == Place.symbols &&
+      (banyanPrivateReview || butterflyTrailReview || lanchhanaReview);
 }
 
 class AdventureWorld extends StatefulWidget {
@@ -225,7 +228,9 @@ class _AdventureWorldState extends State<AdventureWorld>
             reverseTransitionDuration: _reduced(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 200),
-            pageBuilder: (_, _, _) => butterflyTrailReview
+            pageBuilder: (_, _, _) => banyanPrivateReview
+                ? const BanyanGroveScreen()
+                : butterflyTrailReview
                 ? const ButterflyTrailScreen()
                 : const LanchhanaForestScreen(),
             transitionsBuilder: (_, animation, _, child) =>

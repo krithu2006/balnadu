@@ -34,7 +34,7 @@ const forestCatalog =
       Lanchhana(
         "adinatha",
         1,
-        ("Rishabhanatha (Adinatha)", "ಋಷಭನಾಥ (ಆದಿನಾಥ)", "ऋषभनाथ (आदिनाथ)"),
+        ("Rishabhanatha (Adinatha)", "ಋಷಭನಾಥರು (ಆದಿನಾಥರು)", "ऋषभनाथ (आदिनाथ)"),
         ("Bull", "ಎತ್ತು", "बैल"),
         (
           "Look for the hump and horns.",
@@ -45,7 +45,7 @@ const forestCatalog =
       Lanchhana(
         "ajitanatha",
         2,
-        ("Ajitanatha", "ಅಜಿತನಾಥ", "अजितनाथ"),
+        ("Ajitanatha", "ಅಜಿತನಾಥರು", "अजितनाथ"),
         ("Elephant", "ಆನೆ", "हाथी"),
         (
           "The long trunk makes this emblem easy to recognize.",
@@ -56,7 +56,7 @@ const forestCatalog =
       Lanchhana(
         "sambhavanatha",
         3,
-        ("Sambhavanatha", "ಸಂಭವನಾಥ", "संभवनाथ"),
+        ("Sambhavanatha", "ಸಂಭವನಾಥರು", "संभवनाथ"),
         ("Horse", "ಕುದುರೆ", "घोड़ा"),
         (
           "Notice the mane and hooves.",
@@ -67,7 +67,7 @@ const forestCatalog =
       Lanchhana(
         "abhinandana",
         4,
-        ("Abhinandana", "ಅಭಿನಂದನನಾಥ", "अभिनंदननाथ"),
+        ("Abhinandananatha", "ಅಭಿನಂದನನಾಥರು", "अभिनंदननाथ"),
         ("Monkey", "ಕೋತಿ", "बंदर"),
         (
           "Look for the curved tail and grasping hands.",
