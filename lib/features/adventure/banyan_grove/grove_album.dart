@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'grove_atmosphere.dart';
 import 'grove_content.dart';
+import 'grove_station_stage.dart';
 
 /// Premium illustrated clothbound botanical reference book for Banyan Grove.
 ///
@@ -245,7 +246,7 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                               : null,
                           color: i == _currentIndex
                               ? null
-                              : groveTeak.withValues(alpha: 0.88),
+                              : const Color(0xcc143625),
                           border: Border.all(
                             color: i == _currentIndex
                                 ? groveGoldBright
@@ -350,15 +351,39 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
                     ),
                     const SizedBox(height: 6),
                     Expanded(
-                      child: Image.asset(
-                        rec.assetPath,
-                        cacheWidth: 640,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.park_outlined,
-                          size: 48,
-                          color: groveTeak,
-                        ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Positioned.fill(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: Opacity(
+                                opacity: 0.22,
+                                child: Image.asset(
+                                  groveStationBgAsset(rec),
+                                  cacheWidth: 420,
+                                  fit: BoxFit.cover,
+                                  excludeFromSemantics: true,
+                                  errorBuilder: (_, _, _) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Image.asset(
+                              rec.assetPath,
+                              cacheWidth: 640,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.park_outlined,
+                                size: 48,
+                                color: groveTeak,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -377,7 +402,7 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
             // Right page: stitched manuscript typography
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 18, 32, 14),
+                padding: const EdgeInsets.fromLTRB(20, 10, 28, 8),
                 child: Center(
                   child: SingleChildScrollView(
                     child: _manuscriptBody(rec, idx, compact: true),
@@ -462,15 +487,36 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
               const SizedBox(height: 8),
               SizedBox(
                 height: 215,
-                child: Image.asset(
-                  rec.assetPath,
-                  cacheWidth: 720,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.park_outlined,
-                    size: 56,
-                    color: groveTeak,
-                  ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Opacity(
+                        opacity: 0.22,
+                        child: Image.asset(
+                          groveStationBgAsset(rec),
+                          cacheWidth: 480,
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Image.asset(
+                        rec.assetPath,
+                        cacheWidth: 720,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.park_outlined,
+                          size: 56,
+                          color: groveTeak,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 8),
@@ -522,30 +568,30 @@ class _GroveDiscoveryBookState extends State<GroveDiscoveryBook> {
           ),
         ),
       ),
-      SizedBox(height: compact ? 8 : 10),
+      SizedBox(height: compact ? 5 : 10),
       Text(
         groveText(rec.sentence, widget.languageCode),
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
           color: const Color(0xff231a12),
-          fontSize: compact ? 14.5 : 16,
-          height: 1.44,
+          fontSize: compact ? 13.5 : 16,
+          height: compact ? 1.32 : 1.44,
         ),
       ),
-      SizedBox(height: compact ? 8 : 10),
+      SizedBox(height: compact ? 5 : 10),
       const Divider(color: Color(0x449e5d2c)),
-      const SizedBox(height: 4),
+      const SizedBox(height: 3),
       Text(
         groveText(banyanAidDisclaimer, widget.languageCode),
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: groveTeak.withValues(alpha: 0.80),
           fontStyle: FontStyle.italic,
-          fontSize: compact ? 11.5 : 12.5,
-          height: 1.32,
+          fontSize: compact ? 10.8 : 12.5,
+          height: compact ? 1.24 : 1.32,
         ),
       ),
-      SizedBox(height: compact ? 6 : 8),
+      SizedBox(height: compact ? 2 : 8),
       TextButton.icon(
         style: TextButton.styleFrom(
           foregroundColor: groveTeak,

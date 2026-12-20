@@ -164,7 +164,9 @@ class _GroveIllustrationMatchBoardState
     final rightStart =
         (boardWidth - _kGap) * (_kLeftFlex / (_kLeftFlex + _kRightFlex)) +
         _kGap * 0.7;
-    if (ptr.dx >= rightStart) {
+    if (ptr.dx >= rightStart &&
+        ptr.dy >= 0 &&
+        ptr.dy < rowHeight * _rightOrder.length) {
       final idx = (ptr.dy / rowHeight).floor().clamp(0, _rightOrder.length - 1);
       _resolvePair(nameId, _rightOrder[idx]);
     } else {
@@ -403,7 +405,7 @@ class _TeakNamePlaque extends StatelessWidget {
         ? groveGoldBright
         : selected
         ? const Color(0xfffff2cf)
-        : const Color(0xffb98544);
+        : grovePaper.withValues(alpha: 0.42);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -414,6 +416,7 @@ class _TeakNamePlaque extends StatelessWidget {
         button: !matched,
         selected: selected,
         enabled: !matched,
+        onTap: matched ? null : onTap,
         child: ExcludeSemantics(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -421,35 +424,35 @@ class _TeakNamePlaque extends StatelessWidget {
               Expanded(
                 child: Material(
                   color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(24),
                   child: InkWell(
                     onTap: matched ? null : onTap,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(24),
                     child: AnimatedContainer(
                       duration: reduceMotion
                           ? Duration.zero
-                          : const Duration(milliseconds: 200),
+                          : const Duration(milliseconds: 220),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: matched
-                              ? const [Color(0xff2c553e), Color(0xff1e3f2d)]
+                              ? const [Color(0xc8255a41), Color(0xba18402e)]
                               : selected
-                              ? const [Color(0xff8c5829), Color(0xff5f3818)]
-                              : const [Color(0xff5e3920), Color(0xff3e2413)],
+                              ? const [Color(0xd23b633c), Color(0xc827462c)]
+                              : const [Color(0x9e163425), Color(0x8e0f251b)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(24),
                         border: Border.all(
                           color: rimColor,
-                          width: selected || matched ? 2.2 : 1.3,
+                          width: selected || matched ? 2.1 : 1.15,
                         ),
                         boxShadow: [
                           BoxShadow(
                             color: selected
-                                ? const Color(0x66ffcf78)
-                                : const Color(0x6606130c),
-                            blurRadius: selected ? 14 : 8,
+                                ? const Color(0x70ffd680)
+                                : const Color(0x4006160d),
+                            blurRadius: selected ? 16 : 10,
                             offset: const Offset(0, 4),
                           ),
                         ],
@@ -555,6 +558,7 @@ class _SunlitAnimalPeg extends StatelessWidget {
         label: label,
         button: !matched,
         enabled: !matched,
+        onTap: matched ? null : onTap,
         child: ExcludeSemantics(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -564,30 +568,36 @@ class _SunlitAnimalPeg extends StatelessWidget {
               Expanded(
                 child: Material(
                   color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(28),
                   child: InkWell(
                     onTap: matched ? null : onTap,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(28),
                     child: AnimatedContainer(
                       duration: reduceMotion
                           ? Duration.zero
-                          : const Duration(milliseconds: 200),
+                          : const Duration(milliseconds: 220),
                       decoration: BoxDecoration(
-                        // Soft sunlit radial halo instead of flat rectangular beige card
+                        // Frameless sunlit morning mist bloom directly over the forest
                         gradient: RadialGradient(
                           colors: [
-                            groveParchment.withValues(alpha: matched ? 0.96 : 0.90),
-                            groveParchmentDeep.withValues(alpha: matched ? 0.76 : 0.60),
+                            const Color(0xfffffaee).withValues(
+                              alpha: matched ? 0.78 : 0.62,
+                            ),
+                            const Color(0xfff1e4c6).withValues(
+                              alpha: matched ? 0.34 : 0.22,
+                            ),
                             Colors.transparent,
                           ],
-                          stops: const [0.0, 0.76, 1.0],
-                          radius: 0.98,
+                          stops: const [0.0, 0.64, 1.0],
+                          radius: 0.96,
                         ),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: ringColor,
-                          width: matched || wrong || waiting ? 2.0 : 1.0,
-                        ),
+                        borderRadius: BorderRadius.circular(28),
+                        border: (matched || wrong || waiting)
+                            ? Border.all(
+                                color: ringColor.withValues(alpha: 0.75),
+                                width: 1.4,
+                              )
+                            : null,
                       ),
                       padding: const EdgeInsets.fromLTRB(6, 5, 6, 4),
                       child: Column(
@@ -599,22 +609,32 @@ class _SunlitAnimalPeg extends StatelessWidget {
                               fit: BoxFit.contain,
                               errorBuilder: (_, _, _) => const Icon(
                                 Icons.park_outlined,
-                                color: groveTeak,
+                                color: groveInk,
                               ),
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: groveInk,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xb8102a1d),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: grovePaper,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
                           ),
                         ],
                       ),

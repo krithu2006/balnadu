@@ -261,6 +261,7 @@ class _CurvedButterflyGuideState extends State<CurvedButterflyGuide>
             cacheWidth: 180,
             fit: BoxFit.contain,
             excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
         ),
       ),
