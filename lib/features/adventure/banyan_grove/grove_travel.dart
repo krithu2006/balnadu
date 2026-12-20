@@ -143,7 +143,7 @@ class _ForestTravelSceneState extends State<ForestTravelScene>
               fit: StackFit.expand,
               children: [
                 Transform.scale(
-                  scale: 1.0 + p * 0.22,
+                  scale: widget.reducedMotion ? 1.0 : 1.0 + p * 0.22,
                   alignment: Alignment(0.84 - 1.68 * p, -0.25),
                   child: Image.asset(
                     fromBg,
@@ -154,25 +154,49 @@ class _ForestTravelSceneState extends State<ForestTravelScene>
                         const ColoredBox(color: Color(0xff1e4931)),
                   ),
                 ),
-                Opacity(
-                  opacity: p.clamp(0.0, 1.0),
-                  child: Transform.scale(
-                    scale: 1.23 - p * 0.23,
-                    alignment: Alignment(-0.85 + 1.70 * p, -0.25),
-                    child: Image.asset(
-                      toBg,
-                      cacheWidth: 960,
-                      fit: BoxFit.cover,
-                      excludeFromSemantics: true,
-                      errorBuilder: (_, _, _) =>
-                          const ColoredBox(color: Color(0xff1e4931)),
+                if (fromBg != toBg)
+                  Opacity(
+                    opacity: p.clamp(0.0, 1.0),
+                    child: Transform.scale(
+                      scale: 1.23 - p * 0.23,
+                      alignment: Alignment(-0.85 + 1.70 * p, -0.25),
+                      child: Image.asset(
+                        toBg,
+                        cacheWidth: 960,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) =>
+                            const ColoredBox(color: Color(0xff1e4931)),
+                      ),
                     ),
                   ),
-                ),
               ],
             );
           },
         ),
+        // A nearby flowering branch crosses the view faster than the terrain.
+        if (!widget.reducedMotion)
+          Positioned(
+            left: -35,
+            top: 0,
+            width: 180,
+            height: 120,
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _travel,
+                builder: (_, child) => Transform.translate(
+                  offset: Offset(-_travel.value * 96, -_travel.value * 18),
+                  child: child,
+                ),
+                child: Image.asset(
+                  'assets/adventure/banyan_grove/flora_creeper.webp',
+                  cacheWidth: 360,
+                  excludeFromSemantics: true,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
         // Soft sunlit scrim for crisp typography
         IgnorePointer(
           child: DecoratedBox(

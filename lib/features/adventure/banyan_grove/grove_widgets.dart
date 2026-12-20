@@ -603,6 +603,12 @@ class ForestLandmarkNode extends StatelessWidget {
   }
 
   Widget _miniMechanismArt() => switch (record.mechanic) {
+    StationMechanic.floweringBush ||
+    StationMechanic.floweringBranches ||
+    StationMechanic.wildflowerVerge ||
+    StationMechanic.lotusWater ||
+    StationMechanic.floweringArch ||
+    StationMechanic.skyWindow => const SizedBox.shrink(),
     StationMechanic.copperShutters => Row(
       children: [
         Expanded(

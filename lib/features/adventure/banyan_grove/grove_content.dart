@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'access.dart';
+import 'grove_expansion.dart';
 
 const banyanFirstRegionId = 'banyan-grove';
 
@@ -26,6 +27,24 @@ enum StationMechanic {
 
   /// Curved leafy canopy curtains part left and right.
   foliageCanopy,
+  floweringBush,
+  floweringBranches,
+  wildflowerVerge,
+  lotusWater,
+  floweringArch,
+  skyWindow;
+
+  bool get usesFlowerCover => switch (this) {
+    floweringBush ||
+    floweringBranches ||
+    wildflowerVerge ||
+    lotusWater ||
+    floweringArch ||
+    skyWindow => true,
+    _ => false,
+  };
+
+  bool get verticalDrag => this == lotusWater || this == skyWindow;
 }
 
 /// One candidate Banyan Grove educational record (records 1–4 only).
@@ -226,26 +245,24 @@ const List<BanyanGroveRecord> banyanGroveCandidateRecords = <BanyanGroveRecord>[
 
 /// Returns only records permitted in the current build configuration.
 /// Empty in default production builds and Adventure-only builds.
-List<BanyanGroveRecord> get activeBanyanGroveRecords {
-  if (banyanActiveReviewRecordIds.isEmpty) return const <BanyanGroveRecord>[];
-  return List<BanyanGroveRecord>.unmodifiable(
-    banyanGroveCandidateRecords.where(
-      (r) => banyanActiveReviewRecordIds.contains(r.id),
-    ),
-  );
-}
+List<BanyanGroveRecord> get activeBanyanGroveRecords => [
+  ...banyanGroveCandidateRecords.where(
+    (record) => banyanActiveReviewRecordIds.contains(record.id),
+  ),
+  if (banyanExpansionReview) ...banyanExpansionRecords,
+];
 
 /// Shared respectful educational framing (never equates animal with Tirthankara).
 const GroveCopy banyanLanchhanaIntro = (
-  'A Lanchhana is an identifying emblem associated with a Tirthankara. An ordinary animal picture helps us recognize it.',
-  'ಲಾಂಛನವು ತೀರ್ಥಂಕರರಿಗೆ ಸಂಬಂಧಿಸಿದ ಗುರುತಿನ ಚಿಹ್ನೆ. ಸಾಮಾನ್ಯ ಪ್ರಾಣಿಯ ಚಿತ್ರ ಅದನ್ನು ಗುರುತಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ.',
-  'लांछन किसी तीर्थंकर से जुड़ा पहचान-चिह्न है। साधारण पशु का चित्र इसे पहचानने में मदद करता है।',
+  'A Lanchhana is an identifying emblem associated with a Tirthankara. Observing an illustration helps us recognize it.',
+  'ಲಾಂಛನವು ತೀರ್ಥಂಕರರಿಗೆ ಸಂಬಂಧಿಸಿದ ಗುರುತಿನ ಚಿಹ್ನೆ. ಚಿತ್ರವನ್ನು ಗಮನಿಸುವುದರಿಂದ ಅದನ್ನು ಗುರುತಿಸಲು ಸಹಾಯವಾಗುತ್ತದೆ.',
+  'लांछन किसी तीर्थंकर से जुड़ा पहचान-चिह्न है। चित्र को देखकर हम उसे पहचानना सीखते हैं।',
 );
 
 const GroveCopy banyanAidDisclaimer = (
-  'Ordinary animal illustration — educational aid, not a depiction of the Tirthankara.',
-  'ಸಾಮಾನ್ಯ ಪ್ರಾಣಿಯ ಚಿತ್ರ — ಕಲಿಕೆಯ ನೆರವು ಮಾತ್ರ; ತೀರ್ಥಂಕರರ ಚಿತ್ರವಲ್ಲ.',
-  'साधारण पशु चित्र — केवल सीखने में सहायक, तीर्थंकर का स्वरूप नहीं।',
+  'This emblem illustration is an educational aid.',
+  'ಈ ಲಾಂಛನದ ಚಿತ್ರವು ಕಲಿಕೆಗೆ ನೆರವಾಗುತ್ತದೆ.',
+  'यह लांछन चित्र सीखने में सहायक है।',
 );
 
 const GroveCopy banyanReviewBanner = (

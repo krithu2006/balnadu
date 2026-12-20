@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jain_stories_app/features/adventure/banyan_grove/access.dart';
 import 'package:jain_stories_app/features/adventure/banyan_grove/grove_screen.dart';
+import 'package:jain_stories_app/features/adventure/banyan_grove/grove_content.dart';
+import 'package:jain_stories_app/features/adventure/banyan_grove/grove_regions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _capture = bool.fromEnvironment('CAPTURE_BANYAN_SHOTS');
@@ -368,5 +370,167 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('grove-header-album')));
     await tester.pump(const Duration(milliseconds: 220));
     await _snap(tester, boundaryKey, '28_hi_album_large_text');
-  }, skip: !(_capture && banyanPrivateReview));
+  }, skip: !(_capture && banyanPrivateReview && !banyanExpansionReview));
+
+  testWidgets('capture every playable region and station in expanded review', (
+    tester,
+  ) async {
+    await _loadAppFonts();
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final boundary = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: boundary,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(fontFamily: 'Nunito'),
+          home: BanyanGroveScreen(
+            profileIdOverride: 'expanded-review',
+            isCurrentOverride: () => true,
+            initialLocaleOverride: const Locale('en'),
+          ),
+        ),
+      ),
+    );
+    await _pumpSettled(tester);
+    await tester.tap(find.byKey(const ValueKey('grove-enter')));
+    await _pumpSettled(tester);
+    expect(find.byKey(const ValueKey('grove-region-map')), findsOneWidget);
+    await _snap(tester, boundary, 'en_region_selector');
+    for (final (regionIndex, id) in groveRegionIds.indexed) {
+      final records = activeBanyanGroveRecords
+          .where((r) => r.regionId == id)
+          .toList();
+      expect(records, isNotEmpty, reason: id);
+      await tester.tap(find.byKey(ValueKey('grove-region-$id')));
+      await _pumpSettled(tester);
+      await _snap(tester, boundary, 'en_region_${regionIndex + 1}');
+      for (final (index, record) in records.indexed) {
+        final marker = find.byKey(ValueKey('grove-station-$index'));
+        await tester.ensureVisible(marker);
+        await tester.tap(marker);
+        await _pumpSettled(tester);
+        final cover = find.byKey(ValueKey('station-mechanic-${record.id}'));
+        expect(cover, findsOneWidget, reason: record.id);
+        expect(find.byKey(const ValueKey('grove-look-closer')), findsNothing);
+        final demonstrateDrag =
+            record.mechanic.usesFlowerCover &&
+            const [6, 8, 10, 11, 16, 17].contains(record.sequence);
+        if (demonstrateDrag) {
+          await _snap(tester, boundary, 'en_${record.sequence}_closed');
+          final vertical = record.mechanic.verticalDrag;
+          await _captureMidDrag(
+            tester,
+            boundary,
+            record.id,
+            Offset(vertical ? 0 : 79, vertical ? 70 : 0),
+            'en_${record.sequence}_parted',
+          );
+          if (cover.evaluate().isNotEmpty) {
+            // A short drag can spring closed before trying the tap alternative.
+            await tester.tap(cover);
+            await _pumpSettled(tester);
+          }
+        } else {
+          await tester.tap(cover);
+          await _pumpSettled(tester);
+        }
+        final lens = find.byKey(const ValueKey('grove-look-closer'));
+        expect(lens, findsOneWidget, reason: record.id);
+        await _snap(tester, boundary, 'en_${record.sequence}_revealed');
+        await tester.ensureVisible(lens);
+        await tester.tap(lens);
+        await tester.pump(const Duration(milliseconds: 260));
+        expect(find.text('Hide clue'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('grove-back')));
+        await _pumpSettled(tester);
+        expect(tester.takeException(), isNull, reason: record.id);
+      }
+      if (records.length > 1 && regionIndex == 1) {
+        await tester.tap(find.byKey(const ValueKey('grove-dock-match')));
+        await _pumpSettled(tester);
+        await _snap(tester, boundary, 'en_wetlands_matching');
+        await tester.tap(find.byKey(const ValueKey('grove-back')));
+        await _pumpSettled(tester);
+        await tester.tap(find.byKey(const ValueKey('grove-dock-trail')));
+        await _pumpSettled(tester);
+        await _snap(tester, boundary, 'en_wetlands_sequence');
+        await tester.tap(find.byKey(const ValueKey('grove-back')));
+        await _pumpSettled(tester);
+      }
+      if (regionIndex == 5) {
+        await tester.tap(find.byKey(const ValueKey('grove-header-album')));
+        await _pumpSettled(tester);
+        await _snap(tester, boundary, 'en_sunrise_album');
+        await tester.tap(find.byKey(const ValueKey('grove-back')));
+        await _pumpSettled(tester);
+      }
+      await tester.tap(find.byKey(const ValueKey('grove-back')));
+      await _pumpSettled(tester);
+      expect(find.byKey(const ValueKey('grove-region-map')), findsOneWidget);
+    }
+  }, skip: !(_capture && banyanExpansionReview));
+
+  testWidgets('expanded flora scales in Kannada portrait and Hindi landscape', (
+    tester,
+  ) async {
+    await _loadAppFonts();
+    SharedPreferences.setMockInitialValues({});
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final boundary = GlobalKey();
+    for (final (locale, size) in [
+      (const Locale('kn'), const Size(350, 700)),
+      (const Locale('hi'), const Size(844, 390)),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: MaterialApp(
+            key: ValueKey(locale.languageCode),
+            debugShowCheckedModeBanner: false,
+            theme: ThemeData(
+              fontFamily: 'Nunito',
+              fontFamilyFallback: const [
+                'NotoSansKannada',
+                'NotoSansDevanagari',
+              ],
+            ),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.35),
+                disableAnimations: true,
+              ),
+              child: child!,
+            ),
+            home: BanyanGroveScreen(
+              regionId: groveRegionIds[1],
+              startAtMap: true,
+              profileIdOverride: 'expanded-${locale.languageCode}',
+              isCurrentOverride: () => true,
+              initialLocaleOverride: locale,
+            ),
+          ),
+        ),
+      );
+      await _pumpSettled(tester);
+      final marker = find.byKey(const ValueKey('grove-station-1'));
+      await tester.ensureVisible(marker);
+      await tester.tap(marker);
+      await _pumpSettled(tester);
+      final cover = find.byKey(const ValueKey('station-mechanic-padmaprabha'));
+      await _snap(tester, boundary, '${locale.languageCode}_lotus_closed');
+      await tester.tap(cover);
+      await _pumpSettled(tester);
+      expect(find.byKey(const ValueKey('grove-look-closer')), findsOneWidget);
+      await _snap(tester, boundary, '${locale.languageCode}_lotus_revealed');
+      expect(tester.takeException(), isNull);
+    }
+  }, skip: !(_capture && banyanExpansionReview));
 }

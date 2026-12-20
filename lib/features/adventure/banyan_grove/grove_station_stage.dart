@@ -8,6 +8,7 @@ import 'grove_butterfly.dart';
 import 'grove_config.dart';
 import 'grove_content.dart';
 import 'grove_flora.dart';
+import 'grove_flower_cover.dart';
 
 const String _kGroveAssets = 'assets/adventure/banyan_grove/';
 
@@ -148,6 +149,9 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
       _showBubble = true;
       _open.value = widget.revealed ? 1.0 : 0.0;
     } else {
+      if (!oldWidget.revealed && widget.revealed) {
+        _butterflyTargetOverride = null;
+      }
       if (oldWidget.spotlight && !widget.spotlight) {
         _lensPos = null;
       }
@@ -208,6 +212,9 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
     _openingAnim = false;
     _dragging = true;
     _dragSign = 0.0;
+    if (widget.record.mechanic.usesFlowerCover) {
+      setState(() => _butterflyTargetOverride = const Offset(0.84, 0.22));
+    }
   }
 
   void _onDragUpdate(double dx, double span) {
@@ -324,7 +331,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
 
     return LayoutBuilder(
       builder: (context, bounds) {
-        final desired = (bounds.maxHeight * (widget.revealed ? 0.50 : 0.56))
+        final desired = (bounds.maxHeight * (widget.revealed ? 0.42 : 0.56))
             .clamp(160.0, 440.0);
         final stageHeight = math.min(bounds.maxHeight, desired);
         return Column(
@@ -355,9 +362,6 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
     final animalOpacity = widget.revealed
         ? 1.0
         : ((t - 0.14) / 0.56).clamp(0.0, 1.0);
-    final animalScale = widget.revealed
-        ? 1.0
-        : 0.92 + 0.08 * Curves.easeOutCubic.transform(t.clamp(0.0, 1.0));
     final butterflyAnchor =
         _butterflyTargetOverride ??
         (widget.revealed ? cfg.revealPerchAnchor : cfg.perchAnchor);
@@ -368,7 +372,11 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
 
     final interactive = LayoutBuilder(
       builder: (context, bounds) {
-        final span = math.max(bounds.maxWidth * 0.58, 160.0);
+        final vertical = mechanic.verticalDrag;
+        final span = math.max(
+          vertical ? bounds.maxHeight * 0.52 : bounds.maxWidth * 0.58,
+          120.0,
+        );
         return Stack(
           fit: StackFit.expand,
           clipBehavior: Clip.none,
@@ -398,9 +406,8 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                   ),
                   child: Opacity(
                     opacity: animalOpacity,
-                    child: Transform.scale(
-                      scale: animalScale,
-                      alignment: Alignment.bottomCenter,
+                    child: ClipPath(
+                      clipper: widget.revealed ? null : _ObservationAperture(t),
                       child: DiscoveryRipple(
                         active: widget.revealed && !widget.spotlight,
                         reducedMotion: _reduce,
@@ -413,10 +420,15 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                           showSpotlight: widget.revealed && widget.spotlight,
                           reducedMotion: _reduce,
                           lensPos: widget.revealed ? _lensPos : null,
-                          onLensDrag: widget.revealed && !_reduce
+                          onLensDrag:
+                              widget.revealed &&
+                                  !_reduce &&
+                                  cfg.category != LanchhanaCategory.traditional
                               ? (p) => setState(() => _lensPos = p)
                               : null,
-                          onTap: widget.revealed
+                          onTap:
+                              widget.revealed &&
+                                  cfg.category != LanchhanaCategory.traditional
                               ? () {
                                   setState(() => _lensPos = null);
                                   widget.onToggleSpotlight();
@@ -439,12 +451,24 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                   key: ValueKey('station-mechanic-${rec.id}'),
                   behavior: HitTestBehavior.opaque,
                   onTap: _triggerReveal,
-                  onHorizontalDragStart: (_) => _onDragStart(),
-                  onHorizontalDragUpdate: (d) =>
-                      _onDragUpdate(d.delta.dx, span),
-                  onHorizontalDragEnd: (d) =>
-                      _onDragEnd(d.velocity.pixelsPerSecond.dx, span),
-                  onHorizontalDragCancel: _onDragCancel,
+                  onHorizontalDragStart: vertical
+                      ? null
+                      : (_) => _onDragStart(),
+                  onHorizontalDragUpdate: vertical
+                      ? null
+                      : (d) => _onDragUpdate(d.delta.dx, span),
+                  onHorizontalDragEnd: vertical
+                      ? null
+                      : (d) => _onDragEnd(d.velocity.pixelsPerSecond.dx, span),
+                  onHorizontalDragCancel: vertical ? null : _onDragCancel,
+                  onVerticalDragStart: vertical ? (_) => _onDragStart() : null,
+                  onVerticalDragUpdate: vertical
+                      ? (d) => _onDragUpdate(d.delta.dy, span)
+                      : null,
+                  onVerticalDragEnd: vertical
+                      ? (d) => _onDragEnd(d.velocity.pixelsPerSecond.dy, span)
+                      : null,
+                  onVerticalDragCancel: vertical ? _onDragCancel : null,
                   child: Stack(
                     fit: StackFit.expand,
                     clipBehavior: Clip.none,
@@ -453,6 +477,7 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                       StationMechanic.woodenSlider => _riverbankSlider(t),
                       StationMechanic.copperScreen => _meadowScreen(t),
                       StationMechanic.foliageCanopy => _canopyCurtains(t),
+                      _ => const [],
                     },
                   ),
                 ),
@@ -511,6 +536,10 @@ class _InteractiveStationViewportState extends State<InteractiveStationViewport>
                     }
                   : null,
             ),
+            if (mechanic.usesFlowerCover)
+              IgnorePointer(
+                child: GroveFlowerCover(mechanic: mechanic, progress: t),
+              ),
             // 6. Foreground occluding foliage (butterfly can glide behind it; excluded from TalkBack!)
             IgnorePointer(
               child: ExcludeSemantics(
@@ -1306,4 +1335,30 @@ class _WaterTouchRipplePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _WaterTouchRipplePainter old) =>
       old.t != t || old.origin != origin;
+}
+
+/// A closed reveal exposes no part of the illustration at any aspect ratio.
+class _ObservationAperture extends CustomClipper<Path> {
+  const _ObservationAperture(this.progress);
+
+  final double progress;
+
+  @override
+  Path getClip(Size size) {
+    final area = Rect.fromCenter(
+      center: size.center(Offset.zero),
+      width: size.width * progress,
+      height: size.height,
+    );
+    return Path()..addRRect(
+      RRect.fromRectAndRadius(
+        area,
+        Radius.circular(math.min(area.width * 0.28, 28) * (1 - progress)),
+      ),
+    );
+  }
+
+  @override
+  bool shouldReclip(_ObservationAperture oldClipper) =>
+      oldClipper.progress != progress;
 }

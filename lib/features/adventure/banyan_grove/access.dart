@@ -12,6 +12,11 @@ const bool banyanReligiousContentApproved = false;
 const bool banyanPrivateReview =
     adventureReview && bool.fromEnvironment('BALNADU_BANYAN_PRIVATE_REVIEW');
 
+/// Expansion requires both existing review flags and its own opt-in.
+const bool banyanExpansionReview =
+    banyanPrivateReview &&
+    bool.fromEnvironment('BALNADU_BANYAN_EXPANSION_REVIEW');
+
 /// The exact four candidate record IDs for Banyan Grove.
 const Set<String> banyanPrivateReviewRecordIds = <String>{
   'adinatha',

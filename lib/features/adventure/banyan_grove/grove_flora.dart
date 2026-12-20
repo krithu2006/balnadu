@@ -134,6 +134,14 @@ class _SwayingFloraNodeState extends State<_SwayingFloraNode>
   @override
   Widget build(BuildContext context) {
     final dim = math.max(48.0, 88.0 * widget.spec.scale);
+    final art = switch (widget.spec.kind) {
+      GroveFloraKind.pinkHibiscus => 'hibiscus',
+      GroveFloraKind.whiteJasmine => 'jasmine',
+      GroveFloraKind.purpleWildflower => 'wildflowers',
+      GroveFloraKind.yellowMarigold => 'wildflowers',
+      GroveFloraKind.waterLotus => 'lotus',
+      GroveFloraKind.leafySpray => 'creeper',
+    };
     final painted = AnimatedBuilder(
       animation: Listenable.merge([widget.ambient, _sway, _ripple]),
       builder: (_, child) {
@@ -162,22 +170,19 @@ class _SwayingFloraNodeState extends State<_SwayingFloraNode>
           ],
         );
       },
-      child: widget.spec.kind == GroveFloraKind.pinkHibiscus
-          ? Image.asset(
-              'assets/adventure/banyan_grove/flora_hibiscus.webp',
-              width: dim,
-              height: dim,
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
-              errorBuilder: (_, _, _) => CustomPaint(
-                size: Size(dim, dim),
-                painter: _BotanicalPainter(widget.spec.kind),
-              ),
-            )
-          : CustomPaint(
-              size: Size(dim, dim),
-              painter: _BotanicalPainter(widget.spec.kind),
-            ),
+      child: Image.asset(
+        'assets/adventure/banyan_grove/flora_$art.webp',
+        width: dim,
+        height: dim,
+        cacheWidth: 256,
+        fit: BoxFit.contain,
+        alignment: Alignment.bottomCenter,
+        excludeFromSemantics: true,
+        errorBuilder: (_, _, _) => CustomPaint(
+          size: Size(dim, dim),
+          painter: _BotanicalPainter(widget.spec.kind),
+        ),
+      ),
     );
     if (widget.onTap == null) {
       return ExcludeSemantics(child: RepaintBoundary(child: painted));

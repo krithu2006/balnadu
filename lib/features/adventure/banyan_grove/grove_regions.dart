@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import 'grove_content.dart';
 
-/// Slots 2–6 are reserved for future approved content and artwork.
+/// Persisted IDs are independent from localised titles.
 const groveRegionIds = [
   banyanFirstRegionId,
   'forest-region-02',
@@ -54,3 +54,21 @@ class GroveRegion {
     return Offset(index.isEven ? 0.25 : 0.75, y);
   }
 }
+
+const groveRegionNames = <GroveCopy>[
+  banyanTitle,
+  ('Lotus Wetlands', 'ಕಮಲದ ಜೌಗು ಪ್ರದೇಶ', 'कमल की आर्द्रभूमि'),
+  ('River Valley', 'ನದಿ ಕಣಿವೆ', 'नदी की घाटी'),
+  ('Wisdom Woods', 'ಜ್ಞಾನದ ಕಾಡು', 'ज्ञान वन'),
+  ('Crystal Springs', 'ಸ್ಫಟಿಕ ಬುಗ್ಗೆಗಳು', 'निर्मल झरने'),
+  ('Sunrise Hills', 'ಸೂರ್ಯೋದಯದ ಬೆಟ್ಟಗಳು', 'सूर्योदय की पहाड़ियाँ'),
+];
+
+String groveRegionBackdrop(String id) => const [
+  'bg_banyan_arch.webp',
+  'region_wetlands.webp',
+  'region_valley.webp',
+  'region_woods.webp',
+  'region_springs.webp',
+  'region_hills.webp',
+][groveRegionIds.indexOf(id)];

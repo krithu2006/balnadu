@@ -20,6 +20,7 @@ import 'grove_content.dart';
 import 'grove_flora.dart';
 import 'grove_learning.dart';
 import 'grove_regions.dart';
+import 'grove_region_map.dart';
 import 'grove_station_stage.dart';
 import 'grove_travel.dart';
 import 'grove_widgets.dart';
@@ -48,6 +49,8 @@ class BanyanGroveScreen extends StatefulWidget {
   const BanyanGroveScreen({
     super.key,
     this.regionId = banyanFirstRegionId,
+    this.startAtMap = false,
+    this.startAtAlbum = false,
     this.profileIdOverride,
     this.isCurrentOverride,
     this.initialLocaleOverride,
@@ -55,6 +58,8 @@ class BanyanGroveScreen extends StatefulWidget {
 
   /// Optional test harness hooks; normal navigation captures [ProfileService].
   final String regionId;
+  final bool startAtMap;
+  final bool startAtAlbum;
   final String? profileIdOverride;
   final bool Function()? isCurrentOverride;
   final Locale? initialLocaleOverride;
@@ -85,7 +90,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     duration: const Duration(seconds: 10),
   );
 
-  _GrovePage _page = _GrovePage.entrance;
+  late _GrovePage _page = widget.startAtAlbum
+      ? _GrovePage.album
+      : (widget.startAtMap ? _GrovePage.map : _GrovePage.entrance);
+  bool _showRegionMap = false;
   _GrovePage _pageBeforeAlbum = _GrovePage.map;
   int _stationIndex = 0;
   bool _stationRevealed = false;
@@ -555,6 +563,14 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   }
 
   void _handleBack() {
+    if (_showRegionMap) {
+      setState(() => _showRegionMap = false);
+      return;
+    }
+    if (_page == _GrovePage.map && widget.startAtMap) {
+      Navigator.of(context).maybePop();
+      return;
+    }
     if (!_allowed || _page == _GrovePage.entrance) {
       Navigator.of(context).maybePop();
       return;
@@ -595,7 +611,7 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
 
   String get _headerTitle => switch (_page) {
     _GrovePage.entrance => _t(banyanSubtitle),
-    _GrovePage.map => _t(banyanTitle),
+    _GrovePage.map => _t(groveRegionNames[groveRegionIds.indexOf(_region.id)]),
     _GrovePage.station =>
       _stationRevealed
           ? '${_records[_stationIndex].sequence} · ${_t(_records[_stationIndex].lanchhana)}'
@@ -631,7 +647,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     }
 
     return PopScope(
-      canPop: _page == _GrovePage.entrance,
+      canPop:
+          !_showRegionMap &&
+          (_page == _GrovePage.entrance ||
+              (widget.startAtMap && _page == _GrovePage.map)),
       onPopInvokedWithResult: (popped, _) {
         if (!popped) _handleBack();
       },
@@ -715,7 +734,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     ? SizedBox.expand(
                         key: ValueKey('grove-plate-$_page'),
                         child: Image.asset(
-                          '${groveAssets}bg_meadow_arch.webp',
+                          _region.id == banyanFirstRegionId
+                              ? '${groveAssets}bg_meadow_arch.webp'
+                              : '$groveAssets${groveRegionBackdrop(_region.id)}',
                           cacheWidth: 960,
                           fit: BoxFit.cover,
                           excludeFromSemantics: true,
@@ -934,8 +955,35 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
     );
   }
 
+  void _visitRegion(String id, {bool openAlbum = false}) {
+    if (!_allowed) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BanyanGroveScreen(
+          regionId: id,
+          startAtMap: true,
+          startAtAlbum: openAlbum,
+          profileIdOverride: widget.profileIdOverride,
+          isCurrentOverride: widget.isCurrentOverride,
+          initialLocaleOverride: widget.initialLocaleOverride,
+        ),
+      ),
+    );
+  }
+
   Widget _pageContent(Size size, bool wide) => switch (_page) {
-    _GrovePage.entrance => _buildEntrance(wide),
+    _GrovePage.entrance =>
+      _showRegionMap
+          ? GroveRegionMap(
+              activeIds: activeBanyanGroveRecords
+                  .map((r) => r.regionId)
+                  .toSet(),
+              language: _lang,
+              ambient: _ambient,
+              reducedMotion: _reduced,
+              onSelect: _visitRegion,
+            )
+          : _buildEntrance(wide),
     _GrovePage.map => _buildForestMap(wide),
     _GrovePage.station => _buildStation(wide),
     _GrovePage.travel => ForestTravelScene(
@@ -1011,7 +1059,9 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                     )),
               primary: true,
               leading: Icons.explore_rounded,
-              onPressed: () => _openPage(_GrovePage.map),
+              onPressed: banyanExpansionReview
+                  ? () => setState(() => _showRegionMap = true)
+                  : () => _openPage(_GrovePage.map),
             ),
           ),
         ],
@@ -1360,10 +1410,10 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
                             (nextAnchor.dx + 0.06).clamp(0.08, 0.90),
                             (nextAnchor.dy - 0.14).clamp(0.08, 0.80),
                           )
-                        : switch (nextRec.sequence) {
-                            1 => const Offset(0.49, 0.66),
-                            2 => const Offset(0.51, 0.44),
-                            3 => const Offset(0.52, 0.30),
+                        : switch (_records.indexOf(nextRec)) {
+                            0 => const Offset(0.49, 0.66),
+                            1 => const Offset(0.51, 0.44),
+                            2 => const Offset(0.52, 0.30),
                             _ => const Offset(0.48, 0.18),
                           };
                     final mapCanvas = SizedBox(
@@ -2937,24 +2987,68 @@ class _BanyanGroveScreenState extends State<BanyanGroveScreen>
   );
 
   // --- I. Premium Illustrated Discovery Book ---
-  Widget _buildAlbum(bool wide) => GroveDiscoveryBook(
-    records: _records,
-    languageCode: _lang,
-    initialIndex: _albumIndex,
-    wide: wide,
-    reducedMotion: _reduced,
-    headingBuilder: (text, {double size = 26, Color color = groveInk}) =>
-        groveDisplayHeading(
-          context,
-          text,
-          size: size,
-          color: color,
-          languageCode: _lang,
+  Widget _buildAlbum(bool wide) {
+    final book = GroveDiscoveryBook(
+      records: _records,
+      languageCode: _lang,
+      initialIndex: _albumIndex,
+      wide: wide,
+      reducedMotion: _reduced,
+      headingBuilder: (text, {double size = 26, Color color = groveInk}) =>
+          groveDisplayHeading(
+            context,
+            text,
+            size: size,
+            color: color,
+            languageCode: _lang,
+          ),
+      onRevisitStation: _openStation,
+      revisitLabel: _t(('Visit station', 'ತಾಣ ನೋಡಿ', 'पड़ाव देखें')),
+      onPageChanged: (index) => setState(() => _albumIndex = index),
+    );
+    if (!banyanExpansionReview) return book;
+    return Column(
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(end: 14),
+            child: GroveButton(
+              key: const ValueKey('grove-album-regions'),
+              compact: true,
+              leading: Icons.map_outlined,
+              label: _t(('Region index', 'ಪ್ರದೇಶಗಳ ಸೂಚಿ', 'क्षेत्र सूची')),
+              onPressed: _showAlbumIndex,
+            ),
+          ),
         ),
-    onRevisitStation: _openStation,
-    revisitLabel: _t(('Visit station', 'ತಾಣ ನೋಡಿ', 'पड़ाव देखें')),
-    onPageChanged: (index) => setState(() => _albumIndex = index),
-  );
+        Expanded(child: book),
+      ],
+    );
+  }
+
+  Future<void> _showAlbumIndex() async {
+    final available = activeBanyanGroveRecords
+        .map((record) => record.regionId)
+        .toSet();
+    final id = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(_t(banyanAlbumTitle)),
+        children: [
+          for (var i = 0; i < groveRegionIds.length; i++)
+            if (available.contains(groveRegionIds[i]))
+              SimpleDialogOption(
+                child: Text(_t(groveRegionNames[i])),
+                onPressed: () => Navigator.of(context).pop(groveRegionIds[i]),
+              ),
+        ],
+      ),
+    );
+    if (mounted && id != null && id != _region.id) {
+      _visitRegion(id, openAlbum: true);
+    }
+  }
 
   // --- J. Peaceful Blooming Sunlit Completion ---
   Widget _buildComplete(bool wide) {

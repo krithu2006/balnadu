@@ -1,12 +1,13 @@
 import 'package:flutter/widgets.dart';
 
 import 'grove_content.dart';
+import 'grove_expansion.dart';
 
 /// Data-driven habitat & Lanchhana category model designed so future regions
 /// (records 5–24, including **non-animal** Lanchhanas such as plants, objects,
 /// or celestial emblems) plug into the exact same adventure engine without
 /// rewriting screen or butterfly code.
-enum LanchhanaCategory { animal, plant, object, celestial }
+enum LanchhanaCategory { animal, plant, object, celestial, traditional }
 
 /// Optional species/emblem-specific idle motion. Only subtle, respectful
 /// micro-motion is permitted for ordinary educational animal illustrations.
@@ -327,4 +328,5 @@ const List<GroveStationConfig> banyanStationConfigs = <GroveStationConfig>[
 ];
 
 GroveStationConfig groveStationConfigFor(BanyanGroveRecord record) =>
+    expansionStationConfigs[record.id] ??
     banyanStationConfigs.firstWhere((c) => c.recordId == record.id);
