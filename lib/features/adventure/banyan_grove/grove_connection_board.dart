@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'grove_atmosphere.dart';
 import 'grove_content.dart';
 
-/// Forest-styled interactive matching board pairing live Tirthankara name
-/// plaques with large ordinary educational animal illustrations.
-/// Tap-to-tap primary interaction with smooth golden woven-thread connections,
-/// undo support, accessible descriptions, and reduced-motion respect.
+/// "Weave the Grove" — premium interactive matching puzzle pairing carved
+/// teak-wood Tirthankara name plaques with large sunlit ordinary animal
+/// illustrations via glowing golden silk threads.
+///
+/// Supports BOTH direct finger drag-to-connect (live preview thread tracking
+/// the pointer) AND tap-to-tap interaction for full accessibility.
 class GroveIllustrationMatchBoard extends StatefulWidget {
   const GroveIllustrationMatchBoard({
     super.key,
@@ -39,7 +42,10 @@ class GroveIllustrationMatchBoard extends StatefulWidget {
 
 class _GroveIllustrationMatchBoardState
     extends State<GroveIllustrationMatchBoard> {
+  final GlobalKey _boardKey = GlobalKey();
   String? _selectedNameId;
+  String? _draggingNameId;
+  Offset? _dragPointer;
   final List<String> _connected = <String>[];
   late List<BanyanGroveRecord> _rightOrder;
   String _feedback = '';
@@ -49,7 +55,7 @@ class _GroveIllustrationMatchBoardState
   @override
   void initState() {
     super.initState();
-    _rightOrder = _shuffledRight(widget.records);
+    _rightOrder = _deranged(widget.records);
   }
 
   @override
@@ -58,22 +64,18 @@ class _GroveIllustrationMatchBoardState
     final oldIds = oldWidget.records.map((r) => r.id).join('|');
     final newIds = widget.records.map((r) => r.id).join('|');
     if (oldIds != newIds) {
-      _rightOrder = _shuffledRight(widget.records);
+      _rightOrder = _deranged(widget.records);
       final validIds = widget.records.map((r) => r.id).toSet();
       _connected.removeWhere((id) => !validIds.contains(id));
       if (!validIds.contains(_selectedNameId)) _selectedNameId = null;
+      _draggingNameId = null;
+      _dragPointer = null;
     }
   }
 
-  List<BanyanGroveRecord> _shuffledRight(List<BanyanGroveRecord> source) {
+  List<BanyanGroveRecord> _deranged(List<BanyanGroveRecord> source) {
     if (source.length < 2) return List<BanyanGroveRecord>.of(source);
-    // Deterministic derangement so pictures never sit straight across from names.
-    final list = List<BanyanGroveRecord>.of(source);
-    final shifted = <BanyanGroveRecord>[
-      list.last,
-      ...list.take(list.length - 1),
-    ];
-    return shifted.reversed.toList();
+    return <BanyanGroveRecord>[source.last, ...source.take(source.length - 1)];
   }
 
   void _selectName(BanyanGroveRecord record) {
@@ -86,26 +88,91 @@ class _GroveIllustrationMatchBoardState
     });
   }
 
-  void _selectPicture(BanyanGroveRecord record) {
-    final nameId = _selectedNameId;
-    if (nameId == null || _connected.contains(record.id)) return;
-    final correct = nameId == record.id;
+  void _resolvePair(String nameId, BanyanGroveRecord picture) {
+    if (_connected.contains(picture.id)) {
+      if (_draggingNameId != null || _dragPointer != null) {
+        setState(() {
+          _draggingNameId = null;
+          _dragPointer = null;
+        });
+      }
+      return;
+    }
+    final correct = nameId == picture.id;
     setState(() {
       if (correct) {
-        _connected.add(record.id);
+        _connected.add(picture.id);
         _selectedNameId = null;
         _wrongPictureId = null;
         _lastWrong = false;
         _feedback = widget.matchedPrompt;
       } else {
-        _wrongPictureId = record.id;
+        _wrongPictureId = picture.id;
         _lastWrong = true;
         _feedback = widget.retryPrompt;
       }
+      _draggingNameId = null;
+      _dragPointer = null;
     });
-    widget.onAttempt(nameId, record.id, correct);
+    widget.onAttempt(nameId, picture.id, correct);
     if (correct && _connected.length == widget.records.length) {
       widget.onAllMatched();
+    }
+  }
+
+  void _selectPicture(BanyanGroveRecord picture) {
+    final nameId = _selectedNameId;
+    if (nameId == null) return;
+    _resolvePair(nameId, picture);
+  }
+
+  void _handleDragStart(BanyanGroveRecord record, Offset globalPos) {
+    if (_connected.contains(record.id)) return;
+    final box = _boardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    setState(() {
+      _selectedNameId = record.id;
+      _draggingNameId = record.id;
+      _dragPointer = box.globalToLocal(globalPos);
+      _wrongPictureId = null;
+      _lastWrong = false;
+    });
+  }
+
+  void _handleDragUpdate(Offset globalPos) {
+    if (_draggingNameId == null) return;
+    final box = _boardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    setState(() => _dragPointer = box.globalToLocal(globalPos));
+  }
+
+  static const double _kGap = 30.0;
+  static const int _kLeftFlex = 14;
+  static const int _kRightFlex = 10;
+  static const double _kEyeletSize = 14.0;
+
+  void _handleDragEnd(double rowHeight, double boardWidth) {
+    final nameId = _draggingNameId;
+    final ptr = _dragPointer;
+    if (nameId == null || ptr == null || _rightOrder.isEmpty) {
+      setState(() {
+        _draggingNameId = null;
+        _dragPointer = null;
+      });
+      return;
+    }
+    final rightStart =
+        (boardWidth - _kGap) * (_kLeftFlex / (_kLeftFlex + _kRightFlex)) +
+        _kGap * 0.7;
+    if (ptr.dx >= rightStart) {
+      final idx = (ptr.dy / rowHeight).floor().clamp(0, _rightOrder.length - 1);
+      _resolvePair(nameId, _rightOrder[idx]);
+    } else {
+      setState(() {
+        _draggingNameId = null;
+        _dragPointer = null;
+        _feedback = widget.selectedPrompt;
+      });
     }
   }
 
@@ -124,130 +191,169 @@ class _GroveIllustrationMatchBoardState
     setState(() {
       _connected.clear();
       _selectedNameId = null;
+      _draggingNameId = null;
+      _dragPointer = null;
       _wrongPictureId = null;
       _lastWrong = false;
       _feedback = '';
-      _rightOrder = _shuffledRight(widget.records);
+      _rightOrder = _deranged(widget.records);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final reduce =
-        widget.reducedMotion || MediaQuery.disableAnimationsOf(context);
+        widget.reducedMotion ||
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
     final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final rowHeight = (92.0 * textScale.clamp(1.0, 1.45)).clamp(86.0, 134.0);
+    final rowHeight = (104.0 * textScale.clamp(1.0, 1.45)).clamp(96.0, 148.0);
     final totalHeight = widget.records.length * rowHeight;
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final cacheW = (112 * dpr).round().clamp(160, 384);
+    final cacheW = (132 * dpr).round().clamp(200, 420);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: totalHeight,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Animated golden woven threads painted between matched anchors.
-              IgnorePointer(
-                child: TweenAnimationBuilder<double>(
-                  key: ValueKey(_connected.join('|')),
-                  tween: Tween<double>(begin: 0, end: 1),
-                  duration: reduce
-                      ? Duration.zero
-                      : const Duration(milliseconds: 420),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, progress, _) => CustomPaint(
-                    painter: _ThreadPainter(
-                      leftIds: widget.records.map((r) => r.id).toList(),
-                      rightIds: _rightOrder.map((r) => r.id).toList(),
-                      connectedIds: List<String>.of(_connected),
-                      progress: progress,
+        LayoutBuilder(
+          builder: (context, bounds) => SizedBox(
+            key: _boardKey,
+            height: totalHeight,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // Settled glowing golden silk threads + active drag preview thread
+                IgnorePointer(
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey(_connected.join('|')),
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: reduce
+                        ? Duration.zero
+                        : const Duration(milliseconds: 440),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, progress, _) => CustomPaint(
+                      painter: _SilkThreadPainter(
+                        leftIds: widget.records.map((r) => r.id).toList(),
+                        rightIds: _rightOrder.map((r) => r.id).toList(),
+                        connectedIds: List<String>.of(_connected),
+                        progress: progress,
+                        draggingNameId: _draggingNameId,
+                        dragPointer: _dragPointer,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 12,
-                    child: Column(
-                      children: [
-                        for (final record in widget.records)
-                          SizedBox(
-                            height: rowHeight,
-                            child: _NamePlaque(
-                              key: ValueKey('match-name-${record.id}'),
-                              record: record,
-                              languageCode: widget.languageCode,
-                              selected: _selectedNameId == record.id,
-                              matched: _connected.contains(record.id),
-                              reduceMotion: reduce,
-                              onTap: () => _selectName(record),
+                Row(
+                  children: [
+                    // Left column: Carved teak-wood name plaques with brass eyelets
+                    Expanded(
+                      flex: _kLeftFlex,
+                      child: Column(
+                        children: [
+                          for (final record in widget.records)
+                            SizedBox(
+                              height: rowHeight,
+                                child: GestureDetector(
+                                  onPanStart: _connected.contains(record.id)
+                                      ? null
+                                      : (d) => _handleDragStart(
+                                          record,
+                                          d.globalPosition,
+                                        ),
+                                  onPanUpdate: _connected.contains(record.id)
+                                      ? null
+                                      : (d) =>
+                                          _handleDragUpdate(d.globalPosition),
+                                  onPanEnd: _connected.contains(record.id)
+                                      ? null
+                                      : (_) => _handleDragEnd(
+                                          rowHeight,
+                                          bounds.maxWidth,
+                                        ),
+                                  onPanCancel: _connected.contains(record.id)
+                                      ? null
+                                      : () => setState(() {
+                                          _draggingNameId = null;
+                                          _dragPointer = null;
+                                        }),
+                                child: _TeakNamePlaque(
+                                  key: ValueKey('match-name-${record.id}'),
+                                  record: record,
+                                  languageCode: widget.languageCode,
+                                  selected: _selectedNameId == record.id,
+                                  matched: _connected.contains(record.id),
+                                  reduceMotion: reduce,
+                                  onTap: () => _selectName(record),
+                                ),
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 40),
-                  Expanded(
-                    flex: 10,
-                    child: Column(
-                      children: [
-                        for (final record in _rightOrder)
-                          SizedBox(
-                            height: rowHeight,
-                            child: _AnimalChoiceCard(
-                              key: ValueKey('match-pic-${record.id}'),
-                              record: record,
-                              languageCode: widget.languageCode,
-                              cacheWidth: cacheW,
-                              matched: _connected.contains(record.id),
-                              wrong: _wrongPictureId == record.id,
-                              waiting: _selectedNameId != null,
-                              reduceMotion: reduce,
-                              onTap: () => _selectPicture(record),
+                    const SizedBox(width: _kGap),
+                    // Right column: Open sunlit botanical portraits with brass eyelets
+                    Expanded(
+                      flex: _kRightFlex,
+                      child: Column(
+                        children: [
+                          for (final record in _rightOrder)
+                            SizedBox(
+                              height: rowHeight,
+                              child: _SunlitAnimalPeg(
+                                key: ValueKey('match-pic-${record.id}'),
+                                record: record,
+                                languageCode: widget.languageCode,
+                                cacheWidth: cacheW,
+                                matched: _connected.contains(record.id),
+                                wrong: _wrongPictureId == record.id,
+                                waiting: _selectedNameId != null,
+                                reduceMotion: reduce,
+                                onTap: () => _selectPicture(record),
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 10),
         AnimatedSwitcher(
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
           child: Semantics(
             key: ValueKey('$_feedback|$_lastWrong'),
             liveRegion: true,
             child: _feedback.isEmpty
-                ? const SizedBox(height: 20)
+                ? const SizedBox(height: 22)
                 : Text(
                     _feedback,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: _lastWrong
                           ? const Color(0xffffd89e)
-                          : const Color(0xffe8f6dd),
-                      fontWeight: FontWeight.w600,
+                          : const Color(0xffe6f7dc),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      shadows: const [
+                        Shadow(color: Colors.black87, blurRadius: 8),
+                      ],
                     ),
                   ),
           ),
         ),
         const SizedBox(height: 6),
         Wrap(
-          spacing: 12,
+          spacing: 14,
           alignment: WrapAlignment.center,
           children: [
             TextButton.icon(
               key: const ValueKey('match-undo'),
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xffffe2ad),
-                disabledForegroundColor: const Color(0x88d4c8aa),
+                foregroundColor: groveGoldBright,
+                disabledForegroundColor: grovePaper.withValues(alpha: 0.35),
                 minimumSize: const Size(48, 48),
               ),
               onPressed: _connected.isEmpty ? null : _undo,
@@ -257,8 +363,8 @@ class _GroveIllustrationMatchBoardState
             TextButton.icon(
               key: const ValueKey('match-reset'),
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xffffe2ad),
-                disabledForegroundColor: const Color(0x88d4c8aa),
+                foregroundColor: groveGoldBright,
+                disabledForegroundColor: grovePaper.withValues(alpha: 0.35),
                 minimumSize: const Size(48, 48),
               ),
               onPressed: _connected.isEmpty ? null : _reset,
@@ -272,8 +378,8 @@ class _GroveIllustrationMatchBoardState
   }
 }
 
-class _NamePlaque extends StatelessWidget {
-  const _NamePlaque({
+class _TeakNamePlaque extends StatelessWidget {
+  const _TeakNamePlaque({
     super.key,
     required this.record,
     required this.languageCode,
@@ -293,19 +399,14 @@ class _NamePlaque extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = groveText(record.shortName, languageCode);
-    final bg = matched
-        ? const Color(0xd930553e)
+    final rimColor = matched
+        ? groveGoldBright
         : selected
-        ? const Color(0xffeec175)
-        : const Color(0xe0223d2f);
-    final border = matched
-        ? const Color(0xffffd88e)
-        : selected
-        ? const Color(0xfffff0c8)
-        : const Color(0x88d8b06c);
-    final fg = selected ? const Color(0xff182e21) : const Color(0xfffff3d8);
+        ? const Color(0xfffff2cf)
+        : const Color(0xffb98544);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Semantics(
         label: matched
             ? '$name (${groveText(record.lanchhana, languageCode)})'
@@ -314,69 +415,100 @@ class _NamePlaque extends StatelessWidget {
         selected: selected,
         enabled: !matched,
         child: ExcludeSemantics(
-          child: Material(
-            color: bg,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              onTap: matched ? null : onTap,
-              borderRadius: BorderRadius.circular(14),
-              child: AnimatedContainer(
-                duration: reduceMotion
-                    ? Duration.zero
-                    : const Duration(milliseconds: 180),
-                decoration: BoxDecoration(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: border,
-                    width: selected || matched ? 2 : 1.1,
-                  ),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 22,
-                      height: 22,
+                  child: InkWell(
+                    onTap: matched ? null : onTap,
+                    borderRadius: BorderRadius.circular(14),
+                    child: AnimatedContainer(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: selected
-                            ? const Color(0xff182e21)
-                            : const Color(0x40ffd38e),
+                        gradient: LinearGradient(
+                          colors: matched
+                              ? const [Color(0xff2c553e), Color(0xff1e3f2d)]
+                              : selected
+                              ? const [Color(0xff8c5829), Color(0xff5f3818)]
+                              : const [Color(0xff5e3920), Color(0xff3e2413)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: rimColor,
+                          width: selected || matched ? 2.2 : 1.3,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: selected
+                                ? const Color(0x66ffcf78)
+                                : const Color(0x6606130c),
+                            blurRadius: selected ? 14 : 8,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                      alignment: Alignment.center,
-                      child: matched
-                          ? const Icon(
-                              Icons.check_rounded,
-                              size: 15,
-                              color: Color(0xffffe2a0),
-                            )
-                          : Text(
-                              '${record.sequence}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xffffe6b2),
+                      padding: const EdgeInsets.fromLTRB(7, 6, 7, 6),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: matched
+                                  ? groveGold.withValues(alpha: 0.25)
+                                  : groveInk.withValues(alpha: 0.45),
+                              border: Border.all(
+                                color: groveGold.withValues(alpha: 0.72),
                               ),
                             ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontSize: 12.5,
-                          color: fg,
-                          fontWeight: FontWeight.w700,
-                          height: 1.15,
-                        ),
+                            alignment: Alignment.center,
+                            child: matched
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    size: 13,
+                                    color: groveGoldBright,
+                                  )
+                                : Text(
+                                    '${record.sequence}',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: groveGoldBright,
+                                    ),
+                                  ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    fontSize: 12.2,
+                                    color: grovePaper,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.18,
+                                  ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              // Burnished brass eyelet pin seated flush on inner right edge
+              Center(child: _BrassEyelet(lit: selected || matched)),
+            ],
           ),
         ),
       ),
@@ -384,8 +516,8 @@ class _NamePlaque extends StatelessWidget {
   }
 }
 
-class _AnimalChoiceCard extends StatelessWidget {
-  const _AnimalChoiceCard({
+class _SunlitAnimalPeg extends StatelessWidget {
+  const _SunlitAnimalPeg({
     super.key,
     required this.record,
     required this.languageCode,
@@ -409,67 +541,88 @@ class _AnimalChoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = groveText(record.lanchhana, languageCode);
-    final border = matched
-        ? const Color(0xffffd88e)
+    final ringColor = matched
+        ? groveGoldBright
         : wrong
-        ? const Color(0xffe09d62)
+        ? const Color(0xffe0924d)
         : waiting
-        ? const Color(0xcce8c78a)
-        : const Color(0x88b5905a);
+        ? groveGold
+        : groveGold.withValues(alpha: 0.45);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Semantics(
         label: label,
         button: !matched,
         enabled: !matched,
         child: ExcludeSemantics(
-          child: Material(
-            color: const Color(0xfffaf0d9),
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              onTap: matched ? null : onTap,
-              borderRadius: BorderRadius.circular(14),
-              child: AnimatedContainer(
-                duration: reduceMotion
-                    ? Duration.zero
-                    : const Duration(milliseconds: 180),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: border,
-                    width: matched || wrong || waiting ? 2 : 1.1,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Burnished brass eyelet pin seated flush on inner left edge
+              Center(child: _BrassEyelet(lit: matched)),
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    onTap: matched ? null : onTap,
+                    borderRadius: BorderRadius.circular(20),
+                    child: AnimatedContainer(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      decoration: BoxDecoration(
+                        // Soft sunlit radial halo instead of flat rectangular beige card
+                        gradient: RadialGradient(
+                          colors: [
+                            groveParchment.withValues(alpha: matched ? 0.96 : 0.90),
+                            groveParchmentDeep.withValues(alpha: matched ? 0.76 : 0.60),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.76, 1.0],
+                          radius: 0.98,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: ringColor,
+                          width: matched || wrong || waiting ? 2.0 : 1.0,
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(6, 5, 6, 4),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: Image.asset(
+                              record.assetPath,
+                              cacheWidth: cacheWidth,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.park_outlined,
+                                color: groveTeak,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: groveInk,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Image.asset(
-                        record.assetPath,
-                        cacheWidth: cacheWidth,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.park_outlined,
-                          color: Color(0xff5b402a),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: const Color(0xff233428),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -477,51 +630,87 @@ class _AnimalChoiceCard extends StatelessWidget {
   }
 }
 
-class _ThreadPainter extends CustomPainter {
-  const _ThreadPainter({
+class _BrassEyelet extends StatelessWidget {
+  const _BrassEyelet({required this.lit});
+  final bool lit;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 14,
+    height: 14,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: RadialGradient(
+        colors: lit
+            ? const [Color(0xfffff2c6), Color(0xffe0a344)]
+            : const [Color(0xffc99855), Color(0xff6b441f)],
+      ),
+      border: Border.all(color: groveTeak, width: 1.3),
+      boxShadow: lit
+          ? const [BoxShadow(color: Color(0x99ffcf70), blurRadius: 8)]
+          : const [BoxShadow(color: Colors.black54, blurRadius: 3)],
+    ),
+  );
+}
+
+class _SilkThreadPainter extends CustomPainter {
+  const _SilkThreadPainter({
     required this.leftIds,
     required this.rightIds,
     required this.connectedIds,
     required this.progress,
+    this.draggingNameId,
+    this.dragPointer,
   });
 
   final List<String> leftIds;
   final List<String> rightIds;
   final List<String> connectedIds;
   final double progress;
+  final String? draggingNameId;
+  final Offset? dragPointer;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (leftIds.isEmpty || connectedIds.isEmpty) return;
+    if (leftIds.isEmpty) return;
+    final contentWidth =
+        size.width - _GroveIllustrationMatchBoardState._kGap;
+    final leftFrac =
+        _GroveIllustrationMatchBoardState._kLeftFlex /
+        (_GroveIllustrationMatchBoardState._kLeftFlex +
+            _GroveIllustrationMatchBoardState._kRightFlex);
+    final leftEdge = contentWidth * leftFrac;
+    final leftX =
+        leftEdge - _GroveIllustrationMatchBoardState._kEyeletSize / 2;
+    final rightX =
+        leftEdge +
+        _GroveIllustrationMatchBoardState._kGap +
+        _GroveIllustrationMatchBoardState._kEyeletSize / 2;
+
     final glowPaint = Paint()
-      ..color = const Color(0x55ffcf7c)
-      ..strokeWidth = 7
+      ..color = const Color(0x55ffd27c)
+      ..strokeWidth = 7.5
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
     final corePaint = Paint()
-      ..color = const Color(0xffffdc96)
-      ..strokeWidth = 2.8
+      ..color = groveGoldBright
+      ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    final dotPaint = Paint()..color = const Color(0xffffefc8);
-
-    // Bridge gap between flex 12 (left) and flex 10 (right) with 40dp spacer.
-    final contentWidth = size.width - 40;
-    final leftEdge = contentWidth * (12 / 22);
-    final rightEdge = leftEdge + 40;
+    final knotPaint = Paint()..color = const Color(0xfffff4d6);
 
     for (final id in connectedIds) {
       final from = leftIds.indexOf(id);
       final to = rightIds.indexOf(id);
       if (from < 0 || to < 0) continue;
-      final start = Offset(leftEdge - 2, size.height * (from + 0.5) / leftIds.length);
-      final end = Offset(rightEdge + 2, size.height * (to + 0.5) / rightIds.length);
+      final start = Offset(leftX, size.height * (from + 0.5) / leftIds.length);
+      final end = Offset(rightX, size.height * (to + 0.5) / rightIds.length);
       final path = Path()
         ..moveTo(start.dx, start.dy)
         ..cubicTo(
-          start.dx + 22,
+          start.dx + 24,
           start.dy,
-          end.dx - 22,
+          end.dx - 24,
           end.dy,
           end.dx,
           end.dy,
@@ -531,15 +720,38 @@ class _ThreadPainter extends CustomPainter {
       final drawn = metric.extractPath(0, metric.length * t);
       canvas.drawPath(drawn, glowPaint);
       canvas.drawPath(drawn, corePaint);
-      canvas.drawCircle(start, 3.8, dotPaint);
-      if (t >= 0.96) canvas.drawCircle(end, 3.8, dotPaint);
+      canvas.drawCircle(start, 3.6, knotPaint);
+      if (t >= 0.96) canvas.drawCircle(end, 3.6, knotPaint);
+    }
+
+    // Live drag preview thread following the child's fingertip
+    final dragId = draggingNameId;
+    final ptr = dragPointer;
+    if (dragId != null && ptr != null) {
+      final from = leftIds.indexOf(dragId);
+      if (from >= 0) {
+        final start = Offset(leftX, size.height * (from + 0.5) / leftIds.length);
+        final path = Path()
+          ..moveTo(start.dx, start.dy)
+          ..quadraticBezierTo(
+            (start.dx + ptr.dx) / 2,
+            (start.dy + ptr.dy) / 2 - 14,
+            ptr.dx,
+            ptr.dy,
+          );
+        canvas.drawPath(path, glowPaint);
+        canvas.drawPath(path, corePaint);
+        canvas.drawCircle(ptr, 5.5, knotPaint);
+      }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ThreadPainter old) =>
+  bool shouldRepaint(covariant _SilkThreadPainter old) =>
       old.progress != progress ||
       old.connectedIds.join('|') != connectedIds.join('|') ||
       old.leftIds.join('|') != leftIds.join('|') ||
-      old.rightIds.join('|') != rightIds.join('|');
+      old.rightIds.join('|') != rightIds.join('|') ||
+      old.draggingNameId != draggingNameId ||
+      old.dragPointer != dragPointer;
 }

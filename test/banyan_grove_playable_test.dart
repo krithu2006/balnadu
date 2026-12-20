@@ -182,8 +182,8 @@ void main() {
       final reveal = find.byKey(ValueKey('station-mechanic-${ids[i]}'));
       await tester.ensureVisible(reveal);
       await tester.tap(reveal);
-      // Step frame-by-frame through the 520ms shutter/slider/screen/canopy reveal.
-      for (var tick = 0; tick < 8; tick++) {
+      // Step frame-by-frame through the physical spring reveal (~650-850ms).
+      for (var tick = 0; tick < 12; tick++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byKey(const ValueKey('grove-look-closer')), findsOneWidget);
@@ -206,9 +206,18 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('grove-header-album')));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const ValueKey('album-tab-2')));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 550));
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.textContaining('Sambhavanatha'), findsWidgets);
+
+    // Accessible map list toggle works too
+    await tester.tap(find.byKey(const ValueKey('grove-back')));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byKey(const ValueKey('grove-back')));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byKey(const ValueKey('grove-map-toggle')));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byKey(const ValueKey('grove-list-station-0')), findsOneWidget);
 
     expect(tester.takeException(), isNull);
   }, skip: !banyanPrivateReview);
