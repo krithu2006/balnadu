@@ -447,7 +447,7 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
         ? _t(('Both-way recalled', 'ಎರಡೂ ದಿಕ್ಕಿನಲ್ಲಿ ನೆನಪು', 'दोनों दिशाओं में याद'))
         : discovered
         ? _t(('Discovered', 'ನೋಡಲಾಗಿದೆ', 'खोजा गया'))
-        : _t(('Not discovered yet', 'ಇನ್ನೂ ನೋಡಿಲ್ಲ', 'अभी खोजा नहीं गया'));
+        : _t(('Not explored yet', 'ಇನ್ನೂ ಅನ್ವೇಷಿಸಿಲ್ಲ', 'अभी खोजा नहीं गया'));
 
     return GroveFlowViewport(
       maxWidth: 460,
@@ -458,7 +458,7 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
           212.0,
           math.max(132.0, bounds.maxHeight * 0.37),
         );
-        final hidden = discovered && _quickCheckHidden.contains(entry.id);
+        final hidden = entry.playable && _quickCheckHidden.contains(entry.id);
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -476,7 +476,7 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
             SizedBox(
               height: plateH,
               width: double.infinity,
-              child: _entryPlate(entry, discovered && !hidden),
+              child: _entryPlate(entry, entry.playable && !hidden),
             ),
             const SizedBox(height: 6),
             Text(
@@ -550,13 +550,7 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
                       '${_t(entry.name)} ಅವರ ಲಾಂಛನವನ್ನು ನೆನಪಿಸಿಕೊಳ್ಳಬಲ್ಲಿರಾ? ಸಿದ್ಧವಾದಾಗ ತೋರಿಸಿ ಒತ್ತಿ.',
                       'क्या आपको ${_t(entry.name)} का लांछन याद है? तैयार होने पर दिखाएँ दबाएँ।',
                     ))
-                  : discovered || entry.artworkPending
-                  ? _t(entry.sentence)
-                  : _t((
-                      'Visit $regionName to discover this emblem with the butterfly.',
-                      'ಚಿಟ್ಟೆಯೊಂದಿಗೆ ಈ ಲಾಂಛನವನ್ನು ನೋಡಲು $regionName ಗೆ ಭೇಟಿ ನೀಡಿ.',
-                      'तितली के साथ इस लांछन को खोजने के लिए $regionName में जाएँ।',
-                    )),
+                  : _t(entry.sentence),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: groveInk,
@@ -564,7 +558,7 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
                 height: 1.32,
               ),
             ),
-            if (discovered && !hidden && entry.record != null) ...[
+            if (entry.playable && !hidden && entry.record != null) ...[
               const SizedBox(height: 6),
               Container(
                 width: double.infinity,
@@ -610,28 +604,26 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
           ? Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (discovered) ...[
-                  Flexible(
-                    child: GroveButton(
-                      key: ValueKey('album-24-recall-${entry.id}'),
-                      label: _quickCheckHidden.contains(entry.id)
-                          ? _t(('Show emblem', 'ತೋರಿಸಿ', 'दिखाएँ'))
-                          : _t(('Quick check', 'ಪರೀಕ್ಷೆ', 'जाँच')),
-                      compact: true,
-                      leading: _quickCheckHidden.contains(entry.id)
-                          ? Icons.visibility_rounded
-                          : Icons.help_outline_rounded,
-                      onPressed: () => setState(() {
-                        if (_quickCheckHidden.contains(entry.id)) {
-                          _quickCheckHidden.remove(entry.id);
-                        } else {
-                          _quickCheckHidden.add(entry.id);
-                        }
-                      }),
-                    ),
+                Flexible(
+                  child: GroveButton(
+                    key: ValueKey('album-24-recall-${entry.id}'),
+                    label: _quickCheckHidden.contains(entry.id)
+                        ? _t(('Show emblem', 'ತೋರಿಸಿ', 'दिखाएँ'))
+                        : _t(('Quick check', 'ಪರೀಕ್ಷೆ', 'जाँच')),
+                    compact: true,
+                    leading: _quickCheckHidden.contains(entry.id)
+                        ? Icons.visibility_rounded
+                        : Icons.help_outline_rounded,
+                    onPressed: () => setState(() {
+                      if (_quickCheckHidden.contains(entry.id)) {
+                        _quickCheckHidden.remove(entry.id);
+                      } else {
+                        _quickCheckHidden.add(entry.id);
+                      }
+                    }),
                   ),
-                  const SizedBox(width: 8),
-                ],
+                ),
+                const SizedBox(width: 8),
                 Flexible(
                   child: GroveButton(
                     key: ValueKey('album-24-visit-${entry.id}'),
@@ -659,6 +651,7 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
         ? _t(groveRegionNames[regionIdx])
         : entry.regionId;
     final discovered = entry.playable && widget.exploredIds.contains(entry.id);
+    final hidden = entry.playable && _quickCheckHidden.contains(entry.id);
     return Row(
       children: [
         Expanded(
@@ -667,7 +660,7 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
             child: Column(
               children: [
                 Text(
-                  '${entry.sequence} / 24  ·  $regionName',
+                  '${entry.sequence} / ${widget.entries.length}  ·  $regionName',
                   style: TextStyle(
                     color: groveTeak.withValues(alpha: 0.78),
                     fontSize: 12,
@@ -675,7 +668,7 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Expanded(child: _entryPlate(entry, discovered)),
+                Expanded(child: _entryPlate(entry, entry.playable && !hidden)),
               ],
             ),
           ),
@@ -698,24 +691,25 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
                 const SizedBox(height: 4),
                 widget.headingBuilder(_t(entry.name), size: 22, color: groveInk),
                 const SizedBox(height: 8),
-                Text(
-                  '${_t(('Lanchhana', 'ಲಾಂಛನ', 'लांछन'))} — ${_t(entry.lanchhana)}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: groveInk,
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                if (!hidden)
+                  Text(
+                    '${_t(('Lanchhana', 'ಲಾಂಛನ', 'लांछन'))} — ${_t(entry.lanchhana)}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: groveInk,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
                 const SizedBox(height: 8),
                 Text(
-                  discovered || entry.artworkPending
-                      ? _t(entry.sentence)
-                      : _t((
-                          'Visit $regionName to discover this emblem with the butterfly.',
-                          'ಚಿಟ್ಟೆಯೊಂದಿಗೆ ಈ ಲಾಂಛನವನ್ನು ನೋಡಲು $regionName ಗೆ ಭೇಟಿ ನೀಡಿ.',
-                          'तितली के साथ इस लांछन को खोजने के लिए $regionName में जाएँ।',
-                        )),
+                  hidden
+                      ? _t((
+                          'Can you recall the Lanchhana for ${_t(entry.name)}? Tap Show emblem when ready.',
+                          '${_t(entry.name)} ಅವರ ಲಾಂಛನವನ್ನು ನೆನಪಿಸಿಕೊಳ್ಳಬಲ್ಲಿರಾ? ಸಿದ್ಧವಾದಾಗ ತೋರಿಸಿ ಒತ್ತಿ.',
+                          'क्या आपको ${_t(entry.name)} का लांछन याद है? तैयार होने पर दिखाएँ दबाएँ।',
+                        ))
+                      : _t(entry.sentence),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: groveInk,
@@ -725,17 +719,40 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
                 ),
                 if (entry.playable) ...[
                   const SizedBox(height: 12),
-                  GroveButton(
-                    compact: true,
-                    leading: Icons.explore_outlined,
-                    label: discovered
-                        ? _t(('Visit station', 'ತಾಣ ನೋಡಿ', 'पड़ाव देखें'))
-                        : _t((
-                            'Explore in $regionName',
-                            '$regionName ನೋಡಿ',
-                            '$regionName में खोजें',
-                          )),
-                    onPressed: () => widget.onVisitEntry(entry),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      GroveButton(
+                        compact: true,
+                        leading: hidden
+                            ? Icons.visibility_rounded
+                            : Icons.help_outline_rounded,
+                        label: hidden
+                            ? _t(('Show emblem', 'ತೋರಿಸಿ', 'दिखाएँ'))
+                            : _t(('Quick check', 'ಪರೀಕ್ಷೆ', 'जाँच')),
+                        onPressed: () => setState(() {
+                          if (_quickCheckHidden.contains(entry.id)) {
+                            _quickCheckHidden.remove(entry.id);
+                          } else {
+                            _quickCheckHidden.add(entry.id);
+                          }
+                        }),
+                      ),
+                      GroveButton(
+                        compact: true,
+                        leading: Icons.explore_outlined,
+                        label: discovered
+                            ? _t(('Visit station', 'ತಾಣ ನೋಡಿ', 'पड़ाव देखें'))
+                            : _t((
+                                'Explore in $regionName',
+                                '$regionName ನೋಡಿ',
+                                '$regionName में खोजें',
+                              )),
+                        onPressed: () => widget.onVisitEntry(entry),
+                      ),
+                    ],
                   ),
                 ],
               ],
@@ -821,9 +838,9 @@ class _CompleteForestAlbumBookState extends State<CompleteForestAlbumBook> {
                     const SizedBox(height: 6),
                     Text(
                       _t((
-                        'Explore to reveal',
-                        'ನೋಡಲು ಅನ್ವೇಷಿಸಿ',
-                        'देखने के लिए खोजें',
+                        'Tap Show emblem to check',
+                        'ನೋಡಲು ತೋರಿಸಿ ಒತ್ತಿ',
+                        'देखने के लिए दिखाएँ दबाएँ',
                       )),
                       style: const TextStyle(
                         color: grovePaper,

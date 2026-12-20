@@ -103,6 +103,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Quick check'), findsOneWidget);
 
+    // Unexplored reference entry (#2 Ajitanatha) stays fully readable WITHOUT marking it discovered
+    final chip2 = find.byKey(const ValueKey('album-entry-2'));
+    await tester.tap(chip2);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ajitanatha is the second Tirthankara'), findsOneWidget);
+    expect(find.textContaining('Not explored yet'), findsOneWidget);
+    expect(find.textContaining('2 discovered · 24 available · 24 total'), findsOneWidget);
+
     // Jump to Wisdom Woods (contains #15 Dharmanatha with Vajra-Danda!)
     final regionList = find.byType(Scrollable).first;
     final woodsTab = find.byKey(ValueKey('album-region-${groveRegionIds[3]}'));
