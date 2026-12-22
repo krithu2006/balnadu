@@ -317,9 +317,13 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    storyForId(widget.storyId).title,
-                    style: Theme.of(context).textTheme.titleMedium,
+                  Semantics(
+                    header: true,
+                    container: true,
+                    child: Text(
+                      storyForId(widget.storyId).title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ),
                   Text(
                     'iq_${widget.variant.name}'.tr,
