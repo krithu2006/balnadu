@@ -104,6 +104,7 @@ class _LearningGameScreenState extends State<LearningGameScreen> {
     return Scaffold(
       body: QuizJourneyBackdrop(
         stage: QuizStage.picture,
+        useGameArtwork: true,
         child: QuizJourneyFrame(
           title: title,
           showLanguage: false,

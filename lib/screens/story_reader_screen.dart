@@ -28,6 +28,7 @@ import '../widgets/reading_access_gate.dart';
 import '../widgets/vertical_flow_view.dart';
 import '../widgets/scene_decor.dart';
 import '../widgets/story_image.dart';
+import '../widgets/traditional_page_ornament.dart';
 import 'quiz_intro_screen.dart';
 
 class ReaderController extends GetxController {
@@ -445,7 +446,13 @@ class _ReaderAtmosphere extends StatelessWidget {
           stops: const [0, .58, 1],
         ),
       ),
-      child: child,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const TraditionalPageOrnament(TraditionalOrnament.reading),
+          child,
+        ],
+      ),
     );
   }
 }

@@ -30,6 +30,7 @@ import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/spring_press_feedback.dart';
+import '../widgets/traditional_page_ornament.dart';
 import 'parent_gate_screen.dart';
 import 'settings_screen.dart';
 
@@ -123,8 +124,7 @@ class _ProfileTabState extends State<ProfileTab> {
             children: [
               const Positioned.fill(
                 child: GlassPageAtmosphere(
-                  lotusBorder: true,
-                  lotusPlacement: LotusPlacement.profile,
+                  ornament: TraditionalPageOrnament(TraditionalOrnament.family),
                 ),
               ),
               ResponsiveContent(

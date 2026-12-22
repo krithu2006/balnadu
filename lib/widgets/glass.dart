@@ -66,11 +66,13 @@ class GlassPageAtmosphere extends StatelessWidget {
     this.child,
     this.palette,
     this.lotusBorder = false,
+    this.ornament,
     this.lotusPlacement = LotusPlacement.settings,
     this.lotusWeight = 1,
   });
   final Widget? child;
   final bool lotusBorder;
+  final Widget? ornament;
   final LotusPlacement lotusPlacement;
   final double lotusWeight;
 
@@ -88,12 +90,14 @@ class GlassPageAtmosphere extends StatelessWidget {
             child: CustomPaint(
               painter: _AtmospherePainter(
                 palette ?? AppColors.palette,
-                showFlower: !lotusBorder,
+                showFlower: !lotusBorder && ornament == null,
               ),
             ),
           ),
         ),
-        if (lotusBorder)
+        if (ornament case final decoration?)
+          Positioned.fill(child: decoration)
+        else if (lotusBorder)
           Positioned.fill(
             child: GlassLotusOrnament(
               palette: palette,

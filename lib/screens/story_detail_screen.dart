@@ -18,6 +18,7 @@ import '../widgets/floating_page_header.dart';
 import '../widgets/glass_nav_cluster.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
+import '../widgets/traditional_page_ornament.dart';
 import 'comic_reader_screen.dart';
 import 'story_reader_screen.dart';
 
@@ -194,7 +195,7 @@ class BahubaliDetailScreen extends StatelessWidget {
         body: Stack(
           children: [
             const Positioned.fill(
-              child: GlassLotusOrnament(placement: LotusPlacement.detail),
+              child: TraditionalPageOrnament(TraditionalOrnament.story),
             ),
             Positioned.fill(
               child: SafeArea(

@@ -32,6 +32,7 @@ import '../widgets/floating_page_header.dart';
 import '../widgets/story_image.dart';
 import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/profile_glass_dialog.dart';
+import '../widgets/traditional_page_ornament.dart';
 import 'parent_gate_screen.dart';
 
 /// The readable stories, in Home/Search order. Kept local to this screen
@@ -720,7 +721,7 @@ class _DashboardAtmosphere extends StatelessWidget {
         child: _DashboardBloom(color: AppColors.maroon, size: 330),
       ),
       const Positioned.fill(
-        child: GlassLotusOrnament(placement: LotusPlacement.family),
+        child: TraditionalPageOrnament(TraditionalOrnament.family),
       ),
       child,
     ],

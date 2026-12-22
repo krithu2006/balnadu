@@ -19,6 +19,7 @@ import '../widgets/responsive_layout.dart';
 import '../widgets/story_list_card.dart';
 import '../widgets/story_image.dart';
 import '../widgets/spring_press_feedback.dart';
+import '../widgets/traditional_page_ornament.dart';
 import 'comic_reader_screen.dart';
 import 'story_detail_screen.dart';
 import 'story_reader_screen.dart';
@@ -176,7 +177,7 @@ class SearchTab extends StatelessWidget {
         child: Stack(
           children: [
             const Positioned.fill(
-              child: GlassLotusOrnament(placement: LotusPlacement.search),
+              child: TraditionalPageOrnament(TraditionalOrnament.explore),
             ),
             SafeArea(
               bottom: false,
@@ -304,7 +305,7 @@ class AllStoriesPage extends StatelessWidget {
           child: Stack(
             children: [
               const Positioned.fill(
-                child: GlassLotusOrnament(placement: LotusPlacement.search),
+                child: TraditionalPageOrnament(TraditionalOrnament.library),
               ),
               SafeArea(
                 child: ResponsiveContent(

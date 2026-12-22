@@ -9,6 +9,7 @@ import 'floating_page_header.dart';
 import 'glass.dart';
 import 'language_toggle_button.dart';
 import 'story_image.dart';
+import 'traditional_page_ornament.dart';
 
 enum QuizStage {
   welcome,
@@ -103,9 +104,11 @@ class QuizJourneyBackdrop extends StatelessWidget {
     super.key,
     required this.stage,
     required this.child,
+    this.useGameArtwork = false,
   });
 
   final QuizStage stage;
+  final bool useGameArtwork;
   final Widget child;
 
   @override
@@ -122,9 +125,16 @@ class QuizJourneyBackdrop extends StatelessWidget {
       QuizStage.review => (Alignment.bottomLeft, LotusPlacement.about),
     };
     return GlassPageAtmosphere(
-      lotusBorder: true,
+      lotusBorder: useGameArtwork,
       lotusPlacement: ornament,
       lotusWeight: stage == QuizStage.review ? 1.15 : 1.55,
+      ornament: useGameArtwork
+          ? null
+          : TraditionalPageOrnament(
+              stage == QuizStage.result
+                  ? TraditionalOrnament.milestone
+                  : TraditionalOrnament.quiz,
+            ),
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
