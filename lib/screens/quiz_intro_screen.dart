@@ -9,6 +9,7 @@ import '../data/sample_stories.dart';
 import '../data/search_taxonomy.dart';
 import '../services/parent_service.dart';
 import '../widgets/glass.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/quiz_journey.dart';
 import '../widgets/reading_access_gate.dart';
 
@@ -162,7 +163,9 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
         child: QuizJourneyFrame(
           title: 'iq_header'.tr,
           showLanguage: false,
-          child: SingleChildScrollView(
+          scrollUnderHeader: true,
+          child: FloatingPageScrollView(
+            underlapOnScroll: true,
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
             child: Center(
               child: ConstrainedBox(

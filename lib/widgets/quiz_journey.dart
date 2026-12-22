@@ -29,42 +29,72 @@ class QuizJourneyFrame extends StatelessWidget {
     required this.child,
     this.action,
     this.showLanguage = true,
+    this.scrollUnderHeader = false,
   });
 
   final String title;
   final Widget child;
   final Widget? action;
   final bool showLanguage;
+  final bool scrollUnderHeader;
 
   @override
   Widget build(BuildContext context) {
     final expanded = MediaQuery.textScalerOf(context).scale(22) > 29;
+    final header = FloatingPageHeader(
+      title: title,
+      titleKey: const ValueKey('quiz_journey_header_text'),
+      titleStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+        fontSize: 22,
+        height: 1.16,
+        fontWeight: FontWeight.w700,
+      ),
+      centerTitle: !scrollUnderHeader && expanded,
+      readerTitleBelowControls: !scrollUnderHeader && expanded,
+      protectLensContent: scrollUnderHeader,
+      trailing: showLanguage
+          ? const LanguageToggleButton(circular: true)
+          : null,
+    );
     return SafeArea(
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
-            child: FloatingPageHeader(
-              title: title,
-              titleKey: const ValueKey('quiz_journey_header_text'),
-              titleStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontSize: 22,
-                height: 1.16,
-                fontWeight: FontWeight.w700,
+          if (scrollUnderHeader)
+            Expanded(
+              child: FloatingPageOverlay(
+                header: header,
+                collapseOnScroll: true,
+                protectScrollUnder: false,
+                child: child,
               ),
-              centerTitle: expanded,
-              readerTitleBelowControls: expanded,
-              trailing: showLanguage
-                  ? const LanguageToggleButton(circular: true)
-                  : null,
+            )
+          else ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
+              child: header,
             ),
-          ),
-          Flexible(child: child),
+            Flexible(child: child),
+          ],
           ?action,
         ],
       ),
     );
   }
+}
+
+class QuizUnavailablePage extends StatelessWidget {
+  const QuizUnavailablePage({super.key});
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: FloatingPageOverlay(
+      header: FloatingPageHeader(title: 'quiz_title'.tr),
+      child: FloatingPageScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Center(child: Text('iq_unavailable'.tr)),
+      ),
+    ),
+  );
 }
 
 /// Shared quiz palette with quiet, stage-specific ornament behind live content.

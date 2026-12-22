@@ -258,10 +258,13 @@ class _NotificationCentreScreenState extends State<NotificationCentreScreen> {
               fitTitle: true,
               backKey: const ValueKey('inbox_back'),
             ),
+            protectScrollUnder: false,
+            collapseOnScroll: true,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 680),
-                child: ListView.builder(
+                child: FloatingPageScrollView.builder(
+                  underlapOnScroll: true,
                   padding: const EdgeInsets.fromLTRB(
                     16,
                     FloatingPageOverlay.bodyTopPadding + 8,

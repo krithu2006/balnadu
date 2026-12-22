@@ -19,6 +19,7 @@ import '../widgets/glass.dart';
 import '../widgets/quiz_profile_changed.dart';
 import '../widgets/reading_access_gate.dart';
 import '../widgets/spring_press_feedback.dart';
+import '../widgets/floating_page_header.dart';
 import '../widgets/quiz_journey.dart';
 import '../widgets/quiz_connection_board.dart';
 import 'comic_reader_screen.dart';
@@ -131,10 +132,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
       variant: widget.variant,
     );
     if (bank.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: Text('quiz_title'.tr)),
-        body: Center(child: Text('iq_unavailable'.tr)),
-      );
+      return Scaffold(body: QuizUnavailablePage());
     }
     final questions = session.localized(bank);
     final q = questions[session.index];
@@ -154,6 +152,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
         stage: stage,
         child: QuizJourneyFrame(
           title: 'iq_header'.tr,
+          scrollUnderHeader: true,
           action: session.finished ? _readerReturn() : _questionAction(q),
           child: Center(
             heightFactor: 1,
@@ -295,7 +294,8 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     InteractiveQuiz q,
     List<InteractiveQuiz> questions,
     bool reduced,
-  ) => SingleChildScrollView(
+  ) => FloatingPageScrollView(
+    underlapOnScroll: true,
     controller: scroll,
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
     child: Column(
@@ -1078,7 +1078,8 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     ];
     final total = questions.length * 10;
     final percentage = quizResultPercentage(session.score, total);
-    return SingleChildScrollView(
+    return FloatingPageScrollView(
+      underlapOnScroll: true,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1419,12 +1420,13 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
         stage: QuizStage.review,
         child: QuizJourneyFrame(
           title: 'iq_review'.tr,
+          scrollUnderHeader: true,
           child: Center(
             heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
-              child: ListView(
-                shrinkWrap: true,
+              child: FloatingPageScrollView(
+                underlapOnScroll: true,
                 padding: const EdgeInsets.all(16),
                 children: [
                   Text(

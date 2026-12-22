@@ -318,6 +318,7 @@ class AllStoriesPage extends StatelessWidget {
                     collapseOnScroll: true,
                     child: FloatingPageScrollView.separated(
                       key: const ValueKey('all_stories_list'),
+                      underlapOnScroll: true,
                       padding: EdgeInsets.fromLTRB(
                         18,
                         FloatingPageOverlay.bodyTopPadding,

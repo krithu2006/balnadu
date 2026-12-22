@@ -166,10 +166,7 @@ class QuizScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final entry = quizForStory(storyId, variant: variant).firstOrNull;
     if (entry == null) {
-      return Scaffold(
-        appBar: AppBar(title: Text('quiz_title'.tr)),
-        body: Center(child: Text('iq_unavailable'.tr)),
-      );
+      return Scaffold(body: QuizUnavailablePage());
     }
     if (entry is InteractiveQuiz) {
       return InteractiveQuizScreen(storyId: storyId, variant: variant);
