@@ -100,7 +100,7 @@ flutter:
   # it into the bundle.
   assets:
     - assets/fonts/
-    - assets/images/page_ornaments/
+    - assets/images/heritage_surfaces/
     - assets/adventure/world/
     - assets/adventure/lanchhana/
     - assets/adventure/butterfly_trail/

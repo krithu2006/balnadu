@@ -28,6 +28,7 @@ import 'home_screen.dart';
 import 'story_detail_screen.dart';
 import 'comic_reader_screen.dart';
 import '../widgets/quiz_journey.dart';
+import '../widgets/heritage_surface.dart';
 import '../data/interactive_quiz_repository.dart';
 
 const int pointsPerQuestion = 10;
@@ -260,6 +261,7 @@ class _QuizBackdrop extends StatelessWidget {
             ),
           ),
         ),
+        const HeritageSurface(HeritagePainting.garden, strength: .66),
         child,
       ],
     );

@@ -13,7 +13,7 @@ import '../widgets/floating_page_header.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/profile_glass_dialog.dart';
 import '../widgets/spring_press_feedback.dart';
-import '../widgets/traditional_page_ornament.dart';
+import '../widgets/heritage_surface.dart';
 
 /// The child's collection. Only previews visible in the grid are built;
 /// each image is decoded near its display size by ProfileAvatar.
@@ -271,7 +271,10 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
       backgroundColor: AppColors.cream,
       body: SafeArea(
         child: GlassPageAtmosphere(
-          ornament: const TraditionalPageOrnament(TraditionalOrnament.progress),
+          ornament: const HeritageSurface(
+            HeritagePainting.profile,
+            strength: .74,
+          ),
           child: Obx(() {
             final profileId = Get.find<ProfileService>().activeProfileId.value;
             // Read every progress signal used in cards inside this reactive scope.

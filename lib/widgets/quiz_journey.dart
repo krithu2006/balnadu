@@ -9,7 +9,7 @@ import 'floating_page_header.dart';
 import 'glass.dart';
 import 'language_toggle_button.dart';
 import 'story_image.dart';
-import 'traditional_page_ornament.dart';
+import 'heritage_surface.dart';
 
 enum QuizStage {
   welcome,
@@ -130,10 +130,9 @@ class QuizJourneyBackdrop extends StatelessWidget {
       lotusWeight: stage == QuizStage.review ? 1.15 : 1.55,
       ornament: useGameArtwork
           ? null
-          : TraditionalPageOrnament(
-              stage == QuizStage.result
-                  ? TraditionalOrnament.milestone
-                  : TraditionalOrnament.quiz,
+          : HeritageSurface(
+              HeritagePainting.garden,
+              strength: stage == QuizStage.result ? .89 : .71,
             ),
       child: DecoratedBox(
         decoration: BoxDecoration(

@@ -14,7 +14,7 @@ import '../utils/request_accepted_haptic.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/glass.dart';
 import '../widgets/spring_press_feedback.dart';
-import '../widgets/traditional_page_ornament.dart';
+import '../widgets/heritage_surface.dart';
 import 'my_avatar_screen.dart';
 import 'profile_tab.dart';
 import 'story_detail_screen.dart';
@@ -250,7 +250,7 @@ class _NotificationCentreScreenState extends State<NotificationCentreScreen> {
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: GlassPageAtmosphere(
-        ornament: const TraditionalPageOrnament(TraditionalOrnament.utility),
+        ornament: const HeritageSurface(HeritagePainting.inbox, strength: .65),
         child: SafeArea(
           child: FloatingPageOverlay(
             header: FloatingPageHeader(

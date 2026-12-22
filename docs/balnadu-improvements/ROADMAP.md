@@ -79,3 +79,12 @@ Phase 9C.3 offers optional picture pairs and puzzles within the flagged story
 quiz journey. Expansion beyond the existing quiz entry and activation for
 children require owner approval. The ten active stories stay bundled for
 offline use.
+
+## Rewards after Jina Trails
+
+Begin this work after all Jina Trails games are complete. Replace blocking
+badge-unlock dialogs with non-blocking floating Liquid Glass notifications so
+reading, narration, and gameplay can continue uninterrupted. Add meaningful
+badges and design a balanced points system across the application. Keep Read
+and Play content independent. Exclude spiritual merit rankings and rewards for
+excessive screen time.
