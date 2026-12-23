@@ -282,6 +282,7 @@ enum AppColorTheme {
     Color wash(Color color, double amount) =>
         Color.lerp(surface, color, amount)!;
     return AppPalette(
+      identity: this,
       brightness: dark ? Brightness.dark : Brightness.light,
       saffron: accent,
       saffronDeep: primary,
@@ -435,7 +436,10 @@ class AppPalette {
   /// where a tinted shadow reads as a glow rather than depth.
   final Color shadow;
 
+  final AppColorTheme identity;
+
   const AppPalette({
+    this.identity = AppColorTheme.signature,
     required this.brightness,
     this.onHighlight = const Color(0xFF172D2A),
     required this.saffron,

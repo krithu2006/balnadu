@@ -312,10 +312,12 @@ class AllStoriesPage extends StatelessWidget {
                 child: ResponsiveContent(
                   maxWidth: 560,
                   child: FloatingPageOverlay(
-                    header: FloatingPageHeader(
-                      title: 'all_stories_title'.tr,
-                      backKey: const ValueKey('all_stories_back_button'),
-                      titleKey: const ValueKey('all_stories_header_title'),
+                    header: ClearNavigation(
+                      child: FloatingPageHeader(
+                        title: 'all_stories_title'.tr,
+                        backKey: const ValueKey('all_stories_back_button'),
+                        titleKey: const ValueKey('all_stories_header_title'),
+                      ),
                     ),
                     collapseOnScroll: true,
                     child: FloatingPageScrollView.separated(

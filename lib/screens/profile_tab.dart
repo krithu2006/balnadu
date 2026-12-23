@@ -302,13 +302,14 @@ class _ProfileTopBar extends StatelessWidget {
         GlassSurface(
           key: const ValueKey('profile_action_dock'),
           borderRadius: BorderRadius.circular(30),
-          blurSigma: 8,
-          fill: GlassNavCluster.frostedFill(context),
+          blurSigma: 4,
+          sheen: false,
+          fill: AppColors.creamCard.withValues(alpha: .055),
           border: Border.all(
             color: AppColors.glassSpecular.withValues(alpha: .25),
             width: .7,
           ),
-          boxShadow: AppColors.glassShadow,
+          boxShadow: const [],
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -390,7 +391,14 @@ class _HeaderIconButton extends StatelessWidget {
               return null;
             }),
           ),
-          icon: ExcludeSemantics(child: icon),
+          icon: ExcludeSemantics(
+            child: IconTheme.merge(
+              data: IconThemeData(
+                shadows: LiquidNavigationGlass.foregroundShadows(context),
+              ),
+              child: icon,
+            ),
+          ),
         ),
       ),
     );

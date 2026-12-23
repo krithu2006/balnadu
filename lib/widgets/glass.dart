@@ -715,6 +715,10 @@ class LiquidNavigationGlass extends StatelessWidget {
   // A small opposing halo keeps glyph edges legible when dark artwork passes
   // under light-mode controls (and vice versa), without tinting the lens more.
   static List<Shadow> foregroundShadows(BuildContext context) => [
+    if (ClearNavigation.of(context)) ...const [
+      Shadow(color: Colors.white, blurRadius: 3),
+      Shadow(color: Colors.white, blurRadius: 1.5),
+    ],
     Shadow(
       color: Theme.of(context).brightness == Brightness.dark
           ? Colors.black.withValues(alpha: .8)
@@ -727,32 +731,47 @@ class LiquidNavigationGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final clear = ClearNavigation.of(context);
     final materialStrength = strength.clamp(0.0, 1.0);
     final tint = theme.colorScheme.surface.withValues(
-      alpha: (dark ? .12 : .10) * materialStrength,
+      alpha:
+          (clear
+              ? .055
+              : dark
+              ? .12
+              : .10) *
+          materialStrength,
     );
     return GlassSurface(
-      blurSigma: 16 * materialStrength,
+      blurSigma: (clear ? 4.0 : 16.0) * materialStrength,
       borderRadius: borderRadius,
       padding: padding,
       fill: tint,
-      sheen: foregroundProtection > 0,
+      sheen: !clear && foregroundProtection > 0,
       border: Border.all(
         color: Colors.white.withValues(
-          alpha: (dark ? .22 : .48) * materialStrength,
+          alpha:
+              (clear
+                  ? .32
+                  : dark
+                  ? .22
+                  : .48) *
+              materialStrength,
         ),
         width: .65 * materialStrength,
       ),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(
-            alpha: (dark ? .06 : .035) * materialStrength,
-          ),
-          blurRadius: 8 * materialStrength,
-          offset: Offset(0, 2 * materialStrength),
-        ),
-      ],
-      child: foregroundProtection > 0
+      boxShadow: clear
+          ? const []
+          : [
+              BoxShadow(
+                color: Colors.black.withValues(
+                  alpha: (dark ? .06 : .035) * materialStrength,
+                ),
+                blurRadius: 8 * materialStrength,
+                offset: Offset(0, 2 * materialStrength),
+              ),
+            ],
+      child: !clear && foregroundProtection > 0
           ? CustomPaint(
               painter: _GlassForegroundProtection(
                 color: theme.scaffoldBackgroundColor.withValues(
@@ -861,4 +880,14 @@ class GlassNavigationBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Only wrap chrome which should sample fine detail beneath it.
+/// Defaults stay unchanged for shared navigation and other routes.
+class ClearNavigation extends InheritedWidget {
+  const ClearNavigation({super.key, required super.child});
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ClearNavigation>() != null;
+  @override
+  bool updateShouldNotify(ClearNavigation oldWidget) => false;
 }

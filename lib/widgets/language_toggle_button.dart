@@ -120,10 +120,15 @@ class LanguageToggleButton extends StatelessWidget {
               child ??
               (circular
                   ? GlassSurface(
-                      blurSigma: 18,
+                      blurSigma: ClearNavigation.of(context) ? 4 : 18,
+                      sheen: !ClearNavigation.of(context),
                       borderRadius: BorderRadius.circular(25),
                       fill: AppColors.creamCard.withValues(
-                        alpha: AppColors.isDark ? .20 : .14,
+                        alpha: ClearNavigation.of(context)
+                            ? .055
+                            : AppColors.isDark
+                            ? .20
+                            : .14,
                       ),
                       border: Border.all(
                         color: AppColors.inkSoft.withValues(

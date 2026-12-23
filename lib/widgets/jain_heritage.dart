@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-enum HeritageFamily { grantha, shilpakala, garden, padma }
+enum HeritageFamily { grantha, shilpakala, garden, padma, paper }
 
 /// Non-interactive, native ornament. A preview supplies its own palette so
 /// trying a different colour never mutates the running application's tokens.
@@ -159,109 +159,216 @@ class _Carving extends CustomPainter {
     c.restore();
   }
 
+  // A common 80 × 36 engraving block, with theme-specific silhouettes.
+  void _seal(Canvas c, double x, double y, double scale) {
+    c.save();
+    c.translate(x, y);
+    c.scale(scale);
+    switch (p.identity) {
+      case AppColorTheme.signature:
+        for (final side in [-1.0, 1.0]) {
+          c.save();
+          c.scale(side, 1);
+          final arch = Path()
+            ..moveTo(0, -15)
+            ..quadraticBezierTo(6, -9, 15, -9)
+            ..quadraticBezierTo(17, -4, 25, -5)
+            ..quadraticBezierTo(28, 2, 37, 2);
+          c.drawPath(arch, _cut(ink, .85, 1.6));
+          c.translate(0, 2);
+          c.drawPath(arch, _cut(Colors.white, .95, 1.6));
+          c.restore();
+        }
+        _bloom(c, 0, 12, .68, fan: true);
+      case AppColorTheme.peacock:
+        for (final i in [-2, 2, -1, 1, 0]) {
+          c.save();
+          c.translate(0, 14);
+          c.rotate(i * .55);
+          c.drawPath(_petal, _fill(jade, .32));
+          c.drawPath(_petal, _cut(jade, .92));
+          c.drawLine(Offset.zero, const Offset(0, -16), _cut(ink, .8));
+          c.drawOval(
+            const Rect.fromLTWH(-5, -26, 10, 13),
+            _fill(p.highlight, .94),
+          );
+          c.drawCircle(const Offset(0, -19), 3.5, _fill(ink, 1));
+          c.restore();
+        }
+      case AppColorTheme.forest:
+        for (final side in [-1.0, 1.0]) {
+          c.save();
+          c.scale(side, 1);
+          c.translate(4, 7);
+          _spray(c, .49);
+          c.restore();
+        }
+        _bloom(c, 0, -3, .35);
+      case AppColorTheme.lotus:
+        _bloom(c, 0, 12, .94, fan: true);
+        _bloom(c, 0, 14, .56, fan: true);
+      case AppColorTheme.mango:
+        for (final i in [-1, 1]) {
+          c.save();
+          c.translate(i * 12, 6);
+          c.scale(i.toDouble(), 1);
+          final paisley = Path()
+            ..moveTo(0, 0)
+            ..cubicTo(5, -24, 26, -19, 24, -10)
+            ..cubicTo(10, -17, 24, 16, 0, 0);
+          c.drawPath(paisley, _fill(p.highlight, .6));
+          c.drawPath(paisley, _cut(ink, .8));
+          _bloom(c, 10, -5, .2);
+          c.restore();
+        }
+        _bloom(c, 0, 0, .4);
+      case AppColorTheme.ruby:
+        for (final i in [-2, -1, 0, 1, 2]) {
+          c.save();
+          c.translate(i * 14, 0);
+          c.rotate(math.pi / 4);
+          final edge = 18.0 - 6 * i.abs();
+          final square = Rect.fromCenter(
+            center: Offset.zero,
+            width: edge,
+            height: edge,
+          );
+          c.drawRect(square, _fill(ink, .14));
+          c.drawRect(square, _cut(ink, .84));
+          c.drawCircle(Offset.zero, edge / 5, _fill(jade, .8));
+          c.restore();
+        }
+        _bloom(c, 0, 0, .29);
+      case AppColorTheme.amethyst:
+        _roundel(c, 0, 0, 17);
+        for (final x in [-26.0, 26.0]) {
+          _roundel(c, x, 0, 8);
+        }
+      case AppColorTheme.ocean:
+        for (final i in [0.0, 4.0, 8.0]) {
+          final wave = Path()
+            ..moveTo(-40, i + 4)
+            ..cubicTo(-24, i - 5, -16, i + 13, 0, i + 4)
+            ..cubicTo(16, i - 5, 24, i + 13, 40, i + 4);
+          c.drawPath(wave, _cut(jade, .75 - i * .05, 1.5));
+        }
+        _bloom(c, 0, 4, .64, fan: true);
+    }
+    c.restore();
+  }
+
   @override
   void paint(Canvas c, Size size) {
     final w = size.width, h = size.height;
     c.clipRect(Offset.zero & size);
-    final unit = (w / 390).clamp(.74, 1.35);
     if (divider) {
-      c.translate(w / 2, h * .80);
+      final scale = math.min(h / 39, w / 88);
       for (final side in [-1.0, 1.0]) {
         c.save();
+        c.translate(w / 2, h / 2);
         c.scale(side, 1);
-        c.drawLine(
-          const Offset(18, -2),
-          Offset(w * .43, -2),
-          _cut(ink, .34, .8),
-        );
-        c.drawLine(const Offset(48, 1), Offset(w * .37, 1), _cut(ink, .31, .6));
-        c.drawCircle(Offset(w * .43, -2), 1.8, _fill(jade, .6));
-        c.translate(17, -5);
-        _spray(c, .61);
+        if (w > 120) {
+          final reach = math.min(122.0, w * .39);
+          c.drawLine(const Offset(38, 0), Offset(reach, 0), _cut(ink, .42, .8));
+          c.drawLine(
+            const Offset(45, 3),
+            Offset(reach * .84, 3),
+            _cut(ink, .23, .6),
+          );
+          c.drawCircle(Offset(reach, 0), 1.8, _fill(jade, .65));
+        }
         c.restore();
       }
-      _bloom(c, 0, 0, .67, fan: true);
+      _seal(c, w / 2, h / 2, scale);
       return;
     }
     if (family == HeritageFamily.padma) {
-      // Leave the entire prose column untouched.
-      for (final flip in [false, true]) {
+      _seal(c, w / 2, 10, .45);
+      for (final side in [-1.0, 1.0]) {
         c.save();
-        c.translate(w / 2, flip ? h : 0);
-        c.scale(unit, flip ? -unit : unit);
-        c.drawLine(Offset(-w / 2, 6), Offset(w / 2, 6), _cut(ink, .23, .7));
-        for (final side in [-1.0, 1.0]) {
-          c.save();
-          c.scale(side, 1);
-          for (var i = 1; i <= 3; i++) {
-            c.drawCircle(Offset(12 + i * 5, 10), 2 - i * .38, _fill(ink, .56));
-          }
-          c.restore();
-        }
-        c.scale(1, -1);
-        _bloom(c, 0, -3, .53, fan: true);
+        c.translate(w / 2, 10);
+        c.scale(side, 1);
+        c.drawLine(const Offset(23, 0), Offset(w * .32, 0), _cut(ink, .25, .7));
+        c.drawCircle(const Offset(26, 0), 1.25, _fill(ink, .55));
         c.restore();
       }
+      _bloom(c, w / 2, h - 3, .36, fan: true);
       return;
     }
+    final paper = family == HeritageFamily.paper;
     final stone = family == HeritageFamily.shilpakala;
     final garden = family == HeritageFamily.garden;
+    final unit = (w / 390).clamp(.78, 1.28);
     c.drawRect(
       Offset.zero & size,
       Paint()
         ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
           colors: [
-            ink.withValues(alpha: .105),
-            p.background.withValues(alpha: .15),
-            jade.withValues(alpha: .095),
+            ink.withValues(alpha: paper ? .04 : .105),
+            p.background.withValues(alpha: .05),
+            jade.withValues(alpha: paper ? .03 : .09),
           ],
         ).createShader(Offset.zero & size),
     );
-    for (final side in [1.0, -1.0]) {
-      c.save();
-      c.translate(side == 1 ? 0 : w, 0);
-      c.scale(side, 1);
-      if (stone) {
-        // Scalloped lintel with a recessed, beaded outer moulding.
+    if (paper) return;
+    if (stone) {
+      for (final side in [-1.0, 1.0]) {
+        c.save();
+        c.translate(w / 2, 0);
+        c.scale(side, 1);
         final span = w / 2;
         final arch = Path()
-          ..moveTo(4, 152)
-          ..quadraticBezierTo(4, 82, span * .21, 78)
-          ..quadraticBezierTo(span * .28, 44, span * .53, 56)
-          ..quadraticBezierTo(span * .66, 24, span * .82, 32)
-          ..quadraticBezierTo(span * .92, 28, span, 8);
-        for (final dy in [0.0, 5.0, 10.0]) {
-          c.translate(0, dy);
-          c.drawPath(arch, _cut(ink, .16, 2));
-          c.translate(0, 1.6);
-          c.drawPath(arch, _cut(Colors.white, .77, 1.6));
-          c.translate(0, -dy - 1.6);
-        }
-        _roundel(c, 0, h * .32, 60 * unit);
-        _roundel(c, 0, h * .83, 39 * unit);
-      } else if (!garden) {
-        for (final x in [4.0, 8.0]) {
-          c.drawLine(
-            Offset(x, 0),
-            Offset(x, h),
-            _cut(ink, .42, x == 4 ? 1.8 : .65),
-          );
-        }
-        for (double y = 62; y < h + 40; y += 164 * unit) {
+          ..moveTo(0, 7)
+          ..quadraticBezierTo(span * .14, 31, span * .31, 28)
+          ..quadraticBezierTo(span * .38, 54, span * .63, 49)
+          ..quadraticBezierTo(span * .7, 71, span * .88, 69)
+          ..quadraticBezierTo(span * .96, 70, span - 10, 97);
+        for (final dy in [0.0, 5.0]) {
           c.save();
-          c.translate(8, y);
-          c.rotate(math.pi / 2);
-          _spray(c, .67 * unit);
+          c.translate(0, dy);
+          c.drawPath(arch, _cut(ink, .24, 1.4));
+          c.translate(0, 1.5);
+          c.drawPath(arch, _cut(Colors.white, .86, 1.6));
           c.restore();
-          _bloom(c, 9, y + 70 * unit, .34 * unit);
         }
-      } else {
-        c.translate(0, side == 1 ? 68 : h - 10);
-        _spray(c, unit * 1.3);
-        _bloom(c, 88 * unit, -18 * unit, .49 * unit);
+        if (h > 145) _roundel(c, span - 13, 108, 11);
+        c.restore();
       }
+      _seal(c, w / 2, 48, .6);
+      return;
+    }
+    c.save();
+    if (garden) {
+      // Keep the spray inside the outer gutter as the theme list moves.
+      c.translate(w - 3, h * .68);
+      c.rotate(-math.pi / 2);
+      _spray(c, .43);
+      _bloom(c, 39, -5, .20);
+      c.restore();
+      return;
+    }
+    c.translate(w - 8, 60);
+    c.scale(-unit, unit);
+    _spray(c, 1.04);
+    _bloom(c, 88, -12, .44);
+    c.restore();
+    if (h > 240) {
+      c.save();
+      c.translate(8, h - 10);
+      c.scale(unit);
+      _spray(c, 1.4);
+      _bloom(c, 111, -19, .55);
+      c.rotate(-math.pi / 2);
+      _spray(c, 1.05);
+      c.restore();
+    }
+    if (h > 380) {
+      c.save();
+      c.translate(w - 9, h * .55);
+      c.rotate(-math.pi / 2);
+      _spray(c, .89);
       c.restore();
     }
   }
@@ -270,6 +377,7 @@ class _Carving extends CustomPainter {
   bool shouldRepaint(_Carving old) =>
       old.divider != divider ||
       old.family != family ||
+      old.p.identity != p.identity ||
       old.ink != ink ||
       old.jade != jade ||
       old.p.background != p.background;

@@ -187,7 +187,7 @@ class StoryReaderScreen extends StatelessWidget {
                     children: [
                       Padding(
                         padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                        child: header,
+                        child: ClearNavigation(child: header),
                       ),
                       Expanded(child: book),
                     ],
@@ -195,7 +195,12 @@ class StoryReaderScreen extends StatelessWidget {
                 : Stack(
                     children: [
                       book,
-                      Positioned(top: 8, left: 14, right: 14, child: header),
+                      Positioned(
+                        top: 8,
+                        left: 14,
+                        right: 14,
+                        child: ClearNavigation(child: header),
+                      ),
                     ],
                   ),
           ),
@@ -448,10 +453,7 @@ class _ReaderAtmosphere extends StatelessWidget {
       ),
       child: Stack(
         fit: StackFit.expand,
-        children: [
-          const JainHeritage(HeritageFamily.grantha),
-          child,
-        ],
+        children: [const JainHeritage(HeritageFamily.paper), child],
       ),
     );
   }
