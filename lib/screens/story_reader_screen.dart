@@ -28,7 +28,7 @@ import '../widgets/reading_access_gate.dart';
 import '../widgets/vertical_flow_view.dart';
 import '../widgets/scene_decor.dart';
 import '../widgets/story_image.dart';
-import '../widgets/heritage_surface.dart';
+import '../widgets/jain_heritage.dart';
 import 'quiz_intro_screen.dart';
 
 class ReaderController extends GetxController {
@@ -449,7 +449,7 @@ class _ReaderAtmosphere extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const HeritageSurface(HeritagePainting.manuscript, strength: .63),
+          const JainHeritage(HeritageFamily.grantha),
           child,
         ],
       ),
@@ -482,24 +482,7 @@ class _BookPageSurface extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          IgnorePointer(
-            child: CustomPaint(
-              painter: StoryCardDecorPainter(
-                accent: scene.accent,
-                isDark: isDark,
-              ),
-            ),
-          ),
-          const IgnorePointer(
-            child: Image(
-              image: AssetImage(
-                'assets/images/heritage_surfaces/paper-grain.webp',
-              ),
-              repeat: ImageRepeat.repeat,
-              alignment: Alignment.topLeft,
-              excludeFromSemantics: true,
-            ),
-          ),
+          const JainHeritage(HeritageFamily.padma),
           _BookPageContent(
             page: page,
             pageIndex: pageIndex,

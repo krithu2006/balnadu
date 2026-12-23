@@ -20,6 +20,7 @@ import '../widgets/story_list_card.dart';
 import '../widgets/story_image.dart';
 import '../widgets/spring_press_feedback.dart';
 import '../widgets/heritage_surface.dart';
+import '../widgets/jain_heritage.dart';
 import 'comic_reader_screen.dart';
 import 'story_detail_screen.dart';
 import 'story_reader_screen.dart';
@@ -305,7 +306,7 @@ class AllStoriesPage extends StatelessWidget {
           child: Stack(
             children: [
               const Positioned.fill(
-                child: HeritageSurface(HeritagePainting.manuscript),
+                child: JainHeritage(HeritageFamily.grantha),
               ),
               SafeArea(
                 child: ResponsiveContent(
@@ -328,10 +329,10 @@ class AllStoriesPage extends StatelessWidget {
                       ),
                       itemCount: stories.isEmpty ? 2 : stories.length + 1,
                       separatorBuilder: (_, index) =>
-                          SizedBox(height: index == 0 ? 22 : 16),
+                          SizedBox(height: index == 0 ? 8 : 16),
                       itemBuilder: (context, index) {
                         if (index == 0) {
-                          return const SizedBox.shrink();
+                          return const GranthaDivider();
                         }
 
                         if (stories.isEmpty) {

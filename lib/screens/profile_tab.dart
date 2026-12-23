@@ -30,7 +30,7 @@ import '../widgets/profile_switcher_sheet.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/star_rating.dart';
 import '../widgets/spring_press_feedback.dart';
-import '../widgets/heritage_surface.dart';
+import '../widgets/jain_heritage.dart';
 import 'parent_gate_screen.dart';
 import 'settings_screen.dart';
 
@@ -124,10 +124,7 @@ class _ProfileTabState extends State<ProfileTab> {
             children: [
               const Positioned.fill(
                 child: GlassPageAtmosphere(
-                  ornament: HeritageSurface(
-                    HeritagePainting.profile,
-                    strength: .76,
-                  ),
+                  ornament: JainHeritage(HeritageFamily.shilpakala),
                 ),
               ),
               ResponsiveContent(
