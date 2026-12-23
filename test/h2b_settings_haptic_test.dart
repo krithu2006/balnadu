@@ -259,7 +259,7 @@ void main() {
       await _tap(tester, f, _key('color_theme_signature'));
       expect(f.events, ['light']);
       await _tap(tester, f, _key('color_theme_peacock'));
-      expect(theme.colorTheme.value, AppColorTheme.peacock);
+      expect(theme.colorTheme.value, AppColorTheme.signature);
       expect(f.events, ['light', 'selection']);
       await _tap(tester, f, _key('color_theme_peacock'));
       expect(f.events, ['light', 'selection']);

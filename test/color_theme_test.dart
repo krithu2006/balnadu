@@ -502,7 +502,7 @@ void main() {
   );
 
   testWidgets(
-    'Settings picker updates the mounted app immediately and preserves the route',
+    'Settings picker updates the mounted app only on Apply and preserves the route',
     (tester) async {
       final theme = await initialize();
       tester.view.devicePixelRatio = 1;
@@ -520,13 +520,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('settings_color_theme')));
-      await tester.pumpAndSettle();
       for (final option in AppColorTheme.values) {
-        await tester.ensureVisible(
-          find.byKey(ValueKey('color_theme_${option.name}')),
-        );
-        await tester.tap(find.byKey(ValueKey('color_theme_${option.name}')));
+        final original = theme.colorTheme.value;
+        await tester.tap(find.byKey(const ValueKey('settings_color_theme')));
+        await tester.pumpAndSettle();
+        final tile = find.byKey(ValueKey('color_theme_${option.name}'));
+        await Scrollable.ensureVisible(tester.element(tile), alignment: .5);
+        await tester.pumpAndSettle();
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        expect(theme.colorTheme.value, original);
+        await tester.tap(find.byKey(const ValueKey('theme_picker_done')));
         await tester.pumpAndSettle();
         expect(theme.colorTheme.value, option);
         expect(
@@ -535,8 +539,6 @@ void main() {
         );
         expect(find.byType(SettingsScreen), findsOneWidget);
       }
-      Get.back();
-      await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('settings_color_theme')),
         findsOneWidget,

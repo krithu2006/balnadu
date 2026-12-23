@@ -78,12 +78,13 @@ void main() {
       find.descendant(of: picker, matching: find.text('Dark')),
       findsNothing,
     );
-    final lotus = find.text('Lotus');
+    final lotus = find.byKey(const ValueKey('color_theme_lotus'));
     await Scrollable.ensureVisible(tester.element(lotus), alignment: .5);
     await tester.pumpAndSettle();
     await tester.tap(lotus);
     await tester.pumpAndSettle();
-    expect(service.colorTheme.value, AppColorTheme.lotus);
+    expect(service.colorTheme.value, AppColorTheme.signature);
+    expect(find.text("Apply theme"), findsOneWidget);
     expect(service.mode.value, AppThemeMode.light);
     expect(service.isDark.value, appearance);
     expect(find.byType(ThemePicker), findsOneWidget);
@@ -108,12 +109,23 @@ void main() {
     expect(service.colorTheme.value, AppColorTheme.lotus);
   });
 
-  testWidgets('all previews show story content and reading action', (
-    tester,
-  ) async {
+  testWidgets('one live sample switches among three pages', (tester) async {
     await openPicker(tester);
-    expect(find.text('Story of kindness'), findsNWidgets(8));
-    expect(find.text('Read'), findsNWidgets(8));
+    expect(find.text('All Stories'), findsOneWidget);
+    for (final page in ['book', 'profile', 'library']) {
+      await tester.tap(find.byKey(ValueKey('sample_$page')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          {
+            'book': 'Storybook',
+            'profile': 'Profile',
+            'library': 'All Stories',
+          }[page]!,
+        ),
+        findsOneWidget,
+      );
+    }
     expect(find.text('Jina Trails scenery'), findsOneWidget);
   });
 
@@ -156,7 +168,7 @@ void main() {
             mode: mode,
           );
           for (final option in AppColorTheme.values) {
-            final title = find.text(option.label);
+            final title = find.byKey(ValueKey('color_theme_${option.name}'));
             await Scrollable.ensureVisible(
               tester.element(title),
               alignment: .5,
@@ -186,11 +198,11 @@ void main() {
         for (final option in AppColorTheme.values) {
           final card = find.byKey(ValueKey('theme_preview_${option.name}'));
           await Scrollable.ensureVisible(
-            tester.element(find.text(option.label)),
+            tester.element(find.byKey(ValueKey('color_theme_${option.name}'))),
             alignment: .5,
           );
           await tester.pumpAndSettle();
-          await tester.tap(find.text(option.label));
+          await tester.tap(find.byKey(ValueKey('color_theme_${option.name}')));
           await tester.pumpAndSettle();
           final p = option.palette(previewDark);
           final material = tester.widget<Material>(card);
@@ -208,20 +220,54 @@ void main() {
           final pill = tester.widget<Container>(
             find.byKey(const ValueKey('theme_selected_badge')),
           );
-          expect((pill.decoration! as BoxDecoration).color, p.primaryAccent);
+          expect(
+            (pill.decoration! as BoxDecoration).color,
+            service.activePalette.buttonFill,
+          );
           expect(material.color, p.background);
           final doneTheme = Theme.of(
             tester.element(find.byKey(const ValueKey('theme_picker_done'))),
           );
           expect(
             doneTheme.elevatedButtonTheme.style!.backgroundColor!.resolve({}),
-            service.activePalette.buttonFill,
+            p.buttonFill,
           );
           expect(service.mode.value, AppThemeMode.light);
         }
       }
     },
   );
+
+  testWidgets('dismissal discards the draft and Apply survives reload', (
+    tester,
+  ) async {
+    final service = await openPicker(tester);
+    final tile = find.byKey(const ValueKey('color_theme_ruby'));
+    Future<void> browse() async {
+      await Scrollable.ensureVisible(tester.element(tile), alignment: .5);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      service.reloadFromStorage();
+      expect(service.colorTheme.value, AppColorTheme.signature);
+      expect(
+        AppColors.palette.background,
+        AppColorTheme.signature.palette(false).background,
+      );
+    }
+
+    await browse();
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+    expect(service.colorTheme.value, AppColorTheme.signature);
+    await tester.tap(find.text('Open gallery'));
+    await tester.pumpAndSettle();
+    await browse();
+    await tester.tap(find.text('Apply theme'));
+    await tester.pumpAndSettle();
+    service.reloadFromStorage();
+    expect(service.colorTheme.value, AppColorTheme.ruby);
+  });
 
   testWidgets('wide gallery uses two columns', (tester) async {
     await openPicker(tester, size: const Size(1000, 1200));

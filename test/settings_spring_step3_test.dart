@@ -350,6 +350,7 @@ void main() {
         await _show(tester, _key('settings_color_theme'));
         await tester.tap(_key('settings_color_theme'));
         await tester.pumpAndSettle();
+        final original = theme.colorTheme.value;
         for (final option in AppColorTheme.values) {
           final control = _key('theme_preview_${option.name}');
           await _show(tester, control);
@@ -358,10 +359,10 @@ void main() {
           expect(_scale(tester, control), lessThan(1));
           expect(tester.getRect(_feedback(control)), bounds);
           await press.up();
-          expect(theme.colorTheme.value, option);
+          expect(theme.colorTheme.value, original);
           await tester.pumpAndSettle();
           theme.reloadFromStorage();
-          expect(theme.colorTheme.value, option);
+          expect(theme.colorTheme.value, original);
           final semantics = tester.widget<Semantics>(
             _key('color_theme_${option.name}'),
           );
@@ -378,6 +379,8 @@ void main() {
         await press.up();
         await tester.pumpAndSettle();
         expect(find.byType(ThemePicker), findsNothing);
+        theme.reloadFromStorage();
+        expect(theme.colorTheme.value, AppColorTheme.ocean);
       }
       expect(tester.takeException(), isNull);
     },

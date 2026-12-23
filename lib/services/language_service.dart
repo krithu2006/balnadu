@@ -271,6 +271,10 @@ class AppTranslations extends Translations {
       'living_world': 'Jina Trails scenery',
       'living_world_info': 'The scenery automatically follows your local time.',
       'theme_picker_done': 'Done',
+      'theme_apply_action': 'Apply theme',
+      'theme_applied_label': 'Applied',
+      'theme_preview_label': 'Preview',
+      'theme_book_label': 'Storybook',
       'theme_selected': 'Selected',
       'theme_preview_story': 'Story of kindness',
       'theme_preview_description': 'A little kindness makes a big difference.',
@@ -1200,6 +1204,10 @@ class AppTranslations extends Translations {
       'living_world_info':
           'दृश्य आपके स्थानीय समय के अनुसार अपने आप बदलते हैं।',
       'theme_picker_done': 'हो गया',
+      'theme_apply_action': 'थीम लागू करें',
+      'theme_applied_label': 'लागू है',
+      'theme_preview_label': 'पूर्वावलोकन',
+      'theme_book_label': 'कहानी की किताब',
       'theme_selected': 'चुनी हुई',
       'theme_preview_story': 'दया की कहानी',
       'theme_preview_description': 'थोड़ी-सी दया बड़ा बदलाव लाती है।',
@@ -2126,6 +2134,10 @@ class AppTranslations extends Translations {
       'living_world_info':
           'ನಿಮ್ಮ ಸ್ಥಳೀಯ ಸಮಯಕ್ಕೆ ಅನುಗುಣವಾಗಿ ದೃಶ್ಯಗಳು ತಾನಾಗಿಯೇ ಬದಲಾಗುತ್ತವೆ.',
       'theme_picker_done': 'ಮುಗಿಯಿತು',
+      'theme_apply_action': 'ಥೀಮ್ ಅನ್ವಯಿಸಿ',
+      'theme_applied_label': 'ಅನ್ವಯಿಸಲಾಗಿದೆ',
+      'theme_preview_label': 'ಮುನ್ನೋಟ',
+      'theme_book_label': 'ಕಥೆ ಪುಸ್ತಕ',
       'theme_selected': 'ಆಯ್ಕೆಯಾಗಿದೆ',
       'theme_preview_story': 'ದಯೆಯ ಕಥೆ',
       'theme_preview_description':
