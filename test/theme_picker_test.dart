@@ -269,6 +269,49 @@ void main() {
     expect(service.colorTheme.value, AppColorTheme.ruby);
   });
 
+  testWidgets(
+    'browsing preserves gallery position and keeps a large Kannada title',
+    (tester) async {
+      final service = await openPicker(
+        tester,
+        size: const Size(320, 640),
+        scale: 1.6,
+        locale: const Locale('kn'),
+      );
+      final tile = find.byKey(const ValueKey('color_theme_amethyst'));
+      await Scrollable.ensureVisible(tester.element(tile), alignment: .5);
+      await tester.pumpAndSettle();
+      final scroll = tester
+          .widget<SingleChildScrollView>(
+            find.byKey(const ValueKey('theme_gallery_scroll')),
+          )
+          .controller!;
+      final offset = scroll.offset;
+      expect(offset, greaterThan(100));
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(scroll.offset, offset);
+      final title = find.text('theme_compact_title'.tr);
+      expect(
+        tester.getRect(title).bottom,
+        lessThan(
+          tester
+                  .getRect(find.byKey(const ValueKey('theme_gallery_scroll')))
+                  .top +
+              75,
+        ),
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('theme_picker_done'))).width,
+        lessThanOrEqualTo(56),
+      );
+      expect(service.colorTheme.value, AppColorTheme.signature);
+      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 0);
+    },
+  );
+
   testWidgets('wide gallery uses two columns', (tester) async {
     await openPicker(tester, size: const Size(1000, 1200));
     final first = find.byKey(const ValueKey('theme_preview_signature'));

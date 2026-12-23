@@ -271,6 +271,7 @@ class AppTranslations extends Translations {
       'living_world': 'Jina Trails scenery',
       'living_world_info': 'The scenery automatically follows your local time.',
       'theme_picker_done': 'Done',
+      'theme_compact_title': 'Theme',
       'theme_apply_action': 'Apply theme',
       'theme_applied_label': 'Applied',
       'theme_preview_label': 'Preview',
@@ -1204,6 +1205,7 @@ class AppTranslations extends Translations {
       'living_world_info':
           'दृश्य आपके स्थानीय समय के अनुसार अपने आप बदलते हैं।',
       'theme_picker_done': 'हो गया',
+      'theme_compact_title': 'थीम',
       'theme_apply_action': 'थीम लागू करें',
       'theme_applied_label': 'लागू है',
       'theme_preview_label': 'पूर्वावलोकन',
@@ -2134,6 +2136,7 @@ class AppTranslations extends Translations {
       'living_world_info':
           'ನಿಮ್ಮ ಸ್ಥಳೀಯ ಸಮಯಕ್ಕೆ ಅನುಗುಣವಾಗಿ ದೃಶ್ಯಗಳು ತಾನಾಗಿಯೇ ಬದಲಾಗುತ್ತವೆ.',
       'theme_picker_done': 'ಮುಗಿಯಿತು',
+      'theme_compact_title': 'ಥೀಮ್',
       'theme_apply_action': 'ಥೀಮ್ ಅನ್ವಯಿಸಿ',
       'theme_applied_label': 'ಅನ್ವಯಿಸಲಾಗಿದೆ',
       'theme_preview_label': 'ಮುನ್ನೋಟ',

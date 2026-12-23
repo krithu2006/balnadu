@@ -40,114 +40,104 @@ class ThemeSample extends StatelessWidget {
     final p = palette;
     final text = Theme.of(context).textTheme;
     final story = bahubaliStory();
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: p.primaryAccent.withValues(alpha: .34)),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [p.background, p.surfaceVariant, p.creamTint],
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(26),
-        child: Stack(
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final roomy =
+            box.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= 270;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Positioned.fill(child: JainHeritage(page.family, palette: p)),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            LiquidNavigationGlass(
+              child: Row(
                 children: [
-                  Center(
-                    child: LiquidNavigationGlass(
-                      foregroundProtection: .35,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final item in ThemeSamplePage.values)
-                            IconButton(
-                              key: ValueKey('sample_${item.name}'),
-                              tooltip: item.label.tr,
-                              isSelected: item == page,
-                              style: IconButton.styleFrom(
-                                minimumSize: const Size(52, 48),
-                                backgroundColor: item == page
-                                    ? p.buttonFill
-                                    : Colors.transparent,
-                                foregroundColor: item == page
-                                    ? p.onButton
-                                    : p.primaryText,
+                  for (final item in ThemeSamplePage.values)
+                    Expanded(
+                      flex: roomy && item == page ? 3 : 1,
+                      child: Semantics(
+                        selected: item == page,
+                        child: Tooltip(
+                          message: item.label.tr,
+                          child: TextButton(
+                            key: ValueKey('sample_${item.name}'),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
                               ),
-                              onPressed: () => onPage(item),
-                              icon: Icon(item.icon),
+                              backgroundColor: item == page
+                                  ? p.buttonFill
+                                  : Colors.transparent,
+                              foregroundColor: item == page
+                                  ? p.onButton
+                                  : p.primaryText,
                             ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    page.label.tr,
-                    textAlign: TextAlign.center,
-                    style: AppFonts.display(
-                      Get.locale,
-                      base: text.titleLarge!.copyWith(
-                        color: p.primaryText,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  if (page == ThemeSamplePage.library)
-                    GranthaDivider(palette: p),
-                  const SizedBox(height: 8),
-                  if (page == ThemeSamplePage.library) ...[
-                    _story(context, story),
-                    const SizedBox(height: 10),
-                    _story(context, shravanabelagolaStory()),
-                  ] else if (page == ThemeSamplePage.book) ...[
-                    _panel(
-                      Stack(
-                        children: [
-                          Positioned.fill(
-                            child: JainHeritage(
-                              HeritageFamily.padma,
-                              palette: p,
+                            onPressed: () => onPage(item),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(item.icon, size: 20),
+                                if (roomy && item == page) ...[
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      item.label.tr,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 30,
-                            ),
-                            child: Text(
-                              story.pages.first.text,
-                              style: text.bodyLarge?.copyWith(
-                                height: 1.7,
-                                color: p.primaryText,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        Icon(Icons.chevron_left, color: p.secondaryText),
-                        Text(
-                          '1',
-                          style: text.titleMedium?.copyWith(
-                            color: p.primaryAccent,
                           ),
                         ),
-                        Icon(Icons.chevron_right, color: p.secondaryAccent),
-                      ],
+                      ),
                     ),
-                  ] else ...[
-                    _panel(
+                ],
+              ),
+            ),
+            if (!roomy)
+              Text(
+                page.label.tr,
+                textAlign: TextAlign.center,
+                style: text.titleMedium,
+              ),
+            if (page == ThemeSamplePage.library) ...[
+              GranthaDivider(palette: p),
+              _story(context, story),
+            ] else if (page == ThemeSamplePage.book) ...[
+              const SizedBox(height: 10),
+              _panel(
+                Stack(
+                  children: [
+                    Positioned.fill(
+                      child: JainHeritage(HeritageFamily.padma, palette: p),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 24,
+                      ),
+                      child: Text(
+                        _opening(story.pages.first.text),
+                        style: text.bodyLarge?.copyWith(
+                          height: 1.55,
+                          color: p.primaryText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else ...[
+              const SizedBox(height: 8),
+              Stack(
+                children: [
+                  Positioned.fill(
+                    child: JainHeritage(HeritageFamily.shilpakala, palette: p),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 32),
+                    child: _panel(
                       ClipRRect(
                         borderRadius: BorderRadius.circular(22),
                         child: Stack(
@@ -208,51 +198,19 @@ class ThemeSample extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final item in [
-                          (
-                            Icons.local_fire_department_rounded,
-                            p.brightOrange,
-                            'stat_current_streak',
-                          ),
-                          (Icons.star_rounded, p.violet, 'stat_total_points'),
-                        ])
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3,
-                              ),
-                              child: _panel(
-                                Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Column(
-                                    children: [
-                                      Icon(item.$1, color: item.$2),
-                                      Text('0', style: text.titleMedium),
-                                      Text(
-                                        item.$3.tr,
-                                        textAlign: TextAlign.center,
-                                        style: text.bodySmall,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ],
               ),
-            ),
+            ],
           ],
-        ),
-      ),
+        );
+      },
     );
+  }
+
+  String _opening(String body) {
+    final stop = body.indexOf(RegExp(r'[.।!?]'));
+    return stop < 0 ? body : body.substring(0, stop + 1);
   }
 
   Widget _panel(Widget child) => Container(
