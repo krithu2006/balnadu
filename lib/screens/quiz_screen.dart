@@ -237,31 +237,7 @@ class _QuizBackdrop extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(-.85, -.8),
-              radius: 1.15,
-              colors: [
-                AppColors.saffron.withValues(alpha: .16),
-                Colors.transparent,
-              ],
-            ),
-          ),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(.9, .9),
-              radius: 1.2,
-              colors: [
-                AppColors.maroon.withValues(alpha: .14),
-                Colors.transparent,
-              ],
-            ),
-          ),
-        ),
-        const HeritageSurface(HeritagePainting.garden, strength: .66),
+        const HeritageSurface(strength: .66),
         child,
       ],
     );

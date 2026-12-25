@@ -1,3 +1,4 @@
+import '../widgets/heritage_surface.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -31,8 +32,7 @@ class AboutPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: GlassPageAtmosphere(
-        lotusBorder: true,
-        lotusPlacement: LotusPlacement.about,
+        ornament: const HeritageSurface(strength: .76),
         child: SafeArea(
           child: ResponsiveContent(
             maxWidth: 760,

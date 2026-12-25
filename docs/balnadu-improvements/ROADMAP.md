@@ -91,12 +91,12 @@ excessive screen time.
 
 ## Owner sequence following ca82fc2
 
-1. Review native vector backgrounds. Integrate only after explicit visual approval.
+1. Approved native vector backgrounds integrated. Private review pending.
 2. Implement Liquid Glass using the Telegram reference.
 3. Standardize floating top navigation.
 4. Redesign Explore and Search.
 5. Refine Theme Selection and finish UI polish.
 6. Address Akarsh’s Lanchhana Forest feedback with a proper introduction, connected pathways, natural butterfly movement, correct object placement, continuous educational storytelling and meaningful gameplay.
-7. Complete remaining Jina Trails games.
-8. Complete rewards, badges and points.
-9. Prepare the release.
+7. Complete the remaining six Jina Trails games.
+8. Complete rewards, badges, points and non-blocking achievement notifications.
+9. Prepare the release and consolidate branches after owner authorization.

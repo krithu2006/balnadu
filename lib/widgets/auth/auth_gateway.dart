@@ -1,3 +1,4 @@
+import '../heritage_surface.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../services/auth_copy.dart';
@@ -27,42 +28,14 @@ class AuthGatewayBackground extends StatelessWidget {
   final AppPalette palette;
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return GlassPageAtmosphere(
       palette: palette,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: 60,
-            left: 0,
-            right: 0,
-            child: ExcludeSemantics(
-              child: IgnorePointer(
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (rect) => LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.white.withValues(alpha: dark ? .22 : .18),
-                      Colors.transparent,
-                    ],
-                    stops: const [0, .35, 1],
-                  ).createShader(rect),
-                  child: Image.asset(
-                    authStoryArtwork,
-                    fit: BoxFit.contain,
-                    cacheWidth: 1200,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          child,
-        ],
+      ornament: HeritageSurface(
+        palette: palette,
+        strength: .52,
+        anchorViewport: true,
       ),
+      child: child,
     );
   }
 }

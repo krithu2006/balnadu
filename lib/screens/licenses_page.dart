@@ -1,3 +1,4 @@
+import '../widgets/heritage_surface.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -255,6 +256,7 @@ class _LicenseScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: GlassPageAtmosphere(
+      ornament: const HeritageSurface(strength: .42),
       child: SafeArea(
         child: ResponsiveContent(
           maxWidth: 760,

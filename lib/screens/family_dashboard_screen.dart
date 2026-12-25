@@ -704,48 +704,9 @@ class _DashboardAtmosphere extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      ColoredBox(color: AppColors.cream),
-      Positioned(
-        top: -90,
-        left: -90,
-        child: _DashboardBloom(color: AppColors.gold, size: 330),
-      ),
-      Positioned(
-        top: 330,
-        right: -120,
-        child: _DashboardBloom(color: AppColors.clay, size: 350),
-      ),
-      Positioned(
-        bottom: -100,
-        left: -80,
-        child: _DashboardBloom(color: AppColors.maroon, size: 330),
-      ),
-      const Positioned.fill(
-        child: HeritageSurface(HeritagePainting.botanical, strength: .46),
-      ),
+      const Positioned.fill(child: HeritageSurface(strength: .46)),
       child,
     ],
-  );
-}
-
-class _DashboardBloom extends StatelessWidget {
-  final Color color;
-  final double size;
-
-  const _DashboardBloom({required this.color, required this.size});
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color.withValues(alpha: .10), Colors.transparent],
-        ),
-      ),
-    ),
   );
 }
 

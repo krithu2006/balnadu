@@ -1,3 +1,4 @@
+import '../widgets/heritage_surface.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -1051,7 +1052,7 @@ class _PinAtmosphere extends StatelessWidget {
         left: -80,
         child: _Bloom(color: AppColors.maroon, size: 300),
       ),
-      const Positioned.fill(child: GlassLotusOrnament()),
+      const Positioned.fill(child: HeritageSurface(strength: .55)),
       child,
     ],
   );

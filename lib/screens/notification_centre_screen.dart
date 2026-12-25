@@ -250,7 +250,7 @@ class _NotificationCentreScreenState extends State<NotificationCentreScreen> {
     return Scaffold(
       backgroundColor: AppColors.cream,
       body: GlassPageAtmosphere(
-        ornament: const HeritageSurface(HeritagePainting.inbox, strength: .65),
+        ornament: const HeritageSurface(strength: .65),
         child: SafeArea(
           child: FloatingPageOverlay(
             header: FloatingPageHeader(

@@ -177,9 +177,7 @@ class SearchTab extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            const Positioned.fill(
-              child: HeritageSurface(HeritagePainting.botanical),
-            ),
+            const Positioned.fill(child: HeritageSurface(anchorViewport: true)),
             SafeArea(
               bottom: false,
               child: ResponsiveContent(

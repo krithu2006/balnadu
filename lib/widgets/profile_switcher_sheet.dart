@@ -1,3 +1,4 @@
+import '../widgets/heritage_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -110,7 +111,7 @@ class _ProfileSwitcherSheetState extends State<_ProfileSwitcherSheet> {
     final profiles = Get.find<ProfileService>();
     return Stack(
       children: [
-        const Positioned.fill(child: GlassLotusOrnament()),
+        const Positioned.fill(child: HeritageSurface(strength: .55)),
         Padding(
           key: const ValueKey('profile_switcher_glass'),
           padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),

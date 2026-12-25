@@ -271,10 +271,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
       backgroundColor: AppColors.cream,
       body: SafeArea(
         child: GlassPageAtmosphere(
-          ornament: const HeritageSurface(
-            HeritagePainting.profile,
-            strength: .74,
-          ),
+          ornament: const HeritageSurface(strength: .74),
           child: Obx(() {
             final profileId = Get.find<ProfileService>().activeProfileId.value;
             // Read every progress signal used in cards inside this reactive scope.

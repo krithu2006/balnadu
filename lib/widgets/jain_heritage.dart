@@ -1,3 +1,4 @@
+import 'heritage_surface.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
@@ -14,6 +15,17 @@ class JainHeritage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
+    if (family != HeritageFamily.padma) {
+      return HeritageSurface(
+        palette: palette,
+        strength: switch (family) {
+          HeritageFamily.paper => .48,
+          HeritageFamily.shilpakala => .67,
+          HeritageFamily.garden => .62,
+          _ => 1,
+        },
+      );
+    }
     return IgnorePointer(
       child: RepaintBoundary(
         child: CustomPaint(
@@ -294,82 +306,6 @@ class _Carving extends CustomPainter {
       }
       _bloom(c, w / 2, h - 3, .36, fan: true);
       return;
-    }
-    final paper = family == HeritageFamily.paper;
-    final stone = family == HeritageFamily.shilpakala;
-    final garden = family == HeritageFamily.garden;
-    final unit = (w / 390).clamp(.78, 1.28);
-    c.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            ink.withValues(alpha: paper ? .04 : .105),
-            p.background.withValues(alpha: .05),
-            jade.withValues(alpha: paper ? .03 : .09),
-          ],
-        ).createShader(Offset.zero & size),
-    );
-    if (paper) return;
-    if (stone) {
-      for (final side in [-1.0, 1.0]) {
-        c.save();
-        c.translate(w / 2, 0);
-        c.scale(side, 1);
-        final span = w / 2;
-        final arch = Path()
-          ..moveTo(0, 7)
-          ..quadraticBezierTo(span * .14, 31, span * .31, 28)
-          ..quadraticBezierTo(span * .38, 54, span * .63, 49)
-          ..quadraticBezierTo(span * .7, 71, span * .88, 69)
-          ..quadraticBezierTo(span * .96, 70, span - 10, 97);
-        for (final dy in [0.0, 5.0]) {
-          c.save();
-          c.translate(0, dy);
-          c.drawPath(arch, _cut(ink, .24, 1.4));
-          c.translate(0, 1.5);
-          c.drawPath(arch, _cut(Colors.white, .86, 1.6));
-          c.restore();
-        }
-        if (h > 145) _roundel(c, span - 13, 108, 11);
-        c.restore();
-      }
-      _seal(c, w / 2, 48, .6);
-      return;
-    }
-    c.save();
-    if (garden) {
-      // Keep the spray inside the outer gutter as the theme list moves.
-      c.translate(w - 3, h * .68);
-      c.rotate(-math.pi / 2);
-      _spray(c, .43);
-      _bloom(c, 39, -5, .20);
-      c.restore();
-      return;
-    }
-    c.translate(w - 8, 60);
-    c.scale(-unit, unit);
-    _spray(c, 1.04);
-    _bloom(c, 88, -12, .44);
-    c.restore();
-    if (h > 240) {
-      c.save();
-      c.translate(8, h - 10);
-      c.scale(unit);
-      _spray(c, 1.4);
-      _bloom(c, 111, -19, .55);
-      c.rotate(-math.pi / 2);
-      _spray(c, 1.05);
-      c.restore();
-    }
-    if (h > 380) {
-      c.save();
-      c.translate(w - 9, h * .55);
-      c.rotate(-math.pi / 2);
-      _spray(c, .89);
-      c.restore();
     }
   }
 

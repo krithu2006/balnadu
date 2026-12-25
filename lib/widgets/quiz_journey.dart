@@ -130,10 +130,7 @@ class QuizJourneyBackdrop extends StatelessWidget {
       lotusWeight: stage == QuizStage.review ? 1.15 : 1.55,
       ornament: useGameArtwork
           ? null
-          : HeritageSurface(
-              HeritagePainting.garden,
-              strength: stage == QuizStage.result ? .89 : .71,
-            ),
+          : HeritageSurface(strength: stage == QuizStage.result ? .89 : .71),
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(

@@ -85,16 +85,17 @@ class GlassPageAtmosphere extends StatelessWidget {
     return Stack(
       fit: StackFit.passthrough,
       children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            child: CustomPaint(
-              painter: _AtmospherePainter(
-                palette ?? AppColors.palette,
-                showFlower: !lotusBorder && ornament == null,
+        if (ornament == null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _AtmospherePainter(
+                  palette ?? AppColors.palette,
+                  showFlower: !lotusBorder && ornament == null,
+                ),
               ),
             ),
           ),
-        ),
         if (ornament case final decoration?)
           Positioned.fill(child: decoration)
         else if (lotusBorder)

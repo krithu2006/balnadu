@@ -194,9 +194,7 @@ class BahubaliDetailScreen extends StatelessWidget {
         extendBody: true,
         body: Stack(
           children: [
-            const Positioned.fill(
-              child: HeritageSurface(HeritagePainting.stone, strength: .89),
-            ),
+            const Positioned.fill(child: HeritageSurface(strength: .89)),
             Positioned.fill(
               child: SafeArea(
                 bottom: false,
