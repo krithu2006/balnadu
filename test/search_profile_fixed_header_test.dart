@@ -11,6 +11,7 @@ import 'package:jain_stories_app/screens/search_tab.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/profile_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
+import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/glass.dart';
 import 'package:jain_stories_app/widgets/glass_nav_cluster.dart';
 import 'package:jain_stories_app/widgets/profile_sections.dart';
@@ -180,7 +181,8 @@ void main() {
           findsOneWidget,
         );
         final glass = tester.widget<GlassSurface>(dock);
-        expect(glass.fill, GlassNavCluster.frostedFill(tester.element(dock)));
+        // Profile has its own clear header treatment since acf1899.
+        expect(glass.fill, AppColors.creamCard.withValues(alpha: .055));
         expect(glass.fill!.a, lessThan(.3));
         expect(
           find.descendant(of: dock, matching: find.byType(SpringPressFeedback)),

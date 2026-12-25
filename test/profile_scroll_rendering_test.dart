@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:vector_graphics/vector_graphics.dart';
 import 'package:jain_stories_app/screens/profile_tab.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
@@ -107,6 +108,20 @@ void main() {
             }))!;
           }
 
+          // The vector loads independently of the raster hero. Compare only
+          // fully painted frames, never the initial palette undercoat.
+          final artwork = find.descendant(
+            of: find.byType(VectorGraphic),
+            matching: find.byType(FittedBox),
+          );
+          for (var i = 0; i < 100 && artwork.evaluate().isEmpty; i++) {
+            await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)),
+            );
+            await tester.pump(const Duration(milliseconds: 20));
+          }
+          expect(artwork, findsOneWidget);
+          await tester.pumpAndSettle();
           final idle = await pixels('idle');
           final fills = tester
               .widgetList<GlassSurface>(find.byType(GlassSurface))
