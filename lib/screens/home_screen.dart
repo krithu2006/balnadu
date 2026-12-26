@@ -20,6 +20,7 @@ import '../widgets/home_scroll_under_header.dart';
 import '../widgets/in_app_notification_banner.dart';
 import '../widgets/spring_press_feedback.dart';
 import '../widgets/glass.dart';
+import '../widgets/heritage_surface.dart';
 import 'settings_screen.dart';
 import 'about_page.dart';
 import 'parent_gate_screen.dart';
@@ -204,13 +205,14 @@ class HomeScreen extends StatelessWidget {
                   Expanded(
                     child: Stack(
                       children: [
-                        const Positioned.fill(
-                          child: IgnorePointer(
-                            child: CustomPaint(
-                              painter: LotusWatermarkPainter(),
+                        if (selectedTab != 0)
+                          const Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: LotusWatermarkPainter(),
+                              ),
                             ),
                           ),
-                        ),
                         Positioned.fill(child: tabs[selectedTab]),
                       ],
                     ),
@@ -315,338 +317,298 @@ class _HomeTab extends StatelessWidget {
     final name = profiles.profiles.isEmpty
         ? ''
         : profiles.activeProfile.name.trim();
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.cream, AppColors.creamTint, AppColors.cream],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -100,
-            right: -100,
-            width: 390,
-            height: 460,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.softGreen.withValues(alpha: .10),
-                      AppColors.softGreen.withValues(alpha: 0),
-                    ],
+    return Stack(
+      children: [
+        const Positioned.fill(child: HeritageSurface(page: HeritagePage.home)),
+        SafeArea(
+          top: !adventureReview,
+          bottom: false,
+          child: ResponsiveContent(
+            maxWidth: adventureReview ? double.infinity : 900,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final inset = constraints.maxWidth <= 360 ? 16.0 : 22.0;
+                final homeWidth = constraints.maxWidth.clamp(0.0, 900.0);
+                final brandInset =
+                    inset + (constraints.maxWidth - homeWidth) / 2;
+                final available = homeWidth - inset * 2;
+                const headerTop = 14.0;
+                const headerExtent = headerTop + 48 + 8;
+                final read = ListView(
+                  key: const ValueKey('home_scroll'),
+                  padding: EdgeInsets.fromLTRB(
+                    inset,
+                    headerExtent + 7,
+                    inset,
+                    kGlassNavContentUnderlapPadding +
+                        GlassNavCluster.bottomSystemClearance(context),
                   ),
-                ),
-              ),
-            ),
-          ),
-          const Positioned(
-            top: 20,
-            right: -70,
-            width: 340,
-            height: 340,
-            child: IgnorePointer(
-              child: CustomPaint(painter: LotusWatermarkPainter()),
-            ),
-          ),
-          const Positioned.fill(
-            child: GlassLotusOrnament(placement: LotusPlacement.home),
-          ),
-          SafeArea(
-            top: !adventureReview,
-            bottom: false,
-            child: ResponsiveContent(
-              maxWidth: adventureReview ? double.infinity : 900,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final inset = constraints.maxWidth <= 360 ? 16.0 : 22.0;
-                  final homeWidth = constraints.maxWidth.clamp(0.0, 900.0);
-                  final brandInset =
-                      inset + (constraints.maxWidth - homeWidth) / 2;
-                  final available = homeWidth - inset * 2;
-                  const headerTop = 14.0;
-                  const headerExtent = headerTop + 48 + 8;
-                  final read = ListView(
-                    key: const ValueKey('home_scroll'),
-                    padding: EdgeInsets.fromLTRB(
-                      inset,
-                      headerExtent + 7,
-                      inset,
-                      kGlassNavContentUnderlapPadding +
-                          GlassNavCluster.bottomSystemClearance(context),
+                  children: [
+                    Text(
+                      name.isEmpty
+                          ? 'home_welcome_back'.tr
+                          : 'home_welcome_name'.trParams({'name': name}),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.inkSoft,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    children: [
-                      Text(
-                        name.isEmpty
-                            ? 'home_welcome_back'.tr
-                            : 'home_welcome_name'.trParams({'name': name}),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.inkSoft,
-                          fontWeight: FontWeight.w600,
+                    const SizedBox(height: 5),
+                    Text(
+                      'home_choose_journey'.tr,
+                      style: AppFonts.display(
+                        Get.locale,
+                        base: TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 29,
+                          height: 1.12,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        'home_choose_journey'.tr,
-                        style: AppFonts.display(
-                          Get.locale,
-                          base: TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 29,
-                            height: 1.12,
-                            fontWeight: FontWeight.w800,
+                    ),
+                    const SizedBox(height: 24),
+                    if (journeys.isNotEmpty) ...[
+                      _FloatingHeading(
+                        'home_continue_journey'.tr,
+                        icon: Icons.bookmark_border_rounded,
+                      ),
+                      const SizedBox(height: 12),
+                      KeyedSubtree(
+                        key: const PageStorageKey('journey_shelf_position'),
+                        child: SingleChildScrollView(
+                          key: const ValueKey('home_continue_shelf'),
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final journey in journeys) ...[
+                                SizedBox(
+                                  width:
+                                      (journeys.length == 1
+                                              ? available
+                                              : available - 22)
+                                          .clamp(240.0, 420.0),
+                                  child: HomeContinuationCard(
+                                    story: journey.story,
+                                    comic: journey.comic,
+                                    index: journey.index,
+                                    total: journey.total,
+                                    onTap: () {
+                                      Get.find<HomeController>().openStoryRoute(
+                                        () => journey.comic
+                                            ? ComicReaderScreen(
+                                                story: journey.story,
+                                              )
+                                            : StoryReaderScreen(
+                                                story: journey.story,
+                                              ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                if (journey != journeys.last)
+                                  const SizedBox(width: 12),
+                              ],
+                            ],
                           ),
                         ),
                       ),
                       const SizedBox(height: 24),
-                      if (journeys.isNotEmpty) ...[
-                        _FloatingHeading(
-                          'home_continue_journey'.tr,
-                          icon: Icons.bookmark_border_rounded,
-                        ),
-                        const SizedBox(height: 12),
-                        KeyedSubtree(
-                          key: const PageStorageKey('journey_shelf_position'),
-                          child: SingleChildScrollView(
-                            key: const ValueKey('home_continue_shelf'),
-                            scrollDirection: Axis.horizontal,
-                            clipBehavior: Clip.none,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (final journey in journeys) ...[
-                                  SizedBox(
-                                    width:
-                                        (journeys.length == 1
-                                                ? available
-                                                : available - 22)
-                                            .clamp(240.0, 420.0),
-                                    child: HomeContinuationCard(
-                                      story: journey.story,
-                                      comic: journey.comic,
-                                      index: journey.index,
-                                      total: journey.total,
-                                      onTap: () {
-                                        Get.find<HomeController>()
-                                            .openStoryRoute(
-                                              () => journey.comic
-                                                  ? ComicReaderScreen(
-                                                      story: journey.story,
-                                                    )
-                                                  : StoryReaderScreen(
-                                                      story: journey.story,
-                                                    ),
-                                            );
-                                      },
-                                    ),
-                                  ),
-                                  if (journey != journeys.last)
-                                    const SizedBox(width: 12),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                      if (featured != null) ...[
-                        HomeSpotlightCard(
-                          story: featured,
-                          starting: journeys.isEmpty,
-                          onTap: () => _openStory(featured),
-                        ),
-                        const SizedBox(height: 28),
-                      ],
-                      if (stories.isNotEmpty) ...[
-                        _FloatingHeading(
-                          'home_explore_stories'.tr,
-                          icon: Icons.auto_stories_outlined,
-                        ),
-                        const SizedBox(height: 15),
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final columns = constraints.maxWidth >= 720 ? 2 : 1;
-                            final cardWidth =
-                                (constraints.maxWidth - (columns - 1) * 16) /
-                                columns;
-                            return Wrap(
-                              key: const ValueKey('home_explore_stories'),
-                              spacing: 16,
-                              runSpacing: 16,
-                              children: [
-                                for (final story in stories)
-                                  SizedBox(
-                                    width: cardWidth,
-                                    child: HomeLandscapeStoryCard(
-                                      story: story,
-                                      started:
-                                          progress.readerPosition(story.id) >
-                                              0 ||
-                                          progress.comicPosition(story.id) > 0,
-                                      onTap: () => _openStory(story),
-                                    ),
-                                  ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
                     ],
+                    if (featured != null) ...[
+                      HomeSpotlightCard(
+                        story: featured,
+                        starting: journeys.isEmpty,
+                        onTap: () => _openStory(featured),
+                      ),
+                      const SizedBox(height: 28),
+                    ],
+                    if (stories.isNotEmpty) ...[
+                      _FloatingHeading(
+                        'home_explore_stories'.tr,
+                        icon: Icons.auto_stories_outlined,
+                      ),
+                      const SizedBox(height: 15),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final columns = constraints.maxWidth >= 720 ? 2 : 1;
+                          final cardWidth =
+                              (constraints.maxWidth - (columns - 1) * 16) /
+                              columns;
+                          return Wrap(
+                            key: const ValueKey('home_explore_stories'),
+                            spacing: 16,
+                            runSpacing: 16,
+                            children: [
+                              for (final story in stories)
+                                SizedBox(
+                                  width: cardWidth,
+                                  child: HomeLandscapeStoryCard(
+                                    story: story,
+                                    started:
+                                        progress.readerPosition(story.id) > 0 ||
+                                        progress.comicPosition(story.id) > 0,
+                                    onTap: () => _openStory(story),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ],
+                );
+                Widget header(Widget? slider, bool night) {
+                  final inset = adventureReview
+                      ? (homeWidth <= 360 ? 8.0 : 14.0) +
+                            (constraints.maxWidth - homeWidth) / 2
+                      : brandInset;
+                  final space = constraints.maxWidth - 2 * inset;
+                  final logoHeight = adventureReview
+                      ? (space < 330 ? 34.0 : 39.0)
+                      : 47.0;
+                  final logoWidth =
+                      logoHeight * 1942 / 809 + (adventureReview ? 4 : 16);
+                  final sliderWidth = (space - logoWidth - 60).clamp(
+                    96.0,
+                    174.0,
                   );
-                  Widget header(Widget? slider, bool night) {
-                    final inset = adventureReview
-                        ? (homeWidth <= 360 ? 8.0 : 14.0) +
-                              (constraints.maxWidth - homeWidth) / 2
-                        : brandInset;
-                    final space = constraints.maxWidth - 2 * inset;
-                    final logoHeight = adventureReview
-                        ? (space < 330 ? 34.0 : 39.0)
-                        : 47.0;
-                    final logoWidth =
-                        logoHeight * 1942 / 809 + (adventureReview ? 4 : 16);
-                    final sliderWidth = (space - logoWidth - 60).clamp(
-                      96.0,
-                      174.0,
-                    );
-                    final offset = adventureReview
-                        ? ((space - sliderWidth) / 2).clamp(
-                            logoWidth + 6,
-                            double.infinity,
-                          )
-                        : 0.0;
-                    return Positioned(
-                      top: headerTop + MediaQuery.paddingOf(context).top,
-                      left: inset,
-                      right: inset,
-                      child: Row(
-                        key: const ValueKey('home_brand_header'),
-                        children: [
-                          IgnorePointer(
-                            child: LiquidNavigationGlass(
-                              key: const ValueKey('home_brand_lens'),
-                              strength: .44,
-                              borderRadius: const BorderRadius.all(
-                                Radius.circular(25),
-                              ),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: adventureReview ? 2 : 8,
-                              ),
-                              child: BalnaduWordmark(height: logoHeight),
+                  final offset = adventureReview
+                      ? ((space - sliderWidth) / 2).clamp(
+                          logoWidth + 6,
+                          double.infinity,
+                        )
+                      : 0.0;
+                  return Positioned(
+                    top: headerTop + MediaQuery.paddingOf(context).top,
+                    left: inset,
+                    right: inset,
+                    child: Row(
+                      key: const ValueKey('home_brand_header'),
+                      children: [
+                        IgnorePointer(
+                          child: LiquidNavigationGlass(
+                            key: const ValueKey('home_brand_lens'),
+                            strength: .44,
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(25),
                             ),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: adventureReview ? 2 : 8,
+                            ),
+                            child: BalnaduWordmark(height: logoHeight),
                           ),
-                          if (slider != null) ...[
-                            SizedBox(width: offset - logoWidth),
-                            SizedBox(
-                              width: sliderWidth,
-                              height: 48,
-                              child: slider,
-                            ),
-                          ],
-                          const Spacer(),
-                          HomeUtilityMenuAnchor(
-                            builder: (context, anchor) =>
-                                SpringPressFeedback.builder(
-                                  compressionScale: .95,
-                                  builder: (context, states) =>
-                                      GlassSurface.chrome(
-                                        borderRadius: BorderRadius.circular(25),
-                                        fill: AppColors.creamCard.withValues(
-                                          alpha: anchor.isOpen
-                                              ? .33
-                                              : (AppColors.isDark ? .18 : .12),
-                                        ),
-                                        boxShadow: const [],
-                                        border: Border.all(
-                                          color: AppColors.glassSpecular
-                                              .withValues(alpha: .18),
-                                          width: .7,
-                                        ),
-                                        child: Material(
-                                          type: MaterialType.transparency,
-                                          child: IconButton(
-                                            statesController: states,
-                                            key: const ValueKey(
-                                              'home_utility_menu_button',
-                                            ),
-                                            tooltip: 'home_menu'.tr,
-                                            constraints:
-                                                const BoxConstraints.tightFor(
-                                                  width: 48,
-                                                  height: 48,
+                        ),
+                        if (slider != null) ...[
+                          SizedBox(width: offset - logoWidth),
+                          SizedBox(
+                            width: sliderWidth,
+                            height: 48,
+                            child: slider,
+                          ),
+                        ],
+                        const Spacer(),
+                        HomeUtilityMenuAnchor(
+                          builder: (context, anchor) =>
+                              SpringPressFeedback.builder(
+                                compressionScale: .95,
+                                builder: (context, states) =>
+                                    GlassSurface.chrome(
+                                      borderRadius: BorderRadius.circular(25),
+                                      fill: AppColors.creamCard.withValues(
+                                        alpha: anchor.isOpen
+                                            ? .33
+                                            : (AppColors.isDark ? .18 : .12),
+                                      ),
+                                      boxShadow: const [],
+                                      border: Border.all(
+                                        color: AppColors.glassSpecular
+                                            .withValues(alpha: .18),
+                                        width: .7,
+                                      ),
+                                      child: Material(
+                                        type: MaterialType.transparency,
+                                        child: IconButton(
+                                          statesController: states,
+                                          key: const ValueKey(
+                                            'home_utility_menu_button',
+                                          ),
+                                          tooltip: 'home_menu'.tr,
+                                          constraints:
+                                              const BoxConstraints.tightFor(
+                                                width: 48,
+                                                height: 48,
+                                              ),
+                                          enableFeedback: false,
+                                          style: ButtonStyle(
+                                            overlayColor:
+                                                WidgetStateProperty.resolveWith(
+                                                  (states) {
+                                                    if (states.contains(
+                                                      WidgetState.pressed,
+                                                    )) {
+                                                      return AppColors
+                                                          .glassSpecular
+                                                          .withValues(
+                                                            alpha: .32,
+                                                          );
+                                                    }
+                                                    if (states.contains(
+                                                          WidgetState.hovered,
+                                                        ) ||
+                                                        states.contains(
+                                                          WidgetState.focused,
+                                                        )) {
+                                                      return AppColors.ink
+                                                          .withValues(
+                                                            alpha: .09,
+                                                          );
+                                                    }
+                                                    return null;
+                                                  },
                                                 ),
-                                            enableFeedback: false,
-                                            style: ButtonStyle(
-                                              overlayColor:
-                                                  WidgetStateProperty.resolveWith(
-                                                    (states) {
-                                                      if (states.contains(
-                                                        WidgetState.pressed,
-                                                      )) {
-                                                        return AppColors
-                                                            .glassSpecular
-                                                            .withValues(
-                                                              alpha: .32,
-                                                            );
-                                                      }
-                                                      if (states.contains(
-                                                            WidgetState.hovered,
-                                                          ) ||
-                                                          states.contains(
-                                                            WidgetState.focused,
-                                                          )) {
-                                                        return AppColors.ink
-                                                            .withValues(
-                                                              alpha: .09,
-                                                            );
-                                                      }
-                                                      return null;
-                                                    },
-                                                  ),
-                                            ),
-                                            onPressed: () {
-                                              requestAcceptedLightHaptic();
-                                              _showHomeMenu(context, anchor);
-                                            },
-                                            icon: Icon(
-                                              Icons.menu_rounded,
-                                              color: night
-                                                  ? Colors.white
-                                                  : AppColors.ink,
-                                              size: 23,
-                                            ),
+                                          ),
+                                          onPressed: () {
+                                            requestAcceptedLightHaptic();
+                                            _showHomeMenu(context, anchor);
+                                          },
+                                          icon: Icon(
+                                            Icons.menu_rounded,
+                                            color: night
+                                                ? Colors.white
+                                                : AppColors.ink,
+                                            size: 23,
                                           ),
                                         ),
                                       ),
-                                ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-
-                  if (!adventureReview) {
-                    return HomeScrollUnderHeader(
-                      scrollable: read,
-                      header: header(null, false),
-                    );
-                  }
-                  return HomeModes(
-                    key: ValueKey(profiles.activeProfileId.value),
-                    read: SafeArea(
-                      bottom: false,
-                      child: ResponsiveContent(maxWidth: 900, child: read),
+                                    ),
+                              ),
+                        ),
+                      ],
                     ),
-                    header: header,
                   );
-                },
-              ),
+                }
+
+                if (!adventureReview) {
+                  return HomeScrollUnderHeader(
+                    scrollable: read,
+                    header: header(null, false),
+                  );
+                }
+                return HomeModes(
+                  key: ValueKey(profiles.activeProfileId.value),
+                  read: SafeArea(
+                    bottom: false,
+                    child: ResponsiveContent(maxWidth: 900, child: read),
+                  ),
+                  header: header,
+                );
+              },
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   });
 }

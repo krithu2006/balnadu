@@ -29,6 +29,7 @@ import '../theme/app_theme.dart';
 import '../utils/request_accepted_haptic.dart';
 import '../utils/verified_haptic_operation.dart';
 import '../widgets/glass.dart';
+import '../widgets/heritage_surface.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
@@ -314,7 +315,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: Stack(
           children: [
-            const Positioned.fill(child: GlassLotusOrnament()),
+            const Positioned.fill(
+              child: HeritageSurface(page: HeritagePage.settings),
+            ),
             SafeArea(
               child: ResponsiveContent(
                 maxWidth: 760,

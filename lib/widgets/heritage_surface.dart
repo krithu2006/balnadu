@@ -2,16 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:vector_graphics/vector_graphics.dart';
 import '../theme/app_theme.dart';
 
+enum HeritagePage { standard, home, settings }
+
 /// The asset transformer compiles these editable SVGs to binary vectors.
 /// Only the background owns the expanded canvas when the keyboard opens.
 class HeritageSurface extends StatelessWidget {
   const HeritageSurface({
     super.key,
     this.palette,
+    this.page = HeritagePage.standard,
     this.strength = 1,
     this.anchorViewport = false,
   });
   final AppPalette? palette;
+  final HeritagePage page;
   final double strength;
   final bool anchorViewport;
 
@@ -29,6 +33,12 @@ class HeritageSurface extends StatelessWidget {
                   ? viewport.height
                   : box.maxHeight;
               final landscape = box.maxWidth > height;
+              final ratio = landscape
+                  ? height / box.maxWidth
+                  : box.maxWidth / height;
+              final prefix = page == HeritagePage.standard
+                  ? ''
+                  : '${page.name}-${ratio >= .59 ? "wide-" : ""}';
               return OverflowBox(
                 alignment: Alignment.topCenter,
                 minHeight: height,
@@ -41,7 +51,7 @@ class HeritageSurface extends StatelessWidget {
                       child: SizedBox.expand(
                         child: VectorGraphic(
                           loader: AssetBytesLoader(
-                            'assets/heritage/${p.identity.name}.svg',
+                            'assets/heritage/$prefix${p.identity.name}.svg',
                           ),
                           fit: BoxFit.cover,
                           excludeFromSemantics: true,
