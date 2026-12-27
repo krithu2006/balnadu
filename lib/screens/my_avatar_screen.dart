@@ -214,6 +214,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
             ),
             const SizedBox(height: 18),
             GlassSurface(
+              lens: Lens.card,
               fill: Color.alphaBlend(
                 AppColors.saffron.withValues(alpha: .07),
                 ProfileGlassTones.cardFill(context, prominent: true),
@@ -314,6 +315,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                                 children: [
                                   const SizedBox(height: 16),
                                   GlassSurface(
+                                    lens: Lens.card,
                                     key: const ValueKey('avatar_growth_glass'),
                                     blurSigma: 0,
                                     borderRadius: BorderRadius.circular(24),
@@ -417,6 +419,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                                                     horizontal: 3,
                                                   ),
                                               child: GlassSurface(
+                                                lens: Lens.card,
                                                 key: ValueKey(
                                                   'avatar_stage_${form.name}',
                                                 ),
@@ -484,6 +487,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                                     width: double.infinity,
                                     child: SpringPressFeedback.builder(
                                       builder: (context, states) => GlassSurface(
+                                        lens: Lens.button,
                                         key: const ValueKey(
                                           'avatar_upload_glass',
                                         ),
@@ -711,6 +715,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
           duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           builder: (context, selection, child) => GlassSurface(
+            lens: Lens.button,
             borderRadius: BorderRadius.circular(18),
             fill: Color.lerp(restingFill, selectedFill, selection),
             border: Border.all(

@@ -285,6 +285,7 @@ class _LiquidNotificationBannerState extends State<LiquidNotificationBanner>
                   _armTimer();
                 },
                 child: GlassSurface.overlay(
+                  lens: Lens.menu,
                   key: const ValueKey('inbox_banner'),
                   borderRadius: radius,
                   fill: AppColors.glassFillStrong,

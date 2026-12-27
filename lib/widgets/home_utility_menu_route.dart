@@ -402,6 +402,7 @@ class HomeUtilityMenuTransition extends StatelessWidget {
                 SizedBox(
                   key: const ValueKey('home_menu_morph_surface'),
                   child: GlassSurface(
+                    lens: Lens.menu,
                     key: panel.key,
                     blurSigma: lerpDouble(
                       AppColors.glassBlur,

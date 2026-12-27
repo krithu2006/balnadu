@@ -236,10 +236,7 @@ class _QuizBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
-      children: [
-        const HeritageSurface(strength: .66),
-        child,
-      ],
+      children: [const HeritageSurface(strength: .66), child],
     );
   }
 }
@@ -334,6 +331,7 @@ class _QuestionView extends StatelessWidget {
         12,
       ),
       child: GlassSurface(
+        lens: Lens.card,
         borderRadius: BorderRadius.circular(28),
         fill: AppColors.creamCard.withValues(alpha: .30),
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
@@ -421,6 +419,7 @@ class _OptionTile extends StatelessWidget {
           duration: reduced ? Duration.zero : const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
           builder: (context, value, child) => GlassSurface(
+            lens: Lens.button,
             borderRadius: radius,
             fill: Color.lerp(
               AppColors.creamCard,
@@ -614,6 +613,7 @@ class _ScoreView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: GlassSurface(
+            lens: Lens.card,
             borderRadius: BorderRadius.circular(32),
             fill: surface,
             padding: EdgeInsets.zero,

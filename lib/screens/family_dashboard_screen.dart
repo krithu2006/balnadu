@@ -49,6 +49,7 @@ class _InAppBannerPreference extends StatelessWidget {
     final owner = service.contextStamp;
     final value = service.bannersEnabled;
     return GlassSurface(
+      lens: Lens.card,
       fill: AppColors.creamCard.withValues(alpha: AppColors.isDark ? .55 : .48),
       padding: const EdgeInsets.all(15),
       child: Wrap(
@@ -302,6 +303,7 @@ class FamilyDashboardScreen extends StatelessWidget {
                       const SizedBox(height: 18),
                       SpringPressFeedback.builder(
                         builder: (context, states) => GlassSurface(
+                          lens: Lens.button,
                           borderRadius: BorderRadius.circular(18),
                           fill: AppColors.glassFillStrong,
                           child: Material(
@@ -856,6 +858,7 @@ class _WeekDayDot extends StatelessWidget {
     return Column(
       children: [
         GlassSurface(
+          lens: Lens.card,
           borderRadius: BorderRadius.circular(7),
           fill: active
               ? Color.alphaBlend(
@@ -895,6 +898,7 @@ class _SummaryChip extends StatelessWidget {
       maxWidth: MediaQuery.sizeOf(context).width - 68,
     ),
     child: GlassSurface(
+      lens: Lens.card,
       borderRadius: BorderRadius.circular(99),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       child: Row(
@@ -1383,6 +1387,7 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     final tint = ProfileGlassTones.cardFill(context, prominent: true);
     return GlassSurface(
+      lens: Lens.card,
       borderRadius: BorderRadius.circular(28),
       padding: padding,
       blurSigma: prominent ? 12 : 0,
@@ -1523,6 +1528,7 @@ class _QuietHoursControl extends StatelessWidget {
       onChanged: onEnabledChanged,
       trailingBeforeSwitch: SpringPressFeedback.builder(
         builder: (context, states) => GlassSurface(
+          lens: Lens.button,
           borderRadius: BorderRadius.circular(18),
           fill: AppColors.glassFillStrong,
           border: Border.all(
@@ -1681,6 +1687,7 @@ class _LimitChip extends StatelessWidget {
       selected: selected,
       child: SpringPressFeedback.builder(
         builder: (context, states) => GlassSurface(
+          lens: Lens.button,
           borderRadius: BorderRadius.circular(22),
           fill: selected
               ? Color.alphaBlend(

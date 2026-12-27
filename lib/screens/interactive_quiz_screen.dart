@@ -433,6 +433,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
             : Icons.photo_library_outlined,
     };
     return GlassSurface(
+      lens: Lens.card,
       borderRadius: BorderRadius.circular(24),
       padding: const EdgeInsets.fromLTRB(15, 13, 15, 15),
       fill: Color.alphaBlend(
@@ -481,6 +482,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
     return Semantics(
       liveRegion: true,
       child: GlassSurface(
+        lens: Lens.card,
         borderRadius: BorderRadius.circular(18),
         fill: Color.alphaBlend(
           tint.withValues(alpha: .09),
@@ -607,6 +609,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
                 : const Duration(milliseconds: 190),
             curve: Curves.easeOutCubic,
             builder: (context, value, child) => GlassSurface(
+              lens: Lens.button,
               borderRadius: radius,
               blurSigma: 6,
               fill: Color.lerp(
@@ -775,6 +778,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
               key: ValueKey(id),
               padding: const EdgeInsets.only(bottom: 7),
               child: GlassSurface(
+                lens: Lens.card,
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                 blurSigma: 5,
                 fill: colors.surface.withValues(alpha: .32),
@@ -1089,6 +1093,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GlassSurface.chrome(
+            lens: Lens.menu,
             borderRadius: BorderRadius.circular(26),
             fill: Theme.of(context).colorScheme.surface.withValues(alpha: .48),
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
@@ -1204,6 +1209,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
               children: [
                 for (final virtue in virtues)
                   GlassSurface(
+                    lens: Lens.card,
                     borderRadius: BorderRadius.circular(30),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -1318,6 +1324,7 @@ class QuizIllustratedOrder extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: GlassSurface(
+              lens: Lens.card,
               borderRadius: BorderRadius.circular(12),
               fill: colors.surface.withValues(alpha: .62),
               padding: const EdgeInsets.all(6),
@@ -1440,6 +1447,7 @@ class _QuizReviewScreenState extends State<QuizReviewScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
                       child: GlassSurface(
+                        lens: Lens.card,
                         padding: const EdgeInsets.all(15),
                         fill: Theme.of(
                           context,

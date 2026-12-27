@@ -94,6 +94,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           builder: (dialogContext) => Dialog(
             backgroundColor: Colors.transparent,
             child: GlassSurface.chrome(
+              lens: Lens.menu,
               padding: const EdgeInsets.all(20),
               child: SingleChildScrollView(
                 child: Column(
@@ -250,6 +251,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context) => Dialog(
         backgroundColor: Colors.transparent,
         child: GlassSurface.chrome(
+          lens: Lens.menu,
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1205,6 +1207,7 @@ class _NotificationCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassSurface(
+      lens: Lens.card,
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
       fill: AppColors.creamCard.withValues(alpha: AppColors.isDark ? .22 : .27),
       borderRadius: BorderRadius.circular(16),
@@ -1558,6 +1561,7 @@ class _Section extends StatelessWidget {
           const SizedBox(height: 10),
         ],
         GlassSurface(
+          lens: Lens.card,
           borderRadius: BorderRadius.circular(20),
           padding: padding,
           // Settings sections sit in the scrolling column, so they don't need

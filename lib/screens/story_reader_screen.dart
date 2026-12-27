@@ -390,6 +390,7 @@ class _BookStackState extends State<_BookStack> {
               () => Padding(
                 padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
                 child: ReaderPageWheel(
+                  optical: true,
                   currentPage: controller.currentPage.value,
                   pageCount: pageCount,
                   onSelected: controller.jumpToPage,

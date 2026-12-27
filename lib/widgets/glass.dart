@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import 'spring_press_feedback.dart';
+import 'optical_glass.dart';
+export 'optical_glass.dart';
 
 /// Compact title chrome; the parent controls available width and text wraps
 /// instead of shrinking away the user's accessibility text size.
@@ -335,6 +337,8 @@ class _LotusBorderPainter extends CustomPainter {
 /// should ever be revisited.
 class GlassSurface extends StatelessWidget {
   final Widget child;
+  final Lens? lens;
+  final double lensStrength;
 
   /// 0 (the default) means no [BackdropFilter] — see the class docs.
   final double blurSigma;
@@ -360,6 +364,8 @@ class GlassSurface extends StatelessWidget {
   const GlassSurface({
     super.key,
     required this.child,
+    this.lens,
+    this.lensStrength = 1,
     this.blurSigma = 0,
     this.borderRadius = const BorderRadius.all(Radius.circular(22)),
     this.padding,
@@ -374,6 +380,8 @@ class GlassSurface extends StatelessWidget {
   const GlassSurface.chrome({
     super.key,
     required this.child,
+    this.lens,
+    this.lensStrength = 1,
     this.borderRadius = const BorderRadius.all(Radius.circular(22)),
     this.padding,
     this.fill,
@@ -386,6 +394,8 @@ class GlassSurface extends StatelessWidget {
   const GlassSurface.overlay({
     super.key,
     required this.child,
+    this.lens,
+    this.lensStrength = 1,
     this.borderRadius = const BorderRadius.all(Radius.circular(28)),
     this.padding,
     this.fill,
@@ -396,6 +406,32 @@ class GlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (lens case final material?) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+          boxShadow: boxShadow ?? AppColors.glassShadow,
+        ),
+        child: OpticalGlass(
+          lens: material,
+          radius: borderRadius,
+          color: fill,
+          strength: lensStrength,
+          press: SpringPressFeedback.animationOf(context),
+          child: material == Lens.button && border != null
+              ? DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: borderRadius,
+                    border: border,
+                  ),
+                  child: _padded,
+                )
+              : _padded,
+        ),
+      );
+    }
+    // Original material for protected navigation, Comic Book and game scenes.
     // Register the inherited theme as a dependency even though the palette
     // itself is resolved through AppColors. This ensures an already-mounted
     // tab (for example Profile behind Settings) repaints its glass surfaces
@@ -610,6 +646,7 @@ class RoundGlassBackButton extends StatelessWidget {
   final bool clearMaterial;
   final bool liquidMaterial;
   final double liquidForegroundProtection;
+  final bool optical;
 
   const RoundGlassBackButton({
     super.key,
@@ -621,6 +658,7 @@ class RoundGlassBackButton extends StatelessWidget {
     this.clearMaterial = true,
     this.liquidMaterial = false,
     this.liquidForegroundProtection = 0,
+    this.optical = false,
   });
 
   @override
@@ -664,6 +702,7 @@ class RoundGlassBackButton extends StatelessWidget {
           );
           if (liquidMaterial) {
             return LiquidNavigationGlass(
+              optical: optical,
               borderRadius: radius,
               foregroundProtection: liquidForegroundProtection,
               child: control,
@@ -705,6 +744,7 @@ class LiquidNavigationGlass extends StatelessWidget {
     this.padding,
     this.strength = 1,
     this.foregroundProtection = 0,
+    this.optical = true,
   });
   final Widget child;
   final BorderRadius borderRadius;
@@ -712,6 +752,7 @@ class LiquidNavigationGlass extends StatelessWidget {
   final double strength;
 
   final double foregroundProtection;
+  final bool optical;
 
   // A small opposing halo keeps glyph edges legible when dark artwork passes
   // under light-mode controls (and vice versa), without tinting the lens more.
@@ -744,6 +785,8 @@ class LiquidNavigationGlass extends StatelessWidget {
           materialStrength,
     );
     return GlassSurface(
+      lens: optical ? Lens.navigation : null,
+      lensStrength: materialStrength,
       blurSigma: (clear ? 4.0 : 16.0) * materialStrength,
       borderRadius: borderRadius,
       padding: padding,

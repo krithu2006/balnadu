@@ -214,6 +214,7 @@ class QuizJourneyProgress extends StatelessWidget {
       value: 'iq_journey_completed'.trParams({'count': '$completed'}),
       child: ExcludeSemantics(
         child: GlassSurface(
+          lens: Lens.card,
           padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
           borderRadius: BorderRadius.circular(16),
           fill: colors.surface.withValues(alpha: .62),

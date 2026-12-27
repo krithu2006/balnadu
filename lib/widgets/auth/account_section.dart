@@ -109,6 +109,7 @@ class AccountSection extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         GlassSurface(
+          lens: Lens.card,
           borderRadius: BorderRadius.circular(20),
           padding: const EdgeInsets.all(14),
           child: SizedBox(

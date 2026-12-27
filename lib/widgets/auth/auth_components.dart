@@ -1,5 +1,5 @@
 import '../../services/auth_copy.dart';
-import 'dart:ui';
+import '../optical_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../theme/app_theme.dart';
@@ -149,12 +149,10 @@ class AuthPrimaryButton extends StatelessWidget {
       ),
     );
     if (!light || filled) return button;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: button,
-      ),
+    return OpticalGlass(
+      lens: Lens.button,
+      radius: BorderRadius.circular(22),
+      child: button,
     );
   }
 }
@@ -423,11 +421,9 @@ class _FieldBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) => gateway
       ? child
-      : BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: light ? 18 : 6,
-            sigmaY: light ? 18 : 6,
-          ),
+      : OpticalGlass(
+          lens: Lens.field,
+          radius: BorderRadius.circular(18),
           child: child,
         );
 }

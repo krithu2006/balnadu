@@ -5,6 +5,7 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/theme_picker.dart';
+import 'package:jain_stories_app/widgets/optical_glass.dart';
 
 import 'color_theme_test.dart' show initialize;
 
@@ -70,7 +71,14 @@ void main() {
         find.byKey(ValueKey('theme_preview_${option.name}'));
     for (final option in AppColorTheme.values) {
       expect(
-        tester.widget<Material>(preview(option)).color,
+        tester
+            .widget<OpticalGlass>(
+              find.descendant(
+                of: preview(option),
+                matching: find.byType(OpticalGlass),
+              ),
+            )
+            .color,
         option.palette(appearance).background,
       );
     }
@@ -224,7 +232,12 @@ void main() {
             (pill.decoration! as BoxDecoration).color,
             service.activePalette.buttonFill,
           );
-          expect(material.color, p.background);
+          expect(material.color, Colors.transparent);
+          final lens = tester.widget<OpticalGlass>(
+            find.descendant(of: card, matching: find.byType(OpticalGlass)),
+          );
+          expect(lens.color, p.background);
+          expect(lens.lens, Lens.card);
           final doneTheme = Theme.of(
             tester.element(find.byKey(const ValueKey('theme_picker_done'))),
           );

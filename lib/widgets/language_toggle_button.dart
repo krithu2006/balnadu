@@ -120,6 +120,7 @@ class LanguageToggleButton extends StatelessWidget {
               child ??
               (circular
                   ? GlassSurface(
+                      lens: ClearNavigation.of(context) ? Lens.control : null,
                       blurSigma: ClearNavigation.of(context) ? 4 : 18,
                       sheen: !ClearNavigation.of(context),
                       borderRadius: BorderRadius.circular(25),
@@ -167,6 +168,7 @@ class LanguageToggleButton extends StatelessWidget {
                       ),
                     )
                   : GlassSurface.chrome(
+                      lens: Lens.control,
                       borderRadius: BorderRadius.circular(24),
                       fill: _glassFill(),
                       border: _accentBorder(strong: true),

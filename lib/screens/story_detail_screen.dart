@@ -434,6 +434,7 @@ class _LiquidStoryStats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassSurface.chrome(
+    lens: Lens.control,
     borderRadius: BorderRadius.circular(22),
     fill: _storyGlassFill(),
     border: _storyGoldBorder(strong: true),
@@ -594,6 +595,7 @@ class _LiquidActionButton extends StatelessWidget {
     );
     return SpringPressFeedback.builder(
       builder: (context, states) => GlassSurface.chrome(
+        lens: Lens.control,
         borderRadius: BorderRadius.circular(22),
         fill: _storyGlassFill(),
         border: Border.all(color: accent.withValues(alpha: .26)),
@@ -1006,6 +1008,7 @@ class _StoryMetadata extends StatelessWidget {
     ];
 
     return GlassSurface(
+      lens: Lens.card,
       blurSigma: 10,
       borderRadius: BorderRadius.circular(19),
       padding: EdgeInsets.symmetric(horizontal: 5, vertical: compact ? 5 : 9),
@@ -1160,6 +1163,7 @@ class _ReadingChoice extends StatelessWidget {
         : (compact ? 36.0 : 48.0);
 
     return GlassSurface(
+      lens: Lens.card,
       borderRadius: BorderRadius.circular(22),
       fill: color.withValues(alpha: .48),
       border: Border.all(color: AppColors.goldDeep.withValues(alpha: .30)),

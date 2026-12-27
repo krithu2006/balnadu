@@ -24,6 +24,7 @@ class ReaderPageWheel extends StatefulWidget {
       baseHeight +
       (MediaQuery.textScalerOf(context).scale(20) - 20).clamp(0.0, 40.0) * 8;
 
+  final bool optical;
   final int currentPage;
   final int pageCount;
   final ValueChanged<int> onSelected;
@@ -35,6 +36,7 @@ class ReaderPageWheel extends StatefulWidget {
     required this.currentPage,
     required this.pageCount,
     required this.onSelected,
+    this.optical = false,
     this.enabled = true,
     this.captionKey,
   }) : assert(pageCount > 0),
@@ -279,6 +281,11 @@ class _WheelGlass extends StatelessWidget {
         ? Color.lerp(accent, Colors.white, dark ? .42 : .15)!
         : accent;
     return GlassSurface(
+      lens:
+          context.findAncestorWidgetOfExactType<ReaderPageWheel>()?.optical ==
+              true
+          ? (selected ? Lens.segment : Lens.field)
+          : null,
       blurSigma: selected ? 8 : 16,
       borderRadius: radius,
       sheen: false,

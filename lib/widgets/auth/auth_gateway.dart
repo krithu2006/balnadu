@@ -1,5 +1,5 @@
 import '../heritage_surface.dart';
-import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import '../../services/auth_copy.dart';
 import '../../theme/app_theme.dart';
@@ -55,6 +55,7 @@ class AuthGlassPane extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final contrast = MediaQuery.highContrastOf(context);
     return GlassSurface(
+      lens: Lens.menu,
       key: const ValueKey('auth_glass_pane'),
       blurSigma: contrast ? 0 : 16,
       fill: contrast
@@ -89,46 +90,11 @@ class AuthModalSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final contrast = MediaQuery.highContrastOf(context);
-    final radius = BorderRadius.circular(28);
-    Widget surface = DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            colors.surface.withValues(alpha: contrast ? 1 : (dark ? .86 : .94)),
-            colors.surface.withValues(alpha: contrast ? 1 : (dark ? .72 : .84)),
-          ],
-        ),
-      ),
+    return OpticalGlass(
+      lens: Lens.menu,
+      color: colors.surface,
+      radius: BorderRadius.circular(28),
       child: child,
-    );
-    if (!contrast) {
-      surface = BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: surface,
-      );
-    }
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .14),
-            blurRadius: 28,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(
-          color: colors.onSurface.withValues(alpha: contrast ? .65 : .18),
-        ),
-      ),
-      child: ClipRRect(borderRadius: radius, child: surface),
     );
   }
 }

@@ -438,6 +438,7 @@ class _SearchField extends StatelessWidget {
       alpha: AppColors.isDark ? .02 : .03,
     );
     return GlassSurface.chrome(
+      lens: Lens.field,
       key: const ValueKey('discover_search_field'),
       borderRadius: BorderRadius.circular(28),
       fill: AppColors.glassFillStrong,
@@ -668,12 +669,7 @@ class _DiscoverStoryCard extends StatelessWidget {
         key: ValueKey('discover_story_${story.id}'),
         decoration: BoxDecoration(
           borderRadius: radius,
-          border: Border.all(
-            color: AppColors.goldDeep.withValues(
-              alpha: AppColors.isDark ? .28 : .20,
-            ),
-            width: 1.25,
-          ),
+          border: Border.all(color: Colors.transparent, width: 1.25),
           boxShadow: [
             BoxShadow(
               color: AppColors.goldDeep.withValues(
@@ -685,10 +681,12 @@ class _DiscoverStoryCard extends StatelessWidget {
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: radius,
+        child: OpticalGlass(
+          lens: Lens.artwork,
+          press: SpringPressFeedback.animationOf(context),
+          radius: radius,
           child: Material(
-            color: AppColors.creamCard,
+            color: Colors.transparent,
             child: InkWell(
               statesController: states,
               onTap: () => Get.find<SearchTabController>().openReader(
@@ -715,12 +713,12 @@ class _DiscoverStoryCard extends StatelessWidget {
                         end: Alignment.bottomRight,
                         colors: AppColors.isDark
                             ? [
+                                AppColors.creamCard.withValues(alpha: .76),
                                 AppColors.creamCard.withValues(alpha: .88),
-                                AppColors.creamCard.withValues(alpha: .96),
                               ]
                             : [
+                                AppColors.creamCard.withValues(alpha: .76),
                                 AppColors.creamCard.withValues(alpha: .88),
-                                AppColors.creamCard.withValues(alpha: .96),
                               ],
                       ),
                     ),
@@ -912,6 +910,7 @@ class _DiscoverChip extends StatelessWidget {
       compressionScale: .98,
       enabled: !MediaQuery.accessibleNavigationOf(context),
       builder: (context, states) => GlassSurface(
+        lens: Lens.button,
         blurSigma: 0,
         borderRadius: radius,
         fill: AppColors.glassFillStrong,
@@ -990,6 +989,7 @@ class _EmptyResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassSurface(
+      lens: Lens.card,
       borderRadius: BorderRadius.circular(24),
       fill: AppColors.glassFillStrong,
       child: ConstrainedBox(

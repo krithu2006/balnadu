@@ -55,6 +55,7 @@ class _BadgeUnlockedDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: Colors.transparent,
       child: GlassSurface.overlay(
+        lens: Lens.menu,
         fill: AppColors.glassFillStrong,
         boxShadow: AppColors.glassShadowLifted,
         child: SingleChildScrollView(

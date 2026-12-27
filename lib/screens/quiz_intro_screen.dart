@@ -171,6 +171,7 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 470),
                 child: GlassSurface.chrome(
+                  lens: Lens.card,
                   borderRadius: BorderRadius.circular(28),
                   fill: theme.colorScheme.surface.withValues(alpha: .67),
                   padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),

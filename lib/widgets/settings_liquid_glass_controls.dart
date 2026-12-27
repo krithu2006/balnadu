@@ -1,3 +1,4 @@
+import 'optical_glass.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -297,28 +298,32 @@ class _SettingsGlassSegmentedControlState
                             ),
                           );
                         },
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                material.capsuleTop,
-                                material.capsuleBottom,
+                        child: OpticalGlass(
+                          lens: Lens.segment,
+                          radius: BorderRadius.circular(12),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  material.capsuleTop,
+                                  material.capsuleBottom,
+                                ],
+                              ),
+                              border: Border.all(
+                                color: material.capsuleRim,
+                                width: .8,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: material.shadow,
+                                  blurRadius: 7,
+                                  offset: const Offset(0, 2),
+                                ),
                               ],
                             ),
-                            border: Border.all(
-                              color: material.capsuleRim,
-                              width: .8,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: material.shadow,
-                                blurRadius: 7,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
                           ),
                         ),
                       );
@@ -465,13 +470,13 @@ class _SegmentGlassMaterial {
   factory _SegmentGlassMaterial.fromPalette(AppPalette palette) {
     final dark = palette.brightness == Brightness.dark;
     return _SegmentGlassMaterial(
-      track: palette.background.withValues(alpha: dark ? .68 : .66),
+      track: palette.background.withValues(alpha: dark ? .74 : .73),
       trackRim: palette.primaryText.withValues(alpha: dark ? .18 : .10),
       capsuleTop: Color.alphaBlend(
         Colors.white.withValues(alpha: dark ? .07 : .34),
-        palette.surface.withValues(alpha: .96),
+        palette.surface.withValues(alpha: .82),
       ),
-      capsuleBottom: palette.surface.withValues(alpha: .90),
+      capsuleBottom: palette.surface.withValues(alpha: .76),
       capsuleRim: Color.alphaBlend(
         Colors.white.withValues(alpha: dark ? .15 : .40),
         palette.primaryAccent.withValues(alpha: .18),

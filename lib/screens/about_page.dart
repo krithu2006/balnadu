@@ -263,6 +263,7 @@ class _AboutGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return GlassSurface(
+      lens: Lens.card,
       blurSigma: 18,
       fill: AppColors.creamCard.withValues(alpha: dark ? .08 : .10),
       border: Border.all(
@@ -758,6 +759,7 @@ void _showFaq(BuildContext context) {
           bottom: 12 + MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: GlassSurface.chrome(
+          lens: Lens.menu,
           borderRadius: BorderRadius.circular(24),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           fill: AppColors.creamCard.withValues(alpha: .94),

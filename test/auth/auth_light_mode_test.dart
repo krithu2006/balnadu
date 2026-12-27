@@ -103,7 +103,7 @@ void main() {
             matching: find.byWidgetPredicate(
               (w) =>
                   w is BackdropFilter &&
-                  w.filter == ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  w.filter == ImageFilter.blur(sigmaX: 6, sigmaY: 6),
             ),
           ),
           findsOneWidget,

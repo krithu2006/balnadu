@@ -80,6 +80,7 @@ class _SwitchState extends State<LiquidGlassModeSwitch>
     return SizedBox(
       height: 48,
       child: GlassSurface(
+        lens: Lens.navigation,
         fill: night
             ? const Color(0x55122640)
             : GlassNavCluster.frostedFill(context),

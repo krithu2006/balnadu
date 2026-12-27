@@ -515,6 +515,7 @@ class _HomeTab extends StatelessWidget {
                                 compressionScale: .95,
                                 builder: (context, states) =>
                                     GlassSurface.chrome(
+                                      lens: Lens.control,
                                       borderRadius: BorderRadius.circular(25),
                                       fill: AppColors.creamCard.withValues(
                                         alpha: anchor.isOpen
@@ -669,6 +670,7 @@ Future<void> _showHomeMenu(BuildContext context, HomeMenuAnchor anchor) async {
           child: Material(
             color: Colors.transparent,
             child: GlassSurface(
+              lens: Lens.menu,
               key: const ValueKey('home_utility_menu'),
               blurSigma: 10,
               borderRadius: BorderRadius.circular(28),

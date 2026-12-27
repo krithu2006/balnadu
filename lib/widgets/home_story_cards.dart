@@ -1,3 +1,4 @@
+import 'glass.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -125,12 +126,13 @@ class _BannerSurface extends StatelessWidget {
               ),
               Positioned.fill(
                 child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: radius,
-                      border: Border.all(
-                        color: AppColors.glassSpecular.withValues(alpha: .35),
-                      ),
+                  child: CustomPaint(
+                    painter: LensEdge(
+                      radius,
+                      Lens.artwork,
+                      1,
+                      SpringPressFeedback.animationOf(context),
+                      AppColors.goldDeep,
                     ),
                   ),
                 ),

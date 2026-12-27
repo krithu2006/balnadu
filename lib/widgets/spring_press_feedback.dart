@@ -41,6 +41,18 @@ class SpringPressFeedback extends StatefulWidget {
   /// Resting hit bounds remain fixed; navigation can opt into a .96 press.
   final double compressionScale;
 
+  /// Let the rim follow this control's existing spring without another ticker.
+  static Animation<double>? animationOf(BuildContext context) {
+    // The builder can run on this element or below it.
+    if (context is StatefulElement &&
+        context.state is _SpringPressFeedbackState) {
+      return (context.state as _SpringPressFeedbackState)._compression;
+    }
+    return context
+        .findAncestorStateOfType<_SpringPressFeedbackState>()
+        ?._compression;
+  }
+
   static const double pressedScale = .97;
   static final SpringDescription pressSpring =
       SpringDescription.withDampingRatio(mass: 1, stiffness: 900, ratio: 1);

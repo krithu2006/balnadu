@@ -594,6 +594,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
                       const SizedBox(height: 24),
                       if (_needsAnswer && _canVerify)
                         GlassSurface.overlay(
+                          lens: Lens.menu,
                           borderRadius: BorderRadius.circular(20),
                           padding: const EdgeInsets.all(16),
                           child: Column(
@@ -896,6 +897,7 @@ class _NumericKeypad extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: key == -1 ? onBackspace : () => onDigit(key),
           child: GlassSurface.overlay(
+            lens: Lens.button,
             borderRadius: BorderRadius.circular(31),
             padding: EdgeInsets.zero,
             child: Center(
@@ -965,6 +967,7 @@ class _PinHeroIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassSurface.overlay(
+    lens: Lens.button,
     borderRadius: BorderRadius.circular(size * .36),
     padding: EdgeInsets.zero,
     child: SizedBox.square(
@@ -989,6 +992,7 @@ class _QuestionChoice extends StatelessWidget {
     borderRadius: BorderRadius.circular(18),
     onTap: onTap,
     child: GlassSurface.overlay(
+      lens: Lens.button,
       borderRadius: BorderRadius.circular(18),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       border: Border.all(
@@ -1019,6 +1023,7 @@ class _GlassPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassSurface.chrome(
+    lens: Lens.menu,
     borderRadius: BorderRadius.circular(99),
     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
     child: Text(

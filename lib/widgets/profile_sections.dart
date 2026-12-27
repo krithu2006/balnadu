@@ -92,6 +92,7 @@ class ProfileOverview extends StatelessWidget {
     return Column(
       children: [
         GlassSurface(
+          lens: Lens.card,
           blurSigma: 0,
           borderRadius: BorderRadius.circular(28),
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
@@ -872,6 +873,7 @@ class _ProfileStatChip extends StatelessWidget {
     );
 
     return GlassSurface(
+      lens: Lens.card,
       blurSigma: 0,
       borderRadius: BorderRadius.circular(20),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
@@ -989,6 +991,7 @@ class WeeklyActivityCard extends StatelessWidget {
         : 'profile_week_keep_going';
 
     return GlassSurface(
+      lens: Lens.card,
       blurSigma: 0,
       borderRadius: BorderRadius.circular(24),
       fill: ProfileGlassTones.cardFill(context, prominent: true),
@@ -1139,6 +1142,7 @@ class BadgeShelf extends StatelessWidget {
     final shown = usingFallback ? unlocked.take(_slots).toList() : pinnedBadges;
 
     return GlassSurface(
+      lens: Lens.card,
       blurSigma: 0,
       fill: Color.alphaBlend(
         AppColors.violet.withValues(alpha: .045),
@@ -1252,6 +1256,7 @@ class _ShelfSlot extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 3),
           child: SpringPressFeedback.builder(
             builder: (context, states) => GlassSurface(
+              lens: Lens.button,
               blurSigma: 0,
               borderRadius: BorderRadius.circular(18),
               fill: ProfileGlassTones.cardFill(context),
@@ -1317,6 +1322,7 @@ class _EmptyBadgeSlot extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 3),
           child: SpringPressFeedback.builder(
             builder: (context, states) => GlassSurface(
+              lens: Lens.button,
               blurSigma: 0,
               borderRadius: BorderRadius.circular(18),
               fill: ProfileGlassTones.cardFill(context),
@@ -1395,6 +1401,7 @@ class ProfileFeatureList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassSurface(
+      lens: Lens.card,
       blurSigma: 0,
       borderRadius: BorderRadius.circular(24),
       fill: ProfileGlassTones.cardFill(context, prominent: true),

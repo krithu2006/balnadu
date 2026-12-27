@@ -153,6 +153,7 @@ class StoryListCard extends StatelessWidget {
               );
 
         return GlassSurface(
+          lens: Lens.artwork,
           borderRadius: BorderRadius.circular(24),
           child: Stack(
             children: [
@@ -178,12 +179,12 @@ class StoryListCard extends StatelessWidget {
                           end: Alignment.centerRight,
                           colors: AppColors.isDark
                               ? [
-                                  AppColors.creamCard.withValues(alpha: .94),
-                                  AppColors.creamCard.withValues(alpha: .94),
+                                  AppColors.creamCard.withValues(alpha: .83),
+                                  AppColors.creamCard.withValues(alpha: .83),
                                 ]
                               : [
-                                  AppColors.creamCard.withValues(alpha: .94),
-                                  AppColors.creamCard.withValues(alpha: .94),
+                                  AppColors.creamCard.withValues(alpha: .83),
+                                  AppColors.creamCard.withValues(alpha: .83),
                                 ],
                         ),
                       ),

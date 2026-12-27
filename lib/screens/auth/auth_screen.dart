@@ -420,6 +420,7 @@ class _WelcomePage extends StatelessWidget {
                     builder: (context) => Dialog(
                       backgroundColor: Colors.transparent,
                       child: GlassSurface.chrome(
+                        lens: Lens.menu,
                         padding: const EdgeInsets.all(20),
                         child: FutureBuilder<DeletionRequestState>(
                           future: journal.check(

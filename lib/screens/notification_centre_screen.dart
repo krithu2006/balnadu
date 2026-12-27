@@ -276,6 +276,7 @@ class _NotificationCentreScreenState extends State<NotificationCentreScreen> {
                     if (index == 0) {
                       if (items.isEmpty && omitted == 0) {
                         return GlassSurface(
+                          lens: Lens.card,
                           fill: AppColors.glassFillStrong,
                           padding: const EdgeInsets.all(24),
                           child: Column(
@@ -402,6 +403,7 @@ class _NoticeRow extends StatelessWidget {
     final canOpen = display.canOpen;
     final radius = BorderRadius.circular(22);
     return GlassSurface(
+      lens: Lens.card,
       borderRadius: radius,
       fill: item.unread
           ? Color.alphaBlend(

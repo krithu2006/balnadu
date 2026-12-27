@@ -41,6 +41,7 @@ class AvatarFamilyChooser extends StatelessWidget {
                 label: '${family.labelKey.tr}, ${family.personalityKey.tr}',
                 child: SpringPressFeedback.builder(
                   builder: (context, states) => GlassSurface(
+                    lens: Lens.button,
                     borderRadius: BorderRadius.circular(18),
                     fill: selected == family
                         ? Color.alphaBlend(

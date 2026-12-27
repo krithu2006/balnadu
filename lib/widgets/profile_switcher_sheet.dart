@@ -184,6 +184,7 @@ class _ProfileSwitcherSheetState extends State<_ProfileSwitcherSheet> {
                   child: SpringPressFeedback.builder(
                     enabled: profiles.canAddProfile,
                     builder: (context, states) => GlassSurface(
+                      lens: Lens.button,
                       borderRadius: BorderRadius.circular(18),
                       fill: Color.alphaBlend(
                         AppColors.saffron.withValues(alpha: .08),
@@ -267,6 +268,7 @@ class _ProfileChoice extends StatelessWidget {
       selected: active,
       child: SpringPressFeedback.builder(
         builder: (context, states) => GlassSurface(
+          lens: Lens.button,
           key: ValueKey('profile_choice_glass_${profile.id}'),
           borderRadius: BorderRadius.circular(20),
           fill: active
@@ -424,6 +426,7 @@ Future<void> _showCreateProfileDialog(BuildContext context) async {
                 ),
                 SpringPressFeedback.builder(
                   builder: (context, states) => GlassSurface(
+                    lens: Lens.button,
                     borderRadius: BorderRadius.circular(16),
                     fill: Color.alphaBlend(
                       AppColors.saffron.withValues(alpha: .14),

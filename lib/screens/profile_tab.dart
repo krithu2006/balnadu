@@ -300,6 +300,7 @@ class _ProfileTopBar extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         GlassSurface(
+          lens: Lens.navigation,
           key: const ValueKey('profile_action_dock'),
           borderRadius: BorderRadius.circular(30),
           blurSigma: 4,
@@ -416,6 +417,7 @@ class _SwitchProfileHint extends StatelessWidget {
       liveRegion: true,
       label: 'profile_switch_hint'.tr,
       child: GlassSurface(
+        lens: Lens.button,
         borderRadius: BorderRadius.circular(16),
         padding: const EdgeInsets.only(left: 12, right: 4, top: 5, bottom: 5),
         border: Border.all(
@@ -706,6 +708,7 @@ class _BadgeTile extends StatelessWidget {
             onTap: onTap,
             onLongPress: onLongPress,
             child: GlassSurface(
+              lens: Lens.card,
               blurSigma: 0,
               sheen: false,
               borderRadius: BorderRadius.circular(20),
@@ -1000,6 +1003,7 @@ class _WordChip extends StatelessWidget {
     final maxTextWidth = (maxChipWidth - 48).clamp(80.0, double.infinity);
     return SpringPressFeedback.builder(
       builder: (context, states) => GlassSurface(
+        lens: Lens.button,
         blurSigma: 0,
         borderRadius: BorderRadius.circular(20),
         fill: Color.alphaBlend(
@@ -1139,6 +1143,7 @@ class _ProgressCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: GlassSurface(
+        lens: Lens.card,
         blurSigma: 0,
         borderRadius: BorderRadius.circular(22),
         fill: AppColors.creamCard.withValues(

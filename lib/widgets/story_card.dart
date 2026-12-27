@@ -70,6 +70,7 @@ class StoryCard extends StatelessWidget {
     // GlassSurface for why that stack is avoided.
     final radius = homeHero ? 30.0 : 28.0;
     final card = GlassSurface(
+      lens: Lens.card,
       borderRadius: BorderRadius.circular(radius),
       boxShadow: AppColors.glassShadow,
       child: Column(

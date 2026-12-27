@@ -92,6 +92,7 @@ class PasswordDialogFrame extends StatelessWidget {
       AuthGatewayScope.of(context)
       ? AuthModalSurface(child: child)
       : GlassSurface(
+          lens: Lens.menu,
           blurSigma: AppColors.glassBlurOverlay,
           fill: Theme.of(context).colorScheme.surface.withValues(alpha: .96),
           borderRadius: BorderRadius.circular(28),

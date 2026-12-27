@@ -141,6 +141,7 @@ class ProfileGlassDialog extends StatelessWidget {
                           child: Opacity(
                             opacity: materialOpacity,
                             child: GlassSurface(
+                              lens: Lens.menu,
                               key: const ValueKey('profile-glass-dialog'),
                               blurSigma: 14,
                               fill: ProfileGlassTones.dialogFill(context),

@@ -74,19 +74,17 @@ void main() {
                   widget.borderRadius == BorderRadius.circular(20),
             )
             .first;
-        final fills = tester
-            .widgetList<DecoratedBox>(
-              find.descendant(of: group, matching: find.byType(DecoratedBox)),
-            )
-            .map((box) => box.decoration)
-            .whereType<BoxDecoration>()
-            .map((box) => box.color)
-            .toList();
-        final baseFill = AppColors.glassFill;
-        final sectionFill = baseFill.withValues(
-          alpha: theme.isDark.value ? .20 : .14,
+        final lens = find
+            .descendant(of: group, matching: find.byType(OpticalGlass))
+            .first;
+        expect(tester.widget<OpticalGlass>(lens).lens, Lens.card);
+        final fill = tester.widget<ColoredBox>(
+          find.descendant(of: lens, matching: find.byType(ColoredBox)).first,
         );
-        expect(fills, contains(sectionFill));
+        expect(
+          fill.color,
+          AppColors.glassFill.withValues(alpha: Lens.card.tint),
+        );
         expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
         expect(find.text('Dark'), findsNothing);
         expect(find.text('System'), findsNothing);

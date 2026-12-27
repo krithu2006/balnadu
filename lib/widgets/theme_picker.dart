@@ -334,7 +334,7 @@ class _Tile extends StatelessWidget {
       child: ExcludeSemantics(
         child: Material(
           key: ValueKey('theme_preview_${option.name}'),
-          color: p.background,
+          color: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(19),
             side: BorderSide(
@@ -345,57 +345,66 @@ class _Tile extends StatelessWidget {
             ),
           ),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            statesController: states,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      SizedBox(width: 48, child: GranthaDivider(palette: p)),
-                      const Spacer(),
-                      if (applied)
-                        Container(
-                          key: const ValueKey('theme_selected_badge'),
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: p.buttonFill,
-                            shape: BoxShape.circle,
+          child: OpticalGlass(
+            lens: Lens.card,
+            color: p.background,
+            radius: BorderRadius.circular(19),
+            press: SpringPressFeedback.animationOf(context),
+            child: InkWell(
+              statesController: states,
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SizedBox(width: 48, child: GranthaDivider(palette: p)),
+                        const Spacer(),
+                        if (applied)
+                          Container(
+                            key: const ValueKey('theme_selected_badge'),
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: p.buttonFill,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.push_pin_rounded,
+                              color: p.onButton,
+                              size: 13,
+                            ),
                           ),
-                          child: Icon(
-                            Icons.push_pin_rounded,
-                            color: p.onButton,
-                            size: 13,
-                          ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          selected
+                              ? Icons.check_circle
+                              : Icons.radio_button_unchecked,
+                          size: 20,
+                          color: p.primaryAccent,
                         ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        selected
-                            ? Icons.check_circle
-                            : Icons.radio_button_unchecked,
-                        size: 20,
-                        color: p.primaryAccent,
-                      ),
-                    ],
-                  ),
-                  Text(
-                    option.label,
-                    style: text.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: p.primaryText,
+                      ],
                     ),
-                  ),
-                  if (!short)
                     Text(
-                      applied && !selected
-                          ? 'theme_applied_label'.tr
-                          : option.moodKey.tr,
-                      style: text.bodySmall?.copyWith(color: p.secondaryText),
+                      option.label,
+                      style: text.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: p.primaryText,
+                      ),
                     ),
-                ],
+                    if (!short)
+                      Text(
+                        applied && !selected
+                            ? 'theme_applied_label'.tr
+                            : option.moodKey.tr,
+                        style: text.bodySmall?.copyWith(color: p.secondaryText),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
