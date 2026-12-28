@@ -87,7 +87,7 @@ class FloatingPageHeader extends StatelessWidget {
         children: [
           if (showBack) ...[
             RoundGlassBackButton(
-              optical: !balanceStoryTitle || ClearNavigation.of(context),
+              optical: true,
               size: 48,
               liquidMaterial: true,
               onTap: onBack,
@@ -154,7 +154,7 @@ class FloatingPageHeader extends StatelessWidget {
     }
     final readerBack = showBack
         ? RoundGlassBackButton(
-            optical: !balanceStoryTitle || ClearNavigation.of(context),
+            optical: true,
             size: 50,
             clearMaterial: true,
             liquidMaterial: true,

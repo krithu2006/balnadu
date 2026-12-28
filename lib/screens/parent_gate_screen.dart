@@ -372,6 +372,7 @@ class _SecurityQuestionSetupScreenState
           collapseOnScroll: true,
           child: FloatingPageScrollView(
             key: const ValueKey('recovery_setup_scroll'),
+            underlapOnScroll: true,
             padding: EdgeInsets.fromLTRB(
               24,
               FloatingPageOverlay.bodyTopPadding,
@@ -557,17 +558,26 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
         child: SafeArea(
           child: CustomScrollView(
             slivers: [
+              PinnedHeaderSliver(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: RoundGlassBackButton(
+                      liquidMaterial: true,
+                      optical: true,
+                      size: 48,
+                    ),
+                  ),
+                ),
+              ),
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 14, 24, 30),
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 30),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: RoundGlassBackButton(size: 44),
-                      ),
                       const SizedBox(height: 28),
                       const Align(
                         alignment: Alignment.centerLeft,
@@ -738,21 +748,28 @@ class _PinKeypadScaffold extends StatelessWidget {
             autofocus: true,
             child: CustomScrollView(
               slivers: [
+                PinnedHeaderSliver(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 14, 24, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: RoundGlassBackButton(
+                        liquidMaterial: true,
+                        optical: true,
+                        size: 48,
+                        icon: closeInsteadOfBack
+                            ? Icons.close_rounded
+                            : Icons.arrow_back_rounded,
+                      ),
+                    ),
+                  ),
+                ),
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 14, 24, 22),
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 22),
                     child: Column(
                       children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: RoundGlassBackButton(
-                            size: 44,
-                            icon: closeInsteadOfBack
-                                ? Icons.close_rounded
-                                : Icons.arrow_back_rounded,
-                          ),
-                        ),
                         const SizedBox(height: 28),
                         _PinHeroIcon(icon: icon),
                         const SizedBox(height: 16),
@@ -1130,7 +1147,7 @@ class ParentStorageErrorScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const RoundGlassBackButton(),
+              const RoundGlassBackButton(liquidMaterial: true, optical: true),
               Semantics(
                 liveRegion: true,
                 child: Text(

@@ -1847,6 +1847,7 @@ class _AllStoryProgressScreen extends StatelessWidget {
             header: FloatingPageHeader(title: 'dash_story_progress'.tr),
             collapseOnScroll: true,
             child: FloatingPageScrollView.separated(
+              underlapOnScroll: true,
               padding: EdgeInsets.fromLTRB(
                 16,
                 FloatingPageOverlay.bodyTopPadding,

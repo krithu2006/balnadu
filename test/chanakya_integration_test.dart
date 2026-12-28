@@ -54,6 +54,14 @@ Future<void> dismissBadgeDialogs(WidgetTester tester) async {
   }
 }
 
+Future<void> _revealActions(WidgetTester tester) async {
+  final position = tester
+      .state<ScrollableState>(find.byType(Scrollable).first)
+      .position;
+  position.jumpTo(position.maxScrollExtent);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(Get.reset);
@@ -330,6 +338,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
+    await _revealActions(tester);
     expect(find.text('continue_reading'.tr), findsWidgets);
     await tester.tap(find.byKey(const ValueKey('story_detail_read_story')));
     await tester.pump(const Duration(milliseconds: 500));
@@ -366,6 +375,7 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 500));
+        await _revealActions(tester);
         await tester.tap(
           find.byKey(
             ValueKey(

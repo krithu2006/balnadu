@@ -366,7 +366,8 @@ void main() {
           );
           expect(glass, hasLength(2));
           for (final pane in glass) {
-            expect(pane.blurSigma, GlassNavCluster.frostedBlur);
+            expect(pane.lens, Lens.dock);
+            expect(pane.blurSigma, Lens.dock.blur);
             expect(
               pane.fill!.a,
               closeTo(palette.brightness == Brightness.dark ? .22 : .14, .01),

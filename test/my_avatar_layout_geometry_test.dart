@@ -197,9 +197,8 @@ void main() {
     final viewportRect = tester.getRect(viewport);
     expect(
       viewportRect.top,
-      greaterThan(headerAtTop.bottom),
-      reason:
-          'the actual clipped scroll viewport must start below the title and back control',
+      lessThan(headerAtTop.top),
+      reason: 'the viewport extends beneath the fixed lenses',
     );
     expect(tester.widget<ClipRect>(viewport).clipBehavior, isNot(Clip.none));
     final scrollable = find.descendant(
@@ -256,8 +255,8 @@ void main() {
       );
       expect(
         changed,
-        lessThan(200),
-        reason: 'avatar artwork must not paint through the fixed header',
+        greaterThan(200),
+        reason: 'the floating controls must sample moving avatar artwork',
       );
     }
 

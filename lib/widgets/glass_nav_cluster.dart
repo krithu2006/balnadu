@@ -303,7 +303,8 @@ class _GlassNavClusterState extends State<GlassNavCluster>
                   Expanded(
                     child: GlassSurface(
                       key: const ValueKey('nav_home_profile_glass'),
-                      blurSigma: GlassNavCluster.frostedBlur,
+                      lens: Lens.dock,
+                      blurSigma: Lens.dock.blur,
                       fill: GlassNavCluster.frostedFill(context),
                       border: Border.all(
                         color: AppColors.glassSpecular.withValues(alpha: .18),
@@ -455,7 +456,8 @@ class _GlassNavClusterState extends State<GlassNavCluster>
                     dimension: GlassNavCluster.height,
                     child: GlassSurface(
                       key: const ValueKey('nav_search_glass'),
-                      blurSigma: GlassNavCluster.frostedBlur,
+                      lens: Lens.dock,
+                      blurSigma: Lens.dock.blur,
                       fill: GlassNavCluster.frostedFill(context),
                       border: Border.all(
                         color: AppColors.glassSpecular.withValues(alpha: .18),
@@ -645,7 +647,7 @@ class _LiquidLensPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       path,
-      Paint()..color = accent.withValues(alpha: dark ? .12 : .08),
+      Paint()..color = accent.withValues(alpha: dark ? .17 : .13),
     );
     canvas.drawPath(
       path,
@@ -656,9 +658,9 @@ class _LiquidLensPainter extends CustomPainter {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            rim.withValues(alpha: .60 + .18 * engagement),
-            rim.withValues(alpha: .12),
-            rim.withValues(alpha: .40 + .15 * engagement),
+            rim.withValues(alpha: .82 + .16 * engagement),
+            accent.withValues(alpha: .19),
+            rim.withValues(alpha: .56 + .18 * engagement),
           ],
           stops: const [0, .52, 1],
         ).createShader(Offset.zero & size),
@@ -675,7 +677,7 @@ class _LiquidLensPainter extends CustomPainter {
             rim.withValues(alpha: (dark ? .14 : .22) + .08 * engagement),
             rim.withValues(alpha: 0),
             rim.withValues(alpha: 0),
-            rim.withValues(alpha: .12),
+            accent.withValues(alpha: .19),
           ],
           stops: const [0, .18, .78, 1],
         ).createShader(Offset.zero & size),

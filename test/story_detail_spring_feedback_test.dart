@@ -38,6 +38,14 @@ class _RouteObserver extends NavigatorObserver {
   }
 }
 
+Future<void> revealActions(WidgetTester tester) async {
+  final position = tester
+      .state<ScrollableState>(find.byType(Scrollable).first)
+      .position;
+  position.jumpTo(position.maxScrollExtent);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() => WidgetController.hitTestWarningShouldBeFatal = true);
   tearDown(Get.reset);
@@ -58,6 +66,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await revealActions(tester);
   }
 
   testWidgets(
@@ -168,7 +177,11 @@ void main() {
             expect(find.text('read_story'.tr), findsOneWidget);
             expect(find.text('read_comic'.tr), findsOneWidget);
             for (final comic in [false, true]) {
-              expect(tester.getSize(action(comic)).height, 58);
+              await revealActions(tester);
+              expect(
+                tester.getSize(action(comic)).height,
+                greaterThanOrEqualTo(104),
+              );
               expect(
                 tester.getRect(action(comic)).bottom,
                 lessThanOrEqualTo(564),

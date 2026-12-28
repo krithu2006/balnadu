@@ -71,6 +71,7 @@ class LanguageToggleButton extends StatelessWidget {
   final Key? popupKey;
   final bool plain;
   final bool circular;
+  final bool optical;
   final Widget? child;
   final bool enablePressFeedback;
   final bool enableHaptics;
@@ -80,6 +81,7 @@ class LanguageToggleButton extends StatelessWidget {
     this.popupKey,
     this.plain = false,
     this.circular = false,
+    this.optical = false,
     this.child,
     this.enablePressFeedback = false,
     this.enableHaptics = false,
@@ -120,7 +122,7 @@ class LanguageToggleButton extends StatelessWidget {
               child ??
               (circular
                   ? GlassSurface(
-                      lens: ClearNavigation.of(context) ? Lens.control : null,
+                      lens: Lens.control,
                       blurSigma: ClearNavigation.of(context) ? 4 : 18,
                       sheen: !ClearNavigation.of(context),
                       borderRadius: BorderRadius.circular(25),
@@ -140,10 +142,28 @@ class LanguageToggleButton extends StatelessWidget {
                       boxShadow: const [],
                       child: SizedBox.square(
                         dimension: 50,
-                        child: Icon(
-                          locked ? Icons.lock_rounded : Icons.translate_rounded,
-                          color: AppColors.ink,
-                        ),
+                        child: optical && !locked
+                            ? Center(
+                                child: Text(
+                                  current.languageCode.toUpperCase(),
+                                  textScaler: TextScaler.noScaling,
+                                  style: TextStyle(
+                                    color: AppColors.ink,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    shadows:
+                                        LiquidNavigationGlass.foregroundShadows(
+                                          context,
+                                        ),
+                                  ),
+                                ),
+                              )
+                            : Icon(
+                                locked
+                                    ? Icons.lock_rounded
+                                    : Icons.translate_rounded,
+                                color: AppColors.ink,
+                              ),
                       ),
                     )
                   : plain
@@ -290,6 +310,7 @@ class _LanguagePopupPanel extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: 184,
     child: GlassSurface.overlay(
+      lens: Lens.menu,
       borderRadius: BorderRadius.circular(22),
       fill: _glassFill(strong: true),
       border: _accentBorder(strong: true),
@@ -348,6 +369,7 @@ class _LanguageMenuRow extends StatelessWidget {
   Widget _row(BuildContext context, WidgetStatesController? states) => SizedBox(
     width: 172,
     child: GlassSurface.overlay(
+      lens: Lens.button,
       borderRadius: BorderRadius.circular(14),
       fill: _glassFill(),
       border: _accentBorder(),

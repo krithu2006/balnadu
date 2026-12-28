@@ -45,6 +45,7 @@ class ReadingOptionsSheet extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: GlassSurface.overlay(
+        lens: Lens.menu,
         key: sheetKey,
         borderRadius: BorderRadius.circular(28),
         fill: AppColors.creamCard.withValues(

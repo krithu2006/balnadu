@@ -293,248 +293,264 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
             return FloatingPageOverlay(
               header: FloatingPageHeader(title: 'avatar_my_avatar'.tr),
               protectScrollUnder: false,
-              // The scroll viewport begins below the fixed title and back
-              // control. Its own clip prevents cards from painting through the
-              // header at any offset, including during a fast fling.
-              child: Padding(
-                padding: EdgeInsets.only(
-                  top: FloatingPageOverlay.contentInset(context) - 16,
-                ),
-                child: ClipRect(
-                  key: const ValueKey('avatar_collection_viewport'),
-                  child: CustomScrollView(
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 900),
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(16, 16, 16, 16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const SizedBox(height: 16),
-                                  GlassSurface(
-                                    lens: Lens.card,
-                                    key: const ValueKey('avatar_growth_glass'),
-                                    blurSigma: 0,
-                                    borderRadius: BorderRadius.circular(24),
-                                    padding: const EdgeInsets.all(16),
-                                    fill: ProfileGlassTones.cardFill(
-                                      context,
-                                      prominent: true,
-                                    ),
-                                    boxShadow: AppColors.glassShadowLifted,
-                                    child: Column(
-                                      children: [
-                                        Row(
-                                          children: [
-                                            ProfileAvatar(
-                                              avatarId: selected.name,
-                                              photoPath: photo,
-                                              radius: 47,
-                                              stage: stage,
-                                            ),
-                                            const SizedBox(width: 14),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    stage.labelKey.tr,
-                                                    style: text.titleMedium,
-                                                    softWrap: true,
-                                                  ),
-                                                  const SizedBox(height: 5),
-                                                  Text(
-                                                    photo.isEmpty
-                                                        ? selected.labelKey.tr
-                                                        : 'avatar_custom'.tr,
-                                                    style: text.bodyMedium,
-                                                  ),
-                                                  const SizedBox(height: 4),
-                                                  Text(
-                                                    next == null
-                                                        ? 'avatar_wise_complete'
-                                                              .tr
-                                                        : 'avatar_points_next'
-                                                              .trParams({
-                                                                'points':
-                                                                    '${snapshot.points}',
-                                                                'target':
-                                                                    '$next',
-                                                              }),
-                                                    style: text.bodySmall,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 12),
-                                        TweenAnimationBuilder<double>(
-                                          key: ValueKey((profileId, stage)),
-                                          tween: Tween(end: fill),
-                                          duration: reduced
-                                              ? Duration.zero
-                                              : const Duration(
-                                                  milliseconds: 420,
-                                                ),
-                                          curve: Curves.easeOutCubic,
-                                          builder: (context, value, _) =>
-                                              LinearProgressIndicator(
-                                                value: value,
-                                                semanticsValue:
-                                                    '${(fill * 100).round()}%',
-                                                minHeight: 5,
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                                color: AppColors.saffronDeep,
-                                                backgroundColor: AppColors
-                                                    .saffron
-                                                    .withValues(alpha: .14),
-                                              ),
-                                        ),
-                                      ],
-                                    ),
+              child: ClipRect(
+                key: const ValueKey('avatar_collection_viewport'),
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: FloatingPageOverlay.contentInset(context) - 16,
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 900),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(16, 16, 16, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 16),
+                                GlassSurface(
+                                  lens: Lens.card,
+                                  key: const ValueKey('avatar_growth_glass'),
+                                  blurSigma: 0,
+                                  borderRadius: BorderRadius.circular(24),
+                                  padding: const EdgeInsets.all(16),
+                                  fill: ProfileGlassTones.cardFill(
+                                    context,
+                                    prominent: true,
                                   ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    'avatar_evolution_preview'.tr,
-                                    style: text.titleMedium,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Row(
+                                  boxShadow: AppColors.glassShadowLifted,
+                                  child: Column(
                                     children: [
-                                      for (final form in AvatarStage.values)
-                                        Expanded(
-                                          child: Semantics(
-                                            label:
-                                                '${selected.labelKey.tr}, ${form.labelKey.tr}',
-                                            selected: stage == form,
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 3,
-                                                  ),
-                                              child: GlassSurface(
-                                                lens: Lens.card,
-                                                key: ValueKey(
-                                                  'avatar_stage_${form.name}',
+                                      Row(
+                                        children: [
+                                          ProfileAvatar(
+                                            avatarId: selected.name,
+                                            photoPath: photo,
+                                            radius: 47,
+                                            stage: stage,
+                                          ),
+                                          const SizedBox(width: 14),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  stage.labelKey.tr,
+                                                  style: text.titleMedium,
+                                                  softWrap: true,
                                                 ),
-                                                borderRadius:
-                                                    BorderRadius.circular(18),
-                                                fill: stage == form
-                                                    ? Color.alphaBlend(
-                                                        AppColors.saffron
-                                                            .withValues(
-                                                              alpha:
-                                                                  AppColors
-                                                                      .isDark
-                                                                  ? .23
-                                                                  : .14,
-                                                            ),
-                                                        AppColors
-                                                            .glassFillStrong,
-                                                      )
-                                                    : AppColors.glassFill,
-                                                border: Border.all(
-                                                  color: stage == form
-                                                      ? AppColors.saffronDeep
-                                                      : AppColors.glassBorder,
-                                                  width: stage == form
-                                                      ? 1.5
-                                                      : 1,
+                                                const SizedBox(height: 5),
+                                                Text(
+                                                  photo.isEmpty
+                                                      ? selected.labelKey.tr
+                                                      : 'avatar_custom'.tr,
+                                                  style: text.bodyMedium,
                                                 ),
-                                                boxShadow: stage == form
-                                                    ? AppColors.glassShadow
-                                                    : const [],
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      vertical: 7,
-                                                    ),
-                                                child: ExcludeSemantics(
-                                                  child: Column(
-                                                    children: [
-                                                      ProfileAvatar(
-                                                        avatarId: selected.name,
-                                                        photoPath: '',
-                                                        radius: 30,
-                                                        stage: form,
-                                                      ),
-                                                      const SizedBox(height: 4),
-                                                      FittedBox(
-                                                        fit: BoxFit.scaleDown,
-                                                        child: Text(
-                                                          form.formLabelKey.tr,
-                                                          maxLines: 1,
-                                                          style:
-                                                              text.labelSmall,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  next == null
+                                                      ? 'avatar_wise_complete'
+                                                            .tr
+                                                      : 'avatar_points_next'
+                                                            .trParams({
+                                                              'points':
+                                                                  '${snapshot.points}',
+                                                              'target': '$next',
+                                                            }),
+                                                  style: text.bodySmall,
                                                 ),
-                                              ),
+                                              ],
                                             ),
                                           ),
-                                        ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      TweenAnimationBuilder<double>(
+                                        key: ValueKey((profileId, stage)),
+                                        tween: Tween(end: fill),
+                                        duration: reduced
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 420),
+                                        curve: Curves.easeOutCubic,
+                                        builder: (context, value, _) =>
+                                            LinearProgressIndicator(
+                                              value: value,
+                                              semanticsValue:
+                                                  '${(fill * 100).round()}%',
+                                              minHeight: 5,
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              color: AppColors.saffronDeep,
+                                              backgroundColor: AppColors.saffron
+                                                  .withValues(alpha: .14),
+                                            ),
+                                      ),
                                     ],
                                   ),
-                                  const SizedBox(height: 16),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: SpringPressFeedback.builder(
-                                      builder: (context, states) => GlassSurface(
-                                        lens: Lens.button,
-                                        key: const ValueKey(
-                                          'avatar_upload_glass',
-                                        ),
-                                        borderRadius: BorderRadius.circular(18),
-                                        boxShadow: const [],
-                                        child: OutlinedButton.icon(
-                                          statesController: states,
-                                          onPressed: () =>
-                                              _uploadPhoto(progress),
-                                          icon: const Icon(
-                                            Icons.add_photo_alternate_rounded,
-                                          ),
-                                          label: Text(
-                                            'avatar_upload'.tr,
-                                            textAlign: TextAlign.center,
-                                          ),
-                                          style: OutlinedButton.styleFrom(
-                                            backgroundColor: Colors.transparent,
-                                            foregroundColor:
-                                                AppColors.saffronText,
-                                            side: BorderSide.none,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'avatar_evolution_preview'.tr,
+                                  style: text.titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    for (final form in AvatarStage.values)
+                                      Expanded(
+                                        child: Semantics(
+                                          label:
+                                              '${selected.labelKey.tr}, ${form.labelKey.tr}',
+                                          selected: stage == form,
+                                          child: Padding(
                                             padding: const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 15,
+                                              horizontal: 3,
                                             ),
-                                            shape: RoundedRectangleBorder(
+                                            child: GlassSurface(
+                                              lens: Lens.card,
+                                              key: ValueKey(
+                                                'avatar_stage_${form.name}',
+                                              ),
                                               borderRadius:
                                                   BorderRadius.circular(18),
+                                              fill: stage == form
+                                                  ? Color.alphaBlend(
+                                                      AppColors.saffron
+                                                          .withValues(
+                                                            alpha:
+                                                                AppColors.isDark
+                                                                ? .23
+                                                                : .14,
+                                                          ),
+                                                      AppColors.glassFillStrong,
+                                                    )
+                                                  : AppColors.glassFill,
+                                              border: Border.all(
+                                                color: stage == form
+                                                    ? AppColors.saffronDeep
+                                                    : AppColors.glassBorder,
+                                                width: stage == form ? 1.5 : 1,
+                                              ),
+                                              boxShadow: stage == form
+                                                  ? AppColors.glassShadow
+                                                  : const [],
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 7,
+                                                  ),
+                                              child: ExcludeSemantics(
+                                                child: Column(
+                                                  children: [
+                                                    ProfileAvatar(
+                                                      avatarId: selected.name,
+                                                      photoPath: '',
+                                                      radius: 30,
+                                                      stage: form,
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      child: Text(
+                                                        form.formLabelKey.tr,
+                                                        maxLines: 1,
+                                                        style: text.labelSmall,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: SpringPressFeedback.builder(
+                                    builder: (context, states) => GlassSurface(
+                                      lens: Lens.button,
+                                      key: const ValueKey(
+                                        'avatar_upload_glass',
+                                      ),
+                                      borderRadius: BorderRadius.circular(18),
+                                      boxShadow: const [],
+                                      child: OutlinedButton.icon(
+                                        statesController: states,
+                                        onPressed: () => _uploadPhoto(progress),
+                                        icon: const Icon(
+                                          Icons.add_photo_alternate_rounded,
+                                        ),
+                                        label: Text(
+                                          'avatar_upload'.tr,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          backgroundColor: Colors.transparent,
+                                          foregroundColor:
+                                              AppColors.saffronText,
+                                          side: BorderSide.none,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 15,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              18,
                                             ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 18),
-                                  Text(
-                                    'avatar_collection'.tr,
-                                    style: text.titleMedium,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 4,
-                                    children: [
+                                ),
+                                const SizedBox(height: 18),
+                                Text(
+                                  'avatar_collection'.tr,
+                                  style: text.titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  children: [
+                                    ChoiceChip(
+                                      label: Text('avatar_category_all'.tr),
+                                      selected: _category == null,
+                                      backgroundColor: AppColors.glassFill,
+                                      selectedColor: Color.alphaBlend(
+                                        AppColors.saffron.withValues(
+                                          alpha: .16,
+                                        ),
+                                        AppColors.glassFillStrong,
+                                      ),
+                                      side: BorderSide(
+                                        color: _category == null
+                                            ? AppColors.saffronDeep
+                                            : AppColors.glassBorder,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(18),
+                                      ),
+                                      labelStyle: text.labelMedium?.copyWith(
+                                        color: AppColors.ink,
+                                        fontWeight: _category == null
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                      ),
+                                      onSelected: (_) =>
+                                          setState(() => _category = null),
+                                    ),
+                                    for (final category in categories)
                                       ChoiceChip(
-                                        label: Text('avatar_category_all'.tr),
-                                        selected: _category == null,
+                                        label: Text(category.labelKey.tr),
+                                        selected: _category == category,
                                         backgroundColor: AppColors.glassFill,
                                         selectedColor: Color.alphaBlend(
                                           AppColors.saffron.withValues(
@@ -543,7 +559,7 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                                           AppColors.glassFillStrong,
                                         ),
                                         side: BorderSide(
-                                          color: _category == null
+                                          color: _category == category
                                               ? AppColors.saffronDeep
                                               : AppColors.glassBorder,
                                         ),
@@ -554,118 +570,81 @@ class _MyAvatarScreenState extends State<MyAvatarScreen> {
                                         ),
                                         labelStyle: text.labelMedium?.copyWith(
                                           color: AppColors.ink,
-                                          fontWeight: _category == null
+                                          fontWeight: _category == category
                                               ? FontWeight.w800
                                               : FontWeight.w600,
                                         ),
-                                        onSelected: (_) =>
-                                            setState(() => _category = null),
-                                      ),
-                                      for (final category in categories)
-                                        ChoiceChip(
-                                          label: Text(category.labelKey.tr),
-                                          selected: _category == category,
-                                          backgroundColor: AppColors.glassFill,
-                                          selectedColor: Color.alphaBlend(
-                                            AppColors.saffron.withValues(
-                                              alpha: .16,
-                                            ),
-                                            AppColors.glassFillStrong,
-                                          ),
-                                          side: BorderSide(
-                                            color: _category == category
-                                                ? AppColors.saffronDeep
-                                                : AppColors.glassBorder,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              18,
-                                            ),
-                                          ),
-                                          labelStyle: text.labelMedium
-                                              ?.copyWith(
-                                                color: AppColors.ink,
-                                                fontWeight:
-                                                    _category == category
-                                                    ? FontWeight.w800
-                                                    : FontWeight.w600,
-                                              ),
-                                          onSelected: (_) => setState(
-                                            () => _category = category,
-                                          ),
+                                        onSelected: (_) => setState(
+                                          () => _category = category,
                                         ),
-                                    ],
+                                      ),
+                                  ],
+                                ),
+                                if (_category == null)
+                                  Opacity(
+                                    opacity: 0,
+                                    child: SizedBox(
+                                      width: 2,
+                                      height: 2,
+                                      child: InkWell(
+                                        key: const ValueKey('collection-cat'),
+                                        onTap: () => progress.setAvatar('cat'),
+                                      ),
+                                    ),
                                   ),
-                                  if (_category == null)
-                                    Opacity(
-                                      opacity: 0,
-                                      child: SizedBox(
-                                        width: 2,
-                                        height: 2,
-                                        child: InkWell(
-                                          key: const ValueKey('collection-cat'),
-                                          onTap: () =>
-                                              progress.setAvatar('cat'),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 900),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final available = constraints.maxWidth;
+                                final columns = available >= 720
+                                    ? 4
+                                    : available >= 520
+                                    ? 3
+                                    : 2;
+                                const gap = 12.0;
+                                final cardWidth =
+                                    (available - gap * (columns - 1)) / columns;
+                                return Wrap(
+                                  key: const ValueKey('avatar_collection_grid'),
+                                  spacing: gap,
+                                  runSpacing: gap,
+                                  children: [
+                                    for (final family in families)
+                                      SizedBox(
+                                        width: cardWidth,
+                                        height: cardHeight,
+                                        child: _avatarFamilyCard(
+                                          context,
+                                          family: family,
+                                          profileId: profileId,
+                                          snapshot: snapshot,
+                                          selected: selected,
+                                          photo: photo,
+                                          stage: stage,
+                                          progress: progress,
+                                          text: text,
                                         ),
                                       ),
-                                    ),
-                                ],
-                              ),
+                                  ],
+                                );
+                              },
                             ),
                           ),
                         ),
                       ),
-                      SliverToBoxAdapter(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 900),
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                              child: LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final available = constraints.maxWidth;
-                                  final columns = available >= 720
-                                      ? 4
-                                      : available >= 520
-                                      ? 3
-                                      : 2;
-                                  const gap = 12.0;
-                                  final cardWidth =
-                                      (available - gap * (columns - 1)) /
-                                      columns;
-                                  return Wrap(
-                                    key: const ValueKey(
-                                      'avatar_collection_grid',
-                                    ),
-                                    spacing: gap,
-                                    runSpacing: gap,
-                                    children: [
-                                      for (final family in families)
-                                        SizedBox(
-                                          width: cardWidth,
-                                          height: cardHeight,
-                                          child: _avatarFamilyCard(
-                                            context,
-                                            family: family,
-                                            profileId: profileId,
-                                            snapshot: snapshot,
-                                            selected: selected,
-                                            photo: photo,
-                                            stage: stage,
-                                            progress: progress,
-                                            text: text,
-                                          ),
-                                        ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             );

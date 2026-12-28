@@ -60,6 +60,7 @@ Future<ReaderStyle?> showReadingStyleSelector(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           child: GlassSurface.overlay(
+            lens: Lens.menu,
             key: const ValueKey('reader_style_glass_sheet'),
             fill: AppColors.glassFill.withValues(
               alpha: AppColors.isDark ? .52 : .42,

@@ -11,6 +11,7 @@ import 'package:jain_stories_app/services/theme_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/auth/auth_components.dart';
 import 'package:jain_stories_app/widgets/auth/auth_gateway.dart';
+import 'package:jain_stories_app/widgets/optical_glass.dart';
 import 'fake_auth_backend.dart';
 
 void main() {
@@ -103,7 +104,11 @@ void main() {
             matching: find.byWidgetPredicate(
               (w) =>
                   w is BackdropFilter &&
-                  w.filter == ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  w.filter ==
+                      ImageFilter.blur(
+                        sigmaX: Lens.menu.blur,
+                        sigmaY: Lens.menu.blur,
+                      ),
             ),
           ),
           findsOneWidget,

@@ -72,6 +72,7 @@ class _GlossaryCardState extends State<_GlossaryCard>
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: GlassSurface.overlay(
+              lens: Lens.menu,
               padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
               fill: AppColors.glassFillStrong,
               boxShadow: AppColors.glassShadowLifted,

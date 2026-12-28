@@ -609,6 +609,7 @@ void main() {
       final observer = _RouteObserver();
       await _mount(tester, _Target.readStory.screen, observer: observer);
       final before = observer.pushes;
+      await _show(tester, _key(_Target.readStory.controlKey));
       await tester.tap(_key(_Target.readStory.controlKey));
       await tester.pump();
       expect(observer.pushes, before + 1);

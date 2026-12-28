@@ -32,7 +32,6 @@ class ChapterCompleteToast extends StatefulWidget {
 class _ChapterCompleteToastState extends State<ChapterCompleteToast> {
   static const _duration = Duration(milliseconds: 260);
 
-
   /// Held across the exit animation so the toast fades out with its text
   /// intact rather than collapsing to an empty pill.
   String _lastTitle = '';
@@ -68,6 +67,7 @@ class _ChapterCompleteToastState extends State<ChapterCompleteToast> {
           duration: _duration,
           curve: Curves.easeOut,
           child: GlassSurface.overlay(
+            lens: Lens.menu,
             borderRadius: BorderRadius.circular(26),
             padding: const EdgeInsets.fromLTRB(12, 10, 18, 10),
             fill: AppColors.glassFillStrong,

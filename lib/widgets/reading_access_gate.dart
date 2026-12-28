@@ -216,6 +216,7 @@ class _ReadingNotice extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(28),
             child: GlassSurface(
+              lens: Lens.card,
               padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

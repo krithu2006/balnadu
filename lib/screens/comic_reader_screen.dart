@@ -326,6 +326,7 @@ class ComicReaderScreen extends StatelessWidget {
           size: 50,
           clearMaterial: true,
           liquidMaterial: true,
+          optical: true,
           icon: Icons.more_vert_rounded,
           semanticLabel: MaterialLocalizations.of(context).moreButtonTooltip,
           onTap: () => _showReadingOptions(context),

@@ -6,11 +6,13 @@ enum Lens {
   control(.065, 2.1, 4.1),
   navigation(.095, 2.5, 4.8),
   button(.14, 0, 0),
+  action(.34, 0, 0),
+  dock(.15, 3.2, 4.5),
   card(.28, 0, 0),
   artwork(0, 0, 0),
   field(.23, 2.2, 0),
   segment(.12, 0, 0),
-  menu(.43, 6, 0);
+  menu(.39, 5, 0);
 
   const Lens(this.tint, this.blur, this.depth);
   final double tint, blur, depth;

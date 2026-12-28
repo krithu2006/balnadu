@@ -182,21 +182,16 @@ class SearchTab extends StatelessWidget {
               bottom: false,
               child: ResponsiveContent(
                 maxWidth: 960,
-                child: Column(
+                child: Stack(
                   children: [
-                    const Padding(
-                      key: ValueKey('discover_fixed_header'),
-                      padding: EdgeInsets.fromLTRB(18, 8, 18, 0),
-                      child: _DiscoverHeader(),
-                    ),
-                    Expanded(
+                    Positioned.fill(
                       child: ClipRect(
                         key: const ValueKey('discover_scroll_viewport'),
                         child: ListView(
                           key: const ValueKey('discover_scroll_view'),
                           padding: EdgeInsets.fromLTRB(
                             18,
-                            10,
+                            80,
                             18,
                             kGlassNavContentUnderlapPadding +
                                 GlassNavCluster.bottomSystemClearance(context),
@@ -265,6 +260,16 @@ class SearchTab extends StatelessWidget {
                             ),
                           ],
                         ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      child: const Padding(
+                        key: ValueKey('discover_fixed_header'),
+                        padding: EdgeInsets.fromLTRB(18, 8, 18, 0),
+                        child: _DiscoverHeader(),
                       ),
                     ),
                   ],
@@ -395,7 +400,10 @@ class _DiscoverHeader extends StatelessWidget {
                     key: const ValueKey('discover_wordmark'),
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: const BalnaduWordmark(),
+                    child: const LiquidNavigationGlass(
+                      padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      child: BalnaduWordmark(),
+                    ),
                   ),
                 ),
               ),

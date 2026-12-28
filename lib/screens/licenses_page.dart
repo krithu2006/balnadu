@@ -79,6 +79,7 @@ class _BalnaduLicensesPageState extends State<BalnaduLicensesPage> {
           return a.toLowerCase().compareTo(b.toLowerCase());
         });
         return FloatingPageScrollView.builder(
+          underlapOnScroll: true,
           key: const PageStorageKey('licenses_list'),
           padding: EdgeInsets.fromLTRB(
             20,
@@ -189,6 +190,7 @@ class _PackageLicensesPageState extends State<_PackageLicensesPage> {
         }
         return SelectionArea(
           child: FloatingPageScrollView(
+            underlapOnScroll: true,
             key: const PageStorageKey('license_detail_scroll'),
             padding: EdgeInsets.fromLTRB(
               24,

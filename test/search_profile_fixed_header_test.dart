@@ -41,11 +41,13 @@ Future<void> _checkScrollPositions(
     await tester.pump();
     expect(tester.getRect(overview).overlaps(headerBounds), isTrue);
   } else {
-    expect(
-      tester.getRect(viewport).top,
-      greaterThanOrEqualTo(headerBounds.bottom),
-    );
+    expect(tester.getRect(viewport).top, lessThanOrEqualTo(headerBounds.top));
     expect(tester.widget<ClipRect>(viewport).clipBehavior, Clip.hardEdge);
+    final field = find.byKey(const ValueKey('discover_search_field'));
+    expect(tester.getRect(field).top, greaterThan(headerBounds.bottom));
+    scroll.position.jumpTo(50);
+    await tester.pump();
+    expect(tester.getRect(field).overlaps(headerBounds), isTrue);
   }
 
   final maximum = scroll.position.maxScrollExtent;

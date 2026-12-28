@@ -52,6 +52,7 @@ class QuietHoursBlocker extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(28),
               child: GlassSurface.overlay(
+                lens: Lens.menu,
                 borderRadius: BorderRadius.circular(28),
                 padding: const EdgeInsets.all(28),
                 child: Column(

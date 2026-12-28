@@ -376,7 +376,7 @@ class HomeUtilityMenuTransition extends StatelessWidget {
     );
     return AnimatedBuilder(
       animation: route._repaint,
-      child: content,
+      child: RepaintBoundary(child: content),
       builder: (context, content) {
         final t = route._t;
         // Material develops ahead of geometry so a still-large closing surface
@@ -585,6 +585,13 @@ class _HomeMenuMorphBox extends RenderBox
   void paint(PaintingContext context, Offset offset) {
     final glass = firstChild!;
     final contents = childAfter(glass)!;
+    // Once the moving panel clears its anchor, a full-screen path clip
+    // no longer excludes any pixels. Keep the rounded contents clip local.
+    final trigger = _route.triggerRect.inflate(1);
+    if (!trigger.overlaps(_liveRect.inflate(32))) {
+      _paintPanel(context, offset, glass, contents);
+      return;
+    }
     final outsideTrigger = Path()
       ..fillType = PathFillType.evenOdd
       ..addRect(Offset.zero & size)
@@ -599,17 +606,24 @@ class _HomeMenuMorphBox extends RenderBox
       offset,
       Offset.zero & size,
       outsideTrigger,
+      (context, offset) => _paintPanel(context, offset, glass, contents),
+    );
+  }
+
+  void _paintPanel(
+    PaintingContext context,
+    Offset offset,
+    RenderBox glass,
+    RenderBox contents,
+  ) {
+    context.paintChild(glass, offset + _liveRect.topLeft);
+    context.pushClipRRect(
+      needsCompositing,
+      offset,
+      _liveRect,
+      BorderRadius.circular(_route.currentRadius).toRRect(_liveRect),
       (context, offset) {
-        context.paintChild(glass, offset + _liveRect.topLeft);
-        context.pushClipRRect(
-          needsCompositing,
-          offset,
-          _liveRect,
-          BorderRadius.circular(_route.currentRadius).toRRect(_liveRect),
-          (context, offset) {
-            context.paintChild(contents, offset + _liveRect.topLeft);
-          },
-        );
+        context.paintChild(contents, offset + _liveRect.topLeft);
       },
     );
   }

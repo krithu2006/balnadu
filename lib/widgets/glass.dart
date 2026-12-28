@@ -431,7 +431,7 @@ class GlassSurface extends StatelessWidget {
         ),
       );
     }
-    // Original material for protected navigation, Comic Book and game scenes.
+    // Preserve paper, game scenery and other explicitly authored surfaces.
     // Register the inherited theme as a dependency even though the palette
     // itself is resolved through AppColors. This ensures an already-mounted
     // tab (for example Profile behind Settings) repaints its glass surfaces
@@ -734,7 +734,7 @@ class RoundGlassBackButton extends StatelessWidget {
   }
 }
 
-/// Navigation-only material. Resting cards and the Home dock keep
+/// Navigation-only material. Resting cards and the dock keep
 /// their authored surfaces. Blur is clipped to each small independent lens.
 class LiquidNavigationGlass extends StatelessWidget {
   const LiquidNavigationGlass({
