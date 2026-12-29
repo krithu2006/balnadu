@@ -1,10 +1,16 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import '../data/story_discovery.dart';
+import '../services/profile_service.dart';
+import '../services/progress_service.dart';
+import '../services/in_app_notifications.dart';
+import 'discovery_dialog.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../data/sample_stories.dart';
-import '../data/search_taxonomy.dart';
+import '../data/discovery_text.dart';
 import '../models/story.dart';
 import '../services/language_service.dart';
 import '../services/parent_service.dart';
@@ -17,7 +23,7 @@ import '../widgets/glass_nav_cluster.dart';
 import '../widgets/language_toggle_button.dart';
 import '../widgets/responsive_layout.dart';
 import '../widgets/story_list_card.dart';
-import '../widgets/story_image.dart';
+import '../widgets/search_lens.dart';
 import '../widgets/spring_press_feedback.dart';
 import '../widgets/heritage_surface.dart';
 import '../widgets/jain_heritage.dart';
@@ -64,6 +70,79 @@ class SearchTabController extends GetxController {
     });
   }
 
+  final filters = const DiscoveryFilters().obs;
+  final library = false.obs;
+  final history = <String>[].obs;
+  final typing = false.obs;
+  final _catalogues = <String, DiscoveryIndex>{};
+  DiscoveryIndex index(String locale) =>
+      _catalogues.putIfAbsent(locale, () => DiscoveryIndex(allStories()));
+  void retry() {
+    _catalogues.clear();
+    filters.refresh();
+  }
+
+  String? _owner;
+  SharedPreferences? _prefs;
+  String? get owner {
+    if (!Get.isRegistered<ProfileService>()) return null;
+    final profile = Get.find<ProfileService>().activeProfileId.value;
+    final inbox = InAppNotifications.maybe;
+    final scope = inbox?.scope;
+    if (profile.isEmpty || inbox != null && scope == null) return null;
+    return ProfileService.scopedKeyFor(
+      profile,
+      'search_v1_${InAppNotifications.storageKey((profileId: profile, accountId: scope?.accountId))}',
+    );
+  }
+
+  bool _bound = false;
+  bool bind(String? key) {
+    if (_bound && _owner == key) return true;
+    final reset = _bound;
+    _bound = true;
+    _owner = key;
+    _prefs = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (isClosed || _owner != key) return;
+      if (reset) {
+        clearAll();
+        history.clear();
+        filters.refresh();
+        searchFocusNode.unfocus();
+      }
+      if (key == null) return;
+      final prefs = await SharedPreferences.getInstance();
+      if (isClosed || _owner != key) return;
+      _prefs = prefs;
+      history.assignAll(prefs.getStringList(key) ?? []);
+    });
+    return !reset;
+  }
+
+  void saveHistory(Iterable<String> next) {
+    if (_owner != owner) return;
+    final copy = next.take(8).toList();
+    history.assignAll(copy);
+    if (_owner != null) _prefs?.setStringList(_owner!, copy);
+  }
+
+  void confirm(String input) {
+    final value = input.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final key = canonicalQuery(value);
+    typing.value = false;
+    searchFocusNode.unfocus();
+    if (key.isEmpty) return;
+    textController.value = TextEditingValue(
+      text: value,
+      selection: TextSelection.collapsed(offset: value.length),
+    );
+    query.value = value;
+    if (value.length <= 160) {
+      saveHistory([value, ...history.where((e) => canonicalQuery(e) != key)]);
+    }
+  }
+
   @override
   void onClose() {
     textController.dispose();
@@ -74,213 +153,1085 @@ class SearchTabController extends GetxController {
   void clearQuery() {
     textController.clear();
     query.value = '';
+    typing.value = false;
   }
 
   bool get hasActiveFilter =>
-      query.value.trim().isNotEmpty || selectedTags.isNotEmpty;
-
+      query.value.trim().isNotEmpty ||
+      filters.value.count > 0 ||
+      selectedTags.isNotEmpty;
   void clearAll() {
     clearQuery();
+    filters.value = const DiscoveryFilters();
     selectedTags.clear();
+    library.value = false;
+  }
+}
+
+class SearchTab extends StatefulWidget {
+  const SearchTab({super.key, this.onTabSelected, this.keyboardOpen = false});
+  final bool keyboardOpen;
+  final ValueChanged<int>? onTabSelected;
+  @override
+  State<SearchTab> createState() => _SearchTabState();
+}
+
+class _SearchTabState extends State<SearchTab> {
+  final c = Get.find<SearchTabController>();
+  final scroll = ScrollController(keepScrollOffset: false);
+  final filterKey = GlobalKey(), valuesKey = GlobalKey();
+  bool opening = false;
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
   }
 
-  void toggleTag(String id) {
-    if (selectedTags.contains(id)) {
-      selectedTags.remove(id);
-    } else {
-      selectedTags.add(id);
+  void top() {
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
+  void reset() {
+    c.searchFocusNode.unfocus();
+    c.clearAll();
+    top();
+  }
+
+  void apply(DiscoveryFilters filters) {
+    c.searchFocusNode.unfocus();
+    c.typing.value = false;
+    c.filters.value = filters;
+    top();
+  }
+
+  Future<void> details(Story story) async {
+    if (opening ||
+        Get.isRegistered<ParentService>() &&
+            Get.find<ParentService>().quietHoursBlockAccess) {
+      return;
+    }
+    opening = true;
+    requestAcceptedLightHaptic();
+    final restore = c.searchFocusNode.hasFocus;
+    final owner = c.owner;
+    if (c.query.value.trim().isNotEmpty) c.confirm(c.query.value);
+    c.searchFocusNode.unfocus();
+    try {
+      await Get.to<void>(
+        () => StoryDetailScreen(
+          storyOverride: story,
+          onTabSelected: widget.onTabSelected,
+        ),
+      );
+      if (mounted && restore && owner == c.owner) c.focusSearchField();
+    } finally {
+      opening = false;
     }
   }
-}
 
-List<Story> _filterStories(
-  List<Story> stories,
-  String query,
-  Set<String> tags,
-) {
-  final q = query.trim().toLowerCase();
-  return stories
-      .where((story) {
-        final matchesText =
-            q.isEmpty ||
-            story.title.toLowerCase().contains(q) ||
-            (story.shortTitle?.toLowerCase().contains(q) ?? false) ||
-            story.description.toLowerCase().contains(q) ||
-            story.location.toLowerCase().contains(q) ||
-            (storySearchAliases[story.id]?.any((alias) => alias.contains(q)) ??
-                false) ||
-            story.characters.any((value) => value.toLowerCase().contains(q)) ||
-            story.virtues.any((value) => value.toLowerCase().contains(q)) ||
-            [...characterTags, ...virtueTags].any(
-              (tag) =>
-                  (story.characters.contains(tag.id) ||
-                      story.virtues.contains(tag.id)) &&
-                  tag.labelKey.tr.toLowerCase().contains(q),
-            );
-        if (!matchesText) return false;
-        if (tags.isEmpty) return true;
-        final storyTags = {
-          ...story.characters,
-          ...story.virtues,
-          ...story.festivals,
-        };
-        return storyTags.any(tags.contains);
-      })
-      .toList(growable: false);
-}
-
-List<SearchTag> _featuredFirst(List<SearchTag> tags, List<String> ids) {
-  final rank = {for (var i = 0; i < ids.length; i++) ids[i]: i};
-  final ordered = [...tags];
-  ordered.sort((a, b) {
-    final aRank = rank[a.id] ?? ids.length + tags.indexOf(a);
-    final bRank = rank[b.id] ?? ids.length + tags.indexOf(b);
-    return aRank.compareTo(bRank);
-  });
-  return ordered;
-}
-
-class SearchTab extends StatelessWidget {
-  const SearchTab({super.key});
+  Future<void> popup(
+    DiscoveryIndex index,
+    Map<String, ReadingState> states, {
+    bool values = false,
+  }) async {
+    if (opening) return;
+    opening = true;
+    final owner = c.owner;
+    requestAcceptedLightHaptic();
+    final restore = c.searchFocusNode.hasFocus;
+    c.searchFocusNode.unfocus();
+    try {
+      final chosen = await discoveryDialog(
+        context,
+        origin: (values ? valuesKey : filterKey).currentContext!,
+        index: index,
+        states: states,
+        query: c.query.value,
+        initial: c.filters.value,
+        valuesOnly: values,
+      );
+      if (!mounted || owner != c.owner) return;
+      if (chosen != null) {
+        apply(chosen);
+        if (chosen.count == 0) c.library.value = true;
+      } else if (restore) {
+        c.focusSearchField();
+      }
+    } finally {
+      opening = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    Theme.of(context); // Refresh the page gradient on color-theme changes.
-    final controller = Get.find<SearchTabController>();
+    Theme.of(context);
     final language = Get.find<LanguageService>();
-    void toggleSearchTag(String id) {
-      final wasSelected = controller.selectedTags.contains(id);
-      controller.toggleTag(id);
-      if (controller.selectedTags.contains(id) != wasSelected) {
-        requestAcceptedSelectionHaptic();
-      }
-    }
-
-    return Obx(() {
-      language.currentLocale.value;
-      final selected = controller.selectedTags;
-      final results = _filterStories(
-        allStories(),
-        controller.query.value,
-        selected,
-      );
-
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: AppColors.isDark
-                ? [AppColors.cream, AppColors.creamTint, AppColors.cream]
-                : [AppColors.cream, AppColors.creamWarm, AppColors.creamTint],
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.cream, AppColors.creamWarm, AppColors.creamTint],
         ),
-        child: Stack(
-          children: [
-            const Positioned.fill(child: HeritageSurface(anchorViewport: true)),
-            SafeArea(
-              bottom: false,
-              child: ResponsiveContent(
-                maxWidth: 960,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: HeritageSurface(
+              anchorViewport: true,
+              strength: AppColors.isDark ? .13 : 1,
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: ResponsiveContent(
+              maxWidth: 820,
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+                  final compact = box.maxHeight < 308;
+                  final pad = box.maxWidth < 360 ? 14.0 : 18.0;
+                  final h = math.max(56.0, 26 + 27 * scale);
+                  final bottom =
+                      widget.keyboardOpen ||
+                          MediaQuery.viewInsetsOf(context).bottom > 0 ||
+                          ResponsiveLayout.isDesktop(context)
+                      ? 24.0
+                      : kGlassNavContentUnderlapPadding +
+                            GlassNavCluster.bottomSystemClearance(context);
+                  return Obx(() {
+                    final locale = language.currentLocale.value.languageCode;
+                    final filters = c.filters.value;
+                    if (!c.bind(c.owner)) return const SizedBox.shrink();
+                    DiscoveryIndex index;
+                    try {
+                      index = c.index(locale);
+                    } catch (_) {
+                      index = DiscoveryIndex([]);
+                    }
+                    final states = index.snapshot(
+                      Get.isRegistered<ProgressService>()
+                          ? Get.find<ProgressService>()
+                          : null,
+                    );
+                    final query = c.query.value;
+                    final results = c.hasActiveFilter || c.library.value;
+                    final hits = index.find(
+                      query,
+                      filters,
+                      states,
+                      tags: c.selectedTags,
+                    );
+                    final recent = c.history.toList();
+
+                    final suggestions =
+                        results && c.typing.value && query.trim().isNotEmpty
+                        ? hits
+                              .map((e) => e.item.story.title)
+                              .where(
+                                (t) =>
+                                    canonicalQuery(t) != canonicalQuery(query),
+                              )
+                              .take(3)
+                              .toList()
+                        : <String>[];
+                    final empty = index.entries.isEmpty;
+                    return PopScope(
+                      canPop: !results,
+                      onPopInvokedWithResult: (didPop, _) {
+                        if (!didPop && results) reset();
+                      },
                       child: ClipRect(
                         key: const ValueKey('discover_scroll_viewport'),
-                        child: ListView(
+                        // Paint the measured header above the list. Its scroll extent
+                        // supplies the initial inset, while its paint extent remains pinned.
+                        child: CustomScrollView(
                           key: const ValueKey('discover_scroll_view'),
-                          padding: EdgeInsets.fromLTRB(
-                            18,
-                            80,
-                            18,
-                            kGlassNavContentUnderlapPadding +
-                                GlassNavCluster.bottomSystemClearance(context),
-                          ),
+                          controller: scroll,
+                          physics: const ClampingScrollPhysics(),
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          slivers: [
+                            PinnedHeaderSliver(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (!compact)
+                                    Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        pad,
+                                        2,
+                                        pad,
+                                        6,
+                                      ),
+                                      child: const _DiscoverHeader(
+                                        key: ValueKey('discover_fixed_header'),
+                                      ),
+                                    ),
+                                  Padding(
+                                    key: const ValueKey('discover_input_dock'),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: pad,
+                                    ),
+                                    child: _Bar(
+                                      c,
+                                      h,
+                                      filterKey,
+                                      filters.count,
+                                      () => popup(index, states),
+                                      top,
+                                    ),
+                                  ),
+                                  if (results)
+                                    Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        pad,
+                                        8,
+                                        pad,
+                                        0,
+                                      ),
+                                      child: _SectionCapsule(
+                                        filters,
+                                        hits.length,
+                                        query,
+                                        reset,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(
+                                pad,
+                                results ? 2 : 14,
+                                pad,
+                                bottom + 18,
+                              ),
+                              sliver: SliverList.builder(
+                                itemCount: empty || !results
+                                    ? 1
+                                    : 1 + math.max(hits.length, 1),
+                                itemBuilder: (context, i) {
+                                  if (empty) {
+                                    return _Empty(
+                                      DiscoveryText.unavailable,
+                                      DiscoveryText.retry,
+                                      c.retry,
+                                    );
+                                  }
+                                  if (!results) {
+                                    return _Landing(
+                                      c,
+                                      recent,
+                                      valuesKey,
+                                      () {
+                                        popup(index, states, values: true);
+                                      },
+                                      (s) {
+                                        requestAcceptedLightHaptic();
+                                        c.library.value =
+                                            s == ReadingStatus.any;
+                                        apply(DiscoveryFilters(status: s));
+                                      },
+                                      top,
+                                    );
+                                  }
+                                  if (i == 0) {
+                                    return _ResultsHeader(
+                                      filters,
+                                      suggestions,
+                                      apply,
+                                      (q) {
+                                        c.confirm(q);
+                                        top();
+                                      },
+                                    );
+                                  }
+                                  if (hits.isEmpty) {
+                                    final message = query.trim().isNotEmpty
+                                        ? DiscoveryText.empty
+                                        : filters.values.isNotEmpty
+                                        ? DiscoveryText.noFilter
+                                        : switch (filters.status) {
+                                            ReadingStatus.unread =>
+                                              DiscoveryText.noUnread,
+                                            ReadingStatus.reading =>
+                                              DiscoveryText.noPartial,
+                                            ReadingStatus.completed =>
+                                              DiscoveryText.noFinished,
+                                            _ => DiscoveryText.noFilter,
+                                          };
+                                    return _Empty(
+                                      message,
+                                      DiscoveryText.clearBoth,
+                                      reset,
+                                    );
+                                  }
+                                  final hit = hits[i - 1];
+                                  return _Result(
+                                    hit,
+                                    () => details(hit.item.story),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  });
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar(
+    this.c,
+    this.height,
+    this.filterKey,
+    this.count,
+    this.filter,
+    this.top,
+  );
+  final SearchTabController c;
+  final double height;
+  final GlobalKey filterKey;
+  final int count;
+  final VoidCallback filter, top;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = AppColors.goldText;
+    final radius = math.min(22.0, height * .36);
+    return SizedBox(
+      height: height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SearchLens(
+              key: const ValueKey('discover_search_field'),
+              lens: Lens.search,
+              tint: theme.colorScheme.surface,
+              radius: radius,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: c.searchFocusNode.requestFocus,
+                excludeFromSemantics: true,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 46,
+                      child: Icon(
+                        Icons.search_rounded,
+                        size: 23,
+                        color: accent,
+                      ),
+                    ),
+                    Expanded(
+                      child: Semantics(
+                        label: DiscoveryText.search.label,
+                        child: Stack(
+                          alignment: Alignment.centerLeft,
                           children: [
-                            _SearchField(
-                              controller: controller.textController,
-                              focusNode: controller.searchFocusNode,
-                              hasValue: controller.query.value.isNotEmpty,
-                              onChanged: (value) =>
-                                  controller.query.value = value,
-                              onClear: () {
-                                final hadQuery =
-                                    controller.textController.text.isNotEmpty ||
-                                    controller.query.value.isNotEmpty;
-                                controller.clearQuery();
-                                if (hadQuery) requestAcceptedLightHaptic();
+                            if (c.query.value.isEmpty)
+                              ExcludeSemantics(
+                                child: IgnorePointer(
+                                  child: Text(
+                                    DiscoveryText.search.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodyLarge?.copyWith(
+                                      color: AppColors.inkSoft,
+                                      shadows:
+                                          LiquidNavigationGlass.foregroundShadows(
+                                            context,
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            TextField(
+                              key: const ValueKey('discovery_input'),
+                              controller: c.textController,
+                              focusNode: c.searchFocusNode,
+                              textInputAction: TextInputAction.search,
+                              textAlignVertical: TextAlignVertical.center,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: AppColors.ink,
+                              ),
+                              decoration: null,
+                              onChanged: (value) {
+                                c.query.value = value;
+                                c.typing.value = true;
+                                top();
                               },
-                            ),
-                            const SizedBox(height: 20),
-                            _SectionHeading(
-                              label: 'stories_section'.tr,
-                              actionLabel: 'view_all'.tr,
-                              onAction: () {
-                                requestAcceptedLightHaptic();
-                                Get.to(() => const AllStoriesPage());
+                              onSubmitted: (value) {
+                                c.confirm(value);
+                                top();
                               },
-                            ),
-                            const SizedBox(height: 11),
-                            if (results.isEmpty)
-                              const _EmptyResults()
-                            else
-                              _StoryRail(stories: results),
-                            const SizedBox(height: 22),
-                            _DiscoverTagSection(
-                              labelKey: 'search_virtues_label',
-                              tags: _featuredFirst(virtueTags, const [
-                                'Ahimsa',
-                                'Humility',
-                                'Forgiveness',
-                                'Peace',
-                              ]),
-                              selected: selected,
-                              onTap: toggleSearchTag,
-                            ),
-                            const SizedBox(height: 20),
-                            _DiscoverTagSection(
-                              labelKey: 'search_characters_label',
-                              tags: _featuredFirst(characterTags, const [
-                                'Bahubali',
-                                'Bharata',
-                                'Rishabhanatha',
-                              ]),
-                              selected: selected,
-                              onTap: toggleSearchTag,
-                            ),
-                            const SizedBox(height: 20),
-                            _DiscoverTagSection(
-                              labelKey: 'search_festivals_label',
-                              tags: _featuredFirst(festivalTags, const [
-                                'Paryushan',
-                                'MahavirJayanti',
-                              ]),
-                              selected: selected,
-                              onTap: toggleSearchTag,
                             ),
                           ],
                         ),
                       ),
                     ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      child: const Padding(
-                        key: ValueKey('discover_fixed_header'),
-                        padding: EdgeInsets.fromLTRB(18, 8, 18, 0),
-                        child: _DiscoverHeader(),
-                      ),
-                    ),
+                    if (c.query.value.isNotEmpty)
+                      IconButton(
+                        key: const ValueKey('discover_clear_search'),
+                        enableFeedback: false,
+                        tooltip: DiscoveryText.clearSearch.label,
+                        color: AppColors.ink,
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () {
+                          if (c.query.value.isEmpty) return;
+                          requestAcceptedLightHaptic();
+                          c.clearQuery();
+                          top();
+                        },
+                      )
+                    else
+                      const SizedBox(width: 12),
                   ],
                 ),
               ),
             ),
-          ],
-        ),
-      );
-    });
+          ),
+          const SizedBox(width: 10),
+          SizedBox.square(
+            key: filterKey,
+            dimension: height,
+            child: SearchLens(
+              key: const ValueKey('discover_filter'),
+              lens: Lens.search,
+              tint: theme.colorScheme.surface,
+              radius: radius,
+              onTap: filter,
+              child: Center(
+                child: Semantics(
+                  label: DiscoveryText.filter.label,
+                  value: count == 0 ? null : '$count',
+                  child: Badge(
+                    isLabelVisible: count > 0,
+                    backgroundColor: AppColors.ink,
+                    textColor: AppColors.cream,
+                    label: Text('$count'),
+                    child: Icon(Icons.tune_rounded, color: accent),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
+}
+
+Widget _section(BuildContext context, String label) => Text(
+  label,
+  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+    color: AppColors.ink,
+    fontWeight: FontWeight.w800,
+  ),
+);
+
+class _Landing extends StatelessWidget {
+  const _Landing(
+    this.c,
+    this.recent,
+    this.valuesKey,
+    this.values,
+    this.browse,
+    this.top,
+  );
+  final SearchTabController c;
+  final List<String> recent;
+  final GlobalKey valuesKey;
+  final VoidCallback values, top;
+  final ValueChanged<ReadingStatus> browse;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _section(context, DiscoveryText.explore.label),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, box) {
+            final width = box.maxWidth;
+            final size = MediaQuery.textScalerOf(context).scale(16);
+            final cols = width >= math.max(284, size * 15) ? 2 : 1;
+
+            const gap = 12.0;
+            final side = (width - gap * (cols - 1)) / cols;
+            final compact = side < 156;
+            final inset = (side * .06).clamp(8.0, 24.0);
+            final iconSide = compact ? 30.0 : (side * .22).clamp(39.0, 60.0);
+            final titleStyle = theme.textTheme.titleMedium!.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: compact ? 15 : (side * .08).clamp(16.0, 22.0),
+              color: AppColors.ink,
+            );
+            final noteStyle = theme.textTheme.bodySmall!.copyWith(
+              color: AppColors.inkSoft,
+              fontSize: compact ? 12 : (side * .065).clamp(13.0, 17.0),
+            );
+            // Measure every translation at the same inner width. Reserve the
+            // tallest slot in each row of text, including wrapped subtitles.
+            double slot(TextStyle style, List<DiscoveryText> labels) {
+              final painter = TextPainter(
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                locale: Localizations.localeOf(context),
+              );
+              double height = 0;
+              for (final label in labels) {
+                painter.text = TextSpan(text: label.label, style: style);
+                painter.layout(maxWidth: side - 2 * inset);
+                height = math.max(height, painter.height);
+              }
+              painter.dispose();
+              return height.ceilToDouble();
+            }
+
+            final titleHeight = slot(titleStyle, [
+              DiscoveryText.library,
+              DiscoveryText.byValue,
+              DiscoveryText.unread,
+              DiscoveryText.reading,
+            ]);
+            final noteHeight = slot(noteStyle, [
+              DiscoveryText.libraryNote,
+              DiscoveryText.valuesNote,
+              DiscoveryText.unreadNote,
+              DiscoveryText.readingNote,
+            ]);
+            final height = math.max(
+              cols == 1 ? 142.0 : side,
+              2 * inset + iconSide + 9 + titleHeight + noteHeight,
+            );
+            Widget tile(
+              String id,
+              IconData icon,
+              Color color,
+              DiscoveryText title,
+              DiscoveryText note,
+              VoidCallback action,
+            ) {
+              return SearchLens(
+                key: ValueKey('discover_$id'),
+                onTap: action,
+                lens: Lens.control,
+                radius: 22,
+                child: Padding(
+                  padding: EdgeInsets.all(inset),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: .115),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: SizedBox.square(
+                              dimension: iconSide,
+                              child: Icon(
+                                icon,
+                                size: iconSide * .6,
+                                color: color,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.north_east_rounded,
+                            size: 17,
+                            color: color,
+                          ),
+                        ],
+                      ),
+                      const Spacer(flex: 2),
+                      SizedBox(
+                        height: titleHeight,
+                        child: Text(title.label, style: titleStyle),
+                      ),
+                      const SizedBox(height: 3),
+                      SizedBox(
+                        height: noteHeight,
+                        child: Text(note.label, style: noteStyle),
+                      ),
+                      const Spacer(),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            final cards = [
+              tile(
+                'view_all',
+                Icons.local_library_outlined,
+                AppColors.goldText,
+                DiscoveryText.library,
+                DiscoveryText.libraryNote,
+                () => browse(ReadingStatus.any),
+              ),
+              KeyedSubtree(
+                key: valuesKey,
+                child: tile(
+                  'values',
+                  Icons.volunteer_activism_outlined,
+                  AppColors.softGreenDeep,
+                  DiscoveryText.byValue,
+                  DiscoveryText.valuesNote,
+                  values,
+                ),
+              ),
+              tile(
+                'unread',
+                Icons.menu_book_rounded,
+                AppColors.clay,
+                DiscoveryText.unread,
+                DiscoveryText.unreadNote,
+                () => browse(ReadingStatus.unread),
+              ),
+              tile(
+                'reading',
+                Icons.auto_stories_outlined,
+                AppColors.violet,
+                DiscoveryText.reading,
+                DiscoveryText.readingNote,
+                () => browse(ReadingStatus.reading),
+              ),
+            ];
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: gap),
+              child: Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final card in cards)
+                    SizedBox(width: side, height: height, child: card),
+                ],
+              ),
+            );
+          },
+        ),
+        if (recent.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _section(context, DiscoveryText.recent.label),
+              TextButton(
+                onPressed: () {
+                  requestAcceptedLightHaptic();
+                  c.saveHistory([]);
+                },
+                child: Text(DiscoveryText.clearAll.label),
+              ),
+            ],
+          ),
+          for (final q in recent)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: AppColors.ink.withValues(alpha: .10),
+                  ),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SpringPressFeedback.builder(
+                      builder: (context, states) => InkWell(
+                        statesController: states,
+                        enableFeedback: false,
+                        onTap: () {
+                          requestAcceptedLightHaptic();
+                          c.confirm(q);
+                          top();
+                        },
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 54),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.history_rounded,
+                                size: 20,
+                                color: AppColors.goldText,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  q,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: '${DiscoveryText.remove.label} $q',
+                    onPressed: () {
+                      requestAcceptedSelectionHaptic();
+                      c.saveHistory(recent.where((e) => e != q));
+                    },
+                    enableFeedback: false,
+                    icon: const Icon(Icons.close_rounded, size: 19),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _SectionCapsule extends StatelessWidget {
+  const _SectionCapsule(this.f, this.count, this.query, this.back);
+  final DiscoveryFilters f;
+  final int count;
+  final String query;
+  final VoidCallback back;
+  @override
+  Widget build(BuildContext context) {
+    final text = query.trim().isNotEmpty || f.values.isNotEmpty
+        ? DiscoveryText.matches
+        : f.status == ReadingStatus.any
+        ? DiscoveryText.library
+        : f.status.text;
+    return SearchLens(
+      key: const ValueKey('discover_section'),
+      lens: Lens.search,
+      tint: Theme.of(context).colorScheme.surface,
+      radius: 24,
+      onTap: () {
+        requestAcceptedLightHaptic();
+        back();
+      },
+      // Protect only the foreground ink as artwork passes under the header.
+      child: IconTheme.merge(
+        data: IconThemeData(
+          shadows: LiquidNavigationGlass.foregroundShadows(context),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              Tooltip(
+                message: DiscoveryText.back.label,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    color: AppColors.ink,
+                    size: 23,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    text.label,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w800,
+                      shadows: LiquidNavigationGlass.foregroundShadows(context),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      '$count ${(count == 1 ? DiscoveryText.story : DiscoveryText.stories).label}',
+                      key: const ValueKey('discover_count'),
+                      textAlign: TextAlign.end,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: AppColors.ink,
+                        shadows: LiquidNavigationGlass.foregroundShadows(
+                          context,
+                        ),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultsHeader extends StatelessWidget {
+  const _ResultsHeader(this.f, this.suggestions, this.apply, this.select);
+  final DiscoveryFilters f;
+  final List<String> suggestions;
+  final ValueChanged<DiscoveryFilters> apply;
+  final ValueChanged<String> select;
+  @override
+  Widget build(BuildContext context) {
+    void change(DiscoveryFilters next) {
+      requestAcceptedSelectionHaptic();
+      apply(next);
+    }
+
+    Widget chip(String label, DiscoveryFilters next) => SearchLens(
+      key: ValueKey('remove_$label'),
+      radius: 18,
+      onTap: () => change(next),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(label, style: TextStyle(color: AppColors.ink)),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.close_rounded,
+                size: 17,
+                semanticLabel: DiscoveryText.remove.label,
+                color: AppColors.ink,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (suggestions.isNotEmpty) ...[
+          _section(context, DiscoveryText.suggestions.label),
+          for (final suggestion in suggestions)
+            TextButton(
+              onPressed: () {
+                requestAcceptedSelectionHaptic();
+                select(suggestion);
+              },
+              child: Row(
+                children: [
+                  const Icon(Icons.north_west, size: 17),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(suggestion)),
+                ],
+              ),
+            ),
+        ],
+        AnimatedSize(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 180),
+          alignment: Alignment.topLeft,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (f.status != ReadingStatus.any)
+                chip(f.status.text.label, f.withStatus(ReadingStatus.any)),
+              for (final id in f.values)
+                chip(searchValues[id]!.label, f.toggle(id)),
+              if (f.alpha)
+                chip(
+                  f.descending ? "Z–A" : DiscoveryText.alpha.label,
+                  f.withSort(false),
+                ),
+              if (f.count > 0)
+                TextButton(
+                  onPressed: () => change(const DiscoveryFilters()),
+                  child: Text(DiscoveryText.clearFilters.label),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+    );
+  }
+}
+
+class _Result extends StatelessWidget {
+  const _Result(this.hit, this.open);
+  final SearchHit hit;
+  final VoidCallback open;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final story = hit.item.story;
+    final activity = hit.reading;
+    final small = theme.bodySmall?.copyWith(
+      color: AppColors.inkSoft,
+      fontSize: 13,
+    );
+    final photo = ClipRRect(
+      borderRadius: BorderRadius.circular(13),
+      child: Image.asset(
+        story.coverImagePath,
+        key: ValueKey('discover_cover_${story.id}'),
+        fit: BoxFit.contain,
+        width: 84,
+        height: 98,
+        cacheWidth: (118 * MediaQuery.devicePixelRatioOf(context)).round(),
+        excludeFromSemantics: true,
+        errorBuilder: (_, e, s) => const SizedBox.square(
+          dimension: 72,
+          child: Icon(Icons.book_outlined),
+        ),
+      ),
+    );
+    final info = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          story.displayTitle,
+          style: theme.titleMedium?.copyWith(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          story.cardDescription.isNotEmpty
+              ? story.cardDescription
+              : story.description,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: small,
+        ),
+        if (activity.matches(ReadingStatus.unread))
+          Padding(
+            padding: const EdgeInsets.only(top: 7),
+            child: Text(
+              DiscoveryText.unread.label,
+              style: small?.copyWith(
+                color: AppColors.goldText,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        for (final (mode, name) in [
+          (activity.prose, DiscoveryText.prose),
+          (activity.comic, DiscoveryText.comic),
+        ])
+          if (mode.unfinished || mode.finished) ...[
+            const SizedBox(height: 8),
+            Text(
+              [
+                name.label,
+                if (mode.finished) DiscoveryText.completed.label,
+                if (mode.unfinished)
+                  '${mode.current}/${mode.length}  ${mode.percent}%',
+              ].join(' · '),
+              style: small?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (mode.unfinished)
+              LinearProgressIndicator(
+                value: mode.percent / 100,
+                color: AppColors.goldText,
+                backgroundColor: AppColors.ink.withValues(alpha: .1),
+                borderRadius: BorderRadius.circular(6),
+              ),
+          ],
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 13),
+      child: SearchLens(
+        key: ValueKey('discover_story_${story.id}'),
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.all(13),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final arrow = Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.goldText,
+              );
+              if (box.maxWidth < MediaQuery.textScalerOf(context).scale(188)) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [photo, arrow],
+                    ),
+                    const SizedBox(height: 8),
+                    info,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  photo,
+                  const SizedBox(width: 13),
+                  Expanded(child: info),
+                  arrow,
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty(this.message, this.action, this.run);
+  final DiscoveryText message, action;
+  final VoidCallback run;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 28),
+    child: Column(
+      children: [
+        Icon(Icons.search_off_rounded, size: 54, color: AppColors.goldText),
+        const SizedBox(height: 14),
+        _section(context, message.label),
+        if (message == DiscoveryText.empty || message == DiscoveryText.noFilter)
+          Text(DiscoveryText.hint.label, textAlign: TextAlign.center),
+        const SizedBox(height: 16),
+        OutlinedButton(onPressed: run, child: Text(action.label)),
+      ],
+    ),
+  );
 }
 
 class AllStoriesPage extends StatelessWidget {
@@ -382,7 +1333,7 @@ class AllStoriesPage extends StatelessWidget {
 }
 
 class _DiscoverHeader extends StatelessWidget {
-  const _DiscoverHeader();
+  const _DiscoverHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -414,619 +1365,12 @@ class _DiscoverHeader extends StatelessWidget {
                 child: const FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
-                  child: LanguageToggleButton(),
+                  child: LanguageToggleButton(optical: true),
                 ),
               ),
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _SearchField extends StatelessWidget {
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final bool hasValue;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onClear;
-
-  const _SearchField({
-    required this.controller,
-    required this.focusNode,
-    required this.hasValue,
-    required this.onChanged,
-    required this.onClear,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final glow = AppColors.goldDeep.withValues(
-      alpha: AppColors.isDark ? .02 : .03,
-    );
-    return GlassSurface.chrome(
-      lens: Lens.field,
-      key: const ValueKey('discover_search_field'),
-      borderRadius: BorderRadius.circular(28),
-      fill: AppColors.glassFillStrong,
-      border: Border.all(
-        color: AppColors.goldDeep.withValues(
-          alpha: AppColors.isDark ? .26 : .20,
-        ),
-        width: 1.15,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: glow,
-          blurRadius: AppColors.isDark ? 10 : 22,
-          spreadRadius: AppColors.isDark ? 0 : 1,
-        ),
-        ...AppColors.glassShadowLifted,
-      ],
-      child: TextField(
-        controller: controller,
-        focusNode: focusNode,
-        onChanged: onChanged,
-        onTapOutside: (_) => focusNode.unfocus(),
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-          color: AppColors.ink,
-          fontWeight: FontWeight.w600,
-        ),
-        decoration: InputDecoration(
-          hintText: 'search_placeholder'.tr,
-          hintStyle: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: AppColors.inkFaint),
-          prefixIcon: Icon(
-            Icons.search_rounded,
-            size: 25,
-            color: AppColors.goldDeep,
-          ),
-          suffixIcon: hasValue
-              ? SpringPressFeedback.builder(
-                  builder: (context, states) => IconButton(
-                    key: const ValueKey('discover_clear_search'),
-                    statesController: states,
-                    tooltip: MaterialLocalizations.of(context).closeButtonLabel,
-                    icon: Icon(Icons.close_rounded, color: AppColors.goldDeep),
-                    onPressed: onClear,
-                  ),
-                )
-              : null,
-          filled: true,
-          fillColor: Colors.transparent,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 17),
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeading extends StatelessWidget {
-  final String label;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-  final bool showChevron;
-
-  const _SectionHeading({
-    required this.label,
-    this.actionLabel,
-    this.onAction,
-    this.showChevron = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label.toUpperCase(),
-                softWrap: true,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.goldText,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: .8,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Container(
-                width: 82,
-                height: 1.5,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.goldDeep,
-                      AppColors.gold.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        if (actionLabel != null)
-          SpringPressFeedback.builder(
-            enabled: onAction != null,
-            builder: (context, states) => TextButton.icon(
-              statesController: states,
-              key: const ValueKey('discover_view_all'),
-              onPressed: onAction,
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.goldText,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                minimumSize: const Size(0, 48),
-              ),
-              label: Text(
-                actionLabel!,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              icon: const Icon(Icons.chevron_right_rounded, size: 22),
-              iconAlignment: IconAlignment.end,
-            ),
-          )
-        else if (showChevron)
-          Icon(Icons.chevron_right_rounded, color: AppColors.goldDeep),
-      ],
-    );
-  }
-}
-
-class _StoryRail extends StatelessWidget {
-  final List<Story> stories;
-
-  const _StoryRail({required this.stories});
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 720;
-        final enlarged = MediaQuery.textScalerOf(context).scale(18) > 22;
-        final cardWidth = enlarged
-            ? math.min(320.0, constraints.maxWidth * .94)
-            : wide
-            ? math.min(250.0, (constraints.maxWidth - 24) / 3)
-            : math.min(190.0, math.max(170.0, constraints.maxWidth * .58));
-        // Reserve real text height below the artwork, including translated
-        // copy and the user's text scale; positioned text must not cover it.
-        double textHeight(String value, TextStyle style) {
-          final painter = TextPainter(
-            text: TextSpan(text: value, style: style),
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-            // Account for both card borders as well as the positioned padding.
-            // Otherwise a longer localized title can wrap in the widget while
-            // the height measurement assumes fewer lines.
-          )..layout(maxWidth: cardWidth - 26 - 2.5);
-          final height = painter.height;
-          painter.dispose();
-          return height;
-        }
-
-        final cardHeight = stories.fold<double>(208, (height, story) {
-          final title = textHeight(
-            story.displayTitle,
-            DefaultTextStyle.of(context).style.merge(
-              AppFonts.display(
-                Get.locale,
-                base: const TextStyle(
-                  fontSize: 18,
-                  height: 1.1,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-          );
-          final description = textHeight(
-            story.storyCardDescription,
-            DefaultTextStyle.of(context).style.merge(
-              const TextStyle(
-                fontSize: 13.2,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          );
-          return math.max(height, 134 + title + 5 + description + 13);
-        });
-        return SizedBox(
-          height: cardHeight,
-          child: SingleChildScrollView(
-            key: const ValueKey('discover_story_rail'),
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (var index = 0; index < stories.length; index++) ...[
-                  SizedBox(
-                    width: cardWidth,
-                    height: cardHeight,
-                    child: _DiscoverStoryCard(story: stories[index]),
-                  ),
-                  if (index != stories.length - 1) const SizedBox(width: 12),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _DiscoverStoryCard extends StatelessWidget {
-  final Story story;
-
-  const _DiscoverStoryCard({required this.story});
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(22);
-    return SpringPressFeedback.builder(
-      compressionScale: .98,
-      enabled: !MediaQuery.accessibleNavigationOf(context),
-      builder: (context, states) => Container(
-        key: ValueKey('discover_story_${story.id}'),
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: Colors.transparent, width: 1.25),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.goldDeep.withValues(
-                alpha: AppColors.isDark ? .025 : .04,
-              ),
-              blurRadius: AppColors.isDark ? 9 : 18,
-              spreadRadius: AppColors.isDark ? 0 : 1,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: OpticalGlass(
-          lens: Lens.artwork,
-          press: SpringPressFeedback.animationOf(context),
-          radius: radius,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              statesController: states,
-              onTap: () => Get.find<SearchTabController>().openReader(
-                story,
-                comic: false,
-              ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (story.cardBannerPath.isNotEmpty)
-                    ExcludeSemantics(
-                      child: Image.asset(
-                        story.cardBannerPath,
-                        key: ValueKey('discover_banner_${story.id}'),
-                        fit: BoxFit.cover,
-                        cacheWidth: 600,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: AppColors.isDark
-                            ? [
-                                AppColors.creamCard.withValues(alpha: .76),
-                                AppColors.creamCard.withValues(alpha: .88),
-                              ]
-                            : [
-                                AppColors.creamCard.withValues(alpha: .76),
-                                AppColors.creamCard.withValues(alpha: .88),
-                              ],
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 18,
-                    left: 13,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(15),
-                      child: SizedBox.square(
-                        dimension: 99,
-                        child: StoryImage(
-                          imagePath: story.coverImagePath,
-                          imageKey: ValueKey('discover_cover_${story.id}'),
-                          fit: BoxFit.contain,
-                          cardArtwork: true,
-                          cacheWidth: 240,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 3,
-                    right: 3,
-                    child: Tooltip(
-                      message: 'read_comic'.tr,
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: InkWell(
-                          key: ValueKey('discover_comic_${story.id}'),
-                          customBorder: const CircleBorder(),
-                          onTap: () => Get.find<SearchTabController>()
-                              .openReader(story, comic: true),
-                          child: SizedBox.square(
-                            dimension: 48,
-                            child: Center(
-                              child: Ink(
-                                decoration: BoxDecoration(
-                                  color: UiPigments.imageBadgeFill,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppColors.gold.withValues(
-                                      alpha: .72,
-                                    ),
-                                  ),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: Icon(
-                                    Icons.menu_book_rounded,
-                                    size: 18,
-                                    color: AppColors.gold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 13,
-                    right: 13,
-                    top: 134,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          story.displayTitle,
-                          softWrap: true,
-                          style: AppFonts.display(
-                            Get.locale,
-                            base: TextStyle(
-                              color: AppColors.ink,
-                              fontSize: 18,
-                              height: 1.1,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          story.storyCardDescription,
-                          softWrap: true,
-                          style: TextStyle(
-                            color: AppColors.inkSoft,
-                            fontSize: 13.2,
-                            height: 1.35,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DiscoverTagSection extends StatelessWidget {
-  static const _pillHeight = 54.0;
-  static const _pillBreathingRoom = 14.0;
-  final String labelKey;
-  final List<SearchTag> tags;
-  final Set<String> selected;
-  final ValueChanged<String> onTap;
-
-  const _DiscoverTagSection({
-    required this.labelKey,
-    required this.tags,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _SectionHeading(label: labelKey.tr, showChevron: true),
-        const SizedBox(height: 11),
-        SizedBox(
-          height: _pillHeight + (_pillBreathingRoom * 2),
-          child: ListView.separated(
-            key: ValueKey('discover_${labelKey}_rail'),
-            scrollDirection: Axis.horizontal,
-            // This viewport has no surface of its own. The vertical inset
-            // keeps every pill's individual shadow within its layout space;
-            // Clip.none lets the glow use the Search page's existing side
-            // inset instead of creating a hard rectangular crop.
-            clipBehavior: Clip.none,
-            padding: const EdgeInsets.symmetric(vertical: _pillBreathingRoom),
-            itemCount: tags.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final tag = tags[index];
-              return _DiscoverChip(
-                tag: tag,
-                selected: selected.contains(tag.id),
-                onTap: () => onTap(tag.id),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DiscoverChip extends StatelessWidget {
-  final SearchTag tag;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _DiscoverChip({
-    required this.tag,
-    required this.selected,
-    required this.onTap,
-  });
-
-  IconData get _icon =>
-      tag.icon ??
-      switch (tag.id) {
-        'Bahubali' => Icons.workspace_premium_rounded,
-        'Bharata' => Icons.shield_rounded,
-        'Rishabhanatha' || 'Rishabhadeva' => Icons.self_improvement_rounded,
-        'Paryushan' => Icons.temple_hindu_rounded,
-        'MahavirJayanti' => Icons.spa_rounded,
-        'Mahamastakabhisheka' => Icons.water_drop_rounded,
-        'Diwali' => Icons.local_fire_department_rounded,
-        _ => Icons.person_rounded,
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = AppColors.isDark;
-    final radius = BorderRadius.circular(27);
-    final reducedMotion =
-        MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.accessibleNavigationOf(context);
-    return SpringPressFeedback.builder(
-      compressionScale: .98,
-      enabled: !MediaQuery.accessibleNavigationOf(context),
-      builder: (context, states) => GlassSurface(
-        lens: Lens.button,
-        blurSigma: 0,
-        borderRadius: radius,
-        fill: AppColors.glassFillStrong,
-        border: Border.all(
-          color: AppColors.softGreen.withValues(
-            alpha: selected ? .60 : (isDark ? .20 : .16),
-          ),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.softGreen.withValues(
-              alpha: isDark ? (selected ? .04 : .02) : (selected ? .06 : .03),
-            ),
-            blurRadius: isDark ? 8 : (selected ? 16 : 11),
-            spreadRadius: isDark ? 0 : (selected ? .5 : 0),
-            offset: const Offset(0, 3),
-          ),
-          ...AppColors.glassShadow,
-        ],
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            statesController: states,
-            key: ValueKey('discover_chip_${tag.id}'),
-            borderRadius: radius,
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: reducedMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                gradient: selected
-                    ? LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          AppColors.softGreen.withValues(
-                            alpha: isDark ? .20 : .17,
-                          ),
-                          AppColors.softGreen.withValues(
-                            alpha: isDark ? .28 : .20,
-                          ),
-                        ],
-                      )
-                    : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(_icon, size: 20, color: AppColors.softGreen),
-                  const SizedBox(width: 8),
-                  Text(
-                    tag.labelKey.tr,
-                    softWrap: false,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyResults extends StatelessWidget {
-  const _EmptyResults();
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassSurface(
-      lens: Lens.card,
-      borderRadius: BorderRadius.circular(24),
-      fill: AppColors.glassFillStrong,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 150),
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.search_off_rounded,
-                  size: 38,
-                  color: AppColors.goldDeep,
-                ),
-                const SizedBox(height: 9),
-                Text(
-                  'search_no_results'.tr,
-                  textAlign: TextAlign.center,
-                  softWrap: true,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.inkSoft,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import '../widgets/spring_press_feedback.dart';
 import '../models/interactive_quiz.dart';
 import '../data/interactive_quiz_repository.dart';
 import '../data/retired_story_history.dart';
@@ -180,13 +181,15 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
                     children: [
                       QuizArtwork(path: story.coverImagePath, maxHeight: 246),
                       const SizedBox(height: 14),
-                      GestureDetector(
-                        onTap: _proceed,
-                        child: Text(
-                          'iq_${widget.variant.name}'.tr,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.primary,
+                      SpringPressFeedback(
+                        child: GestureDetector(
+                          onTap: _proceed,
+                          child: Text(
+                            'iq_${widget.variant.name}'.tr,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
                         ),
                       ),

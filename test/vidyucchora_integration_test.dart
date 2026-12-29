@@ -463,6 +463,18 @@ void main() {
         for (final q in queries) {
           Get.find<SearchTabController>().query.value = q;
           await tester.pump(const Duration(milliseconds: 400));
+          final viewport = find.byKey(const ValueKey('discover_scroll_view'));
+          final list = find
+              .descendant(of: viewport, matching: find.byType(Scrollable))
+              .first;
+          tester.state<ScrollableState>(list).position.jumpTo(0);
+          await tester.pump();
+          await tester.scrollUntilVisible(
+            find.text(storyForId(id).title),
+            150,
+            scrollable: list,
+            maxScrolls: 16,
+          );
           expect(find.text(storyForId(id).title), findsWidgets, reason: q);
         }
         expect(tester.takeException(), isNull);

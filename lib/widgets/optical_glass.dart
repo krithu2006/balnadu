@@ -1,21 +1,31 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
-/// Values in logical pixels. Tiles and artwork never sample a second backdrop.
+/// Values in logical pixels. Passive cards and artwork never sample a second backdrop.
 enum Lens {
-  control(.065, 2.1, 4.1),
-  navigation(.095, 2.5, 4.8),
-  button(.14, 0, 0),
-  action(.34, 0, 0),
+  control(.085, 1.85, 4.2),
+  navigation.chrome(),
+  button(.14, 1.85, 3.1),
+  action(.34, 1.85, 3.1),
   dock(.15, 3.2, 4.5),
   card(.28, 0, 0),
   artwork(0, 0, 0),
-  field(.23, 2.2, 0),
-  segment(.12, 0, 0),
-  menu(.39, 5, 0);
+  field(.23, 2.2, 3.1),
+  segment(.12, 1.85, 3.1),
+  search.chrome(),
+  panel(.84, 8, 0),
+  menu(.56, 5, 0);
 
+  const Lens.chrome() : this(.085, 1.85, 4.2);
   const Lens(this.tint, this.blur, this.depth);
   final double tint, blur, depth;
+}
+
+/// Stabilize the contrast of navigation over saturated moving illustrations.
+class ArtworkNavigation extends InheritedWidget {
+  const ArtworkNavigation({super.key, required super.child});
+  @override
+  bool updateShouldNotify(ArtworkNavigation oldWidget) => false;
 }
 
 class OpticalGlass extends StatelessWidget {
@@ -27,6 +37,7 @@ class OpticalGlass extends StatelessWidget {
     this.color,
     this.strength = 1,
     this.press,
+    this.contact,
     this.displaceEdge = true,
   });
   final Lens lens;
@@ -35,25 +46,80 @@ class OpticalGlass extends StatelessWidget {
   final Color? color;
   final double strength;
   final Animation<double>? press;
+  final ValueNotifier<Alignment>? contact;
   final bool displaceEdge;
   @override
   Widget build(BuildContext context) {
+    if (press == null) return _surface(context, radius, 0);
+    return AnimatedBuilder(
+      animation: Listenable.merge([press, contact]),
+      builder: (context, _) {
+        final p = press!.value.clamp(-.2, 1.1);
+        final a = contact?.value ?? Alignment.center;
+        // Bilinear weights keep the normal continuous across both axes.
+        Radius flex(double x, double y) =>
+            Radius.circular(p.abs() * (1 + x * a.x) * (1 + y * a.y));
+        final r =
+            radius +
+            BorderRadius.only(
+              topLeft: flex(-1, -1),
+              topRight: flex(1, -1),
+              bottomLeft: flex(-1, 1),
+              bottomRight: flex(1, 1),
+            );
+        return _surface(context, r, p);
+      },
+    );
+  }
+
+  Widget _surface(BuildContext context, BorderRadius radius, double pressure) {
     final theme = Theme.of(context);
 
     final amount = strength;
+    final artwork =
+        (lens == Lens.navigation || lens == Lens.control) &&
+        context.dependOnInheritedWidgetOfExactType<ArtworkNavigation>() != null;
     final high = MediaQuery.highContrastOf(context);
     final paint = color ?? theme.colorScheme.surface;
     final opacity = lens == Lens.artwork
         ? 0.0
         : high
         ? .82
+        : artwork
+        ? .24
         : lens.tint;
     Widget body = ColoredBox(
       color: paint.withValues(alpha: opacity * amount),
       child: child,
     );
+    if (artwork) {
+      body = DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: .29),
+              paint.withValues(alpha: .12),
+              theme.colorScheme.primary.withValues(alpha: .09),
+            ],
+            stops: const [0, .52, 1],
+          ),
+        ),
+        child: body,
+      );
+    }
     if (lens.blur > 0 && amount > 0) {
-      final sigma = lens.blur * amount;
+      // Larger glyphs crossing the lens need a wider sampling footprint.
+      // Grow continuously with text size, independent of scroll velocity.
+      final extra =
+          lens == Lens.navigation || lens == Lens.search || lens == Lens.control
+          ? ((MediaQuery.textScalerOf(context).scale(16) - 16) / 9.6).clamp(
+              0.0,
+              1.0,
+            )
+          : 0.0;
+      final sigma = ((artwork ? 3.6 : lens.blur) + .65 * extra) * amount;
       // Separate the moving backdrop from the ink. Only the outer lip samples
       // a second, shifted patch. No texture coordinates or screen captures.
       if (lens.depth > 0 &&
@@ -62,7 +128,7 @@ class OpticalGlass extends StatelessWidget {
           !MediaQuery.disableAnimationsOf(context) &&
           !high &&
           !const bool.fromEnvironment('BALNADU_SIMPLE_GLASS')) {
-        final shift = lens.depth * amount;
+        final shift = lens.depth * amount * (1 + .18 * pressure);
         body = Stack(
           fit: StackFit.passthrough,
           children: [
@@ -72,7 +138,12 @@ class OpticalGlass extends StatelessWidget {
                   clipper: _Lip(radius, shift),
                   child: BackdropFilter(
                     filter: ui.ImageFilter.matrix(
-                      Matrix4.translationValues(shift * .65, shift, 0).storage,
+                      Matrix4.translationValues(
+                        shift *
+                            (.65 + .22 * pressure * (contact?.value.x ?? 0)),
+                        shift * (1 + .22 * pressure * (contact?.value.y ?? 0)),
+                        0,
+                      ).storage,
                       filterQuality: FilterQuality.low,
                     ),
                     child: const SizedBox.expand(),
@@ -98,6 +169,7 @@ class OpticalGlass extends StatelessWidget {
           amount,
           press,
           theme.colorScheme.primary,
+          contact,
         ),
         child: body,
       ),
@@ -123,12 +195,21 @@ class _Lip extends CustomClipper<Path> {
 }
 
 class LensEdge extends CustomPainter {
-  LensEdge(this.radius, this.lens, this.amount, this.press, this.accent)
-    : super(repaint: press);
+  LensEdge(
+    this.radius,
+    this.lens,
+    this.amount,
+    this.press,
+    this.accent, [
+    this.contact,
+  ]) : super(
+         repaint: contact == null ? press : Listenable.merge([press, contact]),
+       );
   final BorderRadius radius;
   final Lens lens;
   final double amount;
   final Animation<double>? press;
+  final ValueNotifier<Alignment>? contact;
   final Color accent;
   @override
   void paint(Canvas canvas, Size size) {
@@ -153,6 +234,19 @@ class LensEdge extends CustomPainter {
       canvas.drawRRect(contour.deflate(inset + width / 2), paint);
     }
 
+    // The pinned Search controls can receive a drag that scrolls the list.
+    // Keep their contact light on the moving rim, off the live backdrop.
+    if (lens != Lens.search && contact != null && t > 0) {
+      canvas.drawRRect(
+        contour,
+        Paint()
+          ..shader = RadialGradient(
+            center: contact!.value,
+            radius: 1.25,
+            colors: [light(.18 * t), light(0)],
+          ).createShader(rect),
+      );
+    }
     ring(0, 1.15 + .48 * t, [
       light(.98),
       light(.54),
@@ -175,5 +269,6 @@ class LensEdge extends CustomPainter {
       lens != old.lens ||
       amount != old.amount ||
       press != old.press ||
+      contact != old.contact ||
       accent != old.accent;
 }

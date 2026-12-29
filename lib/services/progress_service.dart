@@ -233,6 +233,7 @@ class ProgressService extends GetxService {
 
   Future<ProgressService> init() async {
     _prefs = TrackedPreferences(await SharedPreferences.getInstance());
+    _device = _prefs.preferences;
     _profiles = Get.find<ProfileService>();
     _load();
     await _chanakyaMigration;
@@ -499,9 +500,63 @@ class ProgressService extends GetxService {
     ];
   }
 
+  // Device-local evidence only. Resume, scoring and cloud payloads are unchanged.
+  // Retain the distinction between an opened first page and no saved index.
+  SharedPreferences? _device;
+  final _readingRevision = 0.obs;
+
+  String? get _activityKey {
+    final profile = Get.find<ProfileService>().activeProfileId.value;
+    final inbox = InAppNotifications.maybe;
+    final scope = inbox?.scope;
+    if (profile.isEmpty || (inbox != null && scope == null)) return null;
+    return ProfileService.scopedKeyFor(
+      profile,
+      'reading_evidence_v1_${InAppNotifications.storageKey((profileId: profile, accountId: scope?.accountId))}',
+    );
+  }
+
+  void _markReading(String id, bool comic, bool finished) {
+    final prefs = _device;
+    if (prefs == null) return;
+    final key = _activityKey;
+    if (key == null) return;
+    final marks = prefs.getStringList(key) ?? <String>[];
+    final mark = '${comic ? "c" : "s"}:$id';
+    if (marks.contains('done:$mark')) return;
+    if (finished) {
+      marks.remove(mark);
+      marks.add('done:$mark');
+    } else if (!marks.contains(mark)) {
+      marks.add(mark);
+    } else {
+      return;
+    }
+    unawaited(prefs.setStringList(key, marks));
+    _readingRevision.value++;
+  }
+
+  Set<String> get readingEvidence {
+    _readingRevision.value;
+    if (_device == null) return const {};
+    final key = _activityKey;
+    if (key == null) return const {};
+    final marks = {...?_device?.getStringList(key)};
+    if (!marks.contains('reset')) {
+      // Legacy completion notices were emitted only by the two finish paths.
+      for (final n
+          in InAppNotifications.maybe?.entries ?? const <InAppNotice>[]) {
+        if (n.kind == NoticeKind.story) marks.add('done:s:${n.subject}');
+        if (n.kind == NoticeKind.comic) marks.add('done:c:${n.subject}');
+      }
+    }
+    return marks;
+  }
+
   /// Call when the Story Reader opens: time-of-day badges, plus a tally of
   /// which language the child actually reads in.
-  void recordStoryOpened() {
+  void recordStoryOpened({String? storyId, bool comic = false}) {
+    if (storyId != null) _markReading(storyId, comic, false);
     _recordReadingDay();
 
     final code = Get.locale?.languageCode;
@@ -670,6 +725,7 @@ class ProgressService extends GetxService {
   }
 
   void finishStoryReading(String storyId) {
+    _markReading(storyId, false, true);
     final commit = clearReaderPosition(storyId);
     _publishNotice(NoticeKind.story, storyId, commit ?? Future.value(true));
   }
@@ -703,6 +759,7 @@ class ProgressService extends GetxService {
   /// (First Comic, Comic Fan) and the language it was finished in (Comic
   /// Explorer, earned once a comic is done in English, Hindi and Kannada).
   Future<void>? recordComicCompleted({String? storyId}) {
+    if (storyId != null) _markReading(storyId, true, true);
     comicsCompleted.value += 1;
     final commit = _prefs.setInt(_keyComicsCompleted, comicsCompleted.value);
     if (storyId != null) _publishNotice(NoticeKind.comic, storyId, commit);
@@ -1076,6 +1133,11 @@ class ProgressService extends GetxService {
   }
 
   Future<void> _resetProgress() async {
+    final key = _activityKey;
+    if (key != null) {
+      unawaited(_device?.setStringList(key, ['reset']));
+      _readingRevision.value++;
+    }
     _results.clear();
     currentStreak.value = 0;
     longestStreak.value = 0;

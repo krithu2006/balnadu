@@ -95,132 +95,146 @@ class ProfileOverview extends StatelessWidget {
           lens: Lens.card,
           blurSigma: 0,
           borderRadius: BorderRadius.circular(28),
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+          padding: EdgeInsets.zero,
           fill: ProfileGlassTones.cardFill(context, prominent: true),
           boxShadow: AppColors.glassShadowLifted,
           child: Stack(
             children: [
               Positioned.fill(
-                left: 118,
-                child: Opacity(
-                  opacity: AppColors.isDark ? .32 : .42,
-                  child: ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (bounds) => const LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [Colors.transparent, Colors.black],
-                      stops: [.05, .72],
-                    ).createShader(bounds),
-                    child: Image.asset(
-                      AvatarResolver.bannerAsset(
-                        AvatarFamily.fromId(avatarId),
-                        avatarPhotoPath.isEmpty
-                            ? AvatarMode.family
-                            : AvatarMode.custom,
+                // Square source art stays at banner height even on tablets.
+                // The mask starts at its true left edge, inside the card clip.
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) =>
+                      const LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          Colors.transparent,
+                          Color(0x13FFFFFF),
+                          Color(0x49FFFFFF),
+                          Color(0x88FFFFFF),
+                        ],
+                        stops: [0, .32, .70, 1],
+                      ).createShader(
+                        Rect.fromLTWH(
+                          bounds.right - bounds.height,
+                          0,
+                          bounds.height,
+                          bounds.height,
+                        ),
                       ),
-                      key: const ValueKey('profile-avatar-banner'),
-                      alignment: Alignment.centerRight,
-                      fit: BoxFit.cover,
-                      cacheWidth:
-                          (MediaQuery.sizeOf(context).width *
-                                  MediaQuery.devicePixelRatioOf(context))
-                              .ceil()
-                              .clamp(320, 900),
+                  child: Image.asset(
+                    AvatarResolver.bannerAsset(
+                      AvatarFamily.fromId(avatarId),
+                      avatarPhotoPath.isEmpty
+                          ? AvatarMode.family
+                          : AvatarMode.custom,
                     ),
+                    key: const ValueKey('profile-avatar-banner'),
+                    alignment: Alignment.centerRight,
+                    fit: BoxFit.fitHeight,
+                    cacheWidth:
+                        (MediaQuery.sizeOf(context).width *
+                                MediaQuery.devicePixelRatioOf(context))
+                            .ceil()
+                            .clamp(320, 900),
                   ),
                 ),
               ),
-              Row(
-                children: [
-                  _StreakAvatar(
-                    avatarStage: avatarStage,
-                    avatarId: avatarId,
-                    photoPath: avatarPhotoPath,
-                    streak: streak,
-                    profileId: profileId,
-                    onTap: onAvatarTap,
-                    onDoubleTap: onAvatarDoubleTap,
-                    onLongPress: onAvatarLongPress,
-                    onEditAvatar: onEditAvatar,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SpringPressFeedback.builder(
-                          builder: (context, states) => InkWell(
-                            key: const ValueKey('profile-edit-name-action'),
-                            statesController: states,
-                            onTap: onEditName,
-                            borderRadius: BorderRadius.circular(10),
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    name,
-                                    softWrap: true,
-                                    style: text.titleLarge?.copyWith(
-                                      color: AppColors.maroonDeep,
-                                      fontWeight: FontWeight.w900,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                child: Row(
+                  children: [
+                    _StreakAvatar(
+                      avatarStage: avatarStage,
+                      avatarId: avatarId,
+                      photoPath: avatarPhotoPath,
+                      streak: streak,
+                      profileId: profileId,
+                      onTap: onAvatarTap,
+                      onDoubleTap: onAvatarDoubleTap,
+                      onLongPress: onAvatarLongPress,
+                      onEditAvatar: onEditAvatar,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SpringPressFeedback.builder(
+                            builder: (context, states) => InkWell(
+                              key: const ValueKey('profile-edit-name-action'),
+                              statesController: states,
+                              onTap: onEditName,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      name,
+                                      softWrap: true,
+                                      style: text.titleLarge?.copyWith(
+                                        color: AppColors.maroonDeep,
+                                        fontWeight: FontWeight.w900,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: 5),
+                                  const SizedBox(width: 5),
+                                  Icon(
+                                    Icons.edit_rounded,
+                                    size: 14,
+                                    color: AppColors.inkFaint,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: glassDecoration(
+                              radius: 18,
+                              fill: Color.alphaBlend(
+                                AppColors.gold.withValues(alpha: .14),
+                                AppColors.glassFill,
+                              ),
+                              borderColor: AppColors.goldDeep.withValues(
+                                alpha: .28,
+                              ),
+                              boxShadow: const [],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
                                 Icon(
-                                  Icons.edit_rounded,
+                                  Icons.eco_rounded,
                                   size: 14,
-                                  color: AppColors.inkFaint,
+                                  color: AppColors.goldText,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    rankKey.tr,
+                                    softWrap: true,
+                                    style: text.labelMedium?.copyWith(
+                                      color: AppColors.goldText,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.15,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: glassDecoration(
-                            radius: 18,
-                            fill: Color.alphaBlend(
-                              AppColors.gold.withValues(alpha: .14),
-                              AppColors.glassFill,
-                            ),
-                            borderColor: AppColors.goldDeep.withValues(
-                              alpha: .28,
-                            ),
-                            boxShadow: const [],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.eco_rounded,
-                                size: 14,
-                                color: AppColors.goldText,
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  rankKey.tr,
-                                  softWrap: true,
-                                  style: text.labelMedium?.copyWith(
-                                    color: AppColors.goldText,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.15,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -442,158 +456,162 @@ class _StreakAvatarState extends State<_StreakAvatar>
             'current': '${progress.current}',
             'target': '${progress.targetMilestone}',
           });
-    return GestureDetector(
-      key: const ValueKey('streak-ring-tap-target'),
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.onTap,
-      onDoubleTap: widget.onDoubleTap,
-      onLongPress: widget.onLongPress,
-      child: Semantics(
-        label: 'profile_streak_progress'.trParams({
-          'current': '${progress.current}',
-          'target': '${progress.targetMilestone}',
-        }),
-        button: true,
-        child: SizedBox(
-          width: 124,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: 112,
-                child: Stack(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.none,
-                  children: [
-                    AnimatedBuilder(
-                      animation: _celebrationController,
-                      builder: (context, _) {
-                        final celebration = reduced
-                            ? 0.0
-                            : Curves.easeOut.transform(
-                                _celebrationController.value,
-                              );
-                        return TweenAnimationBuilder<double>(
-                          key: ValueKey(widget.profileId),
-                          tween: Tween(end: progress.fill),
-                          duration: reduced
-                              ? Duration.zero
-                              : const Duration(milliseconds: 420),
-                          curve: Curves.easeOutCubic,
-                          builder: (context, value, _) => Transform.scale(
-                            scale: 1 + math.sin(celebration * math.pi) * .055,
-                            child: CustomPaint(
-                              size: const Size.square(108),
-                              painter: _StreakRingPainter(
-                                progress: value,
-                                celebration: celebration,
+    return SpringPressFeedback(
+      child: GestureDetector(
+        key: const ValueKey('streak-ring-tap-target'),
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onDoubleTap: widget.onDoubleTap,
+        onLongPress: widget.onLongPress,
+        child: Semantics(
+          label: 'profile_streak_progress'.trParams({
+            'current': '${progress.current}',
+            'target': '${progress.targetMilestone}',
+          }),
+          button: true,
+          child: SizedBox(
+            width: 124,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox.square(
+                  dimension: 112,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      AnimatedBuilder(
+                        animation: _celebrationController,
+                        builder: (context, _) {
+                          final celebration = reduced
+                              ? 0.0
+                              : Curves.easeOut.transform(
+                                  _celebrationController.value,
+                                );
+                          return TweenAnimationBuilder<double>(
+                            key: ValueKey(widget.profileId),
+                            tween: Tween(end: progress.fill),
+                            duration: reduced
+                                ? Duration.zero
+                                : const Duration(milliseconds: 420),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, value, _) => Transform.scale(
+                              scale: 1 + math.sin(celebration * math.pi) * .055,
+                              child: CustomPaint(
+                                size: const Size.square(108),
+                                painter: _StreakRingPainter(
+                                  progress: value,
+                                  celebration: celebration,
+                                ),
                               ),
+                            ),
+                          );
+                        },
+                      ),
+                      AnimatedBuilder(
+                        animation: _celebrationController,
+                        builder: (context, child) => Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.gold.withValues(
+                                  alpha: AppColors.isDark
+                                      ? .05 +
+                                            (reduced
+                                                    ? 0
+                                                    : _celebrationController
+                                                          .value) *
+                                                .13
+                                      : .14 +
+                                            (reduced
+                                                    ? 0
+                                                    : _celebrationController
+                                                          .value) *
+                                                .28,
+                                ),
+                                blurRadius: AppColors.isDark
+                                    ? 8 +
+                                          (reduced
+                                                  ? 0
+                                                  : _celebrationController
+                                                        .value) *
+                                              10
+                                    : 13 +
+                                          (reduced
+                                                  ? 0
+                                                  : _celebrationController
+                                                        .value) *
+                                              18,
+                              ),
+                            ],
+                          ),
+                          child: child,
+                        ),
+                        child: ProfileAvatar(
+                          stage: widget.avatarStage,
+                          avatarId: widget.avatarId,
+                          photoPath: widget.photoPath,
+                          radius: 38,
+                        ),
+                      ),
+                      if (!reduced && _celebrationController.isAnimating)
+                        Positioned(
+                          top: -3,
+                          child: ExcludeSemantics(
+                            child: Icon(
+                              key: const ValueKey('streak-ring-celebration'),
+                              Icons.auto_awesome_rounded,
+                              size: 17,
+                              color: AppColors.goldDeep,
                             ),
                           ),
-                        );
-                      },
-                    ),
-                    AnimatedBuilder(
-                      animation: _celebrationController,
-                      builder: (context, child) => Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.gold.withValues(
-                                alpha: AppColors.isDark
-                                    ? .05 +
-                                          (reduced
-                                                  ? 0
-                                                  : _celebrationController
-                                                        .value) *
-                                              .13
-                                    : .14 +
-                                          (reduced
-                                                  ? 0
-                                                  : _celebrationController
-                                                        .value) *
-                                              .28,
-                              ),
-                              blurRadius: AppColors.isDark
-                                  ? 8 +
-                                        (reduced
-                                                ? 0
-                                                : _celebrationController
-                                                      .value) *
-                                            10
-                                  : 13 +
-                                        (reduced
-                                                ? 0
-                                                : _celebrationController
-                                                      .value) *
-                                            18,
-                            ),
-                          ],
                         ),
-                        child: child,
-                      ),
-                      child: ProfileAvatar(
-                        stage: widget.avatarStage,
-                        avatarId: widget.avatarId,
-                        photoPath: widget.photoPath,
-                        radius: 38,
-                      ),
-                    ),
-                    if (!reduced && _celebrationController.isAnimating)
                       Positioned(
-                        top: -3,
-                        child: ExcludeSemantics(
-                          child: Icon(
-                            key: const ValueKey('streak-ring-celebration'),
-                            Icons.auto_awesome_rounded,
-                            size: 17,
-                            color: AppColors.goldDeep,
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      bottom: 1,
-                      right: 3,
-                      child: GestureDetector(
-                        onTap: widget.onEditAvatar,
-                        child: Semantics(
-                          label: 'choose_avatar'.tr,
-                          button: true,
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: AppColors.maroonSurface,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.creamCard,
-                                width: 2,
+                        bottom: 1,
+                        right: 3,
+                        child: SpringPressFeedback(
+                          child: GestureDetector(
+                            onTap: widget.onEditAvatar,
+                            child: Semantics(
+                              label: 'choose_avatar'.tr,
+                              button: true,
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: AppColors.maroonSurface,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.creamCard,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.edit_rounded,
+                                  size: 11,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
-                            child: const Icon(
-                              Icons.edit_rounded,
-                              size: 11,
-                              color: Colors.white,
-                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                softWrap: true,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.inkSoft,
-                  height: 1.12,
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  softWrap: true,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.inkSoft,
+                    height: 1.12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

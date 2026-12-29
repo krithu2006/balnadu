@@ -17,7 +17,7 @@ import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/settings_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
-import 'package:jain_stories_app/widgets/spring_press_feedback.dart';
+import 'package:jain_stories_app/screens/story_detail_screen.dart';
 
 import 'color_theme_test.dart' show initialize;
 
@@ -239,10 +239,14 @@ void main() {
         f.driver.result = () => Completer<void>().future;
         final routes = _Routes();
         await _mount(t, observer: routes);
+        if (target != 'view_all') {
+          Get.find<SearchTabController>().library.value = true;
+          await t.pumpAndSettle();
+        }
         final control = _key(
           target == 'view_all'
               ? 'discover_view_all'
-              : 'discover_${target}_bahubali',
+              : 'discover_story_bahubali',
         );
         final before = routes.pushes;
         final g = await _down(t, control);
@@ -252,8 +256,20 @@ void main() {
         expect(f.service.attempts.single['event'], 'light');
         expect(f.driver.dispatches, hasLength(enabled ? 1 : 0));
         await t.pump();
-        expect(routes.pushes, before + 1);
+        expect(routes.pushes, before + (target == 'view_all' ? 0 : 1));
         await t.pump(const Duration(milliseconds: 500));
+        if (target != 'view_all') {
+          expect(find.byType(StoryDetailScreen), findsOneWidget);
+          final read = _key('story_detail_read_$target');
+          await _show(t, read);
+          f.clock.advance();
+          await t.tap(read);
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 640));
+          expect(routes.pushes, before + 2);
+          expect(f.service.attempts, hasLength(2));
+          expect(f.driver.dispatches, hasLength(enabled ? 1 : 0));
+        }
         if (target == 'story') {
           expect(find.byType(StoryReaderScreen), findsOneWidget);
           expect(Get.find<ReaderController>().currentPage.value, 2);
@@ -262,7 +278,7 @@ void main() {
           expect(find.byType(StoryReaderScreen), findsNothing);
           expect(Get.find<ComicController>().currentPage.value, 3);
         } else {
-          expect(find.byType(AllStoriesPage), findsOneWidget);
+          expect(_key('discover_story_bahubali'), findsOneWidget);
         }
         f.record('search_${target}_android_$enabled', {
           'routePushes': routes.pushes - before,
@@ -298,7 +314,7 @@ void main() {
       final controller = Get.find<SearchTabController>();
       expect(controller.query.value, isEmpty);
       expect(controller.textController.text, isEmpty);
-      expect(_key('discover_story_shravanabelagola'), findsOneWidget);
+      expect(_key('discover_view_all'), findsOneWidget);
       f.clock.advance();
       clear(); // Retained accepted callback sees its current owner value.
       expect(f.service.attempts, hasLength(1));
@@ -314,47 +330,52 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Search three independent multi-select families emit only selection',
-    (t) async {
-      await initialize();
-      final f = _Fixture();
-      await _mount(t);
-      final controller = Get.find<SearchTabController>();
-      for (final id in ['Ahimsa', 'Bahubali', 'Paryushan']) {
-        final chip = _key('discover_chip_$id');
-        await _show(t, chip);
-        await t.tap(chip);
-        await t.pumpAndSettle();
-        expect(controller.selectedTags, contains(id));
-        f.clock.advance();
-      }
-      expect(
-        controller.selectedTags,
-        containsAll(['Ahimsa', 'Bahubali', 'Paryushan']),
-      );
-      for (final id in ['Paryushan', 'Bahubali', 'Ahimsa']) {
-        final chip = _key('discover_chip_$id');
-        await _show(t, chip);
-        await t.tap(chip);
-        await t.pumpAndSettle();
-        expect(controller.selectedTags, isNot(contains(id)));
-        f.clock.advance();
-      }
-      expect(controller.selectedTags, isEmpty);
-      expect(f.service.attempts, hasLength(6));
-      expect(
-        f.service.attempts.every((a) => a['event'] == 'selection'),
-        isTrue,
-      );
-      expect(f.driver.dispatches, hasLength(6));
-      f.record('search_independent_multiselect_add_remove', {
-        'tags': ['Ahimsa', 'Bahubali', 'Paryushan'],
-        'finalSelectedTags': controller.selectedTags.toList(),
-      });
-      await _dispose(t);
-    },
-  );
+  testWidgets('Search three independent value selections emit only selection', (
+    t,
+  ) async {
+    await initialize();
+    final f = _Fixture();
+    await _mount(t);
+    final controller = Get.find<SearchTabController>();
+    await t.tap(_key('discover_filter'));
+    await t.pumpAndSettle();
+    f.clock.advance();
+    for (final id in ['Ahimsa', 'Truth', 'Bhakti']) {
+      final chip = _key('discover_chip_$id');
+      await _show(t, chip);
+      await t.tap(chip);
+      await t.pumpAndSettle();
+      expect(t.widget<FilterChip>(chip).selected, isTrue);
+      f.clock.advance();
+    }
+    expect(
+      t
+          .widgetList<FilterChip>(find.byType(FilterChip))
+          .where((e) => e.selected)
+          .map((e) => (e.key as ValueKey<String>).value.split('_').last),
+      containsAll(['Ahimsa', 'Truth', 'Bhakti']),
+    );
+    for (final id in ['Bhakti', 'Truth', 'Ahimsa']) {
+      final chip = _key('discover_chip_$id');
+      await _show(t, chip);
+      await t.tap(chip);
+      await t.pumpAndSettle();
+      expect(t.widget<FilterChip>(chip).selected, isFalse);
+      f.clock.advance();
+    }
+    expect(controller.selectedTags, isEmpty);
+    expect(f.service.attempts, hasLength(7));
+    expect(
+      f.service.attempts.skip(1).every((a) => a['event'] == 'selection'),
+      isTrue,
+    );
+    expect(f.driver.dispatches, hasLength(7));
+    f.record('search_independent_multiselect_add_remove', {
+      'tags': ['Ahimsa', 'Truth', 'Bhakti'],
+      'finalSelectedTags': controller.selectedTags.toList(),
+    });
+    await _dispose(t);
+  });
 
   for (final horizontal in [false, true]) {
     testWidgets(
@@ -364,11 +385,20 @@ void main() {
         final f = _Fixture();
         final routes = _Routes();
         await _mount(t, observer: routes);
-        final target = _key(
-          horizontal ? 'discover_chip_Ahimsa' : 'discover_story_bahubali',
-        );
+        Get.find<SearchTabController>().library.value = true;
+        await t.pumpAndSettle();
+        final target = _key('discover_story_bahubali');
         await _show(t, target);
         final before = routes.pushes;
+        final scroller = t.state<ScrollableState>(
+          find
+              .descendant(
+                of: _key('discover_scroll_view'),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        final initialOffset = scroller.position.pixels;
         final g = await _down(t, target);
         await g.moveBy(
           horizontal ? const Offset(-24, 0) : const Offset(0, -24),
@@ -382,19 +412,10 @@ void main() {
         expect(f.service.attempts, isEmpty);
         expect(routes.pushes, before);
         expect(Get.find<SearchTabController>().selectedTags, isEmpty);
-        final scroller = t.state<ScrollableState>(
-          find
-              .descendant(
-                of: _key(
-                  horizontal
-                      ? 'discover_search_virtues_label_rail'
-                      : 'discover_scroll_view',
-                ),
-                matching: find.byType(Scrollable),
-              )
-              .first,
+        expect(
+          scroller.position.pixels,
+          horizontal ? equals(initialOffset) : greaterThan(initialOffset),
         );
-        expect(scroller.position.pixels, greaterThan(0));
         f.record(
           'search_${horizontal ? "horizontal" : "vertical"}_scroll_cancel',
           {'routePushes': routes.pushes - before, 'acceptedSelections': 0},
@@ -410,7 +431,7 @@ void main() {
     await initialize();
     final f = _Fixture();
     await _mount(t);
-    final g = await _down(t, _key('discover_story_bahubali'));
+    final g = await _down(t, _key('discover_view_all'));
     await t.pump(const Duration(milliseconds: 800));
     expect(f.service.attempts, isEmpty);
     await g.cancel();
@@ -426,6 +447,12 @@ void main() {
       await initialize();
       final f = _Fixture();
       await _mount(t);
+      await t.tap(_key('discover_filter'));
+      await t.pumpAndSettle();
+      f.clock.advance();
+      f.driver.dispatches.clear();
+      f.service.attempts.clear();
+      f.service.tokens.clear();
       final chip = _key('discover_chip_Ahimsa');
       await _show(t, chip);
       for (var i = 0; i < 10; i++) {
@@ -441,7 +468,7 @@ void main() {
       await t.tap(chip);
       await t.pumpAndSettle();
       expect(f.driver.dispatches, hasLength(2));
-      expect(Get.find<SearchTabController>().selectedTags, contains('Ahimsa'));
+      expect(t.widget<FilterChip>(chip).selected, isTrue);
       f.record('search_rapid_accepted_callbacks_rate_limited', {
         'acceptedChanges': 11,
         'firstTenDispatches': 1,
@@ -465,7 +492,7 @@ void main() {
       await _mount(t);
       await t.tap(_key('discover_view_all'));
       await t.pumpAndSettle();
-      expect(find.byType(AllStoriesPage), findsOneWidget);
+      expect(_key('discover_story_bahubali'), findsOneWidget);
       expect(f.service.attempts, hasLength(1));
       expect(f.driver.dispatches, isEmpty);
       f.record('search_${mode}_unsupported_dispatch');
@@ -489,11 +516,11 @@ void main() {
       final before = routes.pushes;
       await t.tap(_key('discover_view_all'));
       await t.pump();
-      expect(routes.pushes, before + 1);
+      expect(routes.pushes, before);
       await t.pumpAndSettle();
-      expect(find.byType(AllStoriesPage), findsOneWidget);
+      expect(_key('discover_story_bahubali'), findsOneWidget);
       expect(f.service.attempts, hasLength(1));
-      f.record('search_${failure}_immediate_navigation', {'routePushes': 1});
+      f.record('search_${failure}_immediate_navigation', {'routePushes': 0});
       await _dispose(t);
     });
   }
@@ -504,13 +531,13 @@ void main() {
     await _mount(t);
     await t.tap(_key('discover_view_all'));
     await t.pumpAndSettle();
-    expect(find.byType(AllStoriesPage), findsOneWidget);
+    expect(_key('discover_story_bahubali'), findsOneWidget);
     _observations.add({
       'scenario': 'search_missing_optional_service',
       'result': 'passed assertions',
       'requestAttempts': 0,
       'driverDispatches': 0,
-      'destination': 'AllStoriesPage',
+      'destination': 'Inline catalogue',
     });
     await _dispose(t);
   });
@@ -830,9 +857,7 @@ void main() {
       final f = _Fixture();
       await _mount(t, reduced: true);
       final control = _key('discover_view_all');
-      final spring = find
-          .ancestor(of: control, matching: find.byType(SpringPressFeedback))
-          .first;
+      final spring = control;
       final g = await _down(t, control);
       await t.pump(const Duration(milliseconds: 200));
       final transform = t.widget<Transform>(
@@ -842,7 +867,7 @@ void main() {
       expect(f.service.attempts, isEmpty);
       await g.up();
       await t.pumpAndSettle();
-      expect(find.byType(AllStoriesPage), findsOneWidget);
+      expect(_key('discover_story_bahubali'), findsOneWidget);
       expect(f.service.attempts, hasLength(1));
       f.record('search_reduced_motion_accepted_action', {'heldScale': 1});
       await _dispose(t);

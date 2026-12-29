@@ -1,3 +1,4 @@
+import 'glass_gesture.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -53,6 +54,14 @@ class SpringPressFeedback extends StatefulWidget {
         ?._compression;
   }
 
+  static ValueNotifier<Alignment>? contactOf(BuildContext context) {
+    if (context is StatefulElement &&
+        context.state is _SpringPressFeedbackState) {
+      return (context.state as _SpringPressFeedbackState)._spot;
+    }
+    return context.findAncestorStateOfType<_SpringPressFeedbackState>()?._spot;
+  }
+
   static const double pressedScale = .97;
   static final SpringDescription pressSpring =
       SpringDescription.withDampingRatio(mass: 1, stiffness: 900, ratio: 1);
@@ -64,13 +73,14 @@ class SpringPressFeedback extends StatefulWidget {
 }
 
 class _SpringPressFeedbackState extends State<SpringPressFeedback>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _compression = AnimationController.unbounded(
     vsync: this,
   );
   final WidgetStatesController _states = WidgetStatesController();
   int? _pointer;
-  Offset _origin = Offset.zero;
+  late final _motion = GlassGesture(this);
+  ValueNotifier<Alignment> get _spot => _motion.contact;
   double _slop = kTouchSlop;
   bool _held = false;
   bool _nativePressed = false;
@@ -124,7 +134,9 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
     if (_held == held) return;
     _held = held;
     final value = _compression.value;
-    final velocity = _compression.velocity;
+    final velocity =
+        _compression.velocity -
+        (held ? 0 : (_motion.releaseVelocity.distance / 240).clamp(0, 4));
     _compression.animateWith(
       SpringSimulation(
         held
@@ -148,14 +160,16 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
       return;
     }
     _pointer = event.pointer;
-    _origin = event.position;
     _slop = computeHitSlop(event.kind, MediaQuery.gestureSettingsOf(context));
+    _motion.sample(event, context.size!);
     _retarget(true);
   }
 
   void _move(PointerMoveEvent event) {
-    if (event.pointer == _pointer &&
-        (event.position - _origin).distance > _slop) {
+    if (event.pointer != _pointer) return;
+    if ((event.position - _motion.origin).distance <= _slop) {
+      _motion.sample(event, context.size!);
+    } else {
       // Covers cancellation before InkWell's delayed highlight, without joining
       // the gesture arena or competing with a surrounding scroll view.
       _release();
@@ -163,10 +177,12 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
   }
 
   void _end(PointerEvent event) {
-    if (event.pointer == _pointer) _release();
+    if (event.pointer != _pointer) return;
+    _release(event);
   }
 
-  void _release() {
+  void _release([PointerEvent? event]) {
+    _motion.release(event);
     if (!mounted) return;
     _pointer = null;
     if (_canAnimate) {
@@ -177,6 +193,7 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
   }
 
   void _reset() {
+    _motion.reset();
     _pointer = null;
     _held = false;
     if (_compression.isAnimating || _compression.value != 0) {
@@ -212,6 +229,7 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
     WidgetsBinding.instance.removeObserver(this);
     _states.removeListener(_nativeStateChanged);
     _states.dispose();
+    _motion.dispose();
     _compression.dispose();
     super.dispose();
   }
@@ -223,16 +241,23 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
     onPointerUp: _end,
     onPointerCancel: _end,
     child: AnimatedBuilder(
-      animation: _compression,
+      animation: Listenable.merge([_compression, _motion.changes]),
       // The original material, glass, text, and callbacks never rebuild per tick.
       child: widget.builder?.call(context, _states) ?? widget.child!,
-      builder: (context, child) => Transform.scale(
-        scale: _canAnimate
-            ? 1 - (1 - widget.compressionScale) * _compression.value
-            : 1,
-        transformHitTests: false,
-        child: child,
-      ),
+      builder: (context, child) {
+        final t = _canAnimate ? _compression.value : 0.0;
+        final base = 1 - (1 - widget.compressionScale) * t;
+        final x = _motion.x.value.clamp(-1.0, 1.0),
+            y = _motion.y.value.clamp(-1.0, 1.0);
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..translateByDouble(3 * x, 3 * y, 0, 1)
+            ..scaleByDouble(base + .038 * x.abs(), base + .038 * y.abs(), 1, 1),
+          transformHitTests: false,
+          child: child,
+        );
+      },
     ),
   );
 }

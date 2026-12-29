@@ -155,13 +155,21 @@ void main() {
     }
     await tester.tap(find.text('Hombucha Padmavathi'));
     await tester.pumpAndSettle();
+    final readAction = find.byKey(const ValueKey('story_detail_read_story'));
+    await tester.ensureVisible(readAction);
+    await tester.pumpAndSettle();
+    await tester.tap(readAction);
+    await tester.pumpAndSettle();
     expect(find.text(story.subtitle), findsOneWidget);
     expect(find.byType(RawScrollbar), findsWidgets);
     expect(find.text(story.title), findsOneWidget);
     expect(find.text('Hombucha Padmavathi'), findsOneWidget);
     Get.back();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('discover_comic_$_id')));
+    final comicAction = find.byKey(const ValueKey('story_detail_read_comic'));
+    await tester.ensureVisible(comicAction);
+    await tester.pumpAndSettle();
+    await tester.tap(comicAction);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(ComicReaderScreen), findsOneWidget);

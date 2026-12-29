@@ -180,11 +180,12 @@ void main() {
       expect(find.byKey(const ValueKey('shravan_static_cover')), findsNothing);
       expect(tester.widget<PageFlipView>(flip).pages, hasLength(pages.length));
       expect(tester.widget<PageFlipView>(flip).initialPage, 0);
-      final varyingPage = storyId == 'bahubali' ? 4 : 8;
+      final varyingPage = storyId == 'bahubali' ? 11 : 8;
       if (storyId == 'parshvanath') {
         expect(pages[3].aspectRatio, closeTo(1023 / 1537, .0001));
       } else {
-        expect(pages[4].aspectRatio, closeTo(1023 / 1537, .0001));
+        expect(pages[4].aspectRatio, closeTo(1024 / 1536, .0001));
+        expect(pages[11].aspectRatio, closeTo(1024 / 1535, .0001));
       }
       controller.currentPage.value = varyingPage;
       await tester.pump(const Duration(milliseconds: 100));
@@ -347,8 +348,24 @@ void main() {
     expect(tester.getRect(frame), tester.getRect(flip));
     final border =
         tester.widget<DecoratedBox>(frame).decoration as BoxDecoration;
-    expect(border.borderRadius, BorderRadius.circular(14));
-    expect(border.border, Border.all(color: Colors.black, width: 4));
+    // Outside stroke preserves the original 14 dp outer curve and 4 dp frame.
+    expect(border.borderRadius, BorderRadius.circular(14 - 4));
+    expect(
+      border.border,
+      Border.all(
+        color: Colors.black,
+        width: 4,
+        strokeAlign: BorderSide.strokeAlignOutside,
+      ),
+    );
+    final artClip = find
+        .descendant(
+          of: find.byType(ComicPageView),
+          matching: find.byType(ClipRRect),
+        )
+        .first;
+    expect(tester.widget<ClipRRect>(artClip).borderRadius, border.borderRadius);
+    expect(tester.getSize(artClip), tester.getSize(frame));
     final sheetStack = find
         .ancestor(of: frame, matching: find.byType(Stack))
         .first;

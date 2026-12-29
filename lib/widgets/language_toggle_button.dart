@@ -83,7 +83,7 @@ class LanguageToggleButton extends StatelessWidget {
     this.circular = false,
     this.optical = false,
     this.child,
-    this.enablePressFeedback = false,
+    this.enablePressFeedback = true,
     this.enableHaptics = false,
   });
 
@@ -188,27 +188,31 @@ class LanguageToggleButton extends StatelessWidget {
                       ),
                     )
                   : GlassSurface.chrome(
-                      lens: Lens.control,
+                      lens: optical ? Lens.search : Lens.control,
                       borderRadius: BorderRadius.circular(24),
-                      fill: _glassFill(),
+                      fill: optical
+                          ? Theme.of(context).colorScheme.surface
+                          : _glassFill(),
                       border: _accentBorder(strong: true),
-                      boxShadow: _accentGlow(),
+                      boxShadow: optical ? const [] : _accentGlow(),
                       child: Container(
                         height: 48,
                         padding: const EdgeInsets.symmetric(horizontal: 11),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(24),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppColors.palette.glassGlow.withValues(
-                                alpha: AppColors.isDark ? .08 : .13,
+                        decoration: optical
+                            ? null
+                            : BoxDecoration(
+                                borderRadius: BorderRadius.circular(24),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    AppColors.palette.glassGlow.withValues(
+                                      alpha: AppColors.isDark ? .08 : .13,
+                                    ),
+                                    Colors.transparent,
+                                  ],
+                                ),
                               ),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -256,7 +260,7 @@ class LanguageSelectorMenu extends StatelessWidget {
     required this.onSelected,
     required this.child,
     this.popupKey,
-    this.enablePressFeedback = false,
+    this.enablePressFeedback = true,
     this.enableHaptics = false,
   });
 
@@ -303,7 +307,7 @@ class _LanguagePopupPanel extends StatelessWidget {
   const _LanguagePopupPanel({
     required this.current,
     required this.onSelected,
-    this.enablePressFeedback = false,
+    this.enablePressFeedback = true,
   });
 
   @override
@@ -356,7 +360,7 @@ class _LanguageMenuRow extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.enablePressFeedback = false,
+    this.enablePressFeedback = true,
   });
 
   @override

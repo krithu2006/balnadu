@@ -1,8 +1,10 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../data/comic_catalog.dart';
 import '../data/sample_stories.dart';
+import '../data/story_detail_previews.dart';
 import '../data/retired_story_history.dart';
 import '../widgets/reading_access_gate.dart' show StoryUnavailableNotice;
 import '../data/story_artwork_dimensions.dart';
@@ -62,6 +64,12 @@ class BahubaliTitleParts {
   const BahubaliTitleParts(this.title, this.subtitle);
 
   factory BahubaliTitleParts.fromStory(Story story) {
+    // Several catalogue entries repeat the source preview as a subtitle.
+    if (story.subtitle.isNotEmpty &&
+        story.subtitle.trim() == story.description.trim() &&
+        storyDetailPreviews.containsKey(story.id)) {
+      return BahubaliTitleParts(story.title, '');
+    }
     if (story.subtitle.isNotEmpty) {
       return BahubaliTitleParts(story.title, story.subtitle);
     }
@@ -138,7 +146,7 @@ class StoryDetailScreen extends StatelessWidget {
 
   void _selectTab(int index) {
     Get.back();
-    if (index == 0 || onTabSelected == null) return;
+    if (onTabSelected == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       onTabSelected!(index);
     });
@@ -180,7 +188,9 @@ class StoryDetailScreen extends StatelessWidget {
         backgroundColor: AppColors.cream,
         body: Stack(
           children: [
-            const Positioned.fill(child: HeritageSurface(strength: .89)),
+            Positioned.fill(
+              child: HeritageSurface(strength: AppColors.isDark ? .13 : .89),
+            ),
             Positioned.fill(
               child: SafeArea(
                 bottom: false,
@@ -190,60 +200,55 @@ class StoryDetailScreen extends StatelessWidget {
                     builder: (context, constraints) {
                       final wide = constraints.maxWidth >= 560;
                       final edge = wide ? 24.0 : 14.0;
-                      final height =
-                          (constraints.maxHeight * (wide ? .39 : .355)).clamp(
-                            180.0,
-                            428.0,
-                          );
-                      return CustomScrollView(
-                        key: const ValueKey('story_detail_scroll'),
-                        physics: const ClampingScrollPhysics(),
-                        slivers: [
-                          // A pinned sliver reserves its measured height once, even
-                          // when the localized title wraps. Its gaps remain transparent.
-                          PinnedHeaderSliver(
-                            child: Padding(
-                              padding: EdgeInsets.fromLTRB(edge, 8, edge, 14),
-                              child: _StoryDetailHeader(story),
-                            ),
-                          ),
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(
-                              edge,
-                              0,
-                              edge,
-                              clearance,
-                            ),
-                            sliver: SliverToBoxAdapter(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  SizedBox(
-                                    height: height,
-                                    child: _DetailHero(
-                                      assetPath: storyDetailArtworkPath(story),
-                                      fallbackPath: story.cardBannerPath,
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          edge,
+                          8,
+                          edge,
+                          clearance - 4,
+                        ),
+                        child: Column(
+                          children: [
+                            ArtworkNavigation(child: _StoryDetailHeader(story)),
+                            const SizedBox(height: 10),
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, box) {
+                                  return SingleChildScrollView(
+                                    key: const ValueKey('story_detail_scroll'),
+                                    physics: const ClampingScrollPhysics(),
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        minHeight: box.maxHeight,
+                                      ),
+                                      child: _DetailLayout(
+                                        children: [
+                                          _DetailHero(
+                                            assetPath: storyDetailArtworkPath(
+                                              story,
+                                            ),
+                                            fallbackPath: story.cardBannerPath,
+                                          ),
+                                          _LiquidTitleBlock(story),
+                                          _LiquidStoryStats(
+                                            story: story,
+                                            comicTotal: comicTotal,
+                                          ),
+                                          _LiquidReadingActions(
+                                            story: story,
+                                            storyResume: storyResume,
+                                            comicResume: comicResume,
+                                            comicTotal: comicTotal,
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  SizedBox(height: wide ? 22 : 14),
-                                  _LiquidTitleBlock(story),
-                                  SizedBox(height: wide ? 20 : 14),
-                                  _LiquidStoryStats(
-                                    story: story,
-                                    comicTotal: comicTotal,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _LiquidReadingActions(
-                                    story: story,
-                                    storyResume: storyResume,
-                                    comicResume: comicResume,
-                                    comicTotal: comicTotal,
-                                  ),
-                                ],
+                                  );
+                                },
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       );
                     },
                   ),
@@ -269,6 +274,108 @@ class StoryDetailScreen extends StatelessWidget {
   }
 }
 
+/// Measure localized copy and actions at their real width first. The cover
+/// takes the remaining space, with a readable minimum for short viewports.
+class _DetailLayout extends MultiChildRenderObjectWidget {
+  const _DetailLayout({required super.children});
+  @override
+  RenderBox createRenderObject(BuildContext context) => _DetailBox();
+}
+
+class _DetailParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _DetailBox extends RenderBox
+    with
+        ContainerRenderObjectMixin<
+          RenderBox,
+          ContainerBoxParentData<RenderBox>
+        >,
+        RenderBoxContainerDefaultsMixin<
+          RenderBox,
+          ContainerBoxParentData<RenderBox>
+        > {
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _DetailParentData) {
+      child.parentData = _DetailParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final width = constraints.maxWidth;
+    final height = constraints.minHeight;
+    final parts = getChildrenAsList();
+    final cover = parts.first;
+    final column = BoxConstraints.tightFor(width: width);
+    double fixed = 0;
+    for (final part in parts.skip(1)) {
+      part.layout(column, parentUsesSize: true);
+      fixed += part.size.height;
+    }
+    final space = height - fixed;
+    final gap = (space * .06).clamp(7.0, 24.0);
+    final artHeight = (space - 3 * gap).clamp(104.0, double.infinity);
+    cover.layout(
+      BoxConstraints(maxWidth: width, maxHeight: artHeight),
+      parentUsesSize: true,
+    );
+    final content = fixed + cover.size.height + 3 * gap;
+    size = constraints.constrain(Size(width, content));
+    final spare = (size.height - content).clamp(0.0, double.infinity);
+    // Distribute spare space on tall displays instead of stranding the actions.
+    double y = spare * .36;
+    for (final part in parts) {
+      final data = part.parentData! as ContainerBoxParentData<RenderBox>;
+      data.offset = Offset((width - part.size.width) / 2, y);
+      y += part.size.height + gap + spare * .18;
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+}
+
+// A small echo of each cover in the selected palette. Never sample or
+// decode artwork during a frame. Use brighter pigments for glass than ink.
+class _DetailInk {
+  final Color primary, secondary;
+  _DetailInk(String id)
+    : primary = _tone(AppColors.palette.maroon, id),
+      secondary = _tone(AppColors.palette.violet, id);
+  static Color _tone(Color base, String id) {
+    final pigment = switch (id) {
+      'bahubali' => 0xFF994025, // terracotta
+      'shravanabelagola' => 0xFF4268A4,
+      'parshvanath' => 0xFF43466C,
+      'chanakya_muni' => 0xFFAD511D,
+      'vidyucchora' => 0xFF326343,
+      'padmavathi_hombucha' => 0xFF107975,
+      'namokara_mantra_mahime' => 0xFFB04860,
+      'bhaktamara_stotra' => 0xFFB06412,
+      'danthikumara' => 0xFF527026,
+      'maharakshasa_vidyadhara' => 0xFFA62A55,
+      _ => base.toARGB32(),
+    };
+    final hue = Color.lerp(base, Color(pigment), AppColors.isDark ? .09 : .22)!;
+    return Color.lerp(hue, AppColors.ink, AppColors.isDark ? .24 : .32)!;
+  }
+
+  Color get heading => Color.lerp(AppColors.ink, primary, .48)!;
+  static Color get body => Color.lerp(AppColors.inkSoft, AppColors.ink, .56)!;
+  static Color tint(Color accent) {
+    final hue = HSLColor.fromColor(accent);
+    return hue
+        .withSaturation((hue.saturation + .21).clamp(.52, .84))
+        .withLightness(AppColors.isDark ? .29 : .69)
+        .toColor();
+  }
+}
+
 class _StoryDetailHeader extends StatelessWidget {
   const _StoryDetailHeader(this.story);
   final Story story;
@@ -282,7 +389,7 @@ class _StoryDetailHeader extends StatelessWidget {
           buttonKey: const ValueKey('story_detail_back'),
           liquidMaterial: true,
           optical: true,
-          liquidForegroundProtection: .33,
+          liquidForegroundProtection: 0,
           onTap: Get.back,
         ),
         const SizedBox(width: 8),
@@ -293,7 +400,7 @@ class _StoryDetailHeader extends StatelessWidget {
             excludeSemantics: true,
             child: LiquidNavigationGlass(
               borderRadius: BorderRadius.circular(26),
-              foregroundProtection: .30,
+              foregroundProtection: 0,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 38),
@@ -310,7 +417,7 @@ class _StoryDetailHeader extends StatelessWidget {
                         base: TextStyle(
                           fontSize: 18,
                           height: 1.22,
-                          color: AppColors.ink,
+                          color: _DetailInk(story.id).heading,
                           fontWeight: FontWeight.w800,
                           shadows: shadows,
                         ),
@@ -338,6 +445,10 @@ class _LiquidTitleBlock extends StatelessWidget {
   final Story story;
   @override
   Widget build(BuildContext context) {
+    final preview = storyDetailPreview(
+      story,
+      Get.locale?.languageCode ?? story.language,
+    );
     final subtitle = BahubaliTitleParts.fromStory(story).subtitle;
     final text = Theme.of(context).textTheme;
     return Column(
@@ -349,8 +460,8 @@ class _LiquidTitleBlock extends StatelessWidget {
           style: AppFonts.display(
             Get.locale,
             base: TextStyle(
-              color: AppColors.ink,
-              fontSize: 26,
+              color: _DetailInk(story.id).heading,
+              fontSize: MediaQuery.sizeOf(context).width < 380 ? 23 : 26,
               height: 1.18,
               fontWeight: FontWeight.w900,
             ),
@@ -363,23 +474,22 @@ class _LiquidTitleBlock extends StatelessWidget {
             key: const ValueKey('story_detail_subtitle'),
             textAlign: TextAlign.center,
             style: text.titleSmall?.copyWith(
-              color: AppColors.goldText,
+              color: _DetailInk(story.id).primary,
               height: 1.32,
               fontWeight: FontWeight.w700,
             ),
           ),
         ],
-        if (story.description.trim().isNotEmpty &&
-            story.description.trim() != subtitle.trim()) ...[
+        if (preview.trim().isNotEmpty && preview.trim() != subtitle.trim()) ...[
           const SizedBox(height: 7),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: Text(
-              story.description,
+              preview,
               key: const ValueKey('story_detail_description'),
               textAlign: TextAlign.center,
               style: text.bodyMedium?.copyWith(
-                color: AppColors.inkSoft,
+                color: _DetailInk.body,
                 height: 1.38,
               ),
             ),
@@ -401,9 +511,13 @@ class _LiquidStoryStats extends StatelessWidget {
   Widget build(BuildContext context) => GlassSurface.chrome(
     lens: Lens.card,
     borderRadius: BorderRadius.circular(22),
-    fill: AppColors.creamCard,
+    fill: Color.lerp(
+      AppColors.creamCard,
+      _DetailInk.tint(_DetailInk(story.id).primary),
+      .58,
+    ),
     boxShadow: AppColors.glassShadow,
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       children: [
         _LiquidStat(
@@ -433,7 +547,7 @@ class _StatDivider extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 1,
     height: 46,
-    color: AppColors.glassBorder.withValues(alpha: .75),
+    color: AppColors.palette.maroon.withValues(alpha: .42),
   );
 }
 
@@ -453,14 +567,26 @@ class _LiquidStat extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 21, color: AppColors.goldDeep),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: AppColors.ink,
-            fontWeight: FontWeight.w900,
-          ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 5,
+          children: [
+            Icon(
+              icon,
+              size: 19,
+              color: icon == Icons.view_quilt_outlined
+                  ? AppColors.violet
+                  : AppColors.palette.maroon,
+            ),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ],
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -468,7 +594,7 @@ class _LiquidStat extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.inkSoft,
+              color: _DetailInk.body,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -496,7 +622,7 @@ class _LiquidReadingActions extends StatelessWidget {
     final storyButton = _LiquidActionButton(
       key: const ValueKey('story_detail_read_story'),
       icon: Icons.menu_book_rounded,
-      accent: AppColors.goldText,
+      accent: _DetailInk(story.id).primary,
       label: 'read_story'.tr,
       resume: storyResume,
       onTap: () {
@@ -507,7 +633,7 @@ class _LiquidReadingActions extends StatelessWidget {
     final comicButton = _LiquidActionButton(
       key: const ValueKey('story_detail_read_comic'),
       icon: Icons.view_quilt_rounded,
-      accent: Color.lerp(AppColors.ink, AppColors.violet, .65)!,
+      accent: _DetailInk(story.id).secondary,
       label: 'read_comic'.tr,
       resume: comicResume,
       onTap: () {
@@ -573,7 +699,7 @@ class _LiquidActionButton extends StatelessWidget {
       builder: (context, states) => GlassSurface(
         lens: Lens.action,
         borderRadius: radius,
-        fill: Color.lerp(AppColors.creamCard, accent, .28),
+        fill: _DetailInk.tint(accent),
         boxShadow: AppColors.glassShadow,
         child: Material(
           color: Colors.transparent,
@@ -584,21 +710,18 @@ class _LiquidActionButton extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 104),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 13,
-                  horizontal: 9,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 9),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 34, color: accent),
+                    Icon(icon, size: 32, color: accent),
                     const SizedBox(height: 6),
                     Text(
                       label,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.ink,
+                        color: accent,
                         fontWeight: FontWeight.w900,
                         height: 1.24,
                       ),
@@ -617,7 +740,7 @@ class _LiquidActionButton extends StatelessWidget {
                         textAlign: TextAlign.center,
                         key: const ValueKey('story_detail_resume_detail'),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppColors.inkSoft,
+                          color: _DetailInk.body,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -667,6 +790,7 @@ class _DetailHero extends StatelessWidget {
       ),
     );
     return Center(
+      heightFactor: 1,
       child: ratio == null
           ? image
           : AspectRatio(

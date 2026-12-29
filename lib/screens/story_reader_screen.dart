@@ -74,7 +74,9 @@ class ReaderController extends GetxController {
     initialPage = _progress.readerPosition(storyId).clamp(0, pageCount - 1);
     currentPage.value = initialPage;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!isClosed && _mayRead) _progress.recordStoryOpened();
+      if (!isClosed && _mayRead) {
+        _progress.recordStoryOpened(storyId: storyId);
+      }
     });
   }
 

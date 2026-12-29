@@ -291,13 +291,24 @@ void main() {
       ),
       findsWidgets,
     );
-    Get.find<SearchTabController>().query.value = '';
+    Get.find<SearchTabController>().library.value = true;
     await tester.pumpWidget(
       app(const Scaffold(body: SearchTab()), LanguageService.english),
     );
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.scrollUntilVisible(
+      find.text('Chanakya Muni'),
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('discover_scroll_view')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      maxScrolls: 16,
+    );
     expect(find.text('Chanakya Muni'), findsWidgets);
-    Get.find<SearchTabController>().query.value = 'Chanakya';
+    await tester.enterText(find.byType(TextField), 'Chanakya');
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Chanakya Muni'), findsWidgets);
   });

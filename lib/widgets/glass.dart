@@ -418,6 +418,7 @@ class GlassSurface extends StatelessWidget {
           color: fill,
           strength: lensStrength,
           press: SpringPressFeedback.animationOf(context),
+          contact: SpringPressFeedback.contactOf(context),
           child: material == Lens.button && border != null
               ? DecoratedBox(
                   position: DecorationPosition.foreground,
@@ -757,7 +758,8 @@ class LiquidNavigationGlass extends StatelessWidget {
   // A small opposing halo keeps glyph edges legible when dark artwork passes
   // under light-mode controls (and vice versa), without tinting the lens more.
   static List<Shadow> foregroundShadows(BuildContext context) => [
-    if (ClearNavigation.of(context)) ...const [
+    if (ClearNavigation.of(context) ||
+        Theme.of(context).brightness == Brightness.light) ...const [
       Shadow(color: Colors.white, blurRadius: 3),
       Shadow(color: Colors.white, blurRadius: 1.5),
     ],
@@ -819,7 +821,9 @@ class LiquidNavigationGlass extends StatelessWidget {
           ? CustomPaint(
               painter: _GlassForegroundProtection(
                 color: theme.scaffoldBackgroundColor.withValues(
-                  alpha: foregroundProtection,
+                  alpha: optical
+                      ? foregroundProtection * .28
+                      : foregroundProtection,
                 ),
                 round: padding == null,
               ),

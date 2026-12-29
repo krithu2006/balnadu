@@ -228,8 +228,8 @@ class FloatingPageHeader extends StatelessWidget {
           (protectLensContent && MediaQuery.accessibleNavigationOf(context));
       final scroll = progressValue.clamp(0.0, 1.0);
       final progress = reducedMotion ? 0.0 : scroll;
-      // A soft ink-area tint follows scroll while the lens samples the live page.
-      final lensProgress = (scroll * 4).clamp(0.0, 1.0);
+      // Only title geometry collapses. The backdrop and glyph protection
+      // stay mounted at the same strength even at scroll offset zero.
       final textScaler = MediaQuery.textScalerOf(context);
       const expandedFontSize = 32.0;
       const collapsedFontSize = 22.0;
@@ -321,13 +321,10 @@ class FloatingPageHeader extends StatelessWidget {
                     width: 48,
                     height: 48,
                     child: RoundGlassBackButton(
-                      optical:
-                          !balanceStoryTitle || ClearNavigation.of(context),
+                      optical: true,
                       size: 48,
                       liquidMaterial: true,
-                      liquidForegroundProtection: protectLensContent
-                          ? lensProgress * .12
-                          : 0,
+                      liquidForegroundProtection: protectLensContent ? .12 : 0,
                       onTap: onBack,
                       buttonKey: backKey,
                     ),
@@ -351,12 +348,7 @@ class FloatingPageHeader extends StatelessWidget {
                       child: Semantics(
                         header: true,
                         child: LiquidNavigationGlass(
-                          strength: protectLensContent
-                              ? progress.clamp(.65 * lensProgress, 1.0)
-                              : progress,
-                          foregroundProtection: protectLensContent
-                              ? lensProgress * .12
-                              : 0,
+                          foregroundProtection: protectLensContent ? .12 : 0,
                           padding: EdgeInsets.symmetric(
                             horizontal: lerpDouble(8, 13, progress)!,
                             vertical: lerpDouble(4, 8, progress)!,

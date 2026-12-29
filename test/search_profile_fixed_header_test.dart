@@ -47,7 +47,7 @@ Future<void> _checkScrollPositions(
     expect(tester.getRect(field).top, greaterThan(headerBounds.bottom));
     scroll.position.jumpTo(50);
     await tester.pump();
-    expect(tester.getRect(field).overlaps(headerBounds), isTrue);
+    expect(tester.getRect(field).overlaps(headerBounds), isFalse);
   }
 
   final maximum = scroll.position.maxScrollExtent;
@@ -112,6 +112,8 @@ void main() {
           header: find.byKey(const ValueKey('discover_fixed_header')),
           viewport: find.byKey(const ValueKey('discover_scroll_viewport')),
           controls: [
+            find.byKey(const ValueKey('discover_search_field')),
+            find.byKey(const ValueKey('discover_filter')),
             find.byKey(const ValueKey('discover_wordmark')),
             find.byKey(const ValueKey('discover_language_selector')),
           ],

@@ -1015,6 +1015,20 @@ void main() {
           of: navigation,
           matching: find.byType(SpringPressFeedback),
         ),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: _key('nav_search_glass'),
+          matching: find.byType(SpringPressFeedback),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: _key('nav_home_profile_glass'),
+          matching: find.byType(SpringPressFeedback),
+        ),
         findsNothing,
       );
       expect(

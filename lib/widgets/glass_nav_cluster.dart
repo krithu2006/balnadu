@@ -1,3 +1,4 @@
+import 'glass_gesture.dart';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
+import 'spring_press_feedback.dart';
 
 /// Existing destination indices: Home 0, Search 1, Profile 2.
 class GlassNavCluster extends StatefulWidget {
@@ -63,10 +65,20 @@ class _GlassNavClusterState extends State<GlassNavCluster>
     if (_reducedMotion) {
       _response.value = pressed ? 1 : 0;
     } else {
-      _response.animateTo(
-        pressed ? 1 : (_hovered ? .3 : 0),
-        duration: Duration(milliseconds: pressed ? 130 : 220),
-        curve: Curves.easeOutCubic,
+      _response.animateWith(
+        SpringSimulation(
+          pressed
+              ? SpringDescription.withDampingRatio(
+                  mass: 1,
+                  stiffness: 2304,
+                  ratio: 1,
+                )
+              : SpringPressFeedback.releaseSpring,
+          _response.value,
+          pressed ? 1 : (_hovered ? .3 : 0),
+          _response.velocity,
+          snapToEnd: true,
+        ),
       );
     }
   }
@@ -75,11 +87,13 @@ class _GlassNavClusterState extends State<GlassNavCluster>
     _stopHint();
     if (widget.selectedIndex == 1 || _heldPointer != null) return;
     setState(() => _heldPointer = event.pointer);
+    if (!_reducedMotion) _strain.sample(event, context.size!);
     _respond(true);
   }
 
   void _pointerEnd(PointerEvent event) {
     if (_heldPointer != event.pointer) return;
+    _strain.release(event);
     setState(() => _heldPointer = null);
     _respond(false);
     if (event is PointerCancelEvent) _dragCancel();
@@ -93,7 +107,8 @@ class _GlassNavClusterState extends State<GlassNavCluster>
 
   double _from = 0, _to = 0;
   double _travel = 1, _dragStartX = 0, _dragStartProgress = 0;
-  double _dragStretch = 0, _lastDragX = 0;
+  late final _strain = GlassGesture(this);
+  double _lastDragX = 0;
   bool _isDragging = false, _releasing = false;
   int _animationRequest = 0;
   int _liveDestination = 0, _dragOriginDestination = 0;
@@ -131,7 +146,6 @@ class _GlassNavClusterState extends State<GlassNavCluster>
       if (widget.selectedIndex == _liveDestination) return;
       // External selection (including Search) invalidates the held gesture.
       _isDragging = false;
-      _dragStretch = 0;
     }
     if (widget.selectedIndex == 1) {
       _heldPointer = null;
@@ -205,15 +219,11 @@ class _GlassNavClusterState extends State<GlassNavCluster>
     _liveDestination = _dragOriginDestination = widget.selectedIndex;
     setState(() {
       _isDragging = true;
-      _dragStretch = 0;
     });
   }
 
   void _dragUpdate(DragUpdateDetails details) {
     if (!_isDragging) return;
-    _dragStretch = _reducedMotion
-        ? 0
-        : (details.delta.dx.abs() / 12).clamp(0.0, 1.0) * .25;
     // Retain the initial finger-to-lens offset: no jump when grabbed on an
     // icon, label or edge. One logical pixel of finger movement is one pixel
     // of center movement, including the initial drag-slop distance.
@@ -245,7 +255,6 @@ class _GlassNavClusterState extends State<GlassNavCluster>
         : (_position >= .5 ? 1.0 : 0.0);
     setState(() {
       _isDragging = false;
-      _dragStretch = 0;
     });
     _animateTo(target, release: true, velocity: velocity / _travel);
     final destination = target == 1 ? 2 : 0;
@@ -256,7 +265,6 @@ class _GlassNavClusterState extends State<GlassNavCluster>
     if (!_isDragging) return;
     setState(() {
       _isDragging = false;
-      _dragStretch = 0;
     });
     _animateTo(_dragOriginDestination == 2 ? 1 : 0, release: true);
     _selectDuringDrag(_dragOriginDestination);
@@ -276,6 +284,7 @@ class _GlassNavClusterState extends State<GlassNavCluster>
   @override
   void dispose() {
     _motion.dispose();
+    _strain.dispose();
     _response.dispose();
     _hint.dispose();
     super.dispose();
@@ -328,6 +337,12 @@ class _GlassNavClusterState extends State<GlassNavCluster>
                             onExit: (event) => _hover(false, event),
                             child: Listener(
                               onPointerDown: _pointerDown,
+                              onPointerMove: (e) {
+                                if (!_reducedMotion &&
+                                    e.pointer == _heldPointer) {
+                                  _strain.sample(e, context.size!);
+                                }
+                              },
                               onPointerUp: _pointerEnd,
                               onPointerCancel: _pointerEnd,
                               child: RawGestureDetector(
@@ -366,6 +381,7 @@ class _GlassNavClusterState extends State<GlassNavCluster>
                                   animation: Listenable.merge([
                                     _motion,
                                     _response,
+                                    _strain.x,
                                     _hint,
                                   ]),
                                   builder: (context, _) {
@@ -375,11 +391,14 @@ class _GlassNavClusterState extends State<GlassNavCluster>
                                               .clamp(0.0, 1.0);
                                     final deformation = _reducedMotion
                                         ? 0.0
-                                        : _isDragging
-                                        ? _dragStretch
-                                        : math.sin(math.pi * fraction) *
-                                              (_to - _from).abs() *
-                                              (_releasing ? .25 : 1);
+                                        : .22 * _strain.x.value.abs() +
+                                              (_isDragging
+                                                  ? 0
+                                                  : math.sin(
+                                                          math.pi * fraction,
+                                                        ) *
+                                                        (_to - _from).abs() *
+                                                        (_releasing ? .25 : 1));
                                     final width =
                                         travel * (1 + .24 * deformation);
                                     final center =
@@ -454,34 +473,38 @@ class _GlassNavClusterState extends State<GlassNavCluster>
                   const SizedBox(width: 12),
                   SizedBox.square(
                     dimension: GlassNavCluster.height,
-                    child: GlassSurface(
-                      key: const ValueKey('nav_search_glass'),
-                      lens: Lens.dock,
-                      blurSigma: Lens.dock.blur,
-                      fill: GlassNavCluster.frostedFill(context),
-                      border: Border.all(
-                        color: AppColors.glassSpecular.withValues(alpha: .18),
-                        width: .7,
-                      ),
-                      boxShadow: const [],
-                      borderRadius: BorderRadius.circular(32),
-                      padding: const EdgeInsets.all(5),
-                      child: Stack(
-                        children: [
-                          if (search)
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: CustomPaint(painter: _lens(context, 0)),
+                    child: SpringPressFeedback(
+                      child: GlassSurface(
+                        key: const ValueKey('nav_search_glass'),
+                        lens: Lens.dock,
+                        blurSigma: Lens.dock.blur,
+                        fill: GlassNavCluster.frostedFill(context),
+                        border: Border.all(
+                          color: AppColors.glassSpecular.withValues(alpha: .18),
+                          width: .7,
+                        ),
+                        boxShadow: const [],
+                        borderRadius: BorderRadius.circular(32),
+                        padding: const EdgeInsets.all(5),
+                        child: Stack(
+                          children: [
+                            if (search)
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: CustomPaint(
+                                    painter: _lens(context, 0),
+                                  ),
+                                ),
                               ),
+                            _destination(
+                              1,
+                              widget.searchLabel,
+                              Icons.search_outlined,
+                              Icons.search_rounded,
+                              iconOnly: true,
                             ),
-                          _destination(
-                            1,
-                            widget.searchLabel,
-                            Icons.search_outlined,
-                            Icons.search_rounded,
-                            iconOnly: true,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

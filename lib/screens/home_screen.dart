@@ -144,7 +144,10 @@ class HomeScreen extends StatelessWidget {
           storyCatalog: storyCatalog,
         ),
       ),
-      const SearchTab(),
+      SearchTab(
+        onTabSelected: controller.changeTab,
+        keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
+      ),
       const KeyedSubtree(
         key: PageStorageKey('profile_navigation_page'),
         child: ProfileTab(),
@@ -225,12 +228,21 @@ class HomeScreen extends StatelessWidget {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: GlassNavCluster(
-                  selectedIndex: selectedTab,
-                  onDestinationSelected: controller.changeTab,
-                  homeLabel: 'home'.tr,
-                  searchLabel: 'search'.tr,
-                  profileLabel: 'profile'.tr,
+                child: AnimatedSlide(
+                  offset: MediaQuery.viewInsetsOf(context).bottom > 0
+                      ? const Offset(0, 1.1)
+                      : Offset.zero,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  curve: Curves.easeOut,
+                  child: GlassNavCluster(
+                    selectedIndex: selectedTab,
+                    onDestinationSelected: controller.changeTab,
+                    homeLabel: 'home'.tr,
+                    searchLabel: 'search'.tr,
+                    profileLabel: 'profile'.tr,
+                  ),
                 ),
               ),
             if (InAppNotifications.maybe case final inbox?)
@@ -490,7 +502,7 @@ class _HomeTab extends StatelessWidget {
                         IgnorePointer(
                           child: LiquidNavigationGlass(
                             key: const ValueKey('home_brand_lens'),
-                            strength: .44,
+                            strength: 1,
                             borderRadius: const BorderRadius.all(
                               Radius.circular(25),
                             ),
@@ -790,45 +802,49 @@ class _MenuEntry extends StatelessWidget {
     this.unreadCount = 0,
   });
   @override
-  Widget build(BuildContext context) => InkWell(
-    key: ValueKey('home_menu_${action.name}'),
-    borderRadius: BorderRadius.circular(16),
-    onTap: () => _dismissHomeMenu(context, action),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
-      child: Row(
-        children: [
-          Icon(icon, color: AppColors.maroon, size: 21),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          if (unreadCount > 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              child: Semantics(
-                label: 'inbox_unread_count'.trParams({'count': '$unreadCount'}),
-                excludeSemantics: true,
-                child: Text(
-                  unreadCount > 99 ? '99+' : '$unreadCount',
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.saffronText,
-                  ),
+  Widget build(BuildContext context) => SpringPressFeedback(
+    child: InkWell(
+      key: ValueKey('home_menu_${action.name}'),
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => _dismissHomeMenu(context, action),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
+        child: Row(
+          children: [
+            Icon(icon, color: AppColors.maroon, size: 21),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-          Icon(
-            Icons.chevron_right_rounded,
-            color: AppColors.inkFaint,
-            size: 19,
-          ),
-        ],
+            if (unreadCount > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: Semantics(
+                  label: 'inbox_unread_count'.trParams({
+                    'count': '$unreadCount',
+                  }),
+                  excludeSemantics: true,
+                  child: Text(
+                    unreadCount > 99 ? '99+' : '$unreadCount',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: AppColors.saffronText,
+                    ),
+                  ),
+                ),
+              ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.inkFaint,
+              size: 19,
+            ),
+          ],
+        ),
       ),
     ),
   );

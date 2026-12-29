@@ -1234,9 +1234,11 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                         right.left - left.right + 10,
                       ),
               }.toList()..sort((a, b) => b.compareTo(a));
-              for (final masks in [critical, faces]) {
-                for (final width in widths) {
-                  for (final lines in [3, 2, 1]) {
+              for (final lines in [null, 3, 2, 1]) {
+                // Prefer an intact compact passage in any safe pocket before
+                // accepting a narrower progressive reading window.
+                for (final masks in [critical, faces]) {
+                  for (final width in widths) {
                     final compact = ComicLensMetrics.measure(
                       text: target.text,
                       speaker: target.speaker,
@@ -1244,7 +1246,9 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                       scaler: scaler,
                       viewport: Size(
                         width,
-                        scaler.scale(20) * 1.4 * lines + 26,
+                        lines == null
+                            ? readingViewport.height
+                            : scaler.scale(20) * 1.4 * lines + 26,
                       ),
                       direction: Directionality.of(context),
                       compact: true,
@@ -1681,7 +1685,7 @@ class _RecognitionRingPainter extends CustomPainter {
 }
 
 class _FloatingComicHandle extends StatelessWidget {
-  static final _blur = ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8);
+  static final _blur = ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3);
   const _FloatingComicHandle({
     required this.active,
     required this.dark,
@@ -1721,7 +1725,7 @@ class _FloatingComicHandle extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: (dark ? const Color(0xFF26313B) : Colors.white).withValues(
-              alpha: active ? .18 : .12,
+              alpha: active ? .24 : .38,
             ),
             border: Border.all(
               color: Color.lerp(

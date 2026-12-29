@@ -14,7 +14,7 @@ Future<T?> showReadingOptionsSheet<T>(
     elevation: 0,
     isScrollControlled: true,
     constraints: const BoxConstraints(maxWidth: 560),
-    barrierColor: Colors.black.withValues(alpha: AppColors.isDark ? .20 : .12),
+    barrierColor: Colors.black.withValues(alpha: AppColors.isDark ? .32 : .28),
     sheetAnimationStyle: const AnimationStyle(
       duration: Duration(milliseconds: 260),
       reverseDuration: Duration(milliseconds: 240),
@@ -45,7 +45,7 @@ class ReadingOptionsSheet extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: GlassSurface.overlay(
-        lens: Lens.menu,
+        lens: Lens.panel,
         key: sheetKey,
         borderRadius: BorderRadius.circular(28),
         fill: AppColors.creamCard.withValues(
@@ -75,7 +75,7 @@ class ReadingOptionsSheet extends StatelessWidget {
                       height: 4,
                       margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
-                        color: AppColors.inkSoft.withValues(alpha: .35),
+                        color: AppColors.inkSoft.withValues(alpha: .74),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),

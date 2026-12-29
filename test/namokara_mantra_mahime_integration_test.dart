@@ -183,10 +183,18 @@ void main() {
     }
     await tester.tap(find.text(_shortTitles['en']!));
     await tester.pumpAndSettle();
+    final readAction = find.byKey(const ValueKey('story_detail_read_story'));
+    await tester.ensureVisible(readAction);
+    await tester.pumpAndSettle();
+    await tester.tap(readAction);
+    await tester.pumpAndSettle();
     expect(find.byType(StoryReaderScreen), findsOneWidget);
     Get.back();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('discover_comic_$_id')));
+    final comicAction = find.byKey(const ValueKey('story_detail_read_comic'));
+    await tester.ensureVisible(comicAction);
+    await tester.pumpAndSettle();
+    await tester.tap(comicAction);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(ComicReaderScreen), findsOneWidget);

@@ -8,14 +8,12 @@ import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/progress_service.dart';
 import 'package:jain_stories_app/services/theme_service.dart';
-import 'package:jain_stories_app/widgets/spring_press_feedback.dart';
+import 'package:jain_stories_app/data/discovery_text.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'color_theme_test.dart' show initialize;
 
 Finder key(String name) => find.byKey(ValueKey(name));
-Finder feedback(Finder control) => find
-    .ancestor(of: control, matching: find.byType(SpringPressFeedback))
-    .first;
+Finder feedback(Finder control) => control;
 double scale(WidgetTester t, Finder control) => t
     .widget<Transform>(
       find
@@ -75,12 +73,39 @@ Future<void> show(WidgetTester t, Finder control) async {
 void main() {
   setUp(() => WidgetController.hitTestWarningShouldBeFatal = true);
   tearDown(Get.reset);
+
+  testWidgets(
+    'IME connection survives keyboard insets and first character through clear',
+    (t) async {
+      await initialize();
+      await mount(t);
+      final field = find.byType(TextField);
+      await t.showKeyboard(field);
+      final editable = t.state<EditableTextState>(find.byType(EditableText));
+      t.view.viewInsets = const FakeViewPadding(bottom: 355);
+      addTearDown(t.view.resetViewInsets);
+      await t.pumpAndSettle();
+      for (final text in ['b', 'ba', 'bah', 'bahubali', '']) {
+        t.testTextInput.enterText(text);
+        await t.pumpAndSettle();
+        expect(
+          t.state<EditableTextState>(find.byType(EditableText)),
+          same(editable),
+        );
+        expect(t.testTextInput.isVisible, isTrue);
+        expect(Get.find<SearchTabController>().query.value, text);
+      }
+      await t.testTextInput.receiveAction(TextInputAction.search);
+      await t.pumpAndSettle();
+    },
+  );
   testWidgets(
     'search card compresses and original story route activates once without waiting',
     (t) async {
       await initialize();
       final routes = RouteCounter();
       Get.find<ProgressService>().saveReaderPosition('bahubali', 2);
+      Get.find<SearchTabController>().library.value = true;
       await mount(t, observer: routes);
       final card = key('discover_story_bahubali');
       final bounds = t.getRect(feedback(card));
@@ -96,15 +121,20 @@ void main() {
       await t.pump();
       expect(routes.pushes, count + 1);
       await t.pump(const Duration(milliseconds: 500));
+      final read = key('story_detail_read_story');
+      await show(t, read);
+      await t.tap(read);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
       expect(find.byType(StoryReaderScreen), findsOneWidget);
       expect(Get.find<ReaderController>().currentPage.value, 2);
-      expect(routes.pushes, count + 1);
+      expect(routes.pushes, count + 2);
       await t.pumpWidget(const SizedBox());
       await t.pump();
       expect(t.takeException(), isNull);
     },
   );
-  testWidgets('nested comic badge retains comic route and single activation', (
+  testWidgets('detail comic action retains comic route and single activation', (
     t,
   ) async {
     await initialize();
@@ -112,9 +142,15 @@ void main() {
     Get.find<ProgressService>().saveComicPosition('bahubali', 3);
     await mount(t, observer: routes);
     final before = routes.pushes;
-    await t.tap(key('discover_comic_bahubali'));
+    Get.find<SearchTabController>().library.value = true;
+    await t.pumpAndSettle();
+    await t.tap(key('discover_story_bahubali'));
+    await t.pumpAndSettle();
+    final read = key('story_detail_read_comic');
+    await show(t, read);
+    await t.tap(read);
     await t.pump();
-    expect(routes.pushes, before + 1);
+    expect(routes.pushes, before + 2);
     await t.pump(const Duration(milliseconds: 500));
     expect(find.byType(ComicReaderScreen), findsOneWidget);
     expect(find.byType(StoryReaderScreen), findsNothing);
@@ -123,134 +159,119 @@ void main() {
     await t.pump();
     expect(t.takeException(), isNull);
   });
+
   testWidgets(
-    'View All springs and preserves real All Stories selection and Search filters',
+    'Held glass follows pull and push with bounded geometry and damped overshoot',
     (t) async {
       await initialize();
       await mount(t);
-      final chip = key('discover_chip_Ahimsa');
-      await show(t, chip);
-      final cancelled = await press(t, chip);
-      expect(scale(t, chip), lessThan(1));
-      await cancelled.cancel();
-      await t.pumpAndSettle();
-      expect(Get.find<SearchTabController>().selectedTags, isEmpty);
-      await t.tap(chip);
-      await t.pumpAndSettle();
-      expect(Get.find<SearchTabController>().selectedTags, contains('Ahimsa'));
-      final viewAll = key('discover_view_all');
-      t
-          .state<ScrollableState>(
-            find
-                .descendant(
-                  of: key('discover_scroll_view'),
-                  matching: find.byType(Scrollable),
-                )
-                .first,
+      final field = key('discover_search_field');
+      final box = t.getRect(field);
+      final editor = t.getRect(find.byType(EditableText));
+      Matrix4 matrix() => t
+          .widget<Transform>(
+            find.descendant(of: field, matching: find.byType(Transform)).first,
           )
-          .position
-          .jumpTo(0);
+          .transform;
+      final g = await press(t, field);
+      expect(scale(t, field), lessThan(1));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(scale(t, field), closeTo(.969, .002));
+      await g.moveBy(const Offset(66, 0));
+      await t.pump();
+      expect(matrix().storage[12], inInclusiveRange(3, 5));
+      expect(scale(t, field), greaterThan(1));
+      await g.moveBy(const Offset(-123, -38));
+      await t.pump();
+      expect(matrix().storage[12], lessThan(-3));
+      expect(
+        t.getRect(find.byType(EditableText)),
+        editor,
+        reason: "Only the optical surface follows the drag",
+      );
+      expect(matrix().storage[13], lessThan(0));
+      expect(t.getRect(field), box);
+      await g.cancel();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 160));
+      expect(matrix().storage[5], greaterThan(1));
+      final next = await t.startGesture(box.center);
+      await t.pump();
+      await next.up();
       await t.pumpAndSettle();
-      await show(t, viewAll);
-      final g = await press(t, viewAll);
-      expect(scale(t, viewAll), lessThan(1));
-      await g.up();
-      await t.pumpAndSettle();
-      expect(find.byType(AllStoriesPage), findsOneWidget);
-      expect(key('all_stories_card_shravanabelagola'), findsOneWidget);
-      await t.tap(key('all_stories_back_button'));
-      await t.pumpAndSettle();
-      expect(Get.find<SearchTabController>().selectedTags, contains('Ahimsa'));
-      expect(key('discover_story_shravanabelagola'), findsNothing);
+      expect(scale(t, field), 1);
+      expect(t.getRect(field), box);
     },
   );
   testWidgets(
-    'live text entry does not scale field; clear action springs and clears exactly',
+    'Native selection and cursor survive glass gestures, clear is immediate',
     (t) async {
       await initialize();
       await mount(t);
       final field = find.byType(TextField);
-      expect(
-        find.ancestor(of: field, matching: find.byType(SpringPressFeedback)),
-        findsNothing,
-      );
       await t.enterText(field, 'Bahubali');
       await t.pumpAndSettle();
-      final controller = Get.find<SearchTabController>();
-      expect(controller.query.value, 'Bahubali');
-      expect(controller.textController.text, 'Bahubali');
-      expect(key('discover_story_shravanabelagola'), findsNothing);
-      final clear = key('discover_clear_search');
-      final cancelled = await press(t, clear);
-      expect(scale(t, clear), lessThan(1));
-      await cancelled.cancel();
+      final c = Get.find<SearchTabController>();
+      await t.longPressAt(t.getTopLeft(field) + const Offset(14, 10));
       await t.pumpAndSettle();
-      expect(controller.query.value, 'Bahubali');
-      await t.tap(clear);
+      expect(c.textController.selection.isCollapsed, isFalse);
+      expect(c.query.value, 'Bahubali');
+      await t.tap(key('discover_clear_search'));
       await t.pumpAndSettle();
-      expect(controller.query.value, isEmpty);
-      expect(controller.textController.text, isEmpty);
-      expect(key('discover_story_shravanabelagola'), findsOneWidget);
+      expect(c.textController.text, isEmpty);
+      expect(c.query.value, isEmpty);
     },
   );
   testWidgets(
-    'vertical result drag restores spring and scrolls without navigating',
+    'Scroll and horizontal drag cancel activation without moving hit targets',
+    (t) async {
+      await initialize();
+      Get.find<SearchTabController>().library.value = true;
+      final routes = RouteCounter();
+      await mount(t, observer: routes);
+      final count = routes.pushes;
+      final card = key('discover_story_bahubali');
+      for (final delta in [const Offset(100, 0), const Offset(0, -110)]) {
+        await t.drag(card, delta);
+        await t.pumpAndSettle();
+        expect(routes.pushes, count);
+      }
+      final list = find
+          .descendant(
+            of: key('discover_scroll_view'),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      expect(t.state<ScrollableState>(list).position.pixels, greaterThan(0));
+    },
+  );
+  testWidgets(
+    'Cancelled, rapid and interrupted filter presses never double open, reverse on system back',
     (t) async {
       await initialize();
       final routes = RouteCounter();
       await mount(t, observer: routes);
-      final card = key('discover_story_bahubali');
-      final scroll = t.state<ScrollableState>(
-        find
-            .descendant(
-              of: key('discover_scroll_view'),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      final before = routes.pushes;
-      final g = await press(t, card);
-      await g.moveBy(const Offset(0, -90));
-      await t.pump();
-      await g.moveBy(const Offset(0, -60));
-      await t.pumpAndSettle();
-      expect(scroll.position.pixels, greaterThan(0));
-      expect(scale(t, card), 1);
-      await g.up();
-      await t.pumpAndSettle();
-      expect(routes.pushes, before);
-      expect(find.byType(StoryReaderScreen), findsNothing);
-    },
-  );
-  testWidgets(
-    'horizontal filter swipe cancels selection and rapid taps settle',
-    (t) async {
-      await initialize();
-      await mount(t);
-      final chip = key('discover_chip_Ahimsa');
-      await show(t, chip);
-      final g = await press(t, chip);
-      await g.moveBy(const Offset(-90, 0));
-      await t.pump();
-      await g.moveBy(const Offset(-70, 0));
-      await g.up();
-      await t.pumpAndSettle();
-      expect(Get.find<SearchTabController>().selectedTags, isEmpty);
-      final rail = t.state<ScrollableState>(
-        find.descendant(
-          of: key('discover_search_virtues_label_rail'),
-          matching: find.byType(Scrollable),
-        ),
-      );
-      rail.position.jumpTo(0);
-      await t.pumpAndSettle();
-      for (var i = 0; i < 8; i++) {
-        await t.tap(chip);
-        await t.pump(const Duration(milliseconds: 16));
+      final count = routes.pushes;
+      final button = key('discover_filter');
+      for (int i = 0; i < 5; i++) {
+        final g = await press(t, button);
+        await g.cancel();
+        await t.pump(const Duration(milliseconds: 24));
       }
+      expect(routes.pushes, count);
+      await t.tap(button);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 90));
+      await t.binding.handlePopRoute();
       await t.pumpAndSettle();
-      expect(Get.find<SearchTabController>().selectedTags, isEmpty);
-      expect(scale(t, chip), 1);
+      expect(routes.pushes, count + 1);
+      expect(key('discovery_dialog'), findsNothing);
+      expect(scale(t, button), 1);
+      await t.tap(button);
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Close'));
+      await t.pumpAndSettle();
+      expect(routes.pushes, count + 2);
     },
   );
   testWidgets('reduced motion keeps actions functional without compression', (
@@ -263,7 +284,7 @@ void main() {
     expect(scale(t, control), 1);
     await g.up();
     await t.pumpAndSettle();
-    expect(find.byType(AllStoriesPage), findsOneWidget);
+    expect(key('discover_story_bahubali'), findsOneWidget);
   });
   testWidgets('native keyboard View All activates immediately without scale', (
     t,
@@ -281,11 +302,11 @@ void main() {
     final before = routes.pushes;
     await t.sendKeyDownEvent(LogicalKeyboardKey.enter);
     await t.pump();
-    expect(routes.pushes, before + 1);
+    expect(routes.pushes, before);
     await t.sendKeyUpEvent(LogicalKeyboardKey.enter);
     await t.pumpAndSettle();
-    expect(find.byType(AllStoriesPage), findsOneWidget);
-    expect(routes.pushes, before + 1);
+    expect(key('discover_story_bahubali'), findsOneWidget);
+    expect(routes.pushes, before);
   });
   testWidgets(
     'Search eight palettes both modes three locales retain geometry and labels',
@@ -300,8 +321,8 @@ void main() {
             Get.find<LanguageService>().currentLocale.value = locale;
             await mount(t, width: 320);
             expect(key('discover_view_all'), findsOneWidget);
-            expect(find.text('view_all'.tr), findsOneWidget);
-            expect(scale(t, key('discover_story_bahubali')), 1);
+            expect(find.text(DiscoveryText.library.label), findsOneWidget);
+            expect(scale(t, key('discover_view_all')), 1);
             expect(
               t.takeException(),
               isNull,

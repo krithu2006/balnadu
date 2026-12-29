@@ -5,10 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:jain_stories_app/widgets/balnadu_wordmark.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
-import 'package:jain_stories_app/screens/comic_reader_screen.dart';
+import 'package:jain_stories_app/data/discovery_text.dart';
 import 'package:jain_stories_app/screens/search_tab.dart';
 import 'package:jain_stories_app/screens/story_detail_screen.dart';
-import 'package:jain_stories_app/screens/story_reader_screen.dart';
+import 'package:jain_stories_app/data/story_discovery.dart';
 import 'package:jain_stories_app/services/glossary_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/services/parent_service.dart';
@@ -113,338 +113,49 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Discover shares Home's wordmark widget, so both screens render the
-        // same artwork at the same size instead of each scaling its own copy.
-        final wordmarkFinder = find.descendant(
-          of: find.byKey(const ValueKey('discover_wordmark')),
-          matching: find.byType(Image),
-        );
-        expect(wordmarkFinder, findsOneWidget);
+        expect(find.byType(BalnaduWordmark), findsOneWidget);
+        expect(find.text(DiscoveryText.explore.label), findsOneWidget);
+        final field = key('discover_search_field');
         expect(
-          (tester.widget<Image>(wordmarkFinder).image as AssetImage).assetName,
-          'assets/logo/name.png',
+          tester.getSize(field).height,
+          tester.getSize(key('discover_filter')).height,
         );
-        final markRect = tester.getRect(find.byType(BalnaduWordmark));
-        expect(markRect.height, BalnaduWordmark.defaultHeight);
-        expect(markRect.height, lessThan(68), reason: 'smaller than before');
-        final wordmarkRect = tester.getRect(
-          find.byKey(const ValueKey('discover_wordmark')),
-        );
-        final languageRect = tester.getRect(
-          find.byKey(const ValueKey('discover_language_selector')),
-        );
-        expect(wordmarkRect.left, closeTo(18, .01));
-        expect(wordmarkRect.right, lessThan(languageRect.left));
-        expect(find.text('search_browse_by_virtue'.tr), findsNothing);
         expect(
-          find.byKey(const ValueKey('discover_search_field')),
+          tester.widget<TextField>(find.byType(TextField)).decoration,
+          isNull,
+        );
+        expect(
+          find.descendant(of: field, matching: find.byType(OpticalGlass)),
           findsOneWidget,
         );
-
-        final rail = find.byKey(const ValueKey('discover_story_rail'));
-        expect(rail, findsOneWidget);
-        final stories = allStories();
-        for (var i = 0; i < stories.length; i++) {
-          final story = stories[i];
-          final coverFinder = find.byKey(
-            ValueKey('discover_cover_${story.id}'),
-          );
-          expect(coverFinder, findsOneWidget);
+        final controller = Get.find<SearchTabController>();
+        for (final (i, story) in allStories().indexed) {
+          controller.query.value = story.title;
+          await tester.pumpAndSettle();
+          final card = key('discover_story_${story.id}');
+          final cover = key('discover_cover_${story.id}');
+          expect(card, findsOneWidget);
+          expect(tester.widget<Image>(cover).fit, BoxFit.contain);
           expect(
-            find.byKey(ValueKey('discover_banner_${story.id}')),
-            findsOneWidget,
-          );
-          final cover = tester.widget<Image>(coverFinder);
-          final coverProvider = cover.image is ResizeImage
-              ? (cover.image as ResizeImage).imageProvider
-              : cover.image;
-          expect((coverProvider as AssetImage).assetName, story.coverImagePath);
-          final text = tester.widget<Text>(
-            find.descendant(
-              of: find.byKey(ValueKey('discover_story_${story.id}')),
-              matching: find.text(captions[locale]![i]),
-            ),
-          );
-          expect(text.maxLines, isNull);
-          expect(text.overflow, isNull);
-          expect(text.softWrap, isTrue);
-          final card = find.byKey(ValueKey('discover_story_${story.id}'));
-          final titleRect = tester.getRect(
             find.descendant(of: card, matching: find.text(story.displayTitle)),
-          );
-          expect(
-            titleRect.top - tester.getRect(coverFinder).bottom,
-            inInclusiveRange(12, 24),
-            reason:
-                '${story.id} ${locale.languageCode}: localized title should follow the cover artwork without a blank band',
-          );
-          final captionRect = tester.getRect(
-            find.descendant(
-              of: card,
-              matching: find.text(captions[locale]![i]),
-            ),
-          );
-          expect(captionRect.bottom, lessThan(tester.getRect(card).bottom));
-        }
-        final compactCard = tester.getSize(
-          find.byKey(const ValueKey('discover_story_bahubali')),
-        );
-        expect(compactCard.width, lessThanOrEqualTo(190));
-        // The shared rail grows to its tallest translated caption, with only
-        // the card's normal bottom padding after the longest text.
-        final contentBottom = stories
-            .map((story) {
-              final card = find.byKey(ValueKey('discover_story_${story.id}'));
-              final caption = find.descendant(
-                of: card,
-                matching: find.text(story.storyCardDescription),
-              );
-              return tester.getRect(caption).bottom - tester.getRect(card).top;
-            })
-            .reduce((a, b) => a > b ? a : b);
-        expect(compactCard.height - contentBottom, inInclusiveRange(10, 17));
-
-        final firstChipText = tester.widget<Text>(
-          find.text('virtue_ahimsa'.tr),
-        );
-        expect(firstChipText.maxLines, isNull);
-        expect(firstChipText.overflow, isNull);
-        expect(
-          tester.takeException(),
-          isNull,
-          reason:
-              '${locale.languageCode} ${palette.brightness} overflowed at 320px',
-        );
-      }
-    }
-  });
-
-  testWidgets('Search cards keep localized text clear of art at large text', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
-
-    for (final width in [320.0, 600.0]) {
-      tester.view.physicalSize = Size(width, 1000);
-      for (final locale in LanguageService.supported) {
-        Get.find<LanguageService>().currentLocale.value = locale;
-        await tester.pumpWidget(
-          _app(locale, AppPalette.light, textScaler: TextScaler.linear(1.4)),
-        );
-        await tester.pumpAndSettle();
-        for (final story in allStories()) {
-          final card = find.byKey(ValueKey('discover_story_${story.id}'));
-          final cover = find.byKey(ValueKey('discover_cover_${story.id}'));
-          final title = find.descendant(
-            of: card,
-            matching: find.text(story.displayTitle),
-          );
-          final description = find.descendant(
-            of: card,
-            matching: find.text(story.storyCardDescription),
-          );
-          final cardRect = tester.getRect(card);
-          final titleRect = tester.getRect(title);
-          final descriptionRect = tester.getRect(description);
-          expect(
-            titleRect.top - tester.getRect(cover).bottom,
-            inInclusiveRange(12, 24),
-            reason: '${story.id} ${locale.languageCode} at $width dp',
-          );
-          expect(descriptionRect.bottom, lessThan(cardRect.bottom));
-        }
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: '${locale.languageCode} at $width dp overflowed',
-        );
-      }
-    }
-  });
-
-  testWidgets('All category pills float without clipped or decorated rails', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    const sections = [
-      (
-        labelKey: 'search_virtues_label',
-        firstId: 'Ahimsa',
-        lastId: 'BhedaVijnana',
-      ),
-      (
-        labelKey: 'search_characters_label',
-        firstId: 'Bahubali',
-        lastId: 'Dharanendra',
-      ),
-      (
-        labelKey: 'search_festivals_label',
-        firstId: 'Paryushan',
-        lastId: 'Diwali',
-      ),
-    ];
-
-    for (final colorTheme in AppColorTheme.values) {
-      for (final dark in [false, true]) {
-        await tester.pumpWidget(
-          _app(LanguageService.english, colorTheme.palette(dark)),
-        );
-        await tester.pumpAndSettle();
-
-        for (final section in sections) {
-          final rail = find.byKey(
-            ValueKey('discover_${section.labelKey}_rail'),
-          );
-          final first = find.byKey(
-            ValueKey('discover_chip_${section.firstId}'),
-          );
-          final list = tester.widget<ListView>(rail);
-          expect(list.clipBehavior, Clip.none);
-          expect(list.padding, const EdgeInsets.symmetric(vertical: 14));
-          expect(
-            find.ancestor(of: rail, matching: find.byType(GlassSurface)),
-            findsNothing,
-            reason: 'Only the individual pills should have a glass surface',
-          );
-
-          final railRect = tester.getRect(rail);
-          final firstRect = tester.getRect(first);
-          expect(firstRect.top - railRect.top, greaterThanOrEqualTo(14));
-          expect(railRect.bottom - firstRect.bottom, greaterThanOrEqualTo(14));
-          expect(
-            find.ancestor(of: first, matching: find.byType(GlassSurface)),
             findsOneWidget,
           );
+          final caption = find.descendant(
+            of: card,
+            matching: find.text(captions[locale]![i]),
+          );
+          expect(caption, findsOneWidget);
+          expect(
+            tester.getRect(cover).overlaps(tester.getRect(caption)),
+            isFalse,
+          );
         }
+        controller.clearAll();
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
     }
-
-    for (final section in sections) {
-      final rail = find.byKey(ValueKey('discover_${section.labelKey}_rail'));
-      final first = find.byKey(ValueKey('discover_chip_${section.firstId}'));
-      final last = find.byKey(ValueKey('discover_chip_${section.lastId}'));
-      await tester.ensureVisible(rail);
-      await tester.pumpAndSettle();
-      final scrollable = find.descendant(
-        of: rail,
-        matching: find.byType(Scrollable),
-      );
-      final position = tester.state<ScrollableState>(scrollable).position;
-      expect(position.maxScrollExtent, greaterThan(0));
-      await tester.scrollUntilVisible(last, 250, scrollable: scrollable);
-      await tester.pumpAndSettle();
-      expect(last, findsOneWidget);
-      position.jumpTo(0);
-      await tester.pumpAndSettle();
-      expect(first, findsOneWidget);
-    }
-
-    await tester.pumpWidget(
-      _app(
-        LanguageService.english,
-        AppPalette.light,
-        textScaler: TextScaler.linear(1.3),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
   });
-
-  testWidgets('View All opens every story and returns to the Search filter', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(430, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(_app(LanguageService.english, AppPalette.light));
-    await tester.pumpAndSettle();
-
-    final viewAll = find.byKey(const ValueKey('discover_view_all'));
-    expect(viewAll, findsOneWidget);
-    expect(tester.getSize(viewAll).height, greaterThanOrEqualTo(48));
-
-    await tester.tap(find.byKey(const ValueKey('discover_chip_Ahimsa')));
-    await tester.pumpAndSettle();
-    expect(Get.find<SearchTabController>().selectedTags, contains('Ahimsa'));
-    expect(
-      find.byKey(const ValueKey('discover_story_shravanabelagola')),
-      findsNothing,
-    );
-
-    await tester.tap(viewAll);
-    await tester.pumpAndSettle();
-    expect(find.byType(AllStoriesPage), findsOneWidget);
-    expect(find.text('all_stories_title'.tr), findsOneWidget);
-    expect(
-      allStories().map((story) => story.id),
-      containsAll(['bahubali', 'shravanabelagola', 'parshvanath']),
-    );
-    final allStoriesList = find.byKey(const ValueKey('all_stories_list'));
-    expect(
-      find.descendant(
-        of: allStoriesList,
-        matching: find.byKey(const ValueKey('all_stories_card_bahubali')),
-      ),
-      findsOneWidget,
-    );
-    for (final story in allStories()) {
-      final card = find.byKey(ValueKey('all_stories_card_${story.id}'));
-      await tester.scrollUntilVisible(
-        card,
-        200,
-        scrollable: find.descendant(
-          of: allStoriesList,
-          matching: find.byType(Scrollable),
-        ),
-      );
-      expect(card, findsOneWidget);
-      expect(
-        find.descendant(
-          of: card,
-          matching: find.byKey(ValueKey('story_banner_${story.id}')),
-        ),
-        findsOneWidget,
-      );
-      final cover = tester.widget<Image>(
-        find.byKey(ValueKey('story_thumbnail_${story.id}')),
-      );
-      expect((cover.image as AssetImage).assetName, story.coverImagePath);
-    }
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('all_stories_back_button')),
-      -300,
-      scrollable: find.descendant(
-        of: allStoriesList,
-        matching: find.byType(Scrollable),
-      ),
-    );
-
-    await tester.tap(find.byKey(const ValueKey('all_stories_back_button')));
-    await tester.pumpAndSettle();
-    expect(find.byType(SearchTab), findsOneWidget);
-    expect(Get.find<SearchTabController>().selectedTags, contains('Ahimsa'));
-    expect(
-      find.byKey(const ValueKey('discover_story_shravanabelagola')),
-      findsNothing,
-    );
-
-    await tester.tap(viewAll);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('all_stories_card_bahubali')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(BahubaliDetailScreen), findsOneWidget);
-  });
-
   testWidgets('All Stories fits 320px in every theme, mode, and language', (
     tester,
   ) async {
@@ -461,68 +172,229 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(const ValueKey('discover_view_all')));
           await tester.pumpAndSettle();
-          expect(find.byType(AllStoriesPage), findsOneWidget);
-          expect(find.text('all_stories_title'.tr), findsOneWidget);
+          expect(find.byType(AllStoriesPage), findsNothing);
+          expect(find.text(DiscoveryText.library.label), findsOneWidget);
           expect(tester.takeException(), isNull);
-          await tester.tap(
-            find.byKey(const ValueKey('all_stories_back_button')),
-          );
+          await tester.tap(find.byTooltip(DiscoveryText.back.label));
           await tester.pumpAndSettle();
         }
       }
     }
   });
 
-  testWidgets('search, chips, view-all, story, and comic routes stay wired', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(430, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'All Stories is inline, every ID reachable, detail returns with scroll and query intact',
+    (t) async {
+      await phone(t);
+      final controller = Get.find<SearchTabController>();
+      await tap(t, key('discover_view_all'));
+      final list = find
+          .descendant(
+            of: key('discover_scroll_view'),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      for (final story in allStories()) {
+        final card = key('discover_story_${story.id}');
+        await t.scrollUntilVisible(card, 180, scrollable: list, maxScrolls: 22);
+        expect(card, findsOneWidget);
+      }
+      await t.pumpAndSettle();
+      await Scrollable.ensureVisible(
+        t.element(key('discover_story_maharakshasa_vidyadhara')),
+        alignment: .6,
+      );
+      await t.pumpAndSettle();
+      final offset = t.state<ScrollableState>(list).position.pixels;
+      await tap(t, key('discover_story_${allStories().last.id}'));
+      expect(find.byType(StoryDetailScreen), findsOneWidget);
+      await tap(t, key('story_detail_back'));
+      expect(t.state<ScrollableState>(list).position.pixels, offset);
+      expect(controller.library.value, isTrue);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(key('discover_view_all'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'Explore values, removable filter, query clear preserves filters and reset recovers',
+    (t) async {
+      await phone(t);
+      final c = Get.find<SearchTabController>();
+      await tap(t, key('discover_values'));
+      expect(t.getCenter(key('discovery_dialog')), const Offset(195, 422));
+      await tap(t, key('value_Ahimsa'));
+      expect(c.filters.value.values, {'Ahimsa'});
+      expect(key('discover_story_bahubali'), findsOneWidget);
+      expect(key('discover_story_shravanabelagola'), findsNothing);
+      await t.enterText(find.byType(TextField), 'zzzz');
+      await t.pumpAndSettle();
+      expect(find.text(DiscoveryText.empty.label), findsOneWidget);
+      await tap(t, key('discover_clear_search'));
+      expect(c.filters.value.count, 1);
+      await tap(t, key('remove_Ahimsa'));
+      expect(c.filters.value.count, 0);
+      await t.enterText(find.byType(TextField), 'zzzz');
+      await t.pumpAndSettle();
+      await tap(t, find.text(DiscoveryText.clearBoth.label));
+      expect(key('discover_reading'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'Filter draft previews actual count, cancels, resets and commits once',
+    (t) async {
+      await phone(t);
+      final c = Get.find<SearchTabController>();
+      await tap(t, key('discover_filter'));
+      await tap(t, key('status_reading'));
+      expect(find.text('Show results (0)'), findsOneWidget);
+      await tap(t, key('draft_reset'));
+      expect(
+        find.text('Show results (${allStories().length})'),
+        findsOneWidget,
+      );
+      await tap(t, key('status_completed'));
+      await t.tapAt(const Offset(5, 5));
+      await t.pumpAndSettle();
+      expect(c.filters.value.count, 0);
+      await tap(t, key('discover_filter'));
+      await tap(t, key('status_unread'));
+      await tap(t, key('discover_chip_Ahimsa'));
+      await tap(t, key('discover_chip_Truth'));
+      expect(c.filters.value.count, 0);
+      final count = valueScenes.values
+          .where((v) => v.containsKey('Ahimsa') || v.containsKey('Truth'))
+          .length;
+      expect(find.text('Show results ($count)'), findsOneWidget);
+      await Scrollable.ensureVisible(
+        t.element(key('sort_alpha')),
+        alignment: .5,
+      );
+      await t.pumpAndSettle();
+      await tap(t, key('sort_alpha'));
+      await tap(t, key('show_results'));
+      expect(c.filters.value.count, 4);
+      expect(c.filters.value.status, ReadingStatus.unread);
+      expect(c.filters.value.alpha, isTrue);
+      expect(find.text('$count stories'), findsOneWidget);
+      await tap(t, find.text(DiscoveryText.clearFilters.label));
+      expect(c.filters.value.count, 0);
+    },
+  );
+  testWidgets(
+    'Suggestions, IME and scoped history replay, remove, deduplicate, cap and clear',
+    (t) async {
+      await phone(t);
+      final c = Get.find<SearchTabController>();
+      final field = find.byType(TextField);
+      await t.enterText(field, 'bahu');
+      await t.pumpAndSettle();
+      expect(key('discover_view_all'), findsNothing);
+      expect(c.history, isEmpty);
+      await tap(t, find.text(allStories().first.title).first);
+      expect(c.query.value, allStories().first.title);
+      expect(c.history, hasLength(1));
+      await t.enterText(field, '  BAHUBALI  ');
+      await t.testTextInput.receiveAction(TextInputAction.search);
+      await t.pumpAndSettle();
+      expect(c.searchFocusNode.hasFocus, isFalse);
+      c.confirm('bahubali');
+      c.confirm('Muni');
+      c.clearAll();
+      await t.pumpAndSettle();
+      expect(c.history.toList(), [
+        'Muni',
+        'bahubali',
+        allStories().first.title,
+      ]);
+      await tap(t, find.text('Muni'));
+      expect(c.query.value, 'Muni');
+      await tap(t, key('discover_clear_search'));
+      await tap(t, find.byTooltip('Remove Muni'));
+      expect(c.history.toList(), ['bahubali', allStories().first.title]);
+      final profiles = Get.find<ProfileService>();
+      final initial = profiles.activeProfileId.value;
+      profiles.activeProfileId.value = 'second';
+      await t.pumpAndSettle();
+      expect(c.history, isEmpty);
+      profiles.activeProfileId.value = initial;
+      await t.pumpAndSettle();
+      expect(c.history.toList(), ['bahubali', allStories().first.title]);
+      for (int i = 0; i < 12; i++) {
+        c.confirm('word $i');
+      }
+      c.clearAll();
+      await t.pumpAndSettle();
+      expect(c.history, hasLength(8));
+      await tap(t, find.text('Clear all'));
+      expect(c.history, isEmpty);
+      expect(find.text('Recent searches'), findsNothing);
+    },
+  );
+  testWidgets(
+    'Reading modes, overlap and completed filters display the correct status',
+    (t) async {
+      await phone(t);
+      final p = Get.find<ProgressService>();
+      await tap(t, key('discover_reading'));
+      expect(find.text(DiscoveryText.noPartial.label), findsOneWidget);
+      await tap(t, find.text(DiscoveryText.clearBoth.label));
+      p.saveReaderPosition('bahubali', 2);
+      p.saveComicPosition('bahubali', 1);
+      await tap(t, key('discover_unread'));
+      expect(key('discover_story_bahubali'), findsNothing);
+      await tap(t, find.byTooltip(DiscoveryText.back.label));
+      await tap(t, key('discover_reading'));
+      expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
+      p.finishStoryReading('bahubali');
+      await t.pumpAndSettle();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tap(t, key('discover_filter'));
+      await tap(t, key('status_completed'));
+      await tap(t, key('show_results'));
+      expect(key('discover_story_bahubali'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    },
+  );
+  for (final size in [
+    const Size(320, 568),
+    const Size(740, 360),
+    const Size(820, 1100),
+  ]) {
+    testWidgets('Safe dialogs at $size and large accessible type', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = size;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(
+        _app(
+          LanguageService.english,
+          AppPalette.light,
+          textScaler: const TextScaler.linear(2),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, key('discover_filter'));
+      expect(t.getCenter(key('discovery_dialog')), size.center(Offset.zero));
+      await t.ensureVisible(key('show_results'));
+      await t.pumpAndSettle();
+      await tap(t, key('show_results'));
+    });
+  }
+}
 
-    await tester.pumpWidget(_app(LanguageService.english, AppPalette.dark));
-    await tester.pumpAndSettle();
+Finder key(String id) => find.byKey(ValueKey(id));
+Future<void> tap(WidgetTester t, Finder f) async {
+  expect(f.hitTestable(), findsOneWidget);
+  await t.tap(f);
+  await t.pumpAndSettle();
+}
 
-    await tester.tap(find.byKey(const ValueKey('discover_chip_Ahimsa')));
-    await tester.pumpAndSettle();
-    expect(Get.find<SearchTabController>().selectedTags, contains('Ahimsa'));
-    expect(find.byKey(const ValueKey('discover_story_bahubali')), findsOne);
-    expect(
-      find.byKey(const ValueKey('discover_story_shravanabelagola')),
-      findsNothing,
-    );
-
-    await tester.tap(find.byKey(const ValueKey('discover_chip_Ahimsa')));
-    await tester.pumpAndSettle();
-    expect(Get.find<SearchTabController>().hasActiveFilter, isFalse);
-
-    await tester.enterText(find.byType(TextField), 'Parshvanath');
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('discover_story_parshvanath')), findsOne);
-    expect(find.byKey(const ValueKey('discover_story_bahubali')), findsNothing);
-    await tester.enterText(find.byType(TextField), '');
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('discover_story_bahubali')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(StoryReaderScreen), findsOneWidget);
-  });
-
-  testWidgets('comic book button keeps the existing Comic Reader route', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(430, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(_app(LanguageService.english, AppPalette.dark));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('discover_comic_bahubali')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(ComicReaderScreen), findsOneWidget);
-  });
+Future<void> phone(WidgetTester t) async {
+  t.view.devicePixelRatio = 1;
+  t.view.physicalSize = const Size(390, 844);
+  addTearDown(t.view.resetPhysicalSize);
+  addTearDown(t.view.resetDevicePixelRatio);
+  await t.pumpWidget(_app(LanguageService.english, AppPalette.light));
+  await t.pumpAndSettle();
 }

@@ -448,7 +448,7 @@ void main() {
   );
 
   testWidgets(
-    'shared picker defaults and reader-options branch contain no added spring wrappers',
+    'language trigger has one spring while reader style and theme keep their own responses',
     (tester) async {
       await initialize();
       await Get.find<LanguageService>().init();
@@ -472,11 +472,23 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(SpringPressFeedback), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(LanguageToggleButton),
+          matching: find.byType(SpringPressFeedback),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Reader style'));
       await tester.pumpAndSettle();
       expect(_key('reader_style_glass_sheet'), findsOneWidget);
-      expect(find.byType(SpringPressFeedback), findsNothing);
+      expect(
+        find.descendant(
+          of: _key('reader_style_glass_sheet'),
+          matching: find.byType(SpringPressFeedback),
+        ),
+        findsNothing,
+      );
       Navigator.of(tester.element(_key('reader_style_glass_sheet'))).pop();
       await tester.pumpAndSettle();
       await tester.pumpWidget(GetMaterialApp(home: const ThemePicker()));

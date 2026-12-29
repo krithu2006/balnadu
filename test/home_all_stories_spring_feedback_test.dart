@@ -436,44 +436,71 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('navigation stays untouched while Profile owns its feedback', (
-    tester,
-  ) async {
-    await initialize();
-    phone(tester);
-    await _mount(tester, HomeScreen());
-    final navigation = find.byType(GlassNavCluster);
-    final bounds = tester.getRect(navigation);
-    expect(
-      find.descendant(
-        of: navigation,
-        matching: find.byType(SpringPressFeedback),
-      ),
-      findsNothing,
-    );
-    expect(
-      find.ancestor(of: navigation, matching: find.byType(SpringPressFeedback)),
-      findsNothing,
-    );
-    await tester.tap(find.text('profile'.tr));
-    await tester.pumpAndSettle();
-    expect(find.byType(ProfileTab), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(ProfileTab),
-        matching: find.byType(SpringPressFeedback),
-      ),
-      findsWidgets,
-    );
-    expect(tester.getRect(navigation), bounds);
-    expect(tester.widget<GlassNavCluster>(navigation).selectedIndex, 2);
-    await tester.tap(find.text('home'.tr));
-    await tester.pumpAndSettle();
-    expect(_key('home_featured_bahubali'), findsOneWidget);
-    expect(tester.widget<GlassNavCluster>(navigation).selectedIndex, 0);
-    expect(tester.getRect(navigation), bounds);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'only separate Search compresses while the navigation track stays fixed',
+    (tester) async {
+      await initialize();
+      phone(tester);
+      await _mount(tester, HomeScreen());
+      final navigation = find.byType(GlassNavCluster);
+      final bounds = tester.getRect(navigation);
+      expect(
+        find.descendant(
+          of: navigation,
+          matching: find.byType(SpringPressFeedback),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: _key("nav_search_glass"),
+          matching: find.byType(SpringPressFeedback),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: _key("nav_home_profile_glass"),
+          matching: find.byType(SpringPressFeedback),
+        ),
+        findsNothing,
+      );
+      final press = await tester.startGesture(
+        tester.getCenter(_key("nav_search_glass")),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.getRect(navigation), bounds);
+      await press.cancel();
+      await tester.pumpAndSettle();
+      expect(tester.widget<GlassNavCluster>(navigation).selectedIndex, 0);
+      expect(
+        find.ancestor(
+          of: navigation,
+          matching: find.byType(SpringPressFeedback),
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.text('profile'.tr));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileTab), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ProfileTab),
+          matching: find.byType(SpringPressFeedback),
+        ),
+        findsWidgets,
+      );
+      expect(tester.getRect(navigation), bounds);
+      expect(tester.widget<GlassNavCluster>(navigation).selectedIndex, 2);
+      await tester.tap(find.text('home'.tr));
+      await tester.pumpAndSettle();
+      expect(_key('home_featured_bahubali'), findsOneWidget);
+      expect(tester.widget<GlassNavCluster>(navigation).selectedIndex, 0);
+      expect(tester.getRect(navigation), bounds);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'View All keeps navigation and the existing Search filter state',
@@ -481,18 +508,24 @@ void main() {
       await initialize();
       phone(tester);
       await _mount(tester, const Scaffold(body: SearchTab()));
-      await tester.tap(_key('discover_chip_Ahimsa'));
-      await tester.pumpAndSettle();
-      final controller = Get.find<SearchTabController>();
-      expect(controller.selectedTags, contains('Ahimsa'));
-      expect(_key('discover_story_shravanabelagola'), findsNothing);
       await tester.tap(_key('discover_view_all'));
       await tester.pumpAndSettle();
-      expect(find.byType(AllStoriesPage), findsOneWidget);
-      expect(_key('all_stories_card_shravanabelagola'), findsOneWidget);
-      await tester.tap(_key('all_stories_back_button'));
+      expect(find.byType(AllStoriesPage), findsNothing);
+      expect(_key('discover_story_shravanabelagola'), findsOneWidget);
+      await tester.tap(_key('discover_filter'));
       await tester.pumpAndSettle();
-      expect(controller.selectedTags, contains('Ahimsa'));
+      await tester.tap(_key('discover_chip_Ahimsa'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('show_results'));
+      await tester.pumpAndSettle();
+      final controller = Get.find<SearchTabController>();
+      expect(controller.filters.value.values, contains('Ahimsa'));
+      expect(_key('discover_story_shravanabelagola'), findsNothing);
+      await tester.tap(_key('discover_story_bahubali'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('story_detail_back'));
+      await tester.pumpAndSettle();
+      expect(controller.filters.value.values, contains('Ahimsa'));
       expect(_key('discover_story_shravanabelagola'), findsNothing);
       expect(tester.takeException(), isNull);
     },

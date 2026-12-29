@@ -8,7 +8,7 @@ const String _comicArtDir = 'assets/stories/bahubali/comic';
 /// The supplied comic files are nearly, but not all exactly, 2:3. Preserve
 /// the true source ratio so the reader frame follows each asset precisely.
 double _comicAssetAspectRatio(int number) => switch (number) {
-  4 || 20 || 22 || 23 => 1023 / 1537,
+  20 || 22 || 23 => 1023 / 1537,
   11 || 16 || 17 || 18 || 19 || 21 => 1024 / 1535,
   _ => comicPageAspectRatio,
 };

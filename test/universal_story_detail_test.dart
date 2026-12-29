@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:jain_stories_app/data/retired_story_history.dart';
 import 'package:jain_stories_app/data/sample_stories.dart';
+import 'package:jain_stories_app/data/story_detail_previews.dart';
 import 'package:jain_stories_app/models/story.dart';
 import 'package:jain_stories_app/screens/comic_reader_screen.dart';
 import 'package:jain_stories_app/screens/story_detail_screen.dart';
@@ -75,10 +76,14 @@ void main() {
                 .assetName,
             storyDetailArtworkPath(story),
           );
-          if (story.description.isNotEmpty) {
-            expect(find.text(story.description), findsWidgets);
+          final preview = storyDetailPreview(story, code);
+          expect(preview, isNot(story.description));
+          expect(tester.widget<Text>(detail('description')).data, preview);
+          if (code == 'en') {
+            expect(preview.split(' ').length, inInclusiveRange(12, 22));
           }
-          if (story.subtitle.isNotEmpty) {
+          if (story.subtitle.isNotEmpty &&
+              story.subtitle.trim() != story.description.trim()) {
             expect(find.text(story.subtitle), findsWidgets);
           }
           final pages = comicPagesForStory(id);

@@ -19,6 +19,7 @@ import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/chapter_complete_toast.dart';
 import '../widgets/glass.dart';
+import '../widgets/spring_press_feedback.dart';
 import '../widgets/comic_text_magnifier.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/language_toggle_button.dart';
@@ -144,7 +145,9 @@ class ComicController extends GetxController {
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!isClosed && _mayRead) _progress.recordStoryOpened();
+      if (!isClosed && _mayRead) {
+        _progress.recordStoryOpened(storyId: storyId, comic: true);
+      }
     });
   }
 
@@ -474,21 +477,21 @@ class _ComicOptionRow extends StatelessWidget {
     button: true,
     enabled: enabled,
     excludeSemantics: true,
-    child: ListTile(
-      enabled: enabled,
-      minTileHeight: 68,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      leading: Icon(icon, color: AppColors.goldText),
-      title: Text(title, style: TextStyle(color: AppColors.ink)),
-      subtitle: Text(
-        subtitle,
-        style: TextStyle(color: AppColors.ink.withValues(alpha: .72)),
+    child: SpringPressFeedback(
+      enabled: enabled && onTap != null,
+      child: ListTile(
+        enabled: enabled,
+        minTileHeight: 68,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        leading: Icon(icon, color: AppColors.ink),
+        title: Text(title, style: TextStyle(color: AppColors.ink)),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(color: AppColors.ink.withValues(alpha: .94)),
+        ),
+        trailing: Icon(Icons.chevron_right_rounded, color: AppColors.ink),
+        onTap: onTap,
       ),
-      trailing: Icon(
-        Icons.chevron_right_rounded,
-        color: AppColors.inkSoft.withValues(alpha: .65),
-      ),
-      onTap: onTap,
     ),
   );
 }
@@ -974,6 +977,32 @@ class _ComicBookStackState extends State<_ComicBookStack> {
       page: ComicMagnifierViewingArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final page = pages[realPage];
+            final stroke = _comicStroke(page);
+            final ratio = _printRatio(page);
+            // Reuse existing letterbox space. A narrow page can dock beside the
+            // handle. Only reserve the missing space on a full-width page.
+            final freeY =
+                constraints.maxHeight -
+                2 * stroke -
+                (constraints.maxWidth - 2 * stroke) / ratio;
+            final freeX =
+                constraints.maxWidth -
+                2 * stroke -
+                (constraints.maxHeight - 2 * stroke) * ratio;
+            final first = page.panels.firstOrNull;
+            // Avoid shifting pages whose lettering is entirely in the lower
+            // portion of the opening panel, preserving their magnifier pockets.
+            final lowerOnly =
+                !page.integratedLettering &&
+                first != null &&
+                first.captionAnchor.name.startsWith('bottom') &&
+                first.speechBubbles.every(
+                  (bubble) => bubble.position.name.startsWith('bottom'),
+                );
+            final clearance = freeX >= 100 || lowerOnly
+                ? 0.0
+                : (112 - freeY).clamp(0.0, 56.0);
             return InteractiveViewer(
               transformationController: widget.transformationController,
               panEnabled: widget.zoomEnabled && !widget.magnifying,
@@ -984,79 +1013,89 @@ class _ComicBookStackState extends State<_ComicBookStack> {
               // every edge, but cannot fling the whole comic off-screen.
               boundaryMargin: EdgeInsets.zero,
               clipBehavior: Clip.none,
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: pages[realPage].aspectRatio,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      // The authored frame supplies the settled edge.
-                      // Manuscript depth is painted only during a turn.
-                    ),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        // Keep the outline below both captured page surfaces
-                        // and the curling sheet. Its geometry is unchanged.
-                        DecoratedBox(
-                          key: const ValueKey('comic_page_frame'),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: Colors.black,
-                              width: pages[realPage].integratedLettering
-                                  ? 1
-                                  : 4,
+              // Reserve the outside stroke before fitting the page, never inside it.
+              child: Padding(
+                // Keep the resting 48 dp magnifier off corner captions.
+                padding:
+                    EdgeInsets.only(top: clearance) +
+                    EdgeInsets.all(_comicStroke(pages[realPage])),
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio: _printRatio(pages[realPage]),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        // The authored frame supplies the settled edge.
+                        // Manuscript depth is painted only during a turn.
+                      ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // Keep the outline below both captured page surfaces
+                          // and the curling sheet. Its geometry is unchanged.
+                          DecoratedBox(
+                            key: const ValueKey('comic_page_frame'),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                14 - _comicStroke(pages[realPage]),
+                              ),
+                              border: Border.all(
+                                color: Colors.black,
+                                strokeAlign: BorderSide.strokeAlignOutside,
+                                width: _comicStroke(pages[realPage]),
+                              ),
                             ),
                           ),
-                        ),
-                        if (controller.readerStyle == ReaderStyle.verticalFlow)
-                          VerticalFlowView(
-                            controller: controller.verticalController,
-                            currentPage: realPage,
-                            itemCount: pageCount,
-                            pageLabel: (index) =>
-                                'comic_page_progress'.trParams({
-                                  'n': '${index + 1}',
-                                  'total': '$pageCount',
-                                }),
-                            turnsEnabled: canTurn,
-                            onPageChanged: controller.onPageChanged,
-                            onPastLastPage: controller.finishComic,
-                            itemBuilder: (_, index) => ComicPageView(
-                              page: pages[index],
+                          if (controller.readerStyle ==
+                              ReaderStyle.verticalFlow)
+                            VerticalFlowView(
+                              controller: controller.verticalController,
+                              currentPage: realPage,
+                              itemCount: pageCount,
+                              pageLabel: (index) =>
+                                  'comic_page_progress'.trParams({
+                                    'n': '${index + 1}',
+                                    'total': '$pageCount',
+                                  }),
+                              turnsEnabled: canTurn,
+                              onPageChanged: controller.onPageChanged,
+                              onPastLastPage: controller.finishComic,
+                              itemBuilder: (_, index) => ComicPageView(
+                                page: pages[index],
+                                decodeWidth: width,
+                              ),
+                            )
+                          else if (showStaticCover)
+                            ComicPageView(
+                              key: const ValueKey('shravan_static_cover'),
+                              page: pages.first,
                               decodeWidth: width,
-                            ),
-                          )
-                        else if (showStaticCover)
-                          ComicPageView(
-                            key: const ValueKey('shravan_static_cover'),
-                            page: pages.first,
-                            decodeWidth: width,
-                          )
-                        else
-                          PageFlipView(
-                            comicSheet: true,
-                            paperColor: const Color(0xFFF5F1E8),
-                            turnsEnabled: canTurn,
-                            controller: controller.flipController,
-                            currentPage: curlPage,
-                            onPageChanged: (index) => controller.onPageChanged(
-                              staticCover ? index + 1 : index,
-                            ),
-                            onPastLastPage: controller.finishComic,
-                            initialPage: curlPage,
-                            gesturesEnabled: canTurn,
-                            pages: curlPages
-                                .map<Widget>(
-                                  (page) => ComicPageView(
-                                    page: page,
-                                    decodeWidth: width,
+                            )
+                          else
+                            PageFlipView(
+                              comicSheet: true,
+                              paperColor: const Color(0xFFF5F1E8),
+                              turnsEnabled: canTurn,
+                              controller: controller.flipController,
+                              currentPage: curlPage,
+                              onPageChanged: (index) =>
+                                  controller.onPageChanged(
+                                    staticCover ? index + 1 : index,
                                   ),
-                                )
-                                .toList(),
-                          ),
-                      ],
+                              onPastLastPage: controller.finishComic,
+                              initialPage: curlPage,
+                              gesturesEnabled: canTurn,
+                              pages: curlPages
+                                  .map<Widget>(
+                                    (page) => ComicPageView(
+                                      page: page,
+                                      decodeWidth: width,
+                                    ),
+                                  )
+                                  .toList(),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -1258,6 +1297,186 @@ class _ComicNavButtonState extends State<_ComicNavButton> {
   }
 }
 
+// Stroke grows outward so the inner canvas retains the authored aspect ratio.
+// Measured white paper outside the printed panel, in source pixels.
+// One extra texel on measured edges prevents filtered white bleed at low DPR.
+// Unlisted pages retain the entire source and their original aspect ratio.
+const _paper = {
+  'assets/stories/bahubali/comic/page_02.jpeg': (
+    width: 1024,
+    height: 1536,
+    left: 3,
+    top: 2,
+    right: 2,
+    bottom: 1,
+  ),
+  'assets/stories/bahubali/comic/page_04.jpeg': (
+    width: 1024,
+    height: 1536,
+    left: 5,
+    top: 5,
+    right: 5,
+    bottom: 3,
+  ),
+  'assets/stories/bahubali/comic/page_07.jpeg': (
+    width: 1024,
+    height: 1536,
+    left: 4,
+    top: 5,
+    right: 4,
+    bottom: 5,
+  ),
+  'assets/stories/bahubali/comic/page_13.jpeg': (
+    width: 1024,
+    height: 1536,
+    left: 9,
+    top: 8,
+    right: 11,
+    bottom: 5,
+  ),
+  'assets/stories/bahubali/comic/page_14.jpeg': (
+    width: 1024,
+    height: 1536,
+    left: 4,
+    top: 4,
+    right: 4,
+    bottom: 4,
+  ),
+  'assets/stories/danthikumara/comic/02.jpg': (
+    width: 1086,
+    height: 1448,
+    left: 12,
+    top: 9,
+    right: 10,
+    bottom: 11,
+  ),
+  'assets/stories/danthikumara/comic/03.jpg': (
+    width: 1199,
+    height: 1312,
+    left: 7,
+    top: 7,
+    right: 7,
+    bottom: 10,
+  ),
+  'assets/stories/danthikumara/comic/04.jpg': (
+    width: 1024,
+    height: 1536,
+    left: 12,
+    top: 13,
+    right: 11,
+    bottom: 16,
+  ),
+  'assets/stories/danthikumara/comic/05.jpg': (
+    width: 1086,
+    height: 1448,
+    left: 8,
+    top: 7,
+    right: 8,
+    bottom: 7,
+  ),
+  'assets/stories/maharakshasa_vidyadhara/comic/04.jpg': (
+    width: 1025,
+    height: 1534,
+    left: 5,
+    top: 5,
+    right: 5,
+    bottom: 7,
+  ),
+  'assets/stories/maharakshasa_vidyadhara/comic/05.jpg': (
+    width: 1024,
+    height: 1535,
+    left: 8,
+    top: 7,
+    right: 7,
+    bottom: 8,
+  ),
+  'assets/stories/namokara_mantra_mahime/comic/page_01.png': (
+    width: 1024,
+    height: 1536,
+    left: 13,
+    top: 12,
+    right: 12,
+    bottom: 11,
+  ),
+  'assets/stories/namokara_mantra_mahime/comic/page_05.png': (
+    width: 1024,
+    height: 1536,
+    left: 7,
+    top: 7,
+    right: 6,
+    bottom: 7,
+  ),
+  'assets/stories/namokara_mantra_mahime/comic/page_07.jpg': (
+    width: 1024,
+    height: 1536,
+    left: 8,
+    top: 7,
+    right: 7,
+    bottom: 9,
+  ),
+  'assets/stories/namokara_mantra_mahime/comic_cover.jpg': (
+    width: 720,
+    height: 1080,
+    left: 0,
+    top: 4,
+    right: 0,
+    bottom: 0,
+  ),
+};
+typedef _Paper = ({
+  int width,
+  int height,
+  int left,
+  int top,
+  int right,
+  int bottom,
+});
+int _edge(int pixels) => pixels == 0 ? 0 : pixels + 1;
+int _printedWidth(_Paper p) => p.width - _edge(p.left) - _edge(p.right);
+int _printedHeight(_Paper p) => p.height - _edge(p.top) - _edge(p.bottom);
+double _printRatio(ComicPage page) {
+  final p = _paper[page.imagePath];
+  // Hairline trim must not resize the turn engine between otherwise
+  // identical pages. Center the extra sampling allowance in the art only.
+  if (p == null ||
+      (p.left <= 3 && p.right <= 3 && p.top <= 3 && p.bottom <= 3)) {
+    return page.aspectRatio;
+  }
+  return _printedWidth(p) / _printedHeight(p);
+}
+
+Widget _printArea(String path, Widget art) {
+  final p = _paper[path];
+  if (p == null) return art;
+  return ClipRect(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final sx = box.maxWidth / _printedWidth(p);
+        final sy = box.maxHeight / _printedHeight(p);
+        final scale = sx > sy ? sx : sy;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left:
+                  (box.maxWidth - _printedWidth(p) * scale) / 2 -
+                  _edge(p.left) * scale,
+              top:
+                  (box.maxHeight - _printedHeight(p) * scale) / 2 -
+                  _edge(p.top) * scale,
+              width: p.width * scale,
+              height: p.height * scale,
+              child: art,
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+double _comicStroke(ComicPage page) => page.integratedLettering ? 1 : 4;
+
 /// The production page surface, also used by placement regression tests.
 /// Artwork keeps its source proportions. Authored panel heights align overlays
 /// to painted dividers; every caption floats inside its painted panel.
@@ -1277,11 +1496,11 @@ class ComicPageView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: AspectRatio(
-        aspectRatio: page.aspectRatio,
-        child: Padding(
-          padding: EdgeInsets.all(page.integratedLettering ? 0 : 4),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(11),
+        aspectRatio: _printRatio(page),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14 - _comicStroke(page)),
+          child: ColoredBox(
+            color: Colors.black,
             child: _ComicPageArt(
               imagePath: page.imagePath,
               decodeWidth: decodeWidth,
@@ -1398,7 +1617,7 @@ class _ComicPageArt extends StatelessWidget {
       return Stack(
         key: const ValueKey('comic-art-ready'),
         fit: StackFit.expand,
-        children: [child, overlayBuilder(context)],
+        children: [_printArea(imagePath, child), overlayBuilder(context)],
       );
     },
     errorBuilder: (_, _, _) => const _ComicPageUnavailable(),

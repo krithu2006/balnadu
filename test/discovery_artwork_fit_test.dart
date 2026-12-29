@@ -1,3 +1,4 @@
+import 'package:jain_stories_app/data/discovery_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -88,7 +89,7 @@ void main() {
     final search = Get.find<SearchTabController>();
     search.query.value = 'zxq-empty-search';
     await tester.pumpAndSettle();
-    final message = find.text('search_no_results'.tr);
+    final message = find.text(DiscoveryText.empty.label);
     await tester.ensureVisible(message);
     await tester.pumpAndSettle();
     expect(message, findsOneWidget);
@@ -203,19 +204,26 @@ void main() {
         )
         .onTap!;
     final comicControl = find.byKey(const ValueKey('discover_comic_bahubali'));
-    expect(tester.getSize(comicControl), const Size.square(48));
-    final comicAction = tester.widget<InkWell>(comicControl).onTap!;
+    expect(comicControl, findsNothing);
     storyAction();
-    comicAction();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 650));
+    storyAction();
+    await tester.pumpAndSettle();
     expect(controller.searchFocusNode.hasFocus, isFalse);
+    expect(find.byKey(const ValueKey('story_detail_heading')), findsOneWidget);
+    final readAction = find.byKey(const ValueKey('story_detail_read_story'));
+    await tester.ensureVisible(readAction);
+    await tester.pumpAndSettle();
+    await tester.tap(readAction);
+    await tester.pumpAndSettle();
     expect(find.byType(StoryReaderScreen), findsOneWidget);
     expect(find.byType(ComicReaderScreen), findsNothing);
     Get.back<void>();
     await tester.pumpAndSettle();
     expect(controller.query.value, 'Bahubali');
-    comicAction();
+    final comicAction = find.byKey(const ValueKey('story_detail_read_comic'));
+    await tester.ensureVisible(comicAction);
+    await tester.pumpAndSettle();
+    await tester.tap(comicAction);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 650));
     expect(find.byType(ComicReaderScreen), findsOneWidget);
