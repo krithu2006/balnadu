@@ -308,6 +308,8 @@ void main() {
       maxScrolls: 16,
     );
     expect(find.text('Chanakya Muni'), findsWidgets);
+    Get.find<SearchTabController>().focusSearchField();
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Chanakya');
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Chanakya Muni'), findsWidgets);

@@ -6,6 +6,7 @@ import '../services/parent_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/request_accepted_haptic.dart';
 import 'glass.dart';
+import 'home_utility_menu_route.dart';
 import 'reading_options_sheet.dart';
 import 'spring_press_feedback.dart';
 
@@ -36,20 +37,23 @@ Future<void> showLanguageSheet(BuildContext context) async {
                 selected:
                     locale.languageCode ==
                     language.currentLocale.value.languageCode,
-                child: ListTile(
-                  key: ValueKey('language_sheet_${locale.languageCode}'),
+                child: SpringPressFeedback(
                   enabled: !locked(),
-                  title: Text(LanguageService.labels[locale.languageCode]!),
-                  trailing:
-                      locale.languageCode ==
-                          language.currentLocale.value.languageCode
-                      ? Icon(Icons.check_rounded, color: AppColors.goldText)
-                      : null,
-                  onTap: () {
-                    if (choosing || locked()) return;
-                    choosing = true;
-                    Navigator.pop(sheetContext, locale);
-                  },
+                  child: ListTile(
+                    key: ValueKey('language_sheet_${locale.languageCode}'),
+                    enabled: !locked(),
+                    title: Text(LanguageService.labels[locale.languageCode]!),
+                    trailing:
+                        locale.languageCode ==
+                            language.currentLocale.value.languageCode
+                        ? Icon(Icons.check_rounded, color: AppColors.goldText)
+                        : null,
+                    onTap: () {
+                      if (choosing || locked()) return;
+                      choosing = true;
+                      Navigator.pop(sheetContext, locale);
+                    },
+                  ),
                 ),
               ),
           ],
@@ -57,7 +61,12 @@ Future<void> showLanguageSheet(BuildContext context) async {
       ),
     ),
   );
-  if (selected != null && !locked()) language.setLanguage(selected);
+  if (selected != null &&
+      !locked() &&
+      selected != language.currentLocale.value) {
+    requestAcceptedSelectionHaptic();
+    language.setLanguage(selected);
+  }
 }
 
 /// The app-wide compact language picker.
@@ -266,84 +275,83 @@ class LanguageSelectorMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<Locale>(
-      key: popupKey,
-      tooltip: 'Language',
-      enabled: !locked,
-      onOpened: enableHaptics ? requestAcceptedLightHaptic : null,
-      position: PopupMenuPosition.under,
-      offset: const Offset(0, 6),
-      elevation: 0,
-      color: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      padding: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      itemBuilder: (context) => [
-        PopupMenuItem<Locale>(
-          enabled: false,
-          padding: EdgeInsets.zero,
-          height: 162,
-          child: _LanguagePopupPanel(
-            current: current,
-            onSelected: onSelected,
-            enablePressFeedback: enablePressFeedback,
-          ),
+    return Tooltip(
+      message: 'Language',
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: popupKey,
+          enableFeedback: !enableHaptics,
+          borderRadius: BorderRadius.circular(22),
+          onTap: locked
+              ? null
+              : () async {
+                  if (enableHaptics) requestAcceptedLightHaptic();
+                  final locale = await showAnchoredPanel<Locale>(
+                    origin: context,
+                    placement: PanelPlacement.language,
+                    barrierColor: Colors.transparent,
+                    builder: (_) => _LanguagePopupPanel(
+                      current: current,
+                      enablePressFeedback: enablePressFeedback,
+                    ),
+                  );
+                  if (locale != null && context.mounted) onSelected(locale);
+                },
+          child: enablePressFeedback
+              ? SpringPressFeedback(enabled: !locked, child: child)
+              : child,
         ),
-      ],
-      // Keep the native popup anchor fixed while its original trigger scales.
-      // PopupMenuButton owns its InkWell and exposes no statesController.
-      child: enablePressFeedback
-          ? SpringPressFeedback(enabled: !locked, child: child)
-          : child,
+      ),
     );
   }
 }
 
 class _LanguagePopupPanel extends StatelessWidget {
   final Locale current;
-  final ValueChanged<Locale> onSelected;
+
   final bool enablePressFeedback;
 
   const _LanguagePopupPanel({
     required this.current,
-    required this.onSelected,
+
     this.enablePressFeedback = true,
   });
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 184,
-    child: GlassSurface.overlay(
+  Widget build(BuildContext context) => AnchoredPanel(
+    surface: (radius) => GlassSurface.overlay(
       lens: Lens.menu,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: radius,
       fill: _glassFill(strong: true),
       border: _accentBorder(strong: true),
       boxShadow: _accentGlow(strong: true),
-      padding: const EdgeInsets.all(6),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final locale in LanguageService.supported) ...[
-            _LanguageMenuRow(
-              key: enablePressFeedback
-                  ? ValueKey('language_menu_${locale.languageCode}')
-                  : null,
-              enablePressFeedback: enablePressFeedback,
-              label: LanguageService.labels[locale.languageCode]!,
-              selected: locale.languageCode == current.languageCode,
-              onTap: () {
-                Navigator.of(context).pop();
-                // Finish dismissing the popup route before Get rebuilds the
-                // app for the newly selected locale.
-                WidgetsBinding.instance.addPostFrameCallback(
-                  (_) => onSelected(locale),
-                );
-              },
-            ),
-            if (locale != LanguageService.supported.last)
-              const SizedBox(height: 5),
-          ],
-        ],
+      child: const SizedBox.expand(),
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final locale in LanguageService.supported) ...[
+                _LanguageMenuRow(
+                  key: enablePressFeedback
+                      ? ValueKey('language_menu_${locale.languageCode}')
+                      : null,
+                  enablePressFeedback: enablePressFeedback,
+                  label: LanguageService.labels[locale.languageCode]!,
+                  selected: locale.languageCode == current.languageCode,
+                  onTap: () => Navigator.of(context).pop(locale),
+                ),
+                if (locale != LanguageService.supported.last)
+                  const SizedBox(height: 5),
+              ],
+            ],
+          ),
+        ),
       ),
     ),
   );

@@ -109,3 +109,12 @@ screenshots/
 /firebase-debug.log
 /firestore-debug.log
 /ui-debug.log
+
+# Local screenshots, review packages and confidential story verification
+/.codex-attachments/
+/.review/
+/review_exports/
+/docs/review_exports/**/*.pdf
+/.agents/skills/balnadu-story-verification/
+/tools/export_story_verification.py
+/tools/extract_story_catalogue_test.dart

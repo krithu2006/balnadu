@@ -1,4 +1,5 @@
 import '../../services/auth_copy.dart';
+import '../../widgets/balnadu_motion.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -415,7 +416,7 @@ class _WelcomePage extends StatelessWidget {
                 if (uid == null) return const SizedBox.shrink();
                 return TextButton(
                   key: const ValueKey('signed_out_deletion_receipt'),
-                  onPressed: () => showDialog<void>(
+                  onPressed: () => showMotionDialog<void>(
                     context: context,
                     builder: (context) => Dialog(
                       backgroundColor: Colors.transparent,

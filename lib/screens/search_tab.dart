@@ -1,3 +1,6 @@
+import 'package:flutter/rendering.dart' show RenderProxyBox;
+import '../widgets/artwork_flight.dart';
+import '../widgets/balnadu_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/story_discovery.dart';
 import '../services/profile_service.dart';
@@ -20,7 +23,7 @@ import '../widgets/balnadu_wordmark.dart';
 import '../widgets/glass.dart';
 import '../widgets/floating_page_header.dart';
 import '../widgets/glass_nav_cluster.dart';
-import '../widgets/language_toggle_button.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import '../widgets/responsive_layout.dart';
 import '../widgets/story_list_card.dart';
 import '../widgets/search_lens.dart';
@@ -60,14 +63,25 @@ class SearchTabController extends GetxController {
     }
   }
 
-  /// Wait for Home's tab rebuild before focusing the field, so a repeated
-  /// Search-nav tap opens a keyboard-ready search page even from another tab.
+  final inputKey = GlobalKey();
+  final librarySearch = false.obs;
+
   void focusSearchField() {
+    if (library.value || hasActiveFilter) librarySearch.value = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (searchFocusNode.canRequestFocus) {
+      if (isClosed ||
+          searchFocusNode.context == null ||
+          !searchFocusNode.canRequestFocus) {
+        return;
+      }
+      if (searchFocusNode.hasFocus) {
+        // Android Back can hide the keyboard without clearing field focus.
+        SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+      } else {
         searchFocusNode.requestFocus();
       }
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   final filters = const DiscoveryFilters().obs;
@@ -164,6 +178,7 @@ class SearchTabController extends GetxController {
     clearQuery();
     filters.value = const DiscoveryFilters();
     selectedTags.clear();
+    librarySearch.value = false;
     library.value = false;
   }
 }
@@ -179,12 +194,40 @@ class SearchTab extends StatefulWidget {
 class _SearchTabState extends State<SearchTab> {
   final c = Get.find<SearchTabController>();
   final scroll = ScrollController(keepScrollOffset: false);
+  final scrolled = ValueNotifier(false);
+
+  @override
+  void initState() {
+    super.initState();
+    scroll.addListener(() {
+      // Hysteresis avoids pulsing on tiny reversals at the threshold.
+      if (scroll.offset >= 56) scrolled.value = true;
+      if (scroll.offset <= 8) scrolled.value = false;
+    });
+  }
+
   final filterKey = GlobalKey(), valuesKey = GlobalKey();
   bool opening = false;
   @override
   void dispose() {
     scroll.dispose();
+    scrolled.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(SearchTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.keyboardOpen && !widget.keyboardOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            !opening &&
+            c.query.value.isEmpty &&
+            !widget.keyboardOpen) {
+          c.librarySearch.value = false;
+        }
+      });
+    }
   }
 
   void top() {
@@ -200,6 +243,7 @@ class _SearchTabState extends State<SearchTab> {
   void apply(DiscoveryFilters filters) {
     c.searchFocusNode.unfocus();
     c.typing.value = false;
+    c.librarySearch.value = false;
     c.filters.value = filters;
     top();
   }
@@ -221,7 +265,10 @@ class _SearchTabState extends State<SearchTab> {
         () => StoryDetailScreen(
           storyOverride: story,
           onTabSelected: widget.onTabSelected,
+          artworkTag: ValueKey('discover_cover_${story.id}'),
         ),
+        transition: Transition.noTransition,
+        duration: BalnaduMotion.artwork,
       );
       if (mounted && restore && owner == c.owner) c.focusSearchField();
     } finally {
@@ -265,6 +312,7 @@ class _SearchTabState extends State<SearchTab> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context);
+    final active = TickerMode.valuesOf(context).enabled;
     final language = Get.find<LanguageService>();
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -337,9 +385,9 @@ class _SearchTabState extends State<SearchTab> {
                         : <String>[];
                     final empty = index.entries.isEmpty;
                     return PopScope(
-                      canPop: !results,
+                      canPop: !active || !results,
                       onPopInvokedWithResult: (didPop, _) {
-                        if (!didPop && results) reset();
+                        if (active && !didPop && results) reset();
                       },
                       child: ClipRect(
                         key: const ValueKey('discover_scroll_viewport'),
@@ -356,47 +404,92 @@ class _SearchTabState extends State<SearchTab> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  if (!compact)
-                                    Padding(
-                                      padding: EdgeInsets.fromLTRB(
-                                        pad,
-                                        2,
-                                        pad,
-                                        6,
-                                      ),
-                                      child: const _DiscoverHeader(
-                                        key: ValueKey('discover_fixed_header'),
-                                      ),
-                                    ),
-                                  Padding(
-                                    key: const ValueKey('discover_input_dock'),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: pad,
-                                    ),
-                                    child: _Bar(
-                                      c,
-                                      h,
-                                      filterKey,
-                                      filters.count,
-                                      () => popup(index, states),
-                                      top,
-                                    ),
-                                  ),
                                   if (results)
                                     Padding(
                                       padding: EdgeInsets.fromLTRB(
                                         pad,
-                                        8,
+                                        6,
                                         pad,
                                         0,
                                       ),
-                                      child: _SectionCapsule(
-                                        filters,
-                                        hits.length,
-                                        query,
-                                        reset,
+                                      child: Row(
+                                        children: [
+                                          Tooltip(
+                                            message: DiscoveryText.back.label,
+                                            child: SearchLens(
+                                              key: const ValueKey(
+                                                'discover_section',
+                                              ),
+                                              lens: Lens.search,
+                                              radius: 24,
+                                              tint: Theme.of(
+                                                context,
+                                              ).colorScheme.surface,
+                                              onTap: () {
+                                                requestAcceptedLightHaptic();
+                                                reset();
+                                              },
+                                              child: SizedBox.square(
+                                                dimension: 48,
+                                                child: Icon(
+                                                  Icons.arrow_back_rounded,
+                                                  color: AppColors.ink,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: _ResultsSearch(
+                                              scrolled: scrolled,
+                                              expanded:
+                                                  c.librarySearch.value ||
+                                                  query.isNotEmpty,
+                                              bar: _Bar(
+                                                c,
+                                                h,
+                                                filterKey,
+                                                0,
+                                                null,
+                                                top,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  else ...[
+                                    if (!compact)
+                                      Padding(
+                                        padding: EdgeInsets.fromLTRB(
+                                          pad,
+                                          2,
+                                          pad,
+                                          6,
+                                        ),
+                                        child: const _DiscoverHeader(
+                                          key: ValueKey(
+                                            'discover_fixed_header',
+                                          ),
+                                        ),
+                                      ),
+                                    Padding(
+                                      key: const ValueKey(
+                                        'discover_input_dock',
+                                      ),
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: pad,
+                                      ),
+                                      child: _Bar(
+                                        c,
+                                        h,
+                                        filterKey,
+                                        filters.count,
+                                        () => popup(index, states),
+                                        top,
                                       ),
                                     ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -429,6 +522,7 @@ class _SearchTabState extends State<SearchTab> {
                                       },
                                       (s) {
                                         requestAcceptedLightHaptic();
+                                        c.librarySearch.value = false;
                                         c.library.value =
                                             s == ReadingStatus.any;
                                         apply(DiscoveryFilters(status: s));
@@ -490,6 +584,128 @@ class _SearchTabState extends State<SearchTab> {
   }
 }
 
+/// Only the results viewport can lose its main field. Keep the landing
+/// header pinned. The same lens grows to fit the editor, whose layout and
+/// selection never depend on the current animation width.
+class _ResultsSearch extends StatelessWidget {
+  const _ResultsSearch({
+    required this.scrolled,
+    required this.expanded,
+    required this.bar,
+  });
+  final ValueNotifier<bool> scrolled;
+  final bool expanded;
+  final _Bar bar;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: scrolled,
+    builder: (context, away, _) {
+      final visible = expanded || away;
+      return IgnorePointer(
+        ignoring: !visible,
+        child: ExcludeSemantics(
+          excluding: !visible,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(
+              end: expanded
+                  ? 1.0
+                  : visible
+                  ? 0.0
+                  : -1.0,
+            ),
+            curve: BalnaduMotion.transfer,
+            duration: BalnaduMotion.duration(context, BalnaduMotion.component),
+            child: expanded ? _PinnedEditor(child: bar.editor(context)) : null,
+            builder: (context, value, editor) {
+              if (value <= -1 && !visible) return const SizedBox.shrink();
+              final reveal = value.clamp(0.0, 1.0);
+              return LayoutBuilder(
+                builder: (context, bounds) {
+                  final width = 48 + (bounds.maxWidth - 48) * reveal;
+                  final height = 48 + (bar.height - 48) * reveal;
+                  return Align(
+                    alignment: Alignment.centerRight,
+                    child: Transform.translate(
+                      offset: Offset(0, -12 * math.min(value, 0)),
+                      child: Opacity(
+                        opacity: (1 + value).clamp(0, 1),
+                        child: SizedBox(
+                          width: width,
+                          height: height,
+                          child: SearchLens(
+                            key: ValueKey(
+                              expanded
+                                  ? 'discover_search_field'
+                                  : 'discover_compact_search',
+                            ),
+                            lens: Lens.search,
+                            tint: Theme.of(context).colorScheme.surface,
+                            radius:
+                                24 -
+                                4 * reveal +
+                                2 * math.sin(math.pi * reveal),
+                            onTap: expanded
+                                ? null
+                                : () {
+                                    requestAcceptedLightHaptic();
+                                    bar.c.focusSearchField();
+                                  },
+                            child: expanded
+                                ? ClipRect(
+                                    child: OverflowBox(
+                                      alignment: Alignment.centerLeft,
+                                      minWidth: bounds.maxWidth,
+                                      maxWidth: bounds.maxWidth,
+                                      minHeight: bar.height,
+                                      maxHeight: bar.height,
+                                      child: editor,
+                                    ),
+                                  )
+                                : Transform.scale(
+                                    scale:
+                                        .72 + .28 * (1 + math.min(0.0, value)),
+                                    child: Icon(
+                                      Icons.search_rounded,
+                                      semanticLabel: DiscoveryText.search.label,
+                                      color: AppColors.goldText,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// The pinned header is already on screen. The IME asks EditableText to
+/// reveal its caret on every inset change. Passing that up to the sliver
+/// viewport would scroll the results back to the header's *logical* origin.
+/// The editor still performs its own horizontal caret scrolling.
+class _PinnedEditor extends SingleChildRenderObjectWidget {
+  const _PinnedEditor({required super.child});
+  @override
+  RenderProxyBox createRenderObject(BuildContext context) => _PinnedEditorBox();
+}
+
+class _PinnedEditorBox extends RenderProxyBox {
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) {}
+}
+
 class _Bar extends StatelessWidget {
   const _Bar(
     this.c,
@@ -503,7 +719,88 @@ class _Bar extends StatelessWidget {
   final double height;
   final GlobalKey filterKey;
   final int count;
-  final VoidCallback filter, top;
+  final VoidCallback? filter;
+  final VoidCallback top;
+  Widget editor(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = AppColors.goldText;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: c.searchFocusNode.requestFocus,
+      excludeFromSemantics: true,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 46,
+            child: Icon(Icons.search_rounded, size: 23, color: accent),
+          ),
+          Expanded(
+            child: Semantics(
+              label: DiscoveryText.search.label,
+              child: Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  if (c.query.value.isEmpty)
+                    ExcludeSemantics(
+                      child: IgnorePointer(
+                        child: Text(
+                          DiscoveryText.search.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: AppColors.inkSoft,
+                            shadows: LiquidNavigationGlass.foregroundShadows(
+                              context,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  TextField(
+                    key: c.inputKey,
+                    controller: c.textController,
+                    focusNode: c.searchFocusNode,
+                    textInputAction: TextInputAction.search,
+                    textAlignVertical: TextAlignVertical.center,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: AppColors.ink,
+                    ),
+                    decoration: null,
+                    onChanged: (value) {
+                      c.query.value = value;
+                      c.typing.value = true;
+                      top();
+                    },
+                    onSubmitted: (value) {
+                      c.confirm(value);
+                      top();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (c.query.value.isNotEmpty)
+            IconButton(
+              key: const ValueKey('discover_clear_search'),
+              enableFeedback: false,
+              tooltip: DiscoveryText.clearSearch.label,
+              color: AppColors.ink,
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () {
+                if (c.query.value.isEmpty) return;
+                requestAcceptedLightHaptic();
+                c.clearQuery();
+                top();
+              },
+            )
+          else
+            const SizedBox(width: 12),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -520,113 +817,36 @@ class _Bar extends StatelessWidget {
               lens: Lens.search,
               tint: theme.colorScheme.surface,
               radius: radius,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: c.searchFocusNode.requestFocus,
-                excludeFromSemantics: true,
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 46,
-                      child: Icon(
-                        Icons.search_rounded,
-                        size: 23,
-                        color: accent,
-                      ),
-                    ),
-                    Expanded(
-                      child: Semantics(
-                        label: DiscoveryText.search.label,
-                        child: Stack(
-                          alignment: Alignment.centerLeft,
-                          children: [
-                            if (c.query.value.isEmpty)
-                              ExcludeSemantics(
-                                child: IgnorePointer(
-                                  child: Text(
-                                    DiscoveryText.search.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodyLarge?.copyWith(
-                                      color: AppColors.inkSoft,
-                                      shadows:
-                                          LiquidNavigationGlass.foregroundShadows(
-                                            context,
-                                          ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            TextField(
-                              key: const ValueKey('discovery_input'),
-                              controller: c.textController,
-                              focusNode: c.searchFocusNode,
-                              textInputAction: TextInputAction.search,
-                              textAlignVertical: TextAlignVertical.center,
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                color: AppColors.ink,
-                              ),
-                              decoration: null,
-                              onChanged: (value) {
-                                c.query.value = value;
-                                c.typing.value = true;
-                                top();
-                              },
-                              onSubmitted: (value) {
-                                c.confirm(value);
-                                top();
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (c.query.value.isNotEmpty)
-                      IconButton(
-                        key: const ValueKey('discover_clear_search'),
-                        enableFeedback: false,
-                        tooltip: DiscoveryText.clearSearch.label,
-                        color: AppColors.ink,
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () {
-                          if (c.query.value.isEmpty) return;
-                          requestAcceptedLightHaptic();
-                          c.clearQuery();
-                          top();
-                        },
-                      )
-                    else
-                      const SizedBox(width: 12),
-                  ],
-                ),
-              ),
+              child: editor(context),
             ),
           ),
-          const SizedBox(width: 10),
-          SizedBox.square(
-            key: filterKey,
-            dimension: height,
-            child: SearchLens(
-              key: const ValueKey('discover_filter'),
-              lens: Lens.search,
-              tint: theme.colorScheme.surface,
-              radius: radius,
-              onTap: filter,
-              child: Center(
-                child: Semantics(
-                  label: DiscoveryText.filter.label,
-                  value: count == 0 ? null : '$count',
-                  child: Badge(
-                    isLabelVisible: count > 0,
-                    backgroundColor: AppColors.ink,
-                    textColor: AppColors.cream,
-                    label: Text('$count'),
-                    child: Icon(Icons.tune_rounded, color: accent),
+          if (filter != null) ...[
+            const SizedBox(width: 10),
+            SizedBox.square(
+              key: filterKey,
+              dimension: height,
+              child: SearchLens(
+                key: const ValueKey('discover_filter'),
+                lens: Lens.search,
+                tint: theme.colorScheme.surface,
+                radius: radius,
+                onTap: filter,
+                child: Center(
+                  child: Semantics(
+                    label: DiscoveryText.filter.label,
+                    value: count == 0 ? null : '$count',
+                    child: Badge(
+                      isLabelVisible: count > 0,
+                      backgroundColor: AppColors.ink,
+                      textColor: AppColors.cream,
+                      label: Text('$count'),
+                      child: Icon(Icons.tune_rounded, color: accent),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -907,92 +1127,6 @@ class _Landing extends StatelessWidget {
   }
 }
 
-class _SectionCapsule extends StatelessWidget {
-  const _SectionCapsule(this.f, this.count, this.query, this.back);
-  final DiscoveryFilters f;
-  final int count;
-  final String query;
-  final VoidCallback back;
-  @override
-  Widget build(BuildContext context) {
-    final text = query.trim().isNotEmpty || f.values.isNotEmpty
-        ? DiscoveryText.matches
-        : f.status == ReadingStatus.any
-        ? DiscoveryText.library
-        : f.status.text;
-    return SearchLens(
-      key: const ValueKey('discover_section'),
-      lens: Lens.search,
-      tint: Theme.of(context).colorScheme.surface,
-      radius: 24,
-      onTap: () {
-        requestAcceptedLightHaptic();
-        back();
-      },
-      // Protect only the foreground ink as artwork passes under the header.
-      child: IconTheme.merge(
-        data: IconThemeData(
-          shadows: LiquidNavigationGlass.foregroundShadows(context),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Row(
-            children: [
-              Tooltip(
-                message: DiscoveryText.back.label,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Icon(
-                    Icons.arrow_back_rounded,
-                    color: AppColors.ink,
-                    size: 23,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    text.label,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w800,
-                      shadows: LiquidNavigationGlass.foregroundShadows(context),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      '$count ${(count == 1 ? DiscoveryText.story : DiscoveryText.stories).label}',
-                      key: const ValueKey('discover_count'),
-                      textAlign: TextAlign.end,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: AppColors.ink,
-                        shadows: LiquidNavigationGlass.foregroundShadows(
-                          context,
-                        ),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ResultsHeader extends StatelessWidget {
   const _ResultsHeader(this.f, this.suggestions, this.apply, this.select);
   final DiscoveryFilters f;
@@ -1032,6 +1166,25 @@ class _ResultsHeader extends StatelessWidget {
         ),
       ),
     );
+    final chips = Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        if (f.status != ReadingStatus.any)
+          chip(f.status.text.label, f.withStatus(ReadingStatus.any)),
+        for (final id in f.values) chip(searchValues[id]!.label, f.toggle(id)),
+        if (f.alpha)
+          chip(
+            f.descending ? "Z–A" : DiscoveryText.alpha.label,
+            f.withSort(false),
+          ),
+        if (f.count > 0)
+          TextButton(
+            onPressed: () => change(const DiscoveryFilters()),
+            child: Text(DiscoveryText.clearFilters.label),
+          ),
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1052,32 +1205,15 @@ class _ResultsHeader extends StatelessWidget {
               ),
             ),
         ],
-        AnimatedSize(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 180),
-          alignment: Alignment.topLeft,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              if (f.status != ReadingStatus.any)
-                chip(f.status.text.label, f.withStatus(ReadingStatus.any)),
-              for (final id in f.values)
-                chip(searchValues[id]!.label, f.toggle(id)),
-              if (f.alpha)
-                chip(
-                  f.descending ? "Z–A" : DiscoveryText.alpha.label,
-                  f.withSort(false),
-                ),
-              if (f.count > 0)
-                TextButton(
-                  onPressed: () => change(const DiscoveryFilters()),
-                  child: Text(DiscoveryText.clearFilters.label),
-                ),
-            ],
+        if (BalnaduMotion.reduced(context))
+          chips
+        else
+          AnimatedSize(
+            curve: BalnaduMotion.transfer,
+            duration: BalnaduMotion.component,
+            alignment: Alignment.topLeft,
+            child: chips,
           ),
-        ),
         const SizedBox(height: 10),
       ],
     );
@@ -1097,19 +1233,23 @@ class _Result extends StatelessWidget {
       color: AppColors.inkSoft,
       fontSize: 13,
     );
-    final photo = ClipRRect(
-      borderRadius: BorderRadius.circular(13),
-      child: Image.asset(
-        story.coverImagePath,
-        key: ValueKey('discover_cover_${story.id}'),
-        fit: BoxFit.contain,
-        width: 84,
-        height: 98,
-        cacheWidth: (118 * MediaQuery.devicePixelRatioOf(context)).round(),
-        excludeFromSemantics: true,
-        errorBuilder: (_, e, s) => const SizedBox.square(
-          dimension: 72,
-          child: Icon(Icons.book_outlined),
+    final photo = ArtworkFlight(
+      tag: ValueKey('discover_cover_${story.id}'),
+      radius: 13,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(13),
+        child: Image.asset(
+          story.coverImagePath,
+          key: ValueKey('discover_cover_${story.id}'),
+          fit: BoxFit.contain,
+          width: 84,
+          height: 98,
+          cacheWidth: (118 * MediaQuery.devicePixelRatioOf(context)).round(),
+          excludeFromSemantics: true,
+          errorBuilder: (_, e, s) => const SizedBox.square(
+            dimension: 72,
+            child: Icon(Icons.book_outlined),
+          ),
         ),
       ),
     );
@@ -1339,38 +1479,16 @@ class _DiscoverHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 62,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final languageWidth = math.min(112.0, constraints.maxWidth * .27);
-          return Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    key: const ValueKey('discover_wordmark'),
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: const LiquidNavigationGlass(
-                      padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      child: BalnaduWordmark(),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                key: const ValueKey('discover_language_selector'),
-                width: languageWidth,
-                child: const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: LanguageToggleButton(optical: true),
-                ),
-              ),
-            ],
-          );
-        },
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FittedBox(
+          key: const ValueKey('discover_wordmark'),
+          fit: BoxFit.scaleDown,
+          child: const LiquidNavigationGlass(
+            padding: EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            child: BalnaduWordmark(),
+          ),
+        ),
       ),
     );
   }

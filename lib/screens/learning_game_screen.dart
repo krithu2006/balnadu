@@ -1,3 +1,4 @@
+import '../utils/request_accepted_haptic.dart';
 import '../features/adventure/world_copy.dart';
 import '../features/adventure/memory_round.dart';
 import 'dart:math' as math;
@@ -68,7 +69,9 @@ class _LearningGameScreenState extends State<LearningGameScreen> {
   bool completed = false;
 
   void _completionChanged(bool value) {
-    if (completed != value) setState(() => completed = value);
+    if (completed == value) return;
+    setState(() => completed = value);
+    if (value) requestAcceptedLightHaptic();
   }
 
   @override
@@ -664,6 +667,7 @@ class _GameTile extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: SpringPressFeedback.builder(
+        response: SpringPressFeedback.game,
         enabled: onTap != null,
         builder: (context, states) => GlassSurface(
           borderRadius: radius,

@@ -1,3 +1,4 @@
+import 'balnadu_motion.dart';
 import 'glass_gesture.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +23,7 @@ class SpringPressFeedback extends StatefulWidget {
     this.enabled = true,
     this.loading = false,
     this.compressionScale = pressedScale,
+    this.response = TouchResponse.glass,
   }) : assert(compressionScale > 0 && compressionScale <= 1),
        builder = null;
 
@@ -31,6 +33,7 @@ class SpringPressFeedback extends StatefulWidget {
     this.enabled = true,
     this.loading = false,
     this.compressionScale = pressedScale,
+    this.response = TouchResponse.glass,
   }) : assert(compressionScale > 0 && compressionScale <= 1),
        child = null;
 
@@ -41,6 +44,7 @@ class SpringPressFeedback extends StatefulWidget {
 
   /// Resting hit bounds remain fixed; navigation can opt into a .96 press.
   final double compressionScale;
+  final TouchResponse response;
 
   /// Let the rim follow this control's existing spring without another ticker.
   static Animation<double>? animationOf(BuildContext context) {
@@ -62,11 +66,12 @@ class SpringPressFeedback extends StatefulWidget {
     return context.findAncestorStateOfType<_SpringPressFeedbackState>()?._spot;
   }
 
-  static const double pressedScale = .97;
-  static final SpringDescription pressSpring =
-      SpringDescription.withDampingRatio(mass: 1, stiffness: 900, ratio: 1);
-  static final SpringDescription releaseSpring =
-      SpringDescription.withDampingRatio(mass: 1, stiffness: 500, ratio: .78);
+  static const card = TouchResponse.card,
+      reader = TouchResponse.reader,
+      game = TouchResponse.game;
+  static const double pressedScale = BalnaduMotion.controlScale;
+  static final pressSpring = BalnaduMotion.pressSpring;
+  static final releaseSpring = BalnaduMotion.releaseSpring;
 
   @override
   State<SpringPressFeedback> createState() => _SpringPressFeedbackState();
@@ -145,7 +150,7 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
         value,
         held ? 1 : 0,
         velocity,
-        tolerance: const Tolerance(distance: .001, velocity: .001),
+        tolerance: const Tolerance(distance: .001, velocity: .02),
         snapToEnd: true,
       ),
     );
@@ -204,9 +209,7 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduceMotion =
-        MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.accessibleNavigationOf(context);
+    _reduceMotion = BalnaduMotion.reduced(context);
     _tickersEnabled = TickerMode.valuesOf(context).enabled;
     if (!_canAnimate) _reset();
   }
@@ -246,14 +249,13 @@ class _SpringPressFeedbackState extends State<SpringPressFeedback>
       child: widget.builder?.call(context, _states) ?? widget.child!,
       builder: (context, child) {
         final t = _canAnimate ? _compression.value : 0.0;
-        final base = 1 - (1 - widget.compressionScale) * t;
-        final x = _motion.x.value.clamp(-1.0, 1.0),
-            y = _motion.y.value.clamp(-1.0, 1.0);
         return Transform(
           alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..translateByDouble(3 * x, 3 * y, 0, 1)
-            ..scaleByDouble(base + .038 * x.abs(), base + .038 * y.abs(), 1, 1),
+          transform: _motion.transform(
+            widget.response,
+            t,
+            widget.compressionScale,
+          ),
           transformHitTests: false,
           child: child,
         );

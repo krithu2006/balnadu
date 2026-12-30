@@ -123,11 +123,60 @@ Future<T?> showHomeUtilityMenu<T>({
   return navigator.push<T>(route);
 }
 
+enum PanelPlacement { home, discovery, language, profile }
+
+Rect? _panelBounds(BuildContext? origin, NavigatorState navigator) {
+  if (origin == null || !origin.mounted) return null;
+  final source = origin.findRenderObject();
+  final overlay = navigator.overlay?.context.findRenderObject();
+  if (source is! RenderBox ||
+      !source.attached ||
+      !source.hasSize ||
+      overlay is! RenderBox) {
+    return null;
+  }
+  return MatrixUtils.transformRect(
+    source.getTransformTo(overlay),
+    Offset.zero & source.size,
+  );
+}
+
+Future<T?> showAnchoredPanel<T>({
+  required BuildContext origin,
+  required PanelPlacement placement,
+  required Color barrierColor,
+  required WidgetBuilder builder,
+  String? barrierLabel,
+}) {
+  final navigator = Navigator.of(origin, rootNavigator: true);
+  final bounds = _panelBounds(origin, navigator);
+  if (bounds == null || ModalRoute.isCurrentOf(origin) == false) {
+    return Future.value();
+  }
+  final label =
+      barrierLabel ?? MaterialLocalizations.of(origin).modalBarrierDismissLabel;
+  return navigator.push(
+    HomeUtilityMenuRoute<T>(
+      anchor: null,
+      origin: origin,
+      placement: placement,
+      triggerRect: bounds,
+      reducedMotion: _reduceMenuMotion(origin),
+      triggerLabel: label,
+      barrierColor: barrierColor,
+      barrierLabel: label,
+      pageBuilder: (context, _, _) => builder(context),
+    ),
+  );
+}
+
 /// Native modal focus, Escape, Back and the dismissible barrier are retained.
 /// Pop is committed only after the SAME progress/geometry returns to zero.
 class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
   HomeUtilityMenuRoute({
     required this._anchor,
+    this.origin,
+    this.placement = PanelPlacement.home,
     required Rect triggerRect,
     required super.pageBuilder,
     required Color barrierColor,
@@ -157,7 +206,9 @@ class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
     ratio: .9,
   );
 
-  final HomeMenuAnchor _anchor;
+  final HomeMenuAnchor? _anchor;
+  final BuildContext? origin;
+  final PanelPlacement placement;
   Rect _triggerRect;
   final String triggerLabel;
   final _stateChanges = _MenuStateChanges();
@@ -181,7 +232,12 @@ class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
   Rect get triggerRect => _triggerRect;
   Rect get expandedRect => _expandedRect;
   Rect get currentRect => Rect.lerp(triggerRect, _expandedRect, _t)!;
-  double get currentRadius => lerpDouble(25, 28, _t)!;
+  double get currentRadius => lerpDouble(25, switch (placement) {
+    PanelPlacement.discovery => 26,
+    PanelPlacement.language => 22,
+    _ => 28,
+  }, _t)!;
+  double get fillProgress => const Cubic(.23, 1, .32, 1).transform(_t);
   double get contentOpacity => ((_t - .35) / .65).clamp(0.0, 1.0);
   bool get closing => _closing;
 
@@ -279,7 +335,10 @@ class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
       // untouched and returns to the real button's updated resting position.
       // Never remeasure mid-flight: that would change the interruption path.
       if (_progress.value == 1 && navigator != null) {
-        _triggerRect = _anchor._bounds(navigator!) ?? _triggerRect;
+        _triggerRect =
+            _anchor?._bounds(navigator!) ??
+            _panelBounds(origin, navigator!) ??
+            _triggerRect;
       }
       _closing = true;
       _retarget(0);
@@ -319,17 +378,36 @@ class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
   @override
   Widget buildModalBarrier() => AnimatedBuilder(
     animation: _progress,
-    builder: (context, _) => _MenuBarrierPassThrough(
-      trigger: navigator == null
-          ? triggerRect
-          : _anchor._bounds(navigator!) ?? triggerRect,
-      child: ModalBarrier(
+    builder: (context, _) {
+      final barrier = ModalBarrier(
         color: Color.lerp(Colors.transparent, barrierColor, _t),
         dismissible: true,
         semanticsLabel: barrierLabel,
         barrierSemanticsDismissible: semanticsDismissible,
-      ),
-    ),
+      );
+      if (placement != PanelPlacement.home) {
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            barrier,
+            Positioned.fromRect(
+              rect: triggerRect,
+              child: GestureDetector(
+                excludeFromSemantics: true,
+                behavior: HitTestBehavior.opaque,
+                onTap: _toggleAtTrigger,
+              ),
+            ),
+          ],
+        );
+      }
+      return _MenuBarrierPassThrough(
+        trigger: navigator == null
+            ? triggerRect
+            : _anchor!._bounds(navigator!) ?? triggerRect,
+        child: barrier,
+      );
+    },
   );
 
   void updateReducedMotion(bool reduced) {
@@ -345,10 +423,63 @@ class HomeUtilityMenuRoute<T> extends RawDialogRoute<T> {
   void dispose() {
     _disposed = true;
     ++_generation;
-    _anchor._setOpen(false);
+    _anchor?._setOpen(false);
     _progress.dispose();
     _stateChanges.dispose();
     super.dispose();
+  }
+}
+
+Widget _reveal(HomeUtilityMenuRoute<dynamic> route, Widget? content) {
+  final visible = route.contentOpacity > 0;
+  final focusable = !route.closing && route.contentOpacity > .9;
+  return IgnorePointer(
+    ignoring: route.closing || !visible,
+    child: ExcludeFocus(
+      excluding: !focusable,
+      child: ExcludeSemantics(
+        excluding: !focusable,
+        child: Opacity(
+          key: const ValueKey('home_menu_fade'),
+          opacity: route.contentOpacity,
+          child: Transform.translate(
+            offset: Offset(
+              6 * (1 - route.contentOpacity),
+              -8 * (1 - route.contentOpacity),
+            ),
+            child: content,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Keep the live optical material separate from the fixed-size contents.
+class AnchoredPanel extends StatelessWidget {
+  const AnchoredPanel({super.key, required this.surface, required this.child});
+  final Widget Function(BorderRadius) surface;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final route = ModalRoute.of(context)! as HomeUtilityMenuRoute<dynamic>;
+    route.updateReducedMotion(_reduceMenuMotion(context));
+    final padding = MediaQuery.paddingOf(context);
+    return SizedBox.expand(
+      child: AnimatedBuilder(
+        animation: route._repaint,
+        child: RepaintBoundary(child: child),
+        builder: (context, content) => _HomeMenuMorphLayout(
+          route: route,
+          progress: route._t,
+          padding: padding,
+          children: [
+            surface(BorderRadius.circular(route.currentRadius)),
+            _reveal(route, content),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -382,15 +513,13 @@ class HomeUtilityMenuTransition extends StatelessWidget {
         // Material develops ahead of geometry so a still-large closing surface
         // retains its weight. Both directions use this same endpoint-preserving
         // curve; contents keep their independent, original reveal/fade.
-        final fillProgress = const Cubic(.23, 1, .32, 1).transform(t);
+        final fillProgress = route.fillProgress;
         final rim =
             panel.border ??
             Border.all(color: AppColors.glassFloatingRim, width: 1);
         final shadow =
             panel.boxShadow ??
             (dark ? AppColors.glassShadowLifted : AppColors.glassShadow);
-        final visible = route.contentOpacity > 0;
-        final focusable = !route.closing && route.contentOpacity > .9;
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -432,20 +561,7 @@ class HomeUtilityMenuTransition extends StatelessWidget {
                     child: const SizedBox.expand(),
                   ),
                 ),
-                IgnorePointer(
-                  ignoring: route.closing || !visible,
-                  child: ExcludeFocus(
-                    excluding: !focusable,
-                    child: ExcludeSemantics(
-                      excluding: !focusable,
-                      child: Opacity(
-                        key: const ValueKey('home_menu_fade'),
-                        opacity: route.contentOpacity,
-                        child: content,
-                      ),
-                    ),
-                  ),
-                ),
+                _reveal(route, content),
               ],
             ),
           ],
@@ -558,22 +674,84 @@ class _HomeMenuMorphBox extends RenderBox
     size = constraints.biggest;
     final glass = firstChild!;
     final contents = childAfter(glass)!;
-    final width = math.min(
-      294.0,
-      math.max(0.0, size.width - _padding.horizontal - 32),
-    );
-    final maxHeight = math.max(0.0, size.height - _padding.vertical - 88);
-    // The target layout is identical at every progress and in both directions.
-    contents.layout(
-      BoxConstraints(minWidth: width, maxWidth: width, maxHeight: maxHeight),
-      parentUsesSize: true,
-    );
-    _route._expandedRect = Rect.fromLTWH(
-      size.width - _padding.right - 16 - width,
-      _padding.top + 72,
-      width,
-      contents.size.height,
-    );
+    if (_route.placement == PanelPlacement.home) {
+      final width = math.min(
+        294.0,
+        math.max(0.0, size.width - _padding.horizontal - 32),
+      );
+      final maxHeight = math.max(0.0, size.height - _padding.vertical - 88);
+      // The target layout is identical at every progress and in both directions.
+      contents.layout(
+        BoxConstraints(minWidth: width, maxWidth: width, maxHeight: maxHeight),
+        parentUsesSize: true,
+      );
+      _route._expandedRect = Rect.fromLTWH(
+        size.width - _padding.right - 16 - width,
+        _padding.top + 72,
+        width,
+        contents.size.height,
+      );
+    } else {
+      final language = _route.placement == PanelPlacement.language;
+      final profile = _route.placement == PanelPlacement.profile;
+      final inset = language ? 8.0 : 20.0;
+      final safe = profile
+          ? EdgeInsets.fromLTRB(
+              math.max(22, _padding.left),
+              math.max(24, _padding.top),
+              math.max(22, _padding.right),
+              math.max(24, _padding.bottom),
+            )
+          : _padding +
+                EdgeInsets.symmetric(
+                  horizontal: inset,
+                  vertical: language ? 8 : 14,
+                );
+      final area = safe.deflateRect(Offset.zero & size);
+      final width = math.max(
+        0.0,
+        math.min(
+          area.width,
+          language
+              ? 184.0
+              : profile
+              ? 520.0
+              : 420.0,
+        ),
+      );
+      final height = profile
+          ? area.height * .84
+          : language
+          ? area.height
+          : math.min(
+              area.height,
+              math.min(680.0, (size.height * .94).floorToDouble()),
+            );
+      contents.layout(
+        BoxConstraints(
+          minWidth: width,
+          maxWidth: width,
+          maxHeight: math.max(0, height),
+        ),
+        parentUsesSize: true,
+      );
+      final anchor = _route.triggerRect;
+      final h = contents.size.height;
+      _route._expandedRect = language
+          ? Rect.fromLTWH(
+              (anchor.center.dx > area.center.dx
+                      ? anchor.right - width
+                      : anchor.left)
+                  .clamp(area.left, math.max(area.left, area.right - width)),
+              (anchor.bottom + 14).clamp(
+                area.top,
+                math.max(area.top, area.bottom - h),
+              ),
+              width,
+              h,
+            )
+          : Rect.fromCenter(center: area.center, width: width, height: h);
+    }
     _liveRect = Rect.lerp(_route.triggerRect, _route.expandedRect, _progress)!;
     glass.layout(BoxConstraints.tight(_liveRect.size));
     for (final child in [glass, contents]) {
@@ -588,7 +766,8 @@ class _HomeMenuMorphBox extends RenderBox
     // Once the moving panel clears its anchor, a full-screen path clip
     // no longer excludes any pixels. Keep the rounded contents clip local.
     final trigger = _route.triggerRect.inflate(1);
-    if (!trigger.overlaps(_liveRect.inflate(32))) {
+    if (_route.placement != PanelPlacement.home ||
+        !trigger.overlaps(_liveRect.inflate(32))) {
       _paintPanel(context, offset, glass, contents);
       return;
     }
@@ -634,7 +813,8 @@ class _HomeMenuMorphBox extends RenderBox
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    if (_route.triggerRect.contains(position) ||
+    if (((_route.closing || _route.placement == PanelPlacement.home) &&
+            _route.triggerRect.contains(position)) ||
         !BorderRadius.circular(
           _route.currentRadius,
         ).toRRect(_liveRect).contains(position)) {
@@ -645,7 +825,8 @@ class _HomeMenuMorphBox extends RenderBox
 
   @override
   bool hitTestSelf(Offset position) =>
-      !_route.triggerRect.contains(position) &&
+      ((!_route.closing && _route.placement != PanelPlacement.home) ||
+          !_route.triggerRect.contains(position)) &&
       BorderRadius.circular(
         _route.currentRadius,
       ).toRRect(_liveRect).contains(position);

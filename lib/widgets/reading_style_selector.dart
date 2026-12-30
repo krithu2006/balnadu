@@ -1,3 +1,4 @@
+import 'balnadu_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../services/settings_service.dart';
@@ -27,11 +28,15 @@ Future<ReaderStyle?> showReadingStyleSelector(
           children: [
             for (final style in ReaderStyle.values)
               _ReadingStyleOption(
+                enablePressFeedback: true,
                 style: style,
                 selected: settings.readerStyle.value == style,
                 onTap: () {
                   if (choosing) return;
                   choosing = true;
+                  if (settings.readerStyle.value != style) {
+                    requestAcceptedSelectionHaptic();
+                  }
                   settings.setReaderStyle(style);
                   Navigator.pop(sheetContext, style);
                 },
@@ -49,10 +54,7 @@ Future<ReaderStyle?> showReadingStyleSelector(
       alpha: Theme.of(context).brightness == Brightness.dark ? .20 : .12,
     ),
     constraints: const BoxConstraints(maxWidth: 560),
-    sheetAnimationStyle: const AnimationStyle(
-      duration: Duration(milliseconds: 260),
-      reverseDuration: Duration(milliseconds: 240),
-    ),
+    sheetAnimationStyle: BalnaduMotion.sheetStyle(context),
     builder: (sheetContext) {
       final animation = ModalRoute.of(sheetContext)?.animation;
       final sheet = SafeArea(

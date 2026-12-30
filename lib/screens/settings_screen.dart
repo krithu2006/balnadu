@@ -1,3 +1,4 @@
+import '../widgets/balnadu_motion.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -89,7 +90,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final password = TextEditingController();
       final bool? confirmed;
       try {
-        confirmed = await showDialog<bool>(
+        confirmed = await showMotionDialog<bool>(
           context: context,
           builder: (dialogContext) => Dialog(
             backgroundColor: Colors.transparent,
@@ -246,7 +247,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         : journal.localCleanupPending(uid)
         ? 'deletion_local_pending'.tr
         : 'deletion_local_complete'.tr;
-    final resolve = await showDialog<bool>(
+    final resolve = await showMotionDialog<bool>(
       context: context,
       builder: (context) => Dialog(
         backgroundColor: Colors.transparent,
@@ -370,6 +371,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     onTap: () {
                                       requestAcceptedLightHaptic();
                                       showModalBottomSheet<void>(
+                                        sheetAnimationStyle:
+                                            BalnaduMotion.sheetStyle(context),
                                         context: context,
                                         isScrollControlled: true,
                                         constraints: const BoxConstraints(
@@ -733,7 +736,7 @@ Future<void> _importData(BuildContext context) async {
       if (verified != true || !context.mounted || !target()) return;
     }
     authorization = parent.captureTarget();
-    final restore = await showDialog<bool>(
+    final restore = await showMotionDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.creamCard,
@@ -803,7 +806,7 @@ Future<void> _showDataProgress(
   Future<void> Function() operation,
 ) async {
   if (!context.mounted) return;
-  showDialog<void>(
+  showMotionDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (_) => PopScope(
@@ -865,7 +868,7 @@ Future<void> _confirmReset(
   }
   if (!target()) return;
   final authorization = parent.captureTarget();
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showMotionDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: AppColors.creamCard,

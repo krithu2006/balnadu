@@ -1,3 +1,4 @@
+import 'balnadu_motion.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
@@ -15,10 +16,7 @@ Future<T?> showReadingOptionsSheet<T>(
     isScrollControlled: true,
     constraints: const BoxConstraints(maxWidth: 560),
     barrierColor: Colors.black.withValues(alpha: AppColors.isDark ? .32 : .28),
-    sheetAnimationStyle: const AnimationStyle(
-      duration: Duration(milliseconds: 260),
-      reverseDuration: Duration(milliseconds: 240),
-    ),
+    sheetAnimationStyle: BalnaduMotion.sheetStyle(context),
     builder: (sheetContext) {
       route = ModalRoute.of(sheetContext);
       return builder(sheetContext);

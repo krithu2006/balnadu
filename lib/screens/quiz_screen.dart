@@ -1,3 +1,4 @@
+import '../widgets/balnadu_motion.dart';
 import '../models/interactive_quiz.dart';
 import 'interactive_quiz_screen.dart';
 import '../data/classic_review.dart';
@@ -285,7 +286,7 @@ class _QuestionView extends StatelessWidget {
       ),
       SizedBox(height: compact ? 16 : 24),
       AnimatedSwitcher(
-        duration: reduced ? Duration.zero : const Duration(milliseconds: 230),
+        duration: reduced ? Duration.zero : BalnaduMotion.component,
         transitionBuilder: (child, animation) => FadeTransition(
           opacity: animation,
           child: SlideTransition(
@@ -413,10 +414,11 @@ class _OptionTile extends StatelessWidget {
     return Semantics(
       selected: selected,
       child: SpringPressFeedback.builder(
+        response: SpringPressFeedback.game,
         enabled: onTap != null,
         builder: (context, states) => TweenAnimationBuilder<double>(
           tween: Tween(end: state == _OptionState.idle ? 0 : 1),
-          duration: reduced ? Duration.zero : const Duration(milliseconds: 200),
+          duration: reduced ? Duration.zero : BalnaduMotion.component,
           curve: Curves.easeOutCubic,
           builder: (context, value, child) => GlassSurface(
             lens: Lens.button,

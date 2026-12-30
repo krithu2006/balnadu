@@ -342,7 +342,7 @@ void main() {
       expect(tester.getRect(_feedback(control)), bounds);
       final held = await _press(tester, control);
       await tester.pumpAndSettle();
-      expect(_scale(tester, control), .97);
+      expect(_scale(tester, control), .983);
       await held.up();
       final edge = Offset(bounds.right - 1, bounds.center.dy);
       final edgeTap = await tester.startGesture(edge);
@@ -512,6 +512,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AllStoriesPage), findsNothing);
       expect(_key('discover_story_shravanabelagola'), findsOneWidget);
+      expect(_key('discover_filter'), findsNothing);
+      await tester.tap(_key('discover_section'));
+      await tester.pumpAndSettle();
       await tester.tap(_key('discover_filter'));
       await tester.pumpAndSettle();
       await tester.tap(_key('discover_chip_Ahimsa'));

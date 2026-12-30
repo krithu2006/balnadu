@@ -167,8 +167,26 @@ class _ReadingAccessGateState extends State<ReadingAccessGate>
     WidgetsBinding.instance.removeObserver(this);
     _checkpoint?.cancel();
     _elapsed.stop();
-    _saveTime(DateTime.now());
-    _progress.settleReadingSeconds(this);
+    // Disposal runs under Flutter's tree lock. A whole second of reading
+    // changes observable progress, so publish it once the tree is unlocked.
+    final seconds = (_elapsed.elapsed - _settled).inSeconds;
+    if (seconds > 0 && _ownsReader) {
+      final storyId = widget.storyId;
+      final kind = widget.kind;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_ownsReader && !_progress.isClosed) {
+          _progress.addReadingTime(
+            Duration(seconds: seconds),
+            storyId: storyId,
+            kind: kind,
+            countTowardToday: _day == DateUtils.dateOnly(DateTime.now()),
+          );
+        }
+        _progress.settleReadingSeconds(this);
+      });
+    } else {
+      _progress.settleReadingSeconds(this);
+    }
     super.dispose();
   }
 

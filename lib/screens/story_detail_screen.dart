@@ -1,3 +1,5 @@
+import '../widgets/artwork_flight.dart';
+import '../widgets/balnadu_motion.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -141,8 +143,14 @@ typedef BahubaliDetailScreen = StoryDetailScreen;
 class StoryDetailScreen extends StatelessWidget {
   final ValueChanged<int>? onTabSelected;
   final Story? storyOverride;
+  final Object? artworkTag;
 
-  const StoryDetailScreen({super.key, this.onTabSelected, this.storyOverride});
+  const StoryDetailScreen({
+    super.key,
+    this.onTabSelected,
+    this.storyOverride,
+    this.artworkTag,
+  });
 
   void _selectTab(int index) {
     Get.back();
@@ -171,6 +179,7 @@ class StoryDetailScreen extends StatelessWidget {
       if (storyOverride != null && story.id != storyOverride!.id) {
         return const StoryUnavailableNotice();
       }
+      final tag = artworkTag ?? ('detail', story.id);
       final comicTotal = actualComicPageCount(story);
       final storyResume = _storyResumeState(
         story,
@@ -184,90 +193,108 @@ class StoryDetailScreen extends StatelessWidget {
           kGlassNavClusterInset +
           GlassNavCluster.bottomSystemClearance(context) +
           16;
-      return Scaffold(
-        backgroundColor: AppColors.cream,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: HeritageSurface(strength: AppColors.isDark ? .13 : .89),
-            ),
-            Positioned.fill(
-              child: SafeArea(
-                bottom: false,
-                child: ResponsiveContent(
-                  maxWidth: 680,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final wide = constraints.maxWidth >= 560;
-                      final edge = wide ? 24.0 : 14.0;
-                      return Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          edge,
-                          8,
-                          edge,
-                          clearance - 4,
-                        ),
-                        child: Column(
-                          children: [
-                            ArtworkNavigation(child: _StoryDetailHeader(story)),
-                            const SizedBox(height: 10),
-                            Expanded(
-                              child: LayoutBuilder(
-                                builder: (context, box) {
-                                  return SingleChildScrollView(
-                                    key: const ValueKey('story_detail_scroll'),
-                                    physics: const ClampingScrollPhysics(),
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        minHeight: box.maxHeight,
-                                      ),
-                                      child: _DetailLayout(
-                                        children: [
-                                          _DetailHero(
-                                            assetPath: storyDetailArtworkPath(
-                                              story,
-                                            ),
-                                            fallbackPath: story.cardBannerPath,
-                                          ),
-                                          _LiquidTitleBlock(story),
-                                          _LiquidStoryStats(
-                                            story: story,
-                                            comicTotal: comicTotal,
-                                          ),
-                                          _LiquidReadingActions(
-                                            story: story,
-                                            storyResume: storyResume,
-                                            comicResume: comicResume,
-                                            comicTotal: comicTotal,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+      return ArtworkStage(
+        child: ArtworkArrival(
+          enabled: artworkTag != null,
+          child: Scaffold(
+            backgroundColor: AppColors.cream,
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: HeritageSurface(
+                    strength: AppColors.isDark ? .13 : .89,
                   ),
                 ),
-              ),
+                Positioned.fill(
+                  child: SafeArea(
+                    bottom: false,
+                    child: ResponsiveContent(
+                      maxWidth: 680,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final wide = constraints.maxWidth >= 560;
+                          final edge = wide ? 24.0 : 14.0;
+                          return Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              edge,
+                              8,
+                              edge,
+                              clearance - 4,
+                            ),
+                            child: Column(
+                              children: [
+                                ArtworkNavigation(
+                                  child: _StoryDetailHeader(story),
+                                ),
+                                const SizedBox(height: 10),
+                                Expanded(
+                                  child: LayoutBuilder(
+                                    builder: (context, box) {
+                                      return SingleChildScrollView(
+                                        key: const ValueKey(
+                                          'story_detail_scroll',
+                                        ),
+                                        physics: const ClampingScrollPhysics(),
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            minHeight: box.maxHeight,
+                                          ),
+                                          child: _DetailLayout(
+                                            children: [
+                                              _DetailHero(
+                                                tag: tag,
+                                                assetPath:
+                                                    storyDetailArtworkPath(
+                                                      story,
+                                                    ),
+                                                fallbackPath:
+                                                    story.cardBannerPath,
+                                              ),
+                                              _LiquidTitleBlock(story),
+                                              _LiquidStoryStats(
+                                                story: story,
+                                                comicTotal: comicTotal,
+                                              ),
+                                              _LiquidReadingActions(
+                                                tag: tag,
+                                                story: story,
+                                                storyResume: storyResume,
+                                                comicResume: comicResume,
+                                                comicTotal: comicTotal,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: GlassNavCluster(
+                    // This dock mirrors Home. Replaying its introductory hint
+                    // keeps the illustrated detail page rasterizing at rest.
+                    showIntroHint: false,
+                    selectedIndex: 0,
+                    onDestinationSelected: _selectTab,
+                    homeLabel: 'home'.tr,
+                    searchLabel: 'search'.tr,
+                    profileLabel: 'profile'.tr,
+                  ),
+                ),
+              ],
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: GlassNavCluster(
-                selectedIndex: 0,
-                onDestinationSelected: _selectTab,
-                homeLabel: 'home'.tr,
-                searchLabel: 'search'.tr,
-                profileLabel: 'profile'.tr,
-              ),
-            ),
-          ],
+          ),
         ),
       );
     });
@@ -610,7 +637,9 @@ class _LiquidReadingActions extends StatelessWidget {
   final _ResumeState comicResume;
 
   final int comicTotal;
+  final Object tag;
   const _LiquidReadingActions({
+    required this.tag,
     required this.comicTotal,
     required this.story,
     required this.storyResume,
@@ -626,8 +655,16 @@ class _LiquidReadingActions extends StatelessWidget {
       label: 'read_story'.tr,
       resume: storyResume,
       onTap: () {
+        if (ModalRoute.of(context)?.isCurrent == false) return;
         requestAcceptedLightHaptic();
-        Get.to(() => StoryReaderScreen(story: story));
+        Get.to(
+          () => ArtworkArrival(
+            child: StoryReaderScreen(story: story, artworkTag: tag),
+          ),
+          routeName: "/StoryReaderScreen",
+          transition: Transition.noTransition,
+          duration: BalnaduMotion.artwork,
+        );
       },
     );
     final comicButton = _LiquidActionButton(
@@ -637,8 +674,16 @@ class _LiquidReadingActions extends StatelessWidget {
       label: 'read_comic'.tr,
       resume: comicResume,
       onTap: () {
+        if (ModalRoute.of(context)?.isCurrent == false) return;
         requestAcceptedLightHaptic();
-        Get.to(() => ComicReaderScreen(story: story));
+        Get.to(
+          () => ArtworkArrival(
+            child: ComicReaderScreen(story: story, artworkTag: tag),
+          ),
+          routeName: "/ComicReaderScreen",
+          transition: Transition.noTransition,
+          duration: BalnaduMotion.artwork,
+        );
       },
     );
 
@@ -768,25 +813,34 @@ class _DetailHero extends StatelessWidget {
   final String assetPath;
   final String fallbackPath;
 
-  const _DetailHero({required this.assetPath, required this.fallbackPath});
+  final Object tag;
+  const _DetailHero({
+    required this.tag,
+    required this.assetPath,
+    required this.fallbackPath,
+  });
 
   @override
   Widget build(BuildContext context) {
     final ratio = storyArtworkAspectRatio(assetPath);
-    final image = ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Image.asset(
-        assetPath,
-        key: const ValueKey('story_detail_hero_image'),
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) =>
-            fallbackPath.isNotEmpty && fallbackPath != assetPath
-            ? Image.asset(
-                fallbackPath,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => _fallback(),
-              )
-            : _fallback(),
+    final image = ArtworkFlight(
+      tag: tag,
+      radius: 22,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Image.asset(
+          assetPath,
+          key: const ValueKey('story_detail_hero_image'),
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) =>
+              fallbackPath.isNotEmpty && fallbackPath != assetPath
+              ? Image.asset(
+                  fallbackPath,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => _fallback(),
+                )
+              : _fallback(),
+        ),
       ),
     );
     return Center(

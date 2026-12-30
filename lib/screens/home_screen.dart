@@ -1,3 +1,6 @@
+import '../widgets/motion_tabs.dart';
+import '../widgets/balnadu_motion.dart';
+import '../widgets/artwork_flight.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -38,10 +41,12 @@ import 'notification_centre_screen.dart';
 class HomeController extends GetxController {
   final RxInt tabIndex = 0.obs;
   DateTime? _lastProfileTapAt;
-  DateTime? _lastSearchTapAt;
   bool _storyRouteOpen = false;
 
-  Future<void> openStoryRoute(Widget Function() page) async {
+  Future<void> openStoryRoute(
+    Widget Function() page, {
+    bool artwork = false,
+  }) async {
     final quietHours =
         Get.isRegistered<ParentService>() &&
         Get.find<ParentService>().quietHoursBlockAccess;
@@ -50,41 +55,37 @@ class HomeController extends GetxController {
     if (_storyRouteOpen) return;
     _storyRouteOpen = true;
     try {
-      final route = Get.to<void>(page);
+      final route = Get.to<void>(
+        page,
+        transition: artwork ? Transition.noTransition : null,
+        duration: BalnaduMotion.artwork,
+      );
       await route;
     } finally {
       _storyRouteOpen = false;
     }
   }
 
+  void selectDestination(int index) {
+    changeTab(index);
+    if (index == 1) Get.find<SearchTabController>().focusSearchField();
+  }
+
   void changeTab(int index) {
     final now = DateTime.now();
-    final isSearchDoubleTap =
-        index == 1 &&
-        tabIndex.value == 1 &&
-        _lastSearchTapAt != null &&
-        now.difference(_lastSearchTapAt!) <= const Duration(milliseconds: 350);
     final isProfileDoubleTap =
         index == 2 &&
         tabIndex.value == 2 &&
         _lastProfileTapAt != null &&
         now.difference(_lastProfileTapAt!) <= const Duration(milliseconds: 350);
 
-    if (index == 1) {
-      _lastSearchTapAt = now;
-      _lastProfileTapAt = null;
-    } else if (index == 2) {
-      _lastProfileTapAt = now;
-      _lastSearchTapAt = null;
-    } else {
-      _lastProfileTapAt = null;
-      _lastSearchTapAt = null;
-    }
-    tabIndex.value = index;
-
-    if (isSearchDoubleTap) {
-      _lastSearchTapAt = null;
-      Get.find<SearchTabController>().focusSearchField();
+    _lastProfileTapAt = index == 2 ? now : null;
+    if (index != tabIndex.value) {
+      if (tabIndex.value == 1) {
+        Get.find<SearchTabController>().searchFocusNode.unfocus();
+      }
+      tabIndex.value = index;
+      requestAcceptedSelectionHaptic();
     }
 
     if (isProfileDoubleTap) {
@@ -148,9 +149,19 @@ class HomeScreen extends StatelessWidget {
         onTabSelected: controller.changeTab,
         keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
       ),
-      const KeyedSubtree(
-        key: PageStorageKey('profile_navigation_page'),
-        child: ProfileTab(),
+      // Profile glass must always sample its own backing during crossfades.
+      ColoredBox(
+        color: AppColors.cream,
+        child: const Stack(
+          fit: StackFit.expand,
+          children: [
+            IgnorePointer(child: CustomPaint(painter: LotusWatermarkPainter())),
+            KeyedSubtree(
+              key: PageStorageKey('profile_navigation_page'),
+              child: ProfileTab(),
+            ),
+          ],
+        ),
       ),
     ];
 
@@ -177,82 +188,75 @@ class HomeScreen extends StatelessWidget {
         ),
       ];
 
-      return Scaffold(
-        backgroundColor: AppColors.cream,
-        extendBody: true,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: Row(
-                children: [
-                  if (isDesktop)
-                    NavigationRail(
-                      selectedIndex: selectedTab,
-                      onDestinationSelected: controller.changeTab,
-                      backgroundColor: AppColors.creamWarm,
-                      selectedIconTheme: IconThemeData(color: AppColors.maroon),
-                      selectedLabelTextStyle: TextStyle(
-                        color: AppColors.maroon,
-                        fontWeight: FontWeight.w800,
-                      ),
-                      labelType: NavigationRailLabelType.all,
-                      destinations: [
-                        for (final destination in destinations)
-                          NavigationRailDestination(
-                            icon: destination.icon,
-                            selectedIcon: destination.selectedIcon,
-                            label: Text(destination.label),
-                          ),
-                      ],
-                    ),
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        if (selectedTab != 0)
-                          const Positioned.fill(
-                            child: IgnorePointer(
-                              child: CustomPaint(
-                                painter: LotusWatermarkPainter(),
-                              ),
-                            ),
-                          ),
-                        Positioned.fill(child: tabs[selectedTab]),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (!isDesktop)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: AnimatedSlide(
-                  offset: MediaQuery.viewInsetsOf(context).bottom > 0
-                      ? const Offset(0, 1.1)
-                      : Offset.zero,
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 160),
-                  curve: Curves.easeOut,
-                  child: GlassNavCluster(
-                    selectedIndex: selectedTab,
-                    onDestinationSelected: controller.changeTab,
-                    homeLabel: 'home'.tr,
-                    searchLabel: 'search'.tr,
-                    profileLabel: 'profile'.tr,
-                  ),
-                ),
-              ),
-            if (InAppNotifications.maybe case final inbox?)
+      return ArtworkStage(
+        child: Scaffold(
+          backgroundColor: AppColors.cream,
+          extendBody: true,
+          body: Stack(
+            children: [
               Positioned.fill(
-                child: HomeNoticeLayer(
-                  service: inbox,
-                  homeSelected: selectedTab == 0,
+                child: Row(
+                  children: [
+                    if (isDesktop)
+                      NavigationRail(
+                        selectedIndex: selectedTab,
+                        onDestinationSelected: controller.selectDestination,
+                        backgroundColor: AppColors.creamWarm,
+                        selectedIconTheme: IconThemeData(
+                          color: AppColors.maroon,
+                        ),
+                        selectedLabelTextStyle: TextStyle(
+                          color: AppColors.maroon,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        labelType: NavigationRailLabelType.all,
+                        destinations: [
+                          for (final destination in destinations)
+                            NavigationRailDestination(
+                              icon: destination.icon,
+                              selectedIcon: destination.selectedIcon,
+                              label: Text(destination.label),
+                            ),
+                        ],
+                      ),
+                    Expanded(
+                      child: MotionTabs(index: selectedTab, pages: tabs),
+                    ),
+                  ],
                 ),
               ),
-          ],
+              if (!isDesktop)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: AnimatedSlide(
+                    offset: MediaQuery.viewInsetsOf(context).bottom > 0
+                        ? const Offset(0, 1.1)
+                        : Offset.zero,
+                    duration: BalnaduMotion.duration(
+                      context,
+                      BalnaduMotion.fade,
+                    ),
+                    curve: Curves.easeOut,
+                    child: GlassNavCluster(
+                      selectedIndex: selectedTab,
+                      onDestinationSelected: controller.selectDestination,
+                      homeLabel: 'home'.tr,
+                      searchLabel: 'search'.tr,
+                      profileLabel: 'profile'.tr,
+                    ),
+                  ),
+                ),
+              if (InAppNotifications.maybe case final inbox?)
+                Positioned.fill(
+                  child: HomeNoticeLayer(
+                    service: inbox,
+                    homeSelected: selectedTab == 0,
+                  ),
+                ),
+            ],
+          ),
         ),
       );
     });
@@ -309,12 +313,16 @@ class _HomeTab extends StatelessWidget {
   final List<Story> Function() storyCatalog;
   const _HomeTab({required this.onTabSelected, required this.storyCatalog});
 
-  void _openStory(Story story) {
+  void _openStory(Story story, {bool featured = false}) {
     Get.find<HomeController>().openStoryRoute(
       () => BahubaliDetailScreen(
         storyOverride: story,
+        artworkTag: ValueKey(
+          featured ? 'home_featured_${story.id}' : 'home_story_${story.id}',
+        ),
         onTabSelected: onTabSelected,
       ),
+      artwork: true,
     );
   }
 
@@ -325,6 +333,9 @@ class _HomeTab extends StatelessWidget {
     final stories = storyCatalog();
     final journeys = homeJourneys(stories, progress);
     final featured = homeFeaturedStory(stories, progress, journeys: journeys);
+    final adjacent = stories
+        .where((story) => story.id != featured?.id)
+        .firstOrNull;
     final profiles = Get.find<ProfileService>();
     final name = profiles.profiles.isEmpty
         ? ''
@@ -429,10 +440,16 @@ class _HomeTab extends StatelessWidget {
                       const SizedBox(height: 24),
                     ],
                     if (featured != null) ...[
-                      HomeSpotlightCard(
-                        story: featured,
-                        starting: journeys.isEmpty,
-                        onTap: () => _openStory(featured),
+                      _PrepareCover(
+                        path: storyDetailArtworkPath(featured),
+                        adjacent: adjacent == null
+                            ? null
+                            : storyDetailArtworkPath(adjacent),
+                        child: HomeSpotlightCard(
+                          story: featured,
+                          starting: journeys.isEmpty,
+                          onTap: () => _openStory(featured, featured: true),
+                        ),
                       ),
                       const SizedBox(height: 28),
                     ],
@@ -676,7 +693,7 @@ Future<void> _showHomeMenu(BuildContext context, HomeMenuAnchor anchor) async {
     anchor: anchor,
     triggerLabel: 'home_menu'.tr,
     barrierLabel: 'close'.tr,
-    barrierColor: Colors.transparent,
+    barrierColor: const Color(0x142C1C0E),
     pageBuilder: (context, animation, secondaryAnimation) =>
         HomeUtilityMenuTransition(
           child: Material(
@@ -776,7 +793,7 @@ Future<void> _showHomeMenu(BuildContext context, HomeMenuAnchor anchor) async {
   if (!context.mounted) return;
   switch (action) {
     case _HomeMenuAction.switchChild:
-      await showProfileSwitcherSheet(context);
+      await showProfileSwitcherSheet(context, anchored: true);
     case _HomeMenuAction.parents:
       Get.to(() => const ParentGateScreen());
     case _HomeMenuAction.settings:
@@ -891,5 +908,45 @@ class _HomeLanguageEntry extends StatelessWidget {
         ),
       );
     });
+  }
+}
+
+// Warm the feature and the first distinct shelf destination in sequence.
+// Use the very same provider key as the detail image and the flying copy.
+class _PrepareCover extends StatefulWidget {
+  const _PrepareCover({
+    required this.path,
+    required this.adjacent,
+    required this.child,
+  });
+  final String? adjacent;
+  final String path;
+  final Widget child;
+  @override
+  State<_PrepareCover> createState() => _PrepareCoverState();
+}
+
+class _PrepareCoverState extends State<_PrepareCover> {
+  (String, String?)? _requested;
+  @override
+  Widget build(BuildContext context) {
+    final path = widget.path;
+    final pair = (path, widget.adjacent);
+    if (_requested != pair) {
+      _requested = pair;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        for (final cover in {path, pair.$2}) {
+          if (!context.mounted ||
+              _requested != pair ||
+              ModalRoute.isCurrentOf(context) == false) {
+            return;
+          }
+          if (cover != null && cover.isNotEmpty) {
+            await precacheImage(AssetImage(cover), context, onError: (_, _) {});
+          }
+        }
+      });
+    }
+    return widget.child;
   }
 }

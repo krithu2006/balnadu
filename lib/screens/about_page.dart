@@ -1,3 +1,4 @@
+import '../widgets/balnadu_motion.dart';
 import '../widgets/heritage_surface.dart';
 import 'dart:async';
 
@@ -747,6 +748,7 @@ class _AboutDivider extends StatelessWidget {
 
 void _showFaq(BuildContext context) {
   showModalBottomSheet<void>(
+    sheetAnimationStyle: BalnaduMotion.sheetStyle(context),
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -862,7 +864,11 @@ class _FaqItemState extends State<_FaqItem> {
                     ),
                     AnimatedRotation(
                       turns: _open ? .5 : 0,
-                      duration: const Duration(milliseconds: 180),
+                      curve: BalnaduMotion.unfold,
+                      duration: BalnaduMotion.duration(
+                        context,
+                        BalnaduMotion.disclosure,
+                      ),
                       child: Icon(
                         Icons.expand_more_rounded,
                         color: AppColors.saffronDeep,
@@ -875,6 +881,9 @@ class _FaqItemState extends State<_FaqItem> {
           ),
         ),
         AnimatedCrossFade(
+          // Start at the destination when motion is disabled. Retargeting
+          // AnimatedSize with zero duration invalidates layout synchronously.
+          key: BalnaduMotion.reduced(context) ? ValueKey(_open) : null,
           firstChild: const SizedBox(width: double.infinity),
           secondChild: Padding(
             padding: const EdgeInsets.only(bottom: 12, right: 28),
@@ -886,10 +895,11 @@ class _FaqItemState extends State<_FaqItem> {
               ),
             ),
           ),
+          sizeCurve: BalnaduMotion.transfer,
           crossFadeState: _open
               ? CrossFadeState.showSecond
               : CrossFadeState.showFirst,
-          duration: const Duration(milliseconds: 180),
+          duration: BalnaduMotion.disclosure,
         ),
       ],
     );

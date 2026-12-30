@@ -8,6 +8,8 @@ import '../models/story.dart';
 import '../theme/app_theme.dart';
 import 'story_image.dart';
 import 'spring_press_feedback.dart';
+import 'balnadu_motion.dart';
+import 'artwork_flight.dart';
 
 String homeStoryValue(Story story) {
   for (final id in story.virtues) {
@@ -42,6 +44,8 @@ class _BannerSurface extends StatelessWidget {
     final surface = AppColors.creamCard;
     final radius = BorderRadius.circular(spotlight ? 30 : 24);
     return SpringPressFeedback.builder(
+      response: SpringPressFeedback.card,
+      compressionScale: BalnaduMotion.cardScale,
       builder: (context, states) => Container(
         decoration: BoxDecoration(
           borderRadius: radius,
@@ -158,13 +162,17 @@ class _Portrait extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: storyArtworkAspectRatio(story.coverImagePath) ?? 1 / 1.12,
         child: ExcludeSemantics(
-          child: StoryImage(
-            key: imageKey,
-            imagePath: story.coverImagePath,
-            borderRadius: BorderRadius.circular(size * .20),
-            fit: BoxFit.contain,
-            cardArtwork: true,
-            cacheWidth: 240,
+          child: ArtworkFlight(
+            tag: ValueKey('home_story_${story.id}'),
+            radius: size * .20,
+            child: StoryImage(
+              key: imageKey,
+              imagePath: story.coverImagePath,
+              borderRadius: BorderRadius.circular(size * .20),
+              fit: BoxFit.contain,
+              cardArtwork: true,
+              cacheWidth: 240,
+            ),
           ),
         ),
       ),
@@ -245,7 +253,11 @@ class HomeSpotlightCard extends StatelessWidget {
                 dimension: 65,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: _StorybookCover(story),
+                  child: ArtworkFlight(
+                    tag: ValueKey('home_featured_${story.id}'),
+                    radius: 16,
+                    child: _StorybookCover(story),
+                  ),
                 ),
               ),
             ],
@@ -483,13 +495,21 @@ class HomeContinuationCard extends StatelessWidget {
                 Expanded(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(5),
-                    child: LinearProgressIndicator(
-                      value: (index + 1) / total,
-                      semanticsLabel: '${story.displayTitle}, $label',
-                      minHeight: 5,
-                      color: AppColors.softGreen,
-                      backgroundColor: AppColors.softGreen.withValues(
-                        alpha: .12,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: (index + 1) / total),
+                      duration: BalnaduMotion.duration(
+                        context,
+                        BalnaduMotion.component,
+                      ),
+                      curve: BalnaduMotion.enter,
+                      builder: (context, value, _) => LinearProgressIndicator(
+                        value: value,
+                        semanticsLabel: '${story.displayTitle}, $label',
+                        minHeight: 5,
+                        color: AppColors.softGreen,
+                        backgroundColor: AppColors.softGreen.withValues(
+                          alpha: .12,
+                        ),
                       ),
                     ),
                   ),

@@ -165,8 +165,13 @@ void main() {
     theme.setMode(AppThemeMode.light);
     final language = Get.find<LanguageService>();
 
+    // The minimalist Search header only exposes search and filtering.
+    await _pump(tester, const Scaffold(body: SearchTab()), theme);
+    expect(find.byType(LanguageToggleButton), findsNothing);
+    expect(find.byKey(const ValueKey('discover_filter')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
     final screens = <String, Widget Function()>{
-      'Search/Discover': () => const Scaffold(body: SearchTab()),
       'Story Detail': () =>
           BahubaliDetailScreen(storyOverride: parshvanathStory()),
       'Story Reader': () => StoryReaderScreen(story: parshvanathStory()),

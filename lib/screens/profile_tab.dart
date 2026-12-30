@@ -144,8 +144,11 @@ class _ProfileTabState extends State<ProfileTab> {
                           child: _ProfileTopBar(
                             onSettings: () =>
                                 Get.to(() => const SettingsScreen()),
-                            onSwitchProfile: () =>
-                                showProfileSwitcherSheet(context),
+                            onSwitchProfile: (origin) =>
+                                showProfileSwitcherSheet(
+                                  origin,
+                                  anchored: true,
+                                ),
                             onParentZone: () =>
                                 Get.to(() => const ParentGateScreen()),
                           ),
@@ -254,7 +257,7 @@ String _homeStoryTitle(String storyId) => storyForId(storyId).displayTitle;
 
 class _ProfileTopBar extends StatelessWidget {
   final VoidCallback onSettings;
-  final VoidCallback onSwitchProfile;
+  final ValueChanged<BuildContext> onSwitchProfile;
   final VoidCallback onParentZone;
 
   const _ProfileTopBar({
@@ -315,15 +318,17 @@ class _ProfileTopBar extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _HeaderIconButton(
-                tooltip: 'profile_switch_title'.tr,
-                onTap: onSwitchProfile,
-                icon: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.group_rounded, size: 22),
-                    Icon(Icons.keyboard_arrow_down_rounded, size: 14),
-                  ],
+              Builder(
+                builder: (origin) => _HeaderIconButton(
+                  tooltip: 'profile_switch_title'.tr,
+                  onTap: () => onSwitchProfile(origin),
+                  icon: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.group_rounded, size: 22),
+                      Icon(Icons.keyboard_arrow_down_rounded, size: 14),
+                    ],
+                  ),
                 ),
               ),
               divider,

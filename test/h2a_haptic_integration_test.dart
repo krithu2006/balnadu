@@ -889,7 +889,7 @@ void main() {
   });
 
   testWidgets(
-    'Home menu requests light feedback and bottom navigation stays silent',
+    'Home menu requests light feedback and navigation signals only changes',
     (tester) async {
       await initialize();
       final f = _Fixture();
@@ -906,17 +906,26 @@ void main() {
       ]);
       expect(f.driver.dispatches, hasLength(2));
       final navigation = find.byType(GlassNavCluster);
+      f.clock.advance(150);
       await tester.tap(find.text('profile'.tr));
       await tester.pumpAndSettle();
       expect(find.byType(ProfileTab), findsOneWidget);
       expect(tester.widget<GlassNavCluster>(navigation).selectedIndex, 2);
+      f.clock.advance(150);
       await tester.tap(find.text('home'.tr));
       await tester.pumpAndSettle();
       expect(tester.widget<GlassNavCluster>(navigation).selectedIndex, 0);
-      expect(f.service.attempts, hasLength(2));
-      expect(f.driver.dispatches, hasLength(2));
+      await tester.tap(find.text('home'.tr));
+      await tester.pumpAndSettle();
+      expect(f.service.attempts.map((a) => a.event), [
+        BalnaduHapticEvent.light,
+        BalnaduHapticEvent.light,
+        BalnaduHapticEvent.selection,
+        BalnaduHapticEvent.selection,
+      ]);
+      expect(f.driver.dispatches, hasLength(4));
       f.record(
-        'excluded_navigation_utility_profile',
+        'navigation_utility_profile',
         facts: {
           'controlsChecked': [
             'Home utility open/close',

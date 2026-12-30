@@ -448,7 +448,7 @@ void main() {
   );
 
   testWidgets(
-    'language trigger has one spring while reader style and theme keep their own responses',
+    'language and reader choices each have one spring, theme retains opt-in',
     (tester) async {
       await initialize();
       await Get.find<LanguageService>().init();
@@ -487,7 +487,7 @@ void main() {
           of: _key('reader_style_glass_sheet'),
           matching: find.byType(SpringPressFeedback),
         ),
-        findsNothing,
+        findsNWidgets(2),
       );
       Navigator.of(tester.element(_key('reader_style_glass_sheet'))).pop();
       await tester.pumpAndSettle();

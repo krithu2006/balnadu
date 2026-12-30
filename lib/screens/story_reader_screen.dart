@@ -1,3 +1,5 @@
+import '../widgets/balnadu_motion.dart';
+import '../widgets/artwork_flight.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -102,7 +104,8 @@ class StoryReaderScreen extends StatelessWidget {
 
   final LanguageService languageService = Get.find<LanguageService>();
 
-  StoryReaderScreen({super.key, Story? story, String? storyId})
+  final Object? artworkTag;
+  StoryReaderScreen({super.key, Story? story, String? storyId, this.artworkTag})
     : storyId = story?.id ?? storyId ?? 'bahubali';
 
   @override
@@ -149,7 +152,10 @@ class StoryReaderScreen extends StatelessWidget {
         preferSingleLine: story.shortTitle != null,
         readerTitleBelowControls: roomyChrome,
         titleKey: const ValueKey('story_reader_header_title'),
-        trailing: const LanguageToggleButton(circular: true),
+        trailing: const LanguageToggleButton(
+          circular: true,
+          enableHaptics: true,
+        ),
       );
       final book = Column(
         children: [
@@ -161,11 +167,14 @@ class StoryReaderScreen extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 820),
-                  child: _BookStack(
-                    story: story,
-                    controller: controller,
-                    pageCount: pageCount,
-                    scene: scene,
+                  child: ReaderEntrance(
+                    tag: artworkTag,
+                    child: _BookStack(
+                      story: story,
+                      controller: controller,
+                      pageCount: pageCount,
+                      scene: scene,
+                    ),
                   ),
                 ),
               ),
@@ -374,7 +383,10 @@ class _BookStackState extends State<_BookStack> {
             () => IgnorePointer(
               ignoring: controller.currentPage.value == 0,
               child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 220),
+                duration: BalnaduMotion.duration(
+                  context,
+                  BalnaduMotion.component,
+                ),
                 opacity: controller.currentPage.value == 0 ? .25 : 1,
                 child: ReaderArrowButton(
                   icon: Icons.chevron_left_rounded,

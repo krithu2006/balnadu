@@ -1,3 +1,4 @@
+import 'balnadu_motion.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../services/parent_service.dart';
 import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
 import 'reading_access_gate.dart';
+import 'spring_press_feedback.dart';
 
 Future<void> showReaderCompletion(
   BuildContext context, {
@@ -28,10 +30,9 @@ Future<void> showReaderCompletion(
       ? Get.find<ParentService>().captureTarget(includeSession: false)
       : null;
   var answered = false;
-  final quiz = await showDialog<bool>(
+  final quiz = await showMotionDialog<bool>(
     context: context,
     barrierDismissible: false,
-    animationStyle: AnimationStyle.noAnimation,
     builder: (dialogContext) {
       void close(bool quiz) {
         if (answered ||
@@ -167,20 +168,29 @@ class ReaderCompletion extends StatelessWidget {
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(
-                  onPressed: onReturn,
-                  child: Text(
-                    'reader_completion_return'.tr,
-                    textAlign: TextAlign.center,
+                child: SpringPressFeedback.builder(
+                  response: SpringPressFeedback.reader,
+                  builder: (_, states) => FilledButton(
+                    statesController: states,
+                    onPressed: onReturn,
+                    child: Text(
+                      'reader_completion_return'.tr,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               ),
               if (onQuiz != null)
                 SizedBox(
                   width: double.infinity,
-                  child: TextButton(
-                    onPressed: onQuiz,
-                    child: Text('take_quiz'.tr, textAlign: TextAlign.center),
+                  child: SpringPressFeedback.builder(
+                    response: SpringPressFeedback.reader,
+                    compressionScale: BalnaduMotion.inlineScale,
+                    builder: (_, states) => TextButton(
+                      statesController: states,
+                      onPressed: onQuiz,
+                      child: Text('take_quiz'.tr, textAlign: TextAlign.center),
+                    ),
                   ),
                 ),
             ],

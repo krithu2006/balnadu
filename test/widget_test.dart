@@ -60,25 +60,53 @@ void main() {
     expect(find.bySemanticsLabel('Search'), findsOneWidget);
   });
 
-  testWidgets('a single Search-nav tap opens search without focusing it', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(400, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'a single Search-nav tap opens the keyboard and reopens it in All Stories',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MyApp());
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
 
-    final searchButton = find.bySemanticsLabel('Search');
-    final searchController = Get.find<SearchTabController>();
+      final searchButton = find.bySemanticsLabel('Search');
+      final searchController = Get.find<SearchTabController>();
 
-    await tester.tap(searchButton);
-    await tester.pump();
-    expect(find.byKey(const ValueKey('discover_search_field')), findsOneWidget);
-    expect(searchController.searchFocusNode.hasFocus, isFalse);
-  });
+      await tester.tap(searchButton);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('discover_search_field')),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+      expect(searchController.searchFocusNode.hasFocus, isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
+      Finder key(String id) => find.byKey(ValueKey('discover_$id'));
+      expect(key('language_selector'), findsNothing);
+      await tester.tap(key('view_all'));
+      await tester.pumpAndSettle();
+      expect(key('wordmark'), findsNothing);
+      expect(key('filter'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      final list = key('scroll_view');
+      await tester.fling(list, const Offset(0, -320), 2000);
+      await tester.pumpAndSettle();
+      final scroll = tester.widget<CustomScrollView>(list).controller!;
+      final offset = scroll.offset;
+      expect(offset, greaterThan(0));
+      await tester.tap(searchButton);
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(key('filter'), findsNothing);
+      expect(scroll.offset, offset);
+      await tester.enterText(find.byType(TextField), 'bahu');
+      await tester.pumpAndSettle();
+      expect(key('story_bahubali'), findsOneWidget);
+    },
+  );
 
   testWidgets('double Search-nav tap focuses the search field', (tester) async {
     tester.view.physicalSize = const Size(400, 900);

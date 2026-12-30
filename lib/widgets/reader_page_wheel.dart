@@ -1,8 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import '../utils/request_accepted_haptic.dart';
 import 'package:get/get.dart';
 
 import '../theme/app_theme.dart';
@@ -459,6 +458,7 @@ class _WheelStripState extends State<_WheelStrip> with WidgetsBindingObserver {
     if (intentional || index == widget.currentPage) widget.onPreview(null);
     if (intentional && widget.enabled && index != widget.currentPage) {
       widget.onSelected(index);
+      requestAcceptedSelectionHaptic();
     }
   }
 
@@ -524,12 +524,6 @@ class _WheelStripState extends State<_WheelStrip> with WidgetsBindingObserver {
                 if (_highlight == index) return;
                 _highlight = index;
                 widget.onPreview(index == widget.currentPage ? null : index);
-                if (_intentional) {
-                  if (!kIsWeb &&
-                      defaultTargetPlatform == TargetPlatform.android) {
-                    unawaited(HapticFeedback.selectionClick());
-                  }
-                }
               },
               itemBuilder: (context, index) => AnimatedBuilder(
                 animation: _pages,

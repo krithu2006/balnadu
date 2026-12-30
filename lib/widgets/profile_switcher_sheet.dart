@@ -8,16 +8,49 @@ import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
 import 'glass.dart';
 import 'profile_avatar.dart';
+import '../utils/request_accepted_haptic.dart';
 import 'profile_glass_dialog.dart';
+import 'home_utility_menu_route.dart';
 import 'spring_press_feedback.dart';
 
 NavigatorState? _profileSwitcherNavigator;
 
-Future<void> showProfileSwitcherSheet(BuildContext context) async {
+Future<void> showProfileSwitcherSheet(
+  BuildContext context, {
+  bool anchored = false,
+}) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   if (identical(_profileSwitcherNavigator, navigator)) return;
   _profileSwitcherNavigator = navigator;
   try {
+    if (anchored) {
+      await showAnchoredPanel<void>(
+        origin: context,
+        placement: PanelPlacement.profile,
+        barrierColor: ProfileGlassTones.barrier(context),
+        builder: (context) => AnchoredPanel(
+          surface: (radius) => GlassSurface(
+            lens: Lens.menu,
+            key: const ValueKey('profile-glass-dialog'),
+            blurSigma: 14,
+            fill: ProfileGlassTones.dialogFill(context),
+            borderRadius: radius,
+            boxShadow: AppColors.glassShadowLifted,
+            child: const SizedBox.expand(),
+          ),
+          child: const Material(
+            type: MaterialType.transparency,
+            child: SingleChildScrollView(
+              key: ValueKey('profile-glass-dialog-scroll'),
+              primary: false,
+              physics: ClampingScrollPhysics(),
+              child: _ProfileSwitcherSheet(),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     await showProfileGlassDialog<void>(
       context: context,
       maxWidth: 520,
@@ -49,6 +82,7 @@ Future<void> quickSwitchProfile() async {
     return;
   }
 
+  requestAcceptedSelectionHaptic();
   Get.snackbar(
     'profile_switched_title'.tr,
     switchedTo.name.trim().isEmpty ? 'default_child_name'.tr : switchedTo.name,
@@ -92,6 +126,7 @@ class _ProfileSwitcherSheetState extends State<_ProfileSwitcherSheet> {
     if (_switching || _creatingDialog) return;
     final profiles = Get.find<ProfileService>();
     final current = profiles.captureWorkspace();
+    final changed = profiles.activeProfileId.value != id;
     setState(() => _switching = true);
     try {
       await profiles.switchProfile(id);
@@ -99,6 +134,7 @@ class _ProfileSwitcherSheetState extends State<_ProfileSwitcherSheet> {
           mounted &&
           profiles.activeProfileId.value == id &&
           ModalRoute.isCurrentOf(context) == true) {
+        if (changed) requestAcceptedSelectionHaptic();
         Navigator.of(context).pop();
       }
     } finally {

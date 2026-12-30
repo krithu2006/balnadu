@@ -1,9 +1,11 @@
+import 'spring_press_feedback.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import 'glass.dart';
+import 'glass_nav_cluster.dart';
 
 /// Deterministic pseudo-random in [0,1) so painters stay stable across
 /// repaints (a real Random would make the texture shimmer every frame).
@@ -312,13 +314,18 @@ class _ConfettiOverlayState extends State<ConfettiOverlay>
 /// minimum tap target. Shared by the Story Reader and Comic Reader so both
 /// book-style readers turn pages the same way.
 class ReaderArrowButton extends StatelessWidget {
+  // Include the original comic control’s 1.4 dp rim on each side.
+  static const comicDiameter = 58.0 + 2 * 1.4;
+
   final IconData icon;
+  final double diameter;
   final VoidCallback onTap;
   final bool isPrimary;
   final String semanticLabel;
 
   const ReaderArrowButton({
     super.key,
+    this.diameter = 56,
     required this.icon,
     required this.onTap,
     required this.isPrimary,
@@ -330,31 +337,42 @@ class ReaderArrowButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: semanticLabel,
-      child: GlassSurface.chrome(
-        borderRadius: BorderRadius.circular(28),
-        fill: isPrimary
-            ? Color.alphaBlend(
-                AppColors.softGreen.withValues(alpha: .13),
-                AppColors.creamCard,
-              ).withValues(alpha: AppColors.isDark ? .90 : .84)
-            : AppColors.glassFillStrong,
-        border: Border.all(
-          color: isPrimary
-              ? AppColors.softGreen.withValues(alpha: .32)
-              : AppColors.glassBorder,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox.square(
-              dimension: 56,
-              child: Icon(
-                icon,
-                color: isPrimary ? AppColors.softGreen : AppColors.inkSoft,
-                size: isPrimary ? 34 : 30,
+      child: SpringPressFeedback.builder(
+        response: SpringPressFeedback.reader,
+        compressionScale: .976,
+        builder: (_, states) => GlassSurface(
+          lens: Lens.dock,
+          blurSigma: Lens.dock.blur,
+          borderRadius: BorderRadius.circular(diameter / 2),
+          fill: GlassNavCluster.frostedFill(context),
+          boxShadow: const [],
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              statesController: states,
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox.square(
+                dimension: diameter,
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: CustomPaint(
+                    painter: GlassNavCluster.selectionLens(context, 0),
+                    child: Center(
+                      child: Icon(
+                        icon,
+                        shadows: LiquidNavigationGlass.foregroundShadows(
+                          context,
+                        ),
+                        color: isPrimary ? AppColors.softGreen : AppColors.ink,
+                        size: isPrimary
+                            ? 34
+                            : (diameter == comicDiameter ? 31 : 30),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -365,7 +383,7 @@ class ReaderArrowButton extends StatelessWidget {
 }
 
 /// Press-to-shrink wrapper giving cards a soft, tactile response.
-class PressableScale extends StatefulWidget {
+class PressableScale extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;
   final double scale;
@@ -378,29 +396,9 @@ class PressableScale extends StatefulWidget {
   });
 
   @override
-  State<PressableScale> createState() => _PressableScaleState();
-}
-
-class _PressableScaleState extends State<PressableScale> {
-  bool _pressed = false;
-
-  void _set(bool value) {
-    if (mounted && _pressed != value) setState(() => _pressed = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: widget.onTap == null ? null : (_) => _set(true),
-      onTapUp: widget.onTap == null ? null : (_) => _set(false),
-      onTapCancel: widget.onTap == null ? null : () => _set(false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _pressed ? widget.scale : 1.0,
-        duration: const Duration(milliseconds: 130),
-        curve: Curves.easeOut,
-        child: widget.child,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SpringPressFeedback(
+    enabled: onTap != null,
+    compressionScale: scale,
+    child: GestureDetector(onTap: onTap, child: child),
+  );
 }

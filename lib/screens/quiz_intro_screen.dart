@@ -1,3 +1,4 @@
+import '../widgets/balnadu_motion.dart';
 import '../widgets/spring_press_feedback.dart';
 import '../models/interactive_quiz.dart';
 import '../data/interactive_quiz_repository.dart';
@@ -75,11 +76,8 @@ class _QuizIntroScreenState extends State<QuizIntroScreen> {
     _timer?.cancel();
     Get.off(
       () => QuizScreen(storyId: widget.storyId, variant: widget.variant),
-      transition:
-          MediaQuery.disableAnimationsOf(context) ||
-              MediaQuery.accessibleNavigationOf(context)
-          ? Transition.noTransition
-          : Transition.zoom,
+      duration: BalnaduMotion.duration(context, BalnaduMotion.route),
+      transition: Transition.fadeIn,
     );
   }
 

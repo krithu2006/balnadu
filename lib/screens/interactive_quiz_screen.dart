@@ -601,6 +601,7 @@ class _InteractiveQuizScreenState extends State<InteractiveQuizScreen> {
         key: ValueKey('answer_$id'),
         padding: const EdgeInsets.only(bottom: 8),
         child: SpringPressFeedback.builder(
+          response: SpringPressFeedback.game,
           enabled: onTap != null,
           builder: (context, states) => TweenAnimationBuilder<double>(
             tween: Tween(end: selected || correct == true ? 1 : 0),

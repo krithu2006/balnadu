@@ -3,6 +3,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../widgets/spring_press_feedback.dart';
+import '../widgets/balnadu_motion.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../app_info.dart';
@@ -110,20 +112,26 @@ class _BalnaduLicensesPageState extends State<BalnaduLicensesPage> {
             }
             final package = packages[index - 1];
             final entries = data[package]!;
-            return ListTile(
-              key: ValueKey('license_package_$package'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(package),
-              subtitle: Text(
-                MaterialLocalizations.of(
-                  context,
-                ).licensesPackageDetailText(entries.length),
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) =>
-                      _PackageLicensesPage(package: package, entries: entries),
+            return SpringPressFeedback(
+              response: SpringPressFeedback.reader,
+              compressionScale: BalnaduMotion.inlineScale,
+              child: ListTile(
+                key: ValueKey('license_package_$package'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(package),
+                subtitle: Text(
+                  MaterialLocalizations.of(
+                    context,
+                  ).licensesPackageDetailText(entries.length),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => _PackageLicensesPage(
+                      package: package,
+                      entries: entries,
+                    ),
+                  ),
                 ),
               ),
             );

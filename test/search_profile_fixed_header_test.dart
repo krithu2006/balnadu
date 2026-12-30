@@ -115,7 +115,6 @@ void main() {
             find.byKey(const ValueKey('discover_search_field')),
             find.byKey(const ValueKey('discover_filter')),
             find.byKey(const ValueKey('discover_wordmark')),
-            find.byKey(const ValueKey('discover_language_selector')),
           ],
         );
         // Search remains an independent retained controller/focus owner.

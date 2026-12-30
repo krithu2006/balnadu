@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'widgets/balnadu_motion.dart';
 import 'screens/home_screen.dart';
 import 'screens/settings_screen.dart';
 import 'services/account_deletion_client.dart';
@@ -125,6 +126,11 @@ class MyApp extends StatelessWidget {
 
       return GetMaterialApp(
         title: 'Balnadu',
+        // Leave the platform builders in charge of predictive and edge back.
+        transitionDuration: BalnaduMotion.duration(
+          context,
+          BalnaduMotion.route,
+        ),
         themeMode: ThemeMode.light,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.forLocale(locale, palette),

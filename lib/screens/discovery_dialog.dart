@@ -1,4 +1,5 @@
-import 'dart:math' as math;
+import '../widgets/balnadu_motion.dart';
+import '../widgets/home_utility_menu_route.dart';
 import 'package:flutter/material.dart';
 import '../data/discovery_text.dart';
 import '../data/story_discovery.dart';
@@ -17,47 +18,12 @@ Future<DiscoveryFilters?> discoveryDialog(
   required DiscoveryFilters initial,
   required bool valuesOnly,
 }) {
-  final source = origin.findRenderObject()! as RenderBox;
-  final point = source.localToGlobal(source.size.center(Offset.zero));
-  final size = MediaQuery.sizeOf(context);
-  final delta = point - size.center(Offset.zero);
-  final reduced =
-      MediaQuery.disableAnimationsOf(context) ||
-      MediaQuery.accessibleNavigationOf(context);
-  return showGeneralDialog<DiscoveryFilters>(
-    context: context,
-    barrierDismissible: true,
+  return showAnchoredPanel<DiscoveryFilters>(
+    origin: origin,
+    placement: PanelPlacement.discovery,
     barrierLabel: DiscoveryText.close.label,
     barrierColor: Colors.black.withValues(alpha: .29),
-    transitionDuration: reduced
-        ? Duration.zero
-        : const Duration(milliseconds: 340),
-    transitionBuilder: (_, animation, secondary, child) {
-      if (reduced) return child;
-      final t = animation.value;
-      final ease = 1 - math.exp(-5 * t) * math.cos(t * 6.6) * (1 - t);
-      return Opacity(
-        opacity: (t * 2.5).clamp(0, 1),
-        child: Transform.translate(
-          offset: delta * (.32 * (1 - ease)),
-          child: Transform.scale(scale: .68 + .32 * ease, child: child),
-        ),
-      );
-    },
-    pageBuilder: (context, a, b) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 420,
-              maxHeight: math.min(680, MediaQuery.sizeOf(context).height * .94),
-            ),
-            child: _Picker(index, states, initial, query, valuesOnly),
-          ),
-        ),
-      ),
-    ),
+    builder: (_) => _Picker(index, states, initial, query, valuesOnly),
   );
 }
 
@@ -80,10 +46,12 @@ class _Picker extends StatefulWidget {
 
 class _PickerState extends State<_Picker> {
   late DiscoveryFilters draft = widget.initial;
-  bool closing = false;
+
   void commit(DiscoveryFilters? result) {
-    if (closing || ModalRoute.of(context)?.isCurrent != true) return;
-    closing = true;
+    final route = ModalRoute.of(context);
+    if (route is! HomeUtilityMenuRoute || route.closing || !route.isCurrent) {
+      return;
+    }
     requestAcceptedLightHaptic();
     Navigator.of(context).pop(result);
   }
@@ -129,7 +97,8 @@ class _PickerState extends State<_Picker> {
           onTap: () {
             if (!selected) edit(next);
           },
-          child: Container(
+          child: AnimatedContainer(
+            duration: BalnaduMotion.duration(context, BalnaduMotion.fade),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
             constraints: const BoxConstraints(minHeight: 48),
@@ -391,16 +360,21 @@ class _PickerState extends State<_Picker> {
         ],
       ),
     );
-    return Semantics(
-      namesRoute: true,
-      scopesRoute: true,
-      label: title,
-      explicitChildNodes: true,
-      child: OpticalGlass(
+    return AnchoredPanel(
+      surface: (radius) => OpticalGlass(
+        strength:
+            (ModalRoute.of(context)! as HomeUtilityMenuRoute).fillProgress,
         key: const ValueKey('discovery_dialog'),
         lens: Lens.panel,
-        radius: BorderRadius.circular(26),
+        radius: radius,
         color: AppColors.cream,
+        child: const SizedBox.expand(),
+      ),
+      child: Semantics(
+        namesRoute: true,
+        scopesRoute: true,
+        label: title,
+        explicitChildNodes: true,
         child: Material(
           color: Colors.transparent,
           child: Padding(

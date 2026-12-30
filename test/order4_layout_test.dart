@@ -113,7 +113,7 @@ void main() {
       },
       timeout: const Timeout(Duration(minutes: 5)),
     );
-    testWidgets('fixed section and live count ${locale.languageCode}', (
+    testWidgets('fixed back control and scoped results ${locale.languageCode}', (
       tester,
     ) async {
       await initialize();
@@ -136,12 +136,13 @@ void main() {
       final c = Get.find<SearchTabController>();
       final section = keyed('discover_section');
       expect(section, findsNothing);
-      c.library.value = true;
+
       for (final f in [
         for (final status in ReadingStatus.values)
           DiscoveryFilters(status: status),
         DiscoveryFilters(values: {searchValues.keys.first}),
       ]) {
+        c.library.value = f.count == 0;
         c.filters.value = f;
         await tester.pumpAndSettle();
         final index = DiscoveryIndex(allStories());
@@ -150,10 +151,10 @@ void main() {
           f,
           index.snapshot(Get.find<ProgressService>()),
         );
-        expect(
-          tester.widget<Text>(keyed('discover_count')).data,
-          startsWith('${hits.length} '),
-        );
+        expect(keyed('discover_count'), findsNothing);
+        expect(keyed('discover_search_field'), findsNothing);
+        expect(keyed('discover_filter'), findsNothing);
+        expect(keyed('discover_wordmark'), findsNothing);
         final rect = tester.getRect(section);
         final list = keyed('discover_scroll_view');
         tester
@@ -200,10 +201,21 @@ void main() {
       for (final q in ['hombucha', 'zzzzzz']) {
         c.query.value = q;
         await tester.pumpAndSettle();
+        expect(keyed('discover_search_field'), findsOneWidget);
         expect(
-          tester.widget<Text>(keyed('discover_count')).data,
-          startsWith(q == 'hombucha' ? '1 ' : '0 '),
+          c
+              .index(locale.languageCode)
+              .find(
+                q,
+                c.filters.value,
+                c
+                    .index(locale.languageCode)
+                    .snapshot(Get.find<ProgressService>()),
+              )
+              .length,
+          q == 'hombucha' ? 1 : 0,
         );
+        expect(find.byKey(const ValueKey('discover_filter')), findsNothing);
       }
       await tester.tap(find.byTooltip(DiscoveryText.back.label));
       await tester.pumpAndSettle();

@@ -1,3 +1,6 @@
+import '../widgets/decorations.dart' show ReaderArrowButton;
+import '../widgets/balnadu_motion.dart';
+import '../widgets/artwork_flight.dart';
 import '../models/interactive_quiz.dart';
 import 'dart:async';
 
@@ -219,7 +222,8 @@ class ComicReaderScreen extends StatelessWidget {
 
   final LanguageService languageService = Get.find<LanguageService>();
 
-  ComicReaderScreen({super.key, Story? story, String? storyId})
+  final Object? artworkTag;
+  ComicReaderScreen({super.key, Story? story, String? storyId, this.artworkTag})
     : storyId = story?.id ?? storyId ?? 'bahubali';
 
   Future<void> _showReadingOptions(BuildContext context) async {
@@ -335,10 +339,13 @@ class ComicReaderScreen extends StatelessWidget {
           onTap: () => _showReadingOptions(context),
         ),
       );
-      final comic = _ComicReaderZoomStage(
-        pages: pages,
-        story: story,
-        controller: controller,
+      final comic = ReaderEntrance(
+        tag: artworkTag,
+        child: _ComicReaderZoomStage(
+          pages: pages,
+          story: story,
+          controller: controller,
+        ),
       );
       return _ComicReaderBackdrop(
         child: Scaffold(
@@ -1110,10 +1117,14 @@ class _ComicBookStackState extends State<_ComicBookStack> {
           Obx(
             () => AnimatedOpacity(
               opacity: controller.currentPage.value > 0 ? 1 : 0,
-              duration: const Duration(milliseconds: 200),
+              duration: BalnaduMotion.duration(
+                context,
+                BalnaduMotion.component,
+              ),
               child: IgnorePointer(
                 ignoring: controller.currentPage.value == 0,
-                child: _ComicNavButton(
+                child: ReaderArrowButton(
+                  diameter: ReaderArrowButton.comicDiameter,
                   icon: Icons.chevron_left_rounded,
                   onTap: previousPage,
                   isPrimary: false,
@@ -1137,7 +1148,8 @@ class _ComicBookStackState extends State<_ComicBookStack> {
           ),
           Obx(() {
             final isLast = controller.currentPage.value == pageCount - 1;
-            return _ComicNavButton(
+            return ReaderArrowButton(
+              diameter: ReaderArrowButton.comicDiameter,
               icon: isLast
                   ? Icons.auto_awesome_rounded
                   : Icons.chevron_right_rounded,
@@ -1154,144 +1166,6 @@ class _ComicBookStackState extends State<_ComicBookStack> {
             );
           }),
         ],
-      ),
-    );
-  }
-}
-
-/// Reader-only navigation control with a soft press response. The 58dp hit
-/// target is generous for young readers while retaining the existing corner
-/// positions and tap behavior.
-class _ComicNavButton extends StatefulWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool isPrimary;
-  final String semanticLabel;
-
-  const _ComicNavButton({
-    required this.icon,
-    required this.onTap,
-    required this.isPrimary,
-    required this.semanticLabel,
-  });
-
-  @override
-  State<_ComicNavButton> createState() => _ComicNavButtonState();
-}
-
-class _ComicNavButtonState extends State<_ComicNavButton> {
-  bool _pressed = false;
-
-  void _setPressed(bool value) {
-    if (_pressed == value) return;
-    setState(() => _pressed = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = widget.isPrimary;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Semantics(
-      button: true,
-      label: widget.semanticLabel,
-      child: AnimatedScale(
-        scale: _pressed ? .91 : 1,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOutBack,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: primary
-                ? LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDark
-                        ? [
-                            UiPigments.comicButtonTop,
-                            UiPigments.comicButtonBottom,
-                          ]
-                        : [AppColors.saffron, AppColors.primaryFill],
-                  )
-                : LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDark
-                        ? [
-                            ComicInk.navFace.withValues(alpha: .96),
-                            ComicInk.navFaceDeep.withValues(alpha: .92),
-                          ]
-                        : [
-                            AppColors.creamCard.withValues(alpha: .98),
-                            AppColors.parchmentDeep.withValues(alpha: .94),
-                          ],
-                  ),
-            border: Border.all(
-              color: primary
-                  ? (isDark ? ComicInk.chromeGold : AppColors.gold).withValues(
-                      alpha: .72,
-                    )
-                  : (isDark ? ComicInk.chromeAccent : AppColors.saffronDeep)
-                        .withValues(alpha: .72),
-              width: 1.4,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color:
-                    (primary
-                            ? (isDark
-                                  ? ComicInk.chromeAccentDeep
-                                  : AppColors.saffronDeep)
-                            : (isDark ? Colors.black : AppColors.shadow))
-                        .withValues(
-                          alpha: isDark
-                              ? (_pressed ? .05 : .09)
-                              : (_pressed ? .04 : .09),
-                        ),
-                blurRadius: isDark ? (_pressed ? 4 : 8) : (_pressed ? 8 : 18),
-                spreadRadius: isDark ? 0 : (_pressed ? 0 : 1),
-                offset: Offset(0, _pressed ? 2 : (isDark ? 4 : 7)),
-              ),
-              if (primary && !_pressed)
-                BoxShadow(
-                  color: (isDark ? ComicInk.chromeGold : AppColors.gold)
-                      .withValues(alpha: isDark ? .025 : .05),
-                  blurRadius: isDark ? 6 : 28,
-                  spreadRadius: isDark ? 0 : 3,
-                ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              splashColor: Colors.white.withValues(alpha: .22),
-              highlightColor: Colors.white.withValues(alpha: .10),
-              onHighlightChanged: _setPressed,
-              onTap: widget.onTap,
-              child: SizedBox.square(
-                dimension: 58,
-                child: Icon(
-                  widget.icon,
-                  size: primary ? 34 : 31,
-                  color: primary
-                      ? (isDark ? AppColors.onGold : Colors.white)
-                      : (isDark ? ComicInk.navIcon : AppColors.maroon),
-                  shadows: primary
-                      ? [
-                          Shadow(
-                            color: UiPigments.iconShadow,
-                            blurRadius: 5,
-                            offset: Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

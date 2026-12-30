@@ -156,6 +156,30 @@ void main() {
       }
     }
   });
+  for (final id in ['unread', 'reading']) {
+    testWidgets('Search remains scoped when opened from $id', (t) async {
+      await phone(t);
+      Get.find<ProgressService>().saveReaderPosition('bahubali', 2);
+      await tap(t, key('discover_$id'));
+      expect(key('discover_filter'), findsNothing);
+      expect(key('discover_wordmark'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      final c = Get.find<SearchTabController>();
+      final status = c.filters.value.status;
+      c.focusSearchField();
+      await t.pumpAndSettle();
+      expect(t.testTextInput.isVisible, isTrue);
+      await t.enterText(find.byType(TextField), 'bahubali');
+      await t.pumpAndSettle();
+      expect(c.filters.value.status, status);
+      expect(
+        key('discover_story_bahubali'),
+        id == 'reading' ? findsOneWidget : findsNothing,
+      );
+      await tap(t, find.byTooltip(DiscoveryText.back.label));
+      expect(key('discover_view_all'), findsOneWidget);
+    });
+  }
   testWidgets('All Stories fits 320px in every theme, mode, and language', (
     tester,
   ) async {
@@ -173,7 +197,11 @@ void main() {
           await tester.tap(find.byKey(const ValueKey('discover_view_all')));
           await tester.pumpAndSettle();
           expect(find.byType(AllStoriesPage), findsNothing);
-          expect(find.text(DiscoveryText.library.label), findsOneWidget);
+          expect(find.text(DiscoveryText.library.label), findsNothing);
+          expect(key('discover_wordmark'), findsNothing);
+          expect(key('discover_filter'), findsNothing);
+          expect(find.byType(TextField), findsNothing);
+          expect(find.byTooltip(DiscoveryText.back.label), findsOneWidget);
           expect(tester.takeException(), isNull);
           await tester.tap(find.byTooltip(DiscoveryText.back.label));
           await tester.pumpAndSettle();
@@ -227,6 +255,10 @@ void main() {
       expect(c.filters.value.values, {'Ahimsa'});
       expect(key('discover_story_bahubali'), findsOneWidget);
       expect(key('discover_story_shravanabelagola'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      c.focusSearchField();
+      await t.pumpAndSettle();
+      expect(t.testTextInput.isVisible, isTrue);
       await t.enterText(find.byType(TextField), 'zzzz');
       await t.pumpAndSettle();
       expect(find.text(DiscoveryText.empty.label), findsOneWidget);
@@ -276,7 +308,7 @@ void main() {
       expect(c.filters.value.count, 4);
       expect(c.filters.value.status, ReadingStatus.unread);
       expect(c.filters.value.alpha, isTrue);
-      expect(find.text('$count stories'), findsOneWidget);
+      expect(key('discover_filter'), findsNothing);
       await tap(t, find.text(DiscoveryText.clearFilters.label));
       expect(c.filters.value.count, 0);
     },
@@ -349,6 +381,7 @@ void main() {
       p.finishStoryReading('bahubali');
       await t.pumpAndSettle();
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tap(t, find.byTooltip(DiscoveryText.back.label));
       await tap(t, key('discover_filter'));
       await tap(t, key('status_completed'));
       await tap(t, key('show_results'));

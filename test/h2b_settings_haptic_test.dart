@@ -605,22 +605,19 @@ void main() {
     );
   });
 
-  testWidgets(
-    'protected reader-options branch remains silent even if opt-in supplied',
-    (tester) async {
-      final f = await _mount(tester, home: _sharedHarness(readerOptions: true));
-      await _tap(tester, f, _key('open_shared_style'));
-      await _tap(tester, f, _key('reader_style_verticalFlow'));
-      expect(
-        Get.find<SettingsService>().readerStyle.value,
-        ReaderStyle.verticalFlow,
-      );
-      expect(f.events, isEmpty);
-      f.record('Reader-options reading-style presentation excluded', {
-        'readerBranchUnchanged': true,
-      });
-    },
-  );
+  testWidgets('reader options signals one committed style change', (
+    tester,
+  ) async {
+    final f = await _mount(tester, home: _sharedHarness(readerOptions: true));
+    await _tap(tester, f, _key('open_shared_style'));
+    await _tap(tester, f, _key('reader_style_verticalFlow'));
+    expect(
+      Get.find<SettingsService>().readerStyle.value,
+      ReaderStyle.verticalFlow,
+    );
+    expect(f.events, ['selection']);
+    f.record('Reader options reading style', {'styleChanged': true});
+  });
 
   testWidgets(
     'reduced motion keeps Settings entry transform at rest while callback succeeds',

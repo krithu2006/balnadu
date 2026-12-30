@@ -1,4 +1,5 @@
 import 'glass_gesture.dart';
+import 'balnadu_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import '../theme/app_theme.dart';
@@ -40,8 +41,7 @@ class _SearchLensState extends State<SearchLens> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduce =
-        MediaQuery.disableAnimationsOf(context) ||
-        MediaQuery.accessibleNavigationOf(context);
+        BalnaduMotion.reduced(context) || !TickerMode.valuesOf(context).enabled;
     if (_reduce) {
       _pointer = null;
       _pressure.value = 0;
@@ -50,7 +50,19 @@ class _SearchLensState extends State<SearchLens> with TickerProviderStateMixin {
   }
 
   void _track(PointerEvent e) {
-    if (e.pointer == _pointer) _motion.sample(e, context.size!);
+    if (e.pointer != _pointer) return;
+    // Once a vertical fling owns the list, release the card instead of
+    // dragging a transformed backdrop the entire length of the viewport.
+    final delta = e.position - _motion.origin;
+    if (widget.onTap != null &&
+        delta.dy.abs() > 18 &&
+        delta.dy.abs() > delta.dx.abs()) {
+      _pointer = null;
+      _motion.release();
+      _animate(false);
+      return;
+    }
+    _motion.sample(e, context.size!);
   }
 
   void _animate(bool down) {
@@ -107,13 +119,14 @@ class _SearchLensState extends State<SearchLens> with TickerProviderStateMixin {
             ),
           )
         : widget.child;
+    final editing = !tappable && widget.lens == Lens.search;
     return Listener(
       behavior: HitTestBehavior.opaque,
       onPointerDown: (e) {
-        if (_reduce || _pointer != null) return;
+        if (_reduce || _pointer != null || e.buttons != 1) return;
         _pointer = e.pointer;
 
-        _track(e);
+        _motion.sample(e, context.size!);
         _animate(true);
       },
       onPointerMove: _track,
@@ -121,23 +134,27 @@ class _SearchLensState extends State<SearchLens> with TickerProviderStateMixin {
       onPointerCancel: _end,
       child: AnimatedBuilder(
         animation: Listenable.merge([_pressure, _motion.changes]),
-        child: content,
+        // OpticalGlass listens to contact and compression itself. Keep its
+        // subtree stable when only the two strain axes are returning to rest.
+        child: OpticalGlass(
+          lens: widget.lens,
+          radius: radius,
+          color: widget.tint ?? AppColors.creamCard,
+          press: _pressure,
+          contact: _motion.contact,
+          child: editing ? const SizedBox.expand() : content,
+        ),
         builder: (context, child) {
           final t = _pressure.value;
-          final d = _motion.strain;
-          final scale = 1 - (widget.lens == Lens.card ? .017 : .031) * t;
-          final editing = widget.onTap == null && widget.lens == Lens.search;
+          final card = widget.lens == Lens.card;
           final surface = Transform(
             alignment: Alignment.center,
             transformHitTests: false,
-            transform: Matrix4.identity()
-              ..translateByDouble(d.dx * 4, d.dy * 4, 0, 1)
-              ..scaleByDouble(
-                scale + .042 * d.dx.abs() - .012 * d.dy.abs(),
-                scale + .042 * d.dy.abs() - .012 * d.dx.abs(),
-                1,
-                1,
-              ),
+            transform: _motion.transform(
+              card ? TouchResponse.card : TouchResponse.glass,
+              t,
+              card ? BalnaduMotion.cardScale : BalnaduMotion.controlScale,
+            ),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: radius,
@@ -153,19 +170,12 @@ class _SearchLensState extends State<SearchLens> with TickerProviderStateMixin {
                         ),
                       ],
               ),
-              child: OpticalGlass(
-                lens: widget.lens,
-                radius: radius,
-                color: widget.tint ?? AppColors.creamCard,
-                press: _pressure,
-                contact: _motion.contact,
-                child: editing ? const SizedBox.expand() : child!,
-              ),
+              child: child,
             ),
           );
           // Keep caret, selection handles and EditableText in one fixed space.
           if (!editing) return surface;
-          return Stack(fit: StackFit.expand, children: [surface, child!]);
+          return Stack(fit: StackFit.expand, children: [surface, content]);
         },
       ),
     );

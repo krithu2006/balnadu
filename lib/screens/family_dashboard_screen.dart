@@ -165,7 +165,10 @@ class FamilyDashboardScreen extends StatelessWidget {
                           child: InkWell(
                             statesController: states,
                             borderRadius: BorderRadius.circular(18),
-                            onTap: () => showProfileSwitcherSheet(context),
+                            onTap: () => showProfileSwitcherSheet(
+                              context,
+                              anchored: true,
+                            ),
                             child: Row(
                               children: [
                                 ProfileAvatar(

@@ -1,3 +1,4 @@
+import 'optical_glass.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -1447,8 +1448,6 @@ class _ComicTextMagnifierState extends State<ComicTextMagnifier>
                                                 scale: 1 + .12 * pulse,
                                                 transformHitTests: false,
                                                 child: _FloatingComicHandle(
-                                                  active: _active,
-                                                  dark: dark,
                                                   size: 44,
                                                   highlight: pulse,
                                                   state: iconState,
@@ -1685,10 +1684,7 @@ class _RecognitionRingPainter extends CustomPainter {
 }
 
 class _FloatingComicHandle extends StatelessWidget {
-  static final _blur = ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3);
   const _FloatingComicHandle({
-    required this.active,
-    required this.dark,
     required this.size,
     this.highlight = 0,
     required this.state,
@@ -1697,7 +1693,7 @@ class _FloatingComicHandle extends StatelessWidget {
   final ComicMagnifierIconState state;
   final bool reduced;
   final double highlight;
-  final bool active, dark;
+
   final double size;
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -1712,40 +1708,28 @@ class _FloatingComicHandle extends StatelessWidget {
         ),
       ],
     ),
-    child: ClipOval(
-      child: BackdropFilter(
-        filter: _blur,
-        // A moving backdrop filter forces a new scene readback every frame.
-        // Retain the same transparent glass/reflection while dragging; restore
-        // its stationary frosted backdrop once docked.
-        enabled: !active,
+    // One optical surface for the handle, including while dragging. The
+    // separate reading lens remains responsible for magnifying captions.
+    child: ArtworkNavigation(
+      child: OpticalGlass(
+        lens: Lens.control,
+        radius: BorderRadius.circular(size / 2),
         child: Container(
           width: size,
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: (dark ? const Color(0xFF26313B) : Colors.white).withValues(
-              alpha: active ? .24 : .38,
-            ),
             border: Border.all(
               color: Color.lerp(
                 state == ComicMagnifierIconState.artworkZoom
                     ? AppColors.gold
-                    : Colors.white.withValues(alpha: active ? .7 : .46),
+                    : Colors.white.withValues(alpha: .46),
                 const Color(0xFFFFD77A),
                 highlight,
               )!,
               width: state == ComicMagnifierIconState.artworkZoom
                   ? 1.4
                   : .8 + highlight * .6,
-            ),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withValues(alpha: .22),
-                Colors.white.withValues(alpha: .025),
-              ],
             ),
           ),
           child: RepaintBoundary(
@@ -1761,6 +1745,7 @@ class _FloatingComicHandle extends StatelessWidget {
                     Icons.zoom_out_map_rounded,
                 },
                 key: ValueKey('comic_magnifier_icon_${state.name}'),
+                shadows: const [Shadow(color: Colors.white, blurRadius: 3)],
                 size: state == ComicMagnifierIconState.textReading ? 25 : 23,
                 color: Color.lerp(
                   AppColors.gold,

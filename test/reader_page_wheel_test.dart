@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:jain_stories_app/services/balnadu_haptic_service.dart';
 import 'package:jain_stories_app/services/language_service.dart';
 import 'package:jain_stories_app/theme/app_theme.dart';
 import 'package:jain_stories_app/widgets/reader_page_wheel.dart';
@@ -243,6 +244,9 @@ void main() {
     'Android intentional selection ticks, automatic synchronization is silent',
     (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final enabled = true.obs;
+      Get.put(BalnaduHapticService(enabled: enabled))
+          .didChangeAppLifecycleState(AppLifecycleState.resumed);
       var ticks = 0;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
@@ -264,6 +268,9 @@ void main() {
       expect(ticks, 0);
       await tester.tap(number(11));
       await tester.pumpAndSettle();
+      expect(ticks, 1);
+      enabled.value = false;
+      await wheelDrag(tester, 3);
       expect(ticks, 1);
       debugDefaultTargetPlatformOverride = null;
     },

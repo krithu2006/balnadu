@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/material.dart';
 
 import 'manuscript_page_view.dart';
+import 'balnadu_motion.dart';
 
 /// Commands only: the reader's committed index remains the source of truth.
 class VerticalFlowController {
@@ -227,7 +228,7 @@ class _VerticalFlowViewState extends State<VerticalFlowView> {
       } else {
         _pages.animateToPage(
           target,
-          duration: const Duration(milliseconds: 500),
+          duration: BalnaduMotion.pageTurn,
           curve: Curves.easeInOutCubic,
         );
       }
