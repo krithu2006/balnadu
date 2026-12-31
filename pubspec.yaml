@@ -29,6 +29,8 @@ environment:
 # versions available, run `flutter pub outdated`.
 dependencies:
   flame: 1.38.2
+  sqflite: 2.4.8
+  audioplayers: 6.8.1
   vector_graphics: ^1.2.3
   flutter:
     sdk: flutter
@@ -104,6 +106,7 @@ flutter:
   # it into the bundle.
   assets:
     - assets/jina_trails/characters/
+    - assets/jina_trails/home/
     - assets/fonts/
     - path: assets/heritage/
       transformers:

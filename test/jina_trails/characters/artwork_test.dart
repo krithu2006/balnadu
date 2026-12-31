@@ -276,7 +276,10 @@ void main() {
           .listAssets()
           .where((p) => p.startsWith('assets/jina_trails/'))
           .toList();
-      expect(names.length, 12);
+      expect(
+        names.where((p) => p.startsWith('assets/jina_trails/characters/')),
+        hasLength(12),
+      );
       expect(names.where((p) => p.endsWith('.png')), isEmpty);
       for (final id in TrailAnimal.values) {
         final file = await rootBundle.load(

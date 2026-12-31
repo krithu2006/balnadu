@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "id": "home",
+  "extent": 1380,
+  "baseline": 655,
+  "spawn": [
+    319,
+    661
+  ],
+  "terrain": [
+    74,
+    605,
+    1300,
+    712
+  ],
+  "protected": [
+    [
+      66,
+      601,
+      190,
+      675
+    ],
+    [
+      505,
+      616,
+      596,
+      675
+    ]
+  ],
+  "waypoints": {
+    "mother": [
+      258,
+      653
+    ],
+    "visitor": [
+      448,
+      654
+    ],
+    "grove": [
+      1202,
+      638
+    ],
+    "around": [
+      637,
+      689
+    ]
+  },
+  "actors": [
+    {
+      "id": "mother",
+      "foot": [
+        122,
+        646
+      ],
+      "direction": 1
+    }
+  ],
+  "layers": [
+    [
+      "trail",
+      0,
+      -40,
+      1840,
+      0.65
+    ],
+    [
+      "door",
+      -52,
+      343,
+      552,
+      1
+    ],
+    [
+      "gate",
+      934,
+      213,
+      526,
+      1
+    ]
+  ],
+  "objects": [
+    {
+      "id": "visitor",
+      "at": [
+        551,
+        652
+      ],
+      "verbs": [
+        "inspect",
+        "observe"
+      ],
+      "art": "visitor"
+    },
+    {
+      "id": "plum",
+      "at": [
+        753,
+        659
+      ],
+      "verbs": [
+        "select",
+        "collect",
+        "returnItem"
+      ],
+      "art": "plum"
+    },
+    {
+      "id": "share",
+      "at": [
+        947,
+        659
+      ],
+      "verbs": [
+        "place",
+        "arrange"
+      ],
+      "art": "basket"
+    },
+    {
+      "id": "grove",
+      "at": [
+        1202,
+        638
+      ],
+      "verbs": [
+        "activate"
+      ],
+      "art": "gate"
+    }
+  ],
+  "dialogue": [
+    [
+      "mother",
+      "morning",
+      "talk"
+    ],
+    [
+      "minku",
+      "ready",
+      "curious"
+    ],
+    [
+      "mother",
+      "care",
+      "lean"
+    ],
+    [
+      "minku",
+      "truth",
+      "nod"
+    ],
+    [
+      "mother",
+      "enough",
+      "reassure"
+    ],
+    [
+      "mother",
+      "kind",
+      "farewell"
+    ]
+  ],
+  "zones": [
+    {
+      "id": "doorstep",
+      "until": 445
+    },
+    {
+      "id": "visitor",
+      "until": 605
+    },
+    {
+      "id": "fruit",
+      "until": 1000
+    },
+    {
+      "id": "grove",
+      "until": 1380
+    }
+  ],
+  "items": {
+    "plum": "ground"
+  },
+  "actions": {
+    "visitor": {
+      "target": "visitor",
+      "verb": "observe",
+      "requires": [
+        "talk"
+      ],
+      "grants": "seen",
+      "motion": "inspect",
+      "response": "space"
+    },
+    "collect": {
+      "target": "plum",
+      "verb": "collect",
+      "requires": [
+        "passed"
+      ],
+      "transfer": [
+        "plum",
+        "ground",
+        "paw"
+      ],
+      "motion": "collect",
+      "response": "one"
+    },
+    "putBack": {
+      "target": "plum",
+      "verb": "returnItem",
+      "transfer": [
+        "plum",
+        "paw",
+        "ground"
+      ],
+      "motion": "place",
+      "response": "returned"
+    },
+    "share": {
+      "target": "share",
+      "verb": "place",
+      "transfer": [
+        "plum",
+        "paw",
+        "basket"
+      ],
+      "motion": "place",
+      "grants": "shared",
+      "response": "shared"
+    },
+    "grove": {
+      "target": "grove",
+      "verb": "activate",
+      "requires": [
+        "talk",
+        "seen",
+        "passed"
+      ],
+      "motion": "happy",
+      "grants": "home",
+      "response": "arrive"
+    }
+  },
+  "plants": [
+    [
+      "gold",
+      373,
+      477,
+      158,
+      1,
+      1.54,
+      0.026
+    ],
+    [
+      "fern",
+      656,
+      449,
+      174,
+      1,
+      1.2,
+      0.033
+    ],
+    [
+      "gold",
+      848,
+      494,
+      121,
+      1,
+      1.33,
+      0.021
+    ]
+  ],
+  "foreground": ["fern", "gold"],
+  "water": []
+}

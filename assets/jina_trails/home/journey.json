@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "worlds": [
+    {
+      "id": "grove",
+      "levels": [
+        {
+          "id": "B1",
+          "requires": [
+            "leaveTwo",
+            "reserve"
+          ]
+        },
+        {
+          "id": "B2",
+          "requires": [
+            "clues",
+            "return",
+            "refill"
+          ]
+        },
+        {
+          "id": "B3",
+          "requires": [
+            "tell",
+            "prop",
+            "tie"
+          ]
+        },
+        {
+          "id": "B4",
+          "requires": [
+            "observe",
+            "share"
+          ]
+        },
+        {
+          "id": "B5",
+          "requires": [
+            "safeParts",
+            "cooperate",
+            "dry"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wings",
+      "levels": [
+        {
+          "id": "W1",
+          "requires": [
+            "observe",
+            "clear"
+          ]
+        },
+        {
+          "id": "W2",
+          "requires": [
+            "vacant",
+            "connected"
+          ]
+        },
+        {
+          "id": "W3",
+          "requires": [
+            "secure",
+            "clear",
+            "retreat",
+            "witness"
+          ]
+        },
+        {
+          "id": "W4",
+          "requires": [
+            "bag",
+            "protect"
+          ]
+        },
+        {
+          "id": "W5",
+          "requires": [
+            "observe",
+            "restore",
+            "cross",
+            "meet"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "levels": [
+        {
+          "id": "F1",
+          "requires": [
+            "orient",
+            "four",
+            "meet"
+          ]
+        },
+        {
+          "id": "F2",
+          "requires": [
+            "connect",
+            "four",
+            "meet"
+          ]
+        },
+        {
+          "id": "F3",
+          "requires": [
+            "survey",
+            "four",
+            "pavilion"
+          ]
+        },
+        {
+          "id": "F4",
+          "requires": [
+            "connect",
+            "four",
+            "rest"
+          ]
+        },
+        {
+          "id": "F5",
+          "requires": [
+            "yield",
+            "four"
+          ]
+        },
+        {
+          "id": "F6",
+          "requires": [
+            "four",
+            "orient",
+            "path"
+          ]
+        }
+      ]
+    }
+  ]
+}
