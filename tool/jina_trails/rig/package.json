@@ -1,0 +1,9 @@
+{
+  "name": "jina-trails-art-export",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Offline character cel and motion compiler. Not part of the app.",
+  "engines": { "node": ">=22" },
+  "scripts": { "bake": "node bake.cjs" },
+  "dependencies": { "sharp": "0.35.5" }
+}

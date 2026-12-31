@@ -28,6 +28,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  flame: 1.38.2
   vector_graphics: ^1.2.3
   flutter:
     sdk: flutter
@@ -102,6 +103,7 @@ flutter:
   # holds files needs its own entry, or the scene art won't make
   # it into the bundle.
   assets:
+    - assets/jina_trails/characters/
     - assets/fonts/
     - path: assets/heritage/
       transformers:
